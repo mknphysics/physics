@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<title>風船のように伸び縮みするソレノイド</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E9%9B%BB%E7%A3%81%E6%B0%97%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>風船のように伸び縮みするソレノイド：電源の仕事・磁気エネルギー・気体の圧力差（京都大学 2025年 第2問）</h1>
+<p class="lead">伸び縮みできる膜に導線を巻いたソレノイドに一定の電流を流し、半径を広げたり、長さを伸ばしたりします。コイルを貫く磁束が変わると誘導起電力が生じ、外部電源がコイルにする仕事の符号が決まります。「コイルのエネルギーの増加 ＝ 電源の仕事 ＋ 気体の圧力差の仕事」という収支を棒グラフで追い、電流が膜を外へ押し広げ、長さ方向には縮めようとしていることを確かめます。下のボタンで設問を選び、スライダーを動かしてください。</p>
+
+<div class="stage">
+<canvas id="cv" role="img" aria-label="ソレノイドの半径や長さが変わるようすと、内部の磁束密度、誘導起電力の符号、膜にはたらく圧力の矢印、エネルギーの棒グラフを表したアニメーション"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="ALL">全体図</button>
+<button class="qb" data-q="a">⑴ イ 磁束密度</button>
+<button class="qb" data-q="b">⑴ ロ・ハ 自己誘導</button>
+<button class="qb" data-q="c">⑴ ニ・ホ 電源の仕事</button>
+<button class="qb" data-q="d">⑵ ヘ・ト 半径が広がる</button>
+<button class="qb" data-q="e">⑵ チ・リ 仕事とエネルギー</button>
+<button class="qb" data-q="f">⑵ ヌ〜ワ 圧力差</button>
+<button class="qb" data-q="g">⑶ カ 長さが伸びる</button>
+<button class="qb" data-q="h">問1 圧力差</button>
+<button class="qb" data-q="i">問2・問3 力の向き</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<div class="row" id="row_mode"><label>全体図の変え方</label><div class="seg"><button id="mR">半径を変える（⑵）</button><button id="mX">長さを変える（⑶）</button></div></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note">基準の電流を <span class="v">I</span>₀ として、磁束密度は <span class="v">B</span>₀ ＝ <span class="v">μNI</span>₀/<span class="v">d</span>、エネルギーは <span class="v">U</span>₀ ＝ <span class="v">μπr</span>²<span class="v">N</span>²<span class="v">I</span>₀²/(2<span class="v">d</span>)、圧力は <span class="v">B</span>₀²/(2<span class="v">μ</span>) を単位にしています（<span class="v">r</span>，<span class="v">d</span> ははじめの半径と長さ）。</p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<p class="note" style="margin-top:0">見出しを押すと開きます。各設問は「方針 → 解答（法則 → 式 → 結果）」の順で、くわしい説明は下の「式の立て方」「補足」「注意点」にまとめました。「この状況にする」で上のアニメーションがその設問の設定になります。</p>
+<div class="box"><b>この大問の流れ</b>
+<p>⑴ はふつうのソレノイドの復習です。「磁束密度 → 1 巻きを貫く磁束 → \(N\) 巻きぶんの起電力 → 自己インダクタンス」と進み、電源の仕事（起電力 × 電流 × 時間）がそのままコイルのエネルギー \(\frac12LI^2\) になることを確かめます。</p>
+<p>⑵・⑶ では電流を一定にしたまま、コイルの形（半径・長さ）を変えます。形が変わると磁束が変わるので、<b>電流が一定でも起電力が生じ、電源が仕事をします</b>。さらに膜が動くので気体も仕事をします。そこで</p>
+<p style="text-align:center">（コイルのエネルギーの増加）＝（外部電源の仕事）＋（膜内外の気体の圧力差が膜にした仕事）</p>
+<p>という収支の式を立て、直接は求めにくい「電流が膜におよぼす圧力」を逆算します。起電力の符号は「電流の上流側が高電位のとき正」と決められていて、これは「正なら電源からコイルへエネルギーが入る」という意味になります。</p></div>
+
+<details id="d-a"><summary>⑴ イ　円筒内部の磁束密度の大きさ<span class="ans">答 イ：\(\dfrac{\mu NI}{d}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「長さ \(d\) は \(r\) と比べて十分長く」「一様な磁束密度」とあるので、十分長いソレノイドの内部の磁場の式を使う。必要なのは単位長さあたりの巻き数 \(\dfrac Nd\) と電流 \(I\) だけである。</p>
+<h3>解答</h3>
+<p class="law">ソレノイド内部の磁場</p>
+$$H=\frac{N}{d}\,I\qquad\therefore\ B=\mu H=\frac{\mu N\cfr{I}}{d}$$
+<div class="box"><b>式の立て方</b>
+<p>ソレノイド内部の磁場の強さは「（単位長さあたりの巻き数）×（電流）」です。全体で \(N\) 回、長さ \(d\) なので、単位長さあたりの巻き数は \(\dfrac Nd\) です。磁束密度は透磁率をかけて \(B=\mu H\) とします。</p></div>
+<div class="box"><b>補足</b><br><b>半径によらない</b>　この式に半径 \(r\) は入っていません。⑵ で半径だけを広げても \(B\) が変わらないのはこのためです。逆に ⑶ で長さを伸ばすと、巻き数 \(N\) はそのままなので \(\dfrac Nd\) が下がり、\(B\) は小さくなります。<br><b>向き</b>　電流の回る向きに右ねじを回したとき、ねじの進む向きが内部の磁場の向きです。図 1 の電流の向きだと、内部の磁場は右向きになります。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：長さ \(d\) のスライダーを動かすと青い線（磁束密度）の混み具合が変わります。半径 \(r\) を変えても \(B\) の値は変わらず、断面を貫く磁束（線の本数）だけが変わります。</div>
+<button class="goto" data-q="a">この状況にする</button>
+</div></details>
+
+<details id="d-b"><summary>⑴ ロ・ハ　誘導起電力と自己インダクタンス<span class="ans">答 ロ：\(\dfrac{\mu\pi r^2N^2}{d}\)，ハ：\(\dfrac{\mu\pi r^2N^2}{d}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>電流が変わると内部の磁束が変わる。1 巻きを貫く磁束 \(\Phi=B\cdot\pi r^2\) の変化が 1 巻きぶんの起電力で、\(N\) 巻きが直列につながっているので \(N\) 倍する。符号は、レンツの法則で向きを決めてから、問題文の約束（上流側が高電位のとき正）に合わせる。</p>
+<h3>解答</h3>
+<p>1 巻きを貫く磁束は \(\Phi=B\cdot\pi r^2=\dfrac{\mu\pi r^2N}{d}\,I\) である。</p>
+<p class="law">ファラデーの電磁誘導の法則（\(N\) 巻き，大きさ）</p>
+$$|V|=N\left|\frac{\Delta\Phi}{\Delta t}\right|=\frac{\mu\pi r^2N^2}{d}\left|\frac{\Delta I}{\Delta t}\right|$$
+<figure class="fig"><div class="fg" role="img" aria-label="起電力の符号の約束" style="width:400px;height:150px"><svg width="400" height="150" viewBox="0 0 400 150"><polyline points="20,62 65,62" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><path d="M65,62 A6,6 0 0 1 77,62 A6,6 0 0 1 89,62 A6,6 0 0 1 101,62 A6,6 0 0 1 113,62 A6,6 0 0 1 125,62 A6,6 0 0 1 137,62" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="137,62 182,62" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><line x1="24" y1="40" x2="53" y2="40" style="stroke:var(--fr);stroke-width:2.4"/><path d="M60,40 L51,44.5 L51,35.5 Z" style="fill:var(--fr)"/><circle cx="20" cy="62" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="182" cy="62" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><polyline points="220,62 265,62" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><path d="M265,62 A6,6 0 0 1 277,62 A6,6 0 0 1 289,62 A6,6 0 0 1 301,62 A6,6 0 0 1 313,62 A6,6 0 0 1 325,62 A6,6 0 0 1 337,62" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="337,62 382,62" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><line x1="224" y1="40" x2="253" y2="40" style="stroke:var(--fr);stroke-width:2.4"/><path d="M260,40 L251,44.5 L251,35.5 Z" style="fill:var(--fr)"/><circle cx="220" cy="62" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="382" cy="62" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:42px;top:24px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(I\)</span><span class="lab" style="left:20px;top:80px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">高</span><span class="lab" style="left:182px;top:80px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">低</span><span class="lab" style="left:101px;top:106px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\Delta I\gt0\)：\(V\gt0\)</span><span class="lab" style="left:101px;top:126px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute)">電源 → コイルへエネルギー</span><span class="lab" style="left:20px;top:48px;transform:translate(-50%,-50%);font-size:10px;color:var(--mute)">上流</span><span class="lab" style="left:182px;top:48px;transform:translate(-50%,-50%);font-size:10px;color:var(--mute)">下流</span><span class="lab" style="left:242px;top:24px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(I\)</span><span class="lab" style="left:220px;top:80px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">低</span><span class="lab" style="left:382px;top:80px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">高</span><span class="lab" style="left:301px;top:106px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\Delta I\lt0\)：\(V\lt0\)</span><span class="lab" style="left:301px;top:126px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute)">コイル → 電源へエネルギー</span><span class="lab" style="left:220px;top:48px;transform:translate(-50%,-50%);font-size:10px;color:var(--mute)">上流</span><span class="lab" style="left:382px;top:48px;transform:translate(-50%,-50%);font-size:10px;color:var(--mute)">下流</span></div><figcaption>起電力の符号の約束：電流の上流側が高電位のとき正。電流を増やすとコイルは増加を妨げ、上流側が高電位になる。</figcaption></figure>
+<p class="law">レンツの法則</p>
+<p>\(\Delta I\gt0\) のとき、コイルは電流の増加を妨げる向き（電流を押しもどす向き）の起電力を生じるので、電流の上流側が高電位になる。よって \(\dfrac{\Delta I}{\Delta t}\gt0\) のとき \(V\gt0\) である。</p>
+$$\therefore\ V=\frac{\mu\pi r^2N^2}{d}\times\frac{\Delta I}{\Delta t}$$
+<p>自己インダクタンス \(L\) は「起電力の大きさ ＝ \(L\times\) 電流の変化率」の係数なので</p>
+$$\therefore\ L=\frac{\mu\pi r^2N^2}{d}$$
+<div class="box"><b>式の立て方</b>
+<p>①イの \(B\) から 1 巻きの磁束 \(\Phi\) を書く。② \(I\to I+\Delta I\) で \(\Delta\Phi=\dfrac{\mu\pi r^2N}{d}\Delta I\)。③ \(N\) 巻きぶんを足して起電力の大きさを出す。④ 最後に符号を決める。大きさと符号を分けて考えると、まちがいが減ります。</p>
+<p>\(N\) が 2 乗になるのは、\(B\) が \(N\) に比例すること（巻き数密度）と、同じ磁束が \(N\) 巻きすべてを貫くこと（直列の足し合わせ）の 2 回、\(N\) が効くからです。</p></div>
+<div class="box"><b>補足</b><br><b>コイルを「電位が下がる素子」と見る</b>　この符号の約束では、コイルは「電流の向きに \(L\dfrac{\Delta I}{\Delta t}\) だけ電位が下がる素子」になります。抵抗で電流の向きに \(RI\) だけ電位が下がるのと同じ向きなので、\(V\gt0\) のときコイルは電源からエネルギーを受け取り、\(V\lt0\) のとき電源へエネルギーを返します。この見方は ⑵・⑶ でそのまま使います。<br><b>教科書の \(-L\dfrac{\Delta I}{\Delta t}\) との関係</b>　教科書の式は「電流の向きを正として測った起電力」です。この問題は電位の高低で符号を決めているので、マイナスがつきません。どちらも同じ現象を表しています。</div>
+<div class="box chui"><b>注意点</b>
+<p>・ロに \(-\dfrac{\mu\pi r^2N^2}{d}\) と書かないようにします。公式の形を覚えているだけだと符号をまちがえます。問題文の符号の約束を必ず読みます。<br>・1 巻きぶんの \(\dfrac{\Delta\Phi}{\Delta t}\) で止めて \(N\) を 1 つ落とすミスにも注意します。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：電流が増えるあいだ、コイルの左（上流）側に「高電位」と表示されます。\(\Delta I/\Delta t\) を負にすると表示が入れかわり、起電力が負になります。</div>
+<button class="goto" data-q="b">この状況にする</button>
+</div></details>
+
+<details id="d-c"><summary>⑴ ニ・ホ　外部電源の仕事とコイルのエネルギー<span class="ans">答 ニ：\(\dfrac{\mu\pi r^2N^2I}{d}\)，ホ：\(\dfrac{\mu\pi r^2N^2I^2}{2d}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>コイルの上流側は下流側より \(V\) だけ電位が高い。電源はこの電位差に逆らって、時間 \(\Delta t\) の間に電荷 \(I\Delta t\) を送りこむので、仕事は \(V\times I\Delta t\)。コイルのエネルギーは \(\frac12LI^2\) にハの \(L\) を入れる。</p>
+<h3>解答</h3>
+<p>電源がコイルにした仕事は（電位差）×（通した電荷）である。</p>
+$$\Delta W=V\cdot I\Delta t=\frac{\mu\pi r^2N^2}{d}\cdot\frac{\Delta I}{\Delta t}\cdot I\Delta t\qquad\therefore\ \Delta W=\frac{\mu\pi r^2N^2I}{d}\times\Delta I$$
+<p class="law">コイルにたくわえられるエネルギー</p>
+$$U=\frac12LI^2\qquad\therefore\ U=\frac{\mu\pi r^2N^2\cfr{I}^2}{2d}$$
+<p>近似式 (i) を使うと、エネルギーの増加は</p>
+$$\Delta U=\frac12L\{(I+\Delta I)^2-I^2\}\fallingdotseq\frac12L\cdot2I\Delta I\nobreak=\frac{\mu\pi r^2N^2I}{d}\times\Delta I=\Delta W$$
+<p>となり、電源の仕事と一致する。</p>
+<div class="box"><b>式の立て方</b>
+<p>電源の仕事は、コンデンサーの問題で「電池の仕事 ＝ 起電力 × 通った電荷」としたのと同じ考え方です。ここでは抵抗がないので、電源の両端の電圧はコイルの起電力 \(V\) と等しく、\(\Delta W=VI\Delta t\) です。\(\Delta t\) の間に電流は \(I\) から \(I+\Delta I\) に変わりますが、どちらを使っても差は \(\Delta I\) の 2 次の量なので無視できます。</p></div>
+<div class="box"><b>補足</b><br><b>ニからホを導く</b>　電流を 0 から \(I\) まで少しずつ増やすと、電源の仕事は \(LI'\Delta I'\) の足し合わせです。横軸 \(I'\)、縦軸 \(LI'\) のグラフの三角形の面積なので \(\frac12LI^2\) になります。コンデンサーの \(\frac12QV\) を \(Q\)–\(V\) グラフの三角形の面積で出すのと同じです。<br><b>磁場のエネルギーとして見る</b>　\(B=\dfrac{\mu NI}{d}\) を使って書き直すと \(U=\dfrac{B^2}{2\mu}\times\pi r^2d\) です。つまり、コイルの内部の空間に、体積 1 あたり \(\dfrac{B^2}{2\mu}\) のエネルギーがたくわえられていると見ることができます。この \(\dfrac{B^2}{2\mu}\) が、⑵・⑶ の答えにそのまま現れます。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：棒グラフの「電源の仕事」と「エネルギーの増加」がいつも同じ高さで伸びていきます。電流を減らすと両方とも負になり、コイルのエネルギーが電源にもどります。</div>
+<button class="goto" data-q="c">この状況にする</button>
+</div></details>
+
+<details id="d-d"><summary>⑵ ヘ・ト　半径が広がるときの磁束の増加と誘導起電力<span class="ans">答 ヘ：\(\dfrac{2\pi\mu NIrv}{d}\)，ト：\(\dfrac{2\pi\mu N^2Irv}{d}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「両端を固定（長さ \(d\) のまま）」「電流 \(I\) を一定」なので、巻き数密度も電流も変わらず、\(B\) はイのままである。変わるのは 1 巻きの面積だけなので、面積の増加分 × \(B\) が磁束の増加になる。</p>
+<h3>解答</h3>
+<p>近似式 (i) で \((v\Delta t)^2\) を無視すると、1 巻きを貫く磁束の増加は</p>
+$$\Delta\Phi=B\cdot\pi\{(r+v\Delta t)^2-r^2\}\fallingdotseq B\cdot2\pi rv\Delta t\qquad\therefore\ \Delta\Phi=\frac{2\pi\mu NIrv}{d}\times\Delta t$$
+<p class="law">ファラデーの電磁誘導の法則（\(N\) 巻き）</p>
+$$V=N\frac{\Delta\Phi}{\Delta t}\qquad\therefore\ V=\frac{2\pi\mu N^2I\,r\cfic{v}}{d}$$
+<p>磁束が増えるので、⑴ で電流を増やしたときと同じ向き（上流側が高電位）の起電力で、符号は正である。</p>
+<div class="box"><b>式の立て方</b>
+<p>面積の増加 \(2\pi r\cdot v\Delta t\) は「円周 × 広がった幅」、つまり細い帯の面積です。近似式 (i) はこの帯の面積を出す式だと思うと覚えやすいです。</p>
+<p>符号は ⑴ と見くらべて決めます。⑴ で \(\Delta I\gt0\) のとき（磁束が増えるとき）\(V\gt0\) でした。今回も磁束が増えるので \(V\gt0\) です。</p></div>
+<div class="box"><b>束縛条件（動きの制約を式にする）</b>
+<p>膜は「円筒形状を保つ」、導線は「膜に接着されていて巻き数密度は一様」、さらに「両端を固定して長さ \(d\) を保つ」とあります。これらの制約のおかげで、コイルの形は半径 1 つだけで表せて、\(\Delta t\) 後の半径は \(r+v\Delta t\) と書けます。巻き数 \(N\) と長さ \(d\) が変わらないので \(\dfrac Nd\) が一定、電流も一定なので、\(B\) が一定と言えます。もし制約がなく、膜がいびつにふくらんだり導線がずれたりすると、\(B\) は場所ごとに変わり、磁束を「\(B\times\) 面積」で書けません。⑶ では固定するものが入れかわり、半径が一定で長さが変数になります。</p></div>
+<div class="box"><b>補足</b><br><b>自己インダクタンスで考える</b>　コイル全体を貫く磁束（\(N\) 巻きぶん）は \(N\Phi=LI\) です。起電力は \(\dfrac{\Delta(LI)}{\Delta t}\) なので、電流が一定でも \(L\) が変われば \(V=I\dfrac{\Delta L}{\Delta t}\) の起電力が生じます。\(L=\dfrac{\mu\pi r^2N^2}{d}\) は \(r^2\) に比例するので、半径が広がると \(L\) が増え、起電力は正です。<br><b>導線が動くことによる起電力として見る</b>　導線の各部分は、磁場の中を外向きに速さ \(v\) で動いています。導線の位置での磁束密度を \(B\) とすれば、1 巻き（長さ \(2\pi r\)）に生じる起電力は \(vB\cdot2\pi r\) で、上の \(\dfrac{\Delta\Phi}{\Delta t}\) と同じになります。</div>
+<div class="box chui"><b>注意点</b>
+<p>・「電流が一定だから起電力は 0」としないこと。起電力を決めるのは電流の変化ではなく<b>磁束の変化</b>です。<br>・\(\Delta\Phi\) の計算で \(B\) まで変化させないこと。長さと電流が一定なら \(B\) は変わりません。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：左下の断面図で、色のついた帯が増えた磁束です。速さ \(v\) を大きくすると起電力が比例して大きくなり、\(v\) を負（縮む向き）にすると起電力が負になります。</div>
+<button class="goto" data-q="d">この状況にする</button>
+</div></details>
+
+<details id="d-e"><summary>⑵ チ・リ　外部電源の仕事とコイルのエネルギーの増加<span class="ans">答 チ：\(\dfrac{2\pi\mu N^2I^2rv}{d}\)，リ：\(\dfrac{\pi\mu N^2I^2rv}{d}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>電源の仕事は ⑴ ニと同じく（起電力）×（電流）×（時間）。コイルのエネルギーの増加は、ホの式で \(r\) を \(r+v\Delta t\) に変えて差をとる。</p>
+<h3>解答</h3>
+$$\Delta W=VI\Delta t\qquad\therefore\ \Delta W=\frac{2\pi\mu N^2I^2rv}{d}\times\Delta t$$
+<p>ホの式と近似式 (i) より</p>
+$$\Delta U=\frac{\mu\pi N^2I^2}{2d}\{(r+v\Delta t)^2-r^2\}\nobreak\fallingdotseq\frac{\mu\pi N^2I^2}{2d}\cdot2rv\Delta t\qquad\therefore\ \Delta U=\frac{\pi\mu N^2I^2rv}{d}\times\Delta t$$
+<div class="box"><b>式の立て方</b>
+<p>チは、トで求めた \(V\) に \(I\Delta t\) をかけるだけです。リは、ホの \(U=\dfrac{\mu\pi r^2N^2I^2}{2d}\) のうち変わるのが \(r^2\) だけであることを見て、\(r^2\) の部分に近似式 (i) を使います。</p></div>
+<div class="box"><b>補足</b><br><b>電源の仕事はエネルギーの増加のちょうど 2 倍</b>　\(L\) で書くと、電源の仕事は \(\Delta W=I\cdot\Delta(LI)=I^2\Delta L\)、エネルギーの増加は \(\Delta U=\frac12I^2\Delta L\) です。電流一定でコイルの形を変えるときは、いつも \(\Delta W=2\Delta U\) になります。残りの半分がどこへ行ったかを考えるのが、次の設問です。<br><b>コンデンサーとの対応</b>　電池につないだまま（電圧 \(V\) 一定で）コンデンサーの電気容量を \(\Delta C\) だけ変えると、電池の仕事は \(\Delta C\,V^2\)、静電エネルギーの増加は \(\frac12\Delta C\,V^2\) で、やはり 2 倍です。「電源につないだまま形を変えたら、電源の仕事を忘れない」が共通の教訓です。</div>
+<div class="box chui"><b>注意点</b>
+<p>・⑴ では「電源の仕事 ＝ エネルギーの増加」でしたが、それはコイルの形が変わらず、ほかに仕事をする相手がいなかったからです。形が変わるときは一致しません。リに 2 をつけてしまう、またはチの 2 を落とすミスに注意します。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：オレンジの棒（電源の仕事）は、いつも青の棒（エネルギーの増加）の 2 倍の高さです。電流 \(I\) を変えると、どちらも \(I^2\) に比例して変わります。</div>
+<button class="goto" data-q="e">この状況にする</button>
+</div></details>
+
+<details id="d-f"><summary>⑵ ヌ・ル・ヲ・ワ　体積の増加、圧力差の仕事、圧力差 \(\delta p\)、電流による圧力の向き<span class="ans">答 ヌ：\(2\pi rdv\)，ル：\(-2\pi rdv\,\delta p\)，ヲ：\(\dfrac{B^2}{2\mu}\)，ワ：①</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>問題文の「このエネルギーの変化は、外部電源が行った仕事と、圧力差が膜に対して行った仕事の和に等しい」をそのまま式にする。圧力差の仕事は「膜が受ける力 × 膜の動いた距離」で、向きに注意して符号をつける。最後に、膜のつり合いから電流による圧力の向きを決める。</p>
+<h3>解答</h3>
+<p>体積の増加は、近似式 (i) より</p>
+$$\Delta V_{\text{体積}}=\pi d\{(r+v\Delta t)^2-r^2\}\fallingdotseq2\pi rdv\times\Delta t$$
+<p>膜は外向きに動く。内部の気体は膜を外向きに押すので正の仕事、外部の気体は内向きに押すので負の仕事をする。</p>
+$$\Delta w=(\text{内部の圧力})\cdot\Delta V_{\text{体積}}\nobreak-(\text{外部の圧力})\cdot\Delta V_{\text{体積}}\qquad\therefore\ \Delta w=-2\pi rdv\,\delta p\times\Delta t$$
+<figure class="fig"><div class="fg" role="img" aria-label="半径が広がるときのエネルギーの流れ" style="width:420px;height:130px"><svg width="420" height="130" viewBox="0 0 420 130"><rect x="10" y="40" width="110" height="50" rx="6" style="fill:none;stroke:var(--fr);stroke-width:1.5"/><rect x="155" y="40" width="110" height="50" rx="6" style="fill:none;stroke:var(--acc);stroke-width:1.5"/><rect x="300" y="40" width="110" height="50" rx="6" style="fill:none;stroke:var(--grav);stroke-width:1.5"/><line x1="123" y1="65" x2="145" y2="65" style="stroke:var(--ink);stroke-width:2.4"/><path d="M152,65 L143,69.5 L143,60.5 Z" style="fill:var(--ink)"/><line x1="268" y1="65" x2="290" y2="65" style="stroke:var(--ink);stroke-width:2.4"/><path d="M297,65 L288,69.5 L288,60.5 Z" style="fill:var(--ink)"/></svg><span class="lab" style="left:65px;top:56px;transform:translate(-50%,-50%);font-size:12px;color:var(--fr)">外部電源</span><span class="lab" style="left:210px;top:56px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">コイル</span><span class="lab" style="left:355px;top:56px;transform:translate(-50%,-50%);font-size:12px;color:var(--grav)">膜内外の気体</span><span class="lab" style="left:210px;top:76px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">増加 ＋1</span><span class="lab" style="left:137.5px;top:51px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">2</span><span class="lab" style="left:282.5px;top:51px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">1</span><span class="lab" style="left:65px;top:106px;transform:translate(-50%,-50%);font-size:12px;color:var(--fr)">電源の仕事 ＋2</span><span class="lab" style="left:355px;top:106px;transform:translate(-50%,-50%);font-size:12px;color:var(--grav)">圧力差の仕事 −1</span></div><figcaption>半径が広がるとき（エネルギーの増加を 1 とした比）。電源の仕事の半分がコイルに残り、半分は電流が膜を押し広げて気体にする仕事になる。</figcaption></figure>
+<p class="law">エネルギー保存（コイルのエネルギーの収支）</p>
+$$\Delta U=\Delta W+\Delta w$$
+$$\frac{\pi\mu N^2I^2rv}{d}\Delta t=\frac{2\pi\mu N^2I^2rv}{d}\Delta t-2\pi rdv\,\delta p\,\Delta t\qquad\therefore\ \delta p=\frac{\mu N^2I^2}{2d^2}$$
+<p>\(B=\dfrac{\mu NI}{d}\) を使って \(N,\ I,\ d\) を消すと</p>
+$$\therefore\ \delta p=\frac{\cfrc{B^2}}{2\mu}$$
+<figure class="fig"><div class="fg" role="img" aria-label="側面の膜にはたらく圧力" style="width:400px;height:190px"><svg width="400" height="190" viewBox="0 0 400 190"><polyline points="40,100 300,100" style="fill:none;stroke:var(--mute);stroke-width:3"/><line x1="110" y1="30" x2="110" y2="89" style="stroke:var(--acc);stroke-width:2.6"/><path d="M110,96 L105.5,87 L114.5,87 Z" style="fill:var(--acc)"/><line x1="150" y1="144" x2="150" y2="111" style="stroke:var(--grav);stroke-width:2.6"/><path d="M150,104 L154.5,113 L145.5,113 Z" style="fill:var(--grav)"/><line x1="190" y1="130" x2="190" y2="111" style="stroke:var(--frc);stroke-width:2.6"/><path d="M190,104 L194.5,113 L185.5,113 Z" style="fill:var(--frc)"/><line x1="330" y1="116" x2="330" y2="77" style="stroke:var(--ink);stroke-width:2"/><path d="M330,70 L334.5,79 L325.5,79 Z" style="fill:var(--ink)"/></svg><span class="lab" style="left:30px;top:60px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">外部</span><span class="lab" style="left:30px;top:134px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">内部</span><span class="lab" style="left:110px;top:18px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">外部の気体の圧力</span><span class="lab" style="left:142px;top:158px;transform:translate(-100%,-50%);font-size:12px;color:var(--grav)">内部の気体の圧力</span><span class="lab" style="left:198px;top:144px;transform:translate(0,-50%);font-size:12px;color:var(--frc)">電流による圧力 \(\dfrac{B^2}{2\mu}\)</span><span class="lab" style="left:338px;top:92px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">膜の動き \(v\)</span><span class="lab" style="left:306px;top:100px;transform:translate(0,-50%);font-size:12px;color:var(--mute)">膜</span></div><figcaption>側面の膜のつり合い：（外部の圧力）＝（内部の圧力）＋（電流による圧力）。外部の方が大きいので δp ＞ 0、電流は膜を外へ押している。</figcaption></figure>
+<p>\(\delta p\gt0\) なので、外部の気体の圧力の方が内部より大きい。膜の単位面積について</p>
+<p class="law">力のつり合い（側面の膜・外向き正）</p>
+$$(\text{内部の圧力})+p_I-(\text{外部の圧力})=0\qquad\therefore\ p_I=\delta p=\frac{B^2}{2\mu}\gt0$$
+<p>電流がつくる圧力 \(p_I\) は外向き、つまりコイルを膨らませる方向にはたらいている（ワ：①）。</p>
+<div class="box"><b>式の立て方</b>
+<p>圧力のする仕事は「圧力 × 面積 × 動いた距離 ＝ 圧力 × 体積変化」です。側面の面積は \(2\pi rd\)、動いた距離は \(v\Delta t\) なので、体積変化は \(2\pi rd\cdot v\Delta t\) で、ヌと一致します。</p>
+<p>\(\delta p\) は「外部 − 内部」と定義されています。膜が外へ動くとき、外部の気体は動きと逆向きに押しているので、\(\delta p\gt0\) なら圧力差の仕事は負です。だからルにはマイナスがつきます。</p>
+<p>ワは、\(\delta p\) の符号から「気体だけでは膜は内向きに押されている」と読み、それでも膜がつり合っている（ゆっくり動く）ことから、残りの力である電流の圧力が外向きだと判断します。</p></div>
+<div class="box"><b>補足</b><br><b>電流が膜を押す仕事として読む</b>　膜と導線の質量や伸び縮みの仕事は無視できるので、膜にはたらく 3 つの圧力（外部の気体・内部の気体・電流）がする仕事の合計は 0 です。したがって「電流が膜を押す仕事 ＝ \(-\Delta w\)」で、収支の式は<br>（電源の仕事）＝（コイルのエネルギーの増加）＋（電流が膜を押し広げる仕事）<br>と読めます。電源の仕事の半分がコイルにたまり、半分は膜を通して気体を押す仕事になっています。<br><b>力から直接確かめる</b>　導線は磁場から力を受けます。コイルの内側の磁束密度は \(B\)、外側は 0 なので、導線の位置ではその平均 \(\dfrac B2\) と考えます。軸方向の長さ 1 あたりに流れる電流は \(\dfrac{NI}{d}=\dfrac B\mu\) なので、膜の面積 1 あたりの力は \(\dfrac B\mu\times\dfrac B2=\dfrac{B^2}{2\mu}\) となり、エネルギーから求めた値と一致します。向きは、フレミングの左手の法則で外向きです。<br><b>エネルギー密度と同じ値</b>　⑴ の補足で見たように、\(\dfrac{B^2}{2\mu}\) は磁場のエネルギーの体積 1 あたりの値でした。磁場は、体積 1 あたりのエネルギーと同じ大きさの圧力で、まわりの電流を外へ押します。<br><b>電源の仕事を忘れると向きが逆になる</b>　もし \(\Delta W\) を入れずに「\(\Delta U=\Delta w\)」としてしまうと、\(\delta p=-\dfrac{B^2}{2\mu}\) となり、電流は膜を縮める向きという逆の結論になります。電流一定のときは電源が \(2\Delta U\) の仕事をするので、コイルは \(U\) が<b>増える</b>向き（\(L\) が増える向き）に力を受けます。</div>
+<div class="box chui"><b>注意点</b>
+<p>・\(\delta p\gt0\)（外部の圧力が大きい）を見て「膜は外から押されているから ②」と答えないこと。\(\delta p\) は気体だけの圧力差で、電流の圧力はそれと<b>つり合う逆向き</b>です。<br>・ルは \(\delta p\) の定義（外部 − 内部）と膜の動く向き（外向き）から符号を決めます。「気体がした仕事 ＝ \(p\Delta V\)」をそのまま使うと符号をまちがえます。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：膜の矢印は、青が外部の気体、緑が内部の気体、赤が電流による圧力です。青 ＝ 緑 ＋ 赤 でつり合っています。電流 \(I\) を大きくすると赤い矢印が \(I^2\) に比例して長くなり、その分だけ内部の気体の圧力は小さくてすみます。</div>
+<button class="goto" data-q="f">この状況にする</button>
+</div></details>
+
+<details id="d-g"><summary>⑶ カ　長さが伸びるときの外部電源の仕事<span class="ans">答 カ：\(-\dfrac{\mu\pi r^2N^2I^2v}{d^2}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>今度は「半径 \(r\) を固定」して長さが変わる。巻き数 \(N\) はそのままなので巻き数密度 \(\dfrac Nd\) が下がり、\(B\) が小さくなる。面積は変わらないので、\(B\) の変化 × 面積が磁束の変化になる。あとは ⑵ と同じ手順で、起電力 → 電源の仕事と進む。</p>
+<h3>解答</h3>
+<p>\(\Delta t\) 後の磁束密度は \(B'=\dfrac{\mu NI}{d+v\Delta t}\) である。近似式 (ii) より、1 巻きを貫く磁束の変化は</p>
+$$\Delta\Phi'=\mu NI\pi r^2\left(\frac{1}{d+v\Delta t}-\frac1d\right)\nobreak\fallingdotseq-\frac{\mu\pi r^2NIv}{d^2}\Delta t$$
+<p class="law">ファラデーの電磁誘導の法則（\(N\) 巻き）</p>
+$$V'=N\frac{\Delta\Phi'}{\Delta t}=-\frac{\mu\pi r^2N^2Iv}{d^2}$$
+<p>磁束が減るので、⑴ で電流を減らしたときと同じ向き（下流側が高電位）で、符号は負である。電源の仕事は</p>
+$$\Delta W'=V'I\Delta t\qquad\therefore\ \Delta W'=-\frac{\mu\pi r^2N^2I^2\cfic{v}}{d^2}\times\Delta t$$
+<div class="box"><b>式の立て方</b>
+<p>⑵ では「\(B\) 一定・面積が変わる」、⑶ では「面積一定・\(B\) が変わる」です。どちらも、まず「何が固定されていて、何が変わるか」を問題文から読み取り、\(\Phi=B\times\pi r^2\) のどちらが変わるかを決めます。</p>
+<p>近似式 (ii) は \(x=d\)、\(\Delta x=v\Delta t\) として使います。マイナスがつくのは、長さが伸びると \(\dfrac1d\) が小さくなるからです。</p></div>
+<div class="box"><b>補足</b><br><b>負の仕事の意味</b>　起電力が負ということは、コイルの下流側が高電位で、コイルが電池のように電流を押し出しているということです。電源はエネルギーを受け取る側になっています（充電される電池と同じ）。<br><b>自己インダクタンスで考える</b>　\(L=\dfrac{\mu\pi r^2N^2}{d}\) は \(d\) に反比例するので、長さが伸びると \(L\) は減ります。\(\Delta W'=I^2\Delta L\) に \(\Delta L\fallingdotseq-\dfrac{\mu\pi r^2N^2}{d^2}v\Delta t\) を入れても同じ答えになります。<br><b>束縛条件</b>　ここでの制約は「半径 \(r\) が一定」「巻き数密度が一様のまま伸びる」です。これでコイルの形は長さ 1 つで表せて、どの巻きも同じ磁束 \(B'\pi r^2\) に貫かれると言えます。</div>
+<div class="box chui"><b>注意点</b>
+<p>・カは負の値です。「仕事の大きさ」と思って絶対値で答えないこと。問題文は「外部電源がコイルに対して行う仕事」なので、符号つきで答えます。<br>・長さが変わっても「\(B\) は一定」としてしまうと \(\Delta\Phi'=0\) になります。巻き数が同じまま長くなるので、巻き数密度が下がります。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：長さが伸びると青い線（磁束）が減り、コイルの右（下流）側が「高電位」になります。棒グラフの電源の仕事は負です。\(v\) を負にして縮めると、すべての符号が逆になります。</div>
+<button class="goto" data-q="g">この状況にする</button>
+</div></details>
+
+<details id="d-h"><summary>問1　長さが変わるときの圧力差 \(\delta p\)<span class="ans">答 \(\delta p=-\dfrac{B^2}{2\mu}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>⑵ と同じ収支の式「（エネルギーの増加）＝（電源の仕事）＋（圧力差の仕事）」を、長さが変わる場合について立てる。必要なのは、エネルギーの変化（ホの式で \(d\to d+v\Delta t\)）、電源の仕事（カ）、体積の変化の 3 つである。</p>
+<h3>解答</h3>
+<p>ホの式と近似式 (ii) より、コイルのエネルギーの変化は</p>
+$$\Delta U'=\frac{\mu\pi r^2N^2I^2}{2}\left(\frac{1}{d+v\Delta t}-\frac1d\right)\nobreak\fallingdotseq-\frac{\mu\pi r^2N^2I^2v}{2d^2}\Delta t$$
+<p>体積の増加は \(\pi r^2\cdot v\Delta t\) なので、圧力差が膜（端面）にした仕事は ⑵ ルと同様に</p>
+$$\Delta w'=-\delta p\cdot\pi r^2v\,\Delta t$$
+<p class="law">エネルギー保存（コイルのエネルギーの収支）</p>
+$$\Delta U'=\Delta W'+\Delta w'$$
+$$-\frac{\mu\pi r^2N^2I^2v}{2d^2}\Delta t\nobreak=-\frac{\mu\pi r^2N^2I^2v}{d^2}\Delta t-\pi r^2v\,\delta p\,\Delta t\qquad\therefore\ \delta p=-\frac{\mu N^2I^2}{2d^2}$$
+<p>\(B=\dfrac{\mu NI}{d}\) を使って</p>
+$$\therefore\ \delta p=-\frac{\cfrc{B^2}}{2\mu}$$
+<figure class="fig"><div class="fg" role="img" aria-label="長さが伸びるときのエネルギーの流れ" style="width:420px;height:130px"><svg width="420" height="130" viewBox="0 0 420 130"><rect x="10" y="40" width="110" height="50" rx="6" style="fill:none;stroke:var(--fr);stroke-width:1.5"/><rect x="155" y="40" width="110" height="50" rx="6" style="fill:none;stroke:var(--acc);stroke-width:1.5"/><rect x="300" y="40" width="110" height="50" rx="6" style="fill:none;stroke:var(--grav);stroke-width:1.5"/><line x1="152" y1="65" x2="130" y2="65" style="stroke:var(--ink);stroke-width:2.4"/><path d="M123,65 L132,60.5 L132,69.5 Z" style="fill:var(--ink)"/><line x1="297" y1="65" x2="275" y2="65" style="stroke:var(--ink);stroke-width:2.4"/><path d="M268,65 L277,60.5 L277,69.5 Z" style="fill:var(--ink)"/></svg><span class="lab" style="left:65px;top:56px;transform:translate(-50%,-50%);font-size:12px;color:var(--fr)">外部電源</span><span class="lab" style="left:210px;top:56px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">コイル</span><span class="lab" style="left:355px;top:56px;transform:translate(-50%,-50%);font-size:12px;color:var(--grav)">膜内外の気体</span><span class="lab" style="left:210px;top:76px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">増加 −1</span><span class="lab" style="left:137.5px;top:51px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">2</span><span class="lab" style="left:282.5px;top:51px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">1</span><span class="lab" style="left:65px;top:106px;transform:translate(-50%,-50%);font-size:12px;color:var(--fr)">電源の仕事 −2</span><span class="lab" style="left:355px;top:106px;transform:translate(-50%,-50%);font-size:12px;color:var(--grav)">圧力差の仕事 ＋1</span></div><figcaption>長さが伸びるとき（コイルが失うエネルギーを 1 とした比）。気体が端面を押した仕事とコイルが失ったエネルギーが、合わせて電源にもどる。</figcaption></figure>
+<div class="box"><b>式の立て方</b>
+<p>⑵ の式の「半径方向」を「長さ方向」に読みかえます。動くのは両端面（面積 \(\pi r^2\)）で、長さが \(v\Delta t\) 伸びるので体積変化は \(\pi r^2v\Delta t\) です。端面も外向きに動くので、圧力差の仕事の形は ⑵ と同じ \(-\delta p\times\)（体積変化）になります。</p>
+<p>3 つの項の符号を確かめます。エネルギーは減る（負）、電源の仕事は負でその 2 倍、だから圧力差の仕事は正で、\(\delta p\lt0\) です。</p></div>
+<div class="box"><b>補足</b><br><b>⑵ と大きさが同じで符号が逆</b>　半径方向では \(\delta p=+\dfrac{B^2}{2\mu}\)、長さ方向では \(-\dfrac{B^2}{2\mu}\) です。磁場は、磁力線に垂直な向き（側面）には押し広げる圧力、磁力線に沿った向き（端面）には引き縮める力を、どちらも \(\dfrac{B^2}{2\mu}\) の大きさでおよぼします。「磁力線は、ゴムひものように縮もうとし、となりどうしは押し合う」とイメージできます。<br><b>\(L\) が増える向きに力を受ける</b>　電流一定のとき、コイルは自己インダクタンス \(L=\dfrac{\mu\pi r^2N^2}{d}\) が大きくなる向きに力を受けます。\(L\) は \(r\) が大きいほど、\(d\) が小さいほど大きいので、「半径は広がろうとし、長さは縮もうとする」とまとめられます。<br><b>エネルギーの流れ</b>　長さが伸びるとき、内部の気体が端面を押してする仕事（比で 1）と、コイルが失うエネルギー（1）が、合わせて電源にもどります（2）。⑵ とちょうど逆向きの流れです。</div>
+<div class="box chui"><b>注意点</b>
+<p>・「解答には \(\mu\) と \(B\) のみ」とあるので、\(-\dfrac{\mu N^2I^2}{2d^2}\) で止めずに \(B\) で書き直します。<br>・\(\Delta U'\) と \(\Delta W'\) のどちらも負で、大きさが 2 倍ちがいます。符号を 1 つでも落とすと \(\delta p\) の符号が変わるので、3 つの項の符号を並べて確かめます。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：棒グラフで「電源の仕事（負）＋ 圧力差の仕事（正）＝ エネルギーの増加（負）」になっています。長さが伸びるにつれて \(B\) が小さくなるので、端面の赤い矢印（電流による圧力）も短くなっていきます。</div>
+<button class="goto" data-q="h">この状況にする</button>
+</div></details>
+
+<details id="d-i"><summary>問2・問3　電流が両端面につくる圧力の向きとその説明<span class="ans">答 問2：②　問3：となり合う巻きには同じ向きの電流が流れ、同じ向きの平行電流は引き合うから</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>問2 は ⑵ ワと同じく、\(\delta p\) の符号と端面のつり合いから決める。問3 は「各一巻きの導線を流れる電流が相互に及ぼす力」とあるので、となり合う巻きを 2 本の平行電流と見て、その間の力の向きを答える。</p>
+<h3>解答</h3>
+<p><b>問2</b>　問1 より \(\delta p\lt0\) なので、内部の気体の圧力の方が外部より大きい。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="端面の膜にはたらく圧力" style="width:400px;height:170px"><svg width="400" height="170" viewBox="0 0 400 170"><polyline points="220,30 220,140" style="fill:none;stroke:var(--mute);stroke-width:3"/><polyline points="60,30 220,30" style="fill:none;stroke:var(--mute);stroke-width:1.5"/><polyline points="60,140 220,140" style="fill:none;stroke:var(--mute);stroke-width:1.5"/><line x1="270" y1="55" x2="231" y2="55" style="stroke:var(--acc);stroke-width:2.6"/><path d="M224,55 L233,50.5 L233,59.5 Z" style="fill:var(--acc)"/><line x1="144" y1="85" x2="209" y2="85" style="stroke:var(--grav);stroke-width:2.6"/><path d="M216,85 L207,89.5 L207,80.5 Z" style="fill:var(--grav)"/><line x1="216" y1="115" x2="193" y2="115" style="stroke:var(--frc);stroke-width:2.6"/><path d="M186,115 L195,110.5 L195,119.5 Z" style="fill:var(--frc)"/></svg><span class="lab" style="left:276px;top:55px;transform:translate(0,-50%);font-size:12px;color:var(--acc)">外部の気体の圧力</span><span class="lab" style="left:138px;top:85px;transform:translate(-100%,-50%);font-size:12px;color:var(--grav)">内部の気体の圧力</span><span class="lab" style="left:180px;top:115px;transform:translate(-100%,-50%);font-size:12px;color:var(--frc)">電流による圧力 \(\dfrac{B^2}{2\mu}\)</span><span class="lab" style="left:220px;top:16px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">端面の膜</span><span class="lab" style="left:70px;top:152px;transform:translate(0,-50%);font-size:11px;color:var(--mute)">コイルの内部</span></div><figcaption>端面の膜のつり合い：（内部の圧力）＝（外部の圧力）＋（電流による圧力）。内部の方が大きいので δp ＜ 0、電流は端面を内へ引いている。</figcaption></figure>
+<p class="law">力のつり合い（端面の膜・外向き正）</p>
+$$(\text{内部の圧力})+p_I-(\text{外部の圧力})=0\qquad\therefore\ p_I=\delta p=-\frac{B^2}{2\mu}\lt0$$
+<p>電流がつくる圧力は内向きで、コイルが円筒軸方向に縮もうとする圧力がはたらいている（②）。</p>
+<p><b>問3</b>　コイルのとなり合う巻きの導線には、同じ向きに電流が流れている。同じ向きに流れる平行電流は互いに引き合うので、各巻きは互いに近づこうとし、コイル全体として円筒軸方向に縮もうとする圧力がはたらく。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="平行電流どうしの力" style="width:420px;height:206px"><svg width="420" height="206" viewBox="0 0 420 206"><polyline points="50,40 50,150" style="fill:none;stroke:var(--ink);stroke-width:2.4"/><line x1="50" y1="120" x2="50" y2="133" style="stroke:var(--fr);stroke-width:2.4"/><path d="M50,140 L45.5,131 L54.5,131 Z" style="fill:var(--fr)"/><polyline points="95,40 95,150" style="fill:none;stroke:var(--ink);stroke-width:2.4"/><line x1="95" y1="120" x2="95" y2="133" style="stroke:var(--fr);stroke-width:2.4"/><path d="M95,140 L90.5,131 L99.5,131 Z" style="fill:var(--fr)"/><polyline points="140,40 140,150" style="fill:none;stroke:var(--ink);stroke-width:2.4"/><line x1="140" y1="120" x2="140" y2="133" style="stroke:var(--fr);stroke-width:2.4"/><path d="M140,140 L135.5,131 L144.5,131 Z" style="fill:var(--fr)"/><line x1="54" y1="80" x2="62" y2="80" style="stroke:var(--frc);stroke-width:2.4"/><path d="M69,80 L60,84.5 L60,75.5 Z" style="fill:var(--frc)"/><line x1="91" y1="80" x2="83" y2="80" style="stroke:var(--frc);stroke-width:2.4"/><path d="M76,80 L85,75.5 L85,84.5 Z" style="fill:var(--frc)"/><line x1="99" y1="80" x2="107" y2="80" style="stroke:var(--frc);stroke-width:2.4"/><path d="M114,80 L105,84.5 L105,75.5 Z" style="fill:var(--frc)"/><line x1="136" y1="80" x2="128" y2="80" style="stroke:var(--frc);stroke-width:2.4"/><path d="M121,80 L130,75.5 L130,84.5 Z" style="fill:var(--frc)"/><circle cx="310" cy="108" r="44" style="fill:none;stroke:var(--ink);stroke-width:2.4"/><line x1="354" y1="117" x2="354" y2="106" style="stroke:var(--fr);stroke-width:2.4"/><path d="M354,99 L358.5,108 L349.5,108 Z" style="fill:var(--fr)"/><line x1="359" y1="108" x2="371" y2="108" style="stroke:var(--frc);stroke-width:2.4"/><path d="M378,108 L369,112.5 L369,103.5 Z" style="fill:var(--frc)"/><line x1="319" y1="64" x2="308" y2="64" style="stroke:var(--fr);stroke-width:2.4"/><path d="M301,64 L310,59.5 L310,68.5 Z" style="fill:var(--fr)"/><line x1="310" y1="59" x2="310" y2="47" style="stroke:var(--frc);stroke-width:2.4"/><path d="M310,40 L314.5,49 L305.5,49 Z" style="fill:var(--frc)"/><line x1="266" y1="99" x2="266" y2="110" style="stroke:var(--fr);stroke-width:2.4"/><path d="M266,117 L261.5,108 L270.5,108 Z" style="fill:var(--fr)"/><line x1="261" y1="108" x2="249" y2="108" style="stroke:var(--frc);stroke-width:2.4"/><path d="M242,108 L251,103.5 L251,112.5 Z" style="fill:var(--frc)"/><line x1="301" y1="152" x2="312" y2="152" style="stroke:var(--fr);stroke-width:2.4"/><path d="M319,152 L310,156.5 L310,147.5 Z" style="fill:var(--fr)"/><line x1="310" y1="157" x2="310" y2="169" style="stroke:var(--frc);stroke-width:2.4"/><path d="M310,176 L305.5,167 L314.5,167 Z" style="fill:var(--frc)"/></svg><span class="lab" style="left:95px;top:22px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">となり合う巻き（同じ向き）</span><span class="lab" style="left:95px;top:168px;transform:translate(-50%,-50%);font-size:12px;color:var(--frc)">引き合う → 軸方向に縮もうとする</span><span class="lab" style="left:152px;top:130px;transform:translate(0,-50%);font-size:13px;color:var(--fr)">\(I\)</span><span class="lab" style="left:310px;top:14px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">1 巻きを軸方向から見る</span><span class="lab" style="left:310px;top:194px;transform:translate(-50%,-50%);font-size:12px;color:var(--frc)">向かい合う部分は逆向き → 反発して広がろうとする</span></div><figcaption>左：となり合う巻きは同じ向きの平行電流なので引き合う（⑶）。右：1 巻きの向かい合う部分は逆向きの電流なので反発する（⑵）。</figcaption></figure>
+<div class="box"><b>式の立て方</b>
+<p>気体だけを見ると、内部の方が圧力が高いので端面は外へ押されています。それでも端面がつり合っているのは、電流による力が内向きに引いているからです。⑵ ワと同じ論法で、符号だけが逆になります。</p>
+<p>問3 の「引き合う」は、次のように確かめられます。となりの巻きの電流がつくる磁場の向きを右ねじの法則で決め、その磁場の中にある自分の巻きの電流が受ける力の向きをフレミングの左手の法則で決めると、となりの巻きに向かう向きになります。</p></div>
+<div class="box"><b>補足</b><br><b>⑵ ワも平行電流で説明できる</b>　1 巻きの円形の導線では、中心をはさんで向かい合う部分の電流が逆向きです。逆向きの平行電流は反発し合うので、輪は広がろうとします。これが、電流が膜を膨らませる向きに押す理由です。<br><b>まとめ</b>　電流を流したソレノイドは、半径方向には広がろうとし、軸方向には縮もうとします。大きな電流を流す電磁石のコイルが、広がる力に耐えるようにじょうぶに作られているのは、このためです。</div>
+<div class="box chui"><b>注意点</b>
+<p>・問3 は「電流が相互に及ぼす力に基づいて」と指定されています。エネルギーや \(\delta p\) の符号だけで説明すると、問いに答えたことになりません。「同じ向きの電流」「引き合う」の 2 点を入れます。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：左下の拡大図で、となり合う巻きの間の赤い矢印が引き合う力です。長さが伸びて巻きの間隔が開くと矢印が短くなり、電流 \(I\) を大きくすると長くなります。</div>
+<button class="goto" data-q="i">この状況にする</button>
+</div></details>
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);c2.fillText(r.t,cx,yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0));cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0-14,CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,true);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,true);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ================= model =================
+ Units: r, d = initial radius / length, I0 = reference current, B0 = μN I0/d, L0 = μπr²N²/d, U0 = ½L0 I0².
+ Inductance L = r²/d (×L0), B = I/d (×B0), U = L I² (×U0).
+ Modes: S static (scene a), K current ramp I = Is + k t (b, c), R radius r = 1 + v t (d, e, f), X length d = 1 + v t (g, h, i).
+ EMF (positive = upstream side of the current is at higher potential) V = d(LI)/dt.
+ Source work W = ∫VI dt, pressure-difference work w = ΔU − W (R: −δp·ΔVol with δp = +B²/2μ, X: δp = −B²/2μ). */
+const st={q:"ALL",I:1,r:1,d:1,k:1,v:1,spd:1,mode:"R"};
+const SL=[
+ ["I","I","電流（I₀ の何倍か）","倍",0.5,1.5,0.05,2,"ALL a d e f g h i"],
+ ["r","r","半径（基準の何倍か）","倍",0.6,1.4,0.05,2,"a"],
+ ["d","d","長さ（基準の何倍か）","倍",0.7,1.3,0.05,2,"a"],
+ ["k","","電流を変える速さ ΔI/Δt（負は減らす）","倍",-2,2,0.5,1,"b c"],
+ ["v","v","膜が動く速さ（負は縮む向き）","倍",-2,2,0.5,1,"ALL d e f g h i"],
+ ["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={B:"コイル内部の磁束密度 B（右向き）",I:"コイルを流れる電流 I",d:"コイルの長さ d",V:"誘導起電力（電流の上流側が高電位のとき正）",L:"自己インダクタンス L",W:"外部電源がコイルにした仕事",dU:"コイルにたくわえられたエネルギーの増加",U:"コイルにたくわえられたエネルギー",w:"膜内外の気体の圧力差が膜にした仕事",dPhi:"1 巻きを貫く磁束の増加 ΔΦ",Phi:"1 巻きを貫く磁束 Φ",pm:"電流（磁場）が膜におよぼす圧力",po:"外部の気体の圧力",pi:"内部の気体の圧力",dp:"圧力差 δp ＝（外部の圧力）−（内部の圧力）"};
+const cv=mkCv($("#cv"),n=>n?[480,1000]:[1000,660]);
+let S=null,TT=1,EM=1;
+const md=()=>{const q=st.q;return q==="a"?"S":"bc".includes(q)?"K":"ghi".includes(q)?"X":q==="ALL"?st.mode:"R"};
+const Tend=()=>{const m=md();if(m==="S")return 1;if(m==="K")return st.k?1/Math.abs(st.k):1;return st.v?(st.v>0?0.6:0.4)/Math.abs(st.v):1};
+function at(t){const m=md();let r=1,d=1,I=st.I,k=0,v=0,Is=I;
+ if(m==="S"){r=st.r;d=st.d}
+ else if(m==="K"){k=st.k;Is=k>0?0.5:k<0?1.5:1;I=Is+k*t}
+ else if(m==="R"){v=st.v;r=1+v*t}
+ else{v=st.v;d=1+v*t}
+ const L=r*r/d,B=I/d,U=L*I*I,dL=m==="R"?2*r*v/d:m==="X"?-r*r*v/(d*d):0,V=dL*I+L*k;
+ const Us=m==="S"?U:Is*Is,dU=U-Us,W=m==="K"?L*(I*I-Is*Is):m==="S"?0:2*I*I*(L-1),w=dU-W;
+ const PW=2*V*I,PU=m==="K"?2*L*I*k:dL*I*I;
+ return{m,r,d,I,k,v,L,B,U,Phi:B*r*r,V,dU,W,w,PW,PU,Pw:PU-PW,dp:m==="X"?-B*B:m==="R"?B*B:0,vol:r*r*d}}
+function restart(){TT=Tend();const e=at(TT);EM=Math.max(0.3,Math.abs(e.W),Math.abs(e.dU),Math.abs(e.w));S={t:0,hold:0,flow:S?S.flow:0}}
+function onParam(){restart()}
+function step(dt){if(!S)return;dt=Math.max(0,dt);const s=at(S.t);S.flow+=dt*s.I;
+ if(S.t>=TT){S.hold+=dt;if(S.hold>1.8)restart();return}
+ S.t=Math.min(TT,S.t+dt*0.16*Math.max(1,TT>1?TT:1)*(TT>1?1:1))}
+/* ---------- drawing ---------- */
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=52,r=24,t=56,b=36){return{x:B.x+l,y:B.y+t,w:B.w-l-r,h:B.h-t-b}}
+const nf=(v,d=2)=>{let s=(+v).toFixed(d);if(/^-0\.?0*$/.test(s))s=s.slice(1);return s.replace(/^-/,"−")};
+const sg=(v,d=2)=>(v>=-1e-9?"＋":"−")+nf(Math.abs(v),d);
+const showP=()=>"fhi".includes(st.q)||st.q==="ALL";
+function sideView(c,B,s){const n=cv.narrow,m=s.m,cx=B.x+B.w/2,cy=B.y+186,sR=44,sD=n?232:280,R=s.r*sR,D=s.d*sD,x0=cx-D/2,x1=cx+D/2,NT=14,bal=m==="R"||m==="X",cap=bal?Math.min(18,R*0.4):0,ex=Math.min(R*0.2,D/NT*0.36);
+ /* membrane / cylinder */
+ c.beginPath();if(bal){c.moveTo(x0,cy-R);c.lineTo(x1,cy-R);c.ellipse(x1,cy,cap,R,0,-Math.PI/2,Math.PI/2);c.lineTo(x0,cy+R);c.ellipse(x0,cy,cap,R,0,Math.PI/2,Math.PI*1.5)}else c.rect(x0,cy-R,D,2*R);
+ c.fillStyle=alpha(CL.grav,bal?0.08:0.04);c.fill();c.strokeStyle=alpha(CL.mute,0.9);c.lineWidth=bal?1.6:1.2;c.stroke();
+ if(bal&&(m==="R"?Math.abs(s.r-1):Math.abs(s.d-1))>0.01){c.setLineDash([4,4]);c.strokeStyle=alpha(CL.mute,0.55);c.lineWidth=1;c.strokeRect(cx-sD/2,cy-sR,sD,2*sR);c.setLineDash([])}
+ const xs=[];for(let i=0;i<NT;i++)xs.push(x0+D*(i+0.5)/NT);
+ /* back halves of the turns */
+ xs.forEach(x=>{c.beginPath();c.ellipse(x,cy,ex,R,0,Math.PI/2,Math.PI*1.5);c.strokeStyle=alpha(CL.ink,0.22);c.lineWidth=1.2;c.stroke()});
+ /* field lines */
+ const nl=Math.max(0,Math.min(11,Math.round(5*s.B*s.r)));glow(c,["B","Phi"],CL.acc);
+ for(let j=0;j<nl;j++){const y=cy+R*0.84*((j+0.5)/nl*2-1);line(c,[[x0+4,y],[x1-4,y]],alpha(CL.acc,0.7),W_(["B","Phi"],1.3));[0.3,0.72].forEach(f=>{const x=x0+D*f;arrow(c,x-8,y,x+6,y,CL.acc,W_(["B","Phi"],1.3))})}
+ noglow(c);ktag(c,"B","B",cx+D*0.02,cy-R*0.42,CL.acc,{s:14,m:1,al:"center",bg:1});
+ /* front halves + current */
+ glow(c,"I",CL.fr);xs.forEach((x,i)=>{c.beginPath();c.ellipse(x,cy,ex,R,0,-Math.PI/2,Math.PI/2);c.strokeStyle=HL("I")?CL.fr:CL.ink;c.lineWidth=W_("I",1.8);c.stroke();
+  c.fillStyle=CL.fr;c.beginPath();c.moveTo(x+ex,cy+7);c.lineTo(x+ex-4,cy-3);c.lineTo(x+ex+4,cy-3);c.closePath();c.fill();
+  const th=-Math.PI/2+Math.PI*(((S.flow*0.55+i*0.37)%1+1)%1);dot(c,x+ex*Math.cos(th),cy+R*Math.sin(th),2.3,alpha(CL.fr,0.85))});noglow(c);
+ /* leads and source */
+ const xa=xs[0],xb=xs[NT-1],yS=B.y+B.h-58;line(c,[[xa,cy+R],[xa,yS],[cx-42,yS]],CL.ink,1.6);line(c,[[xb,cy+R],[xb,yS],[cx+42,yS]],CL.ink,1.6);
+ rect(c,cx-42,yS-14,84,28,CL.bg,CL.ink,1.4);txt(c,"外部電源",cx,yS,CL.ink,{s:12,al:"center"});
+ const ym=(cy+R+yS)/2+8;karrow(c,"I",xa,ym+12,xa,ym-12,CL.fr,2.4);karrow(c,"I",xb,ym-12,xb,ym+12,CL.fr,2.4);ktag(c,"I","I",xa-14,ym,CL.fr,{s:14,m:1,al:"center"});
+ if(Math.abs(s.V)>1e-9){ktag(c,"V",s.V>0?"高電位":"低電位",xa+10,ym,CL.fic,{s:11});ktag(c,"V",s.V>0?"低電位":"高電位",xb-10,ym,CL.fic,{s:11,al:"right"})}
+ const msg=Math.abs(s.V)<1e-9?"起電力 0：電源は仕事をしない":s.V>0?"起電力 ＋：電源 → コイルへエネルギーが移る":"起電力 −：コイル → 電源へエネルギーがもどる";
+ txt(c,msg,cx,yS+30,Math.abs(s.V)<1e-9?CL.mute:CL.fic,{s:12,b:1,al:"center"});
+ /* pressures on the membrane */
+ if(bal&&showP()){const Lm=Math.max(5,Math.min(30,16*s.B*s.B));
+  if(m==="R"){const Lo=38,Li=Math.max(6,Lo-Lm);[0.2,0.5,0.8].forEach(f=>[-1,1].forEach(u=>{const x=x0+D*f,ys=cy+u*R;
+    karrow(c,["po","dp"],x,ys+u*(Lo+3),x,ys+u*3,CL.acc,2.2);karrow(c,["pi","dp"],x-9,ys-u*(Li+3),x-9,ys-u*3,CL.grav,2.2);karrow(c,"pm",x+9,ys-u*(Lm+3),x+9,ys-u*3,CL.frc,2.4)}))}
+  else{const Lm=Math.max(6,Math.min(34,28*s.B*s.B)),Lo=22,Li=Lo+Lm;[-1,1].forEach(u=>{const xe=cx+u*(D/2+cap);
+    karrow(c,["po","dp"],xe+u*(Lo+3),cy-16,xe+u*3,cy-16,CL.acc,2.2);karrow(c,["pi","dp"],xe-u*(Li+3),cy,xe-u*3,cy,CL.grav,2.2);karrow(c,"pm",xe-u*3,cy+16,xe-u*(Lm+3),cy+16,CL.frc,2.4)})}
+  const ly=B.y+56;let lx=B.x+12;[["po","外部の気体","acc"],["pi","内部の気体","grav"],["pm","電流による圧力","frc"]].forEach(([k,l,col])=>{line(c,[[lx,ly],[lx+14,ly]],CL[col],3);ktag(c,k,l,lx+19,ly,CL[col],{s:11});lx+=n?(l.length*11+34):(l.length*11+40)})}
+ /* motion arrows and dimensions */
+ if(m==="R"){if(s.v){const x=x0+D*0.35,u=Math.sign(s.v);arrow(c,x,cy-R-5-(u<0?20:0),x,cy-R-5-(u<0?0:20),CL.ink,2);txt(c,"v",x+7,cy-R-16,CL.ink,{s:13,m:1})}
+  dimV(c,x1+cap+(n?8:14),cy-R,cy,nf(s.r,2)+"r",CL.ink,"r")}
+ else if(m==="X"){if(s.v){const u=Math.sign(s.v),xx=x1-24;arrow(c,xx-(u<0?-12:12),cy-R-12,xx+(u<0?-12:12),cy-R-12,CL.ink,2);txt(c,"v",xx,cy-R-24,CL.ink,{s:13,m:1,al:"center"})}
+  dimH(c,x0,x1,cy+R+12,nf(s.d,2)+"d",CL.ink,"d")}
+ else{glow(c,"d",CL.ink);dimH(c,x0,x1,cy-R-30,st.d===1?"d":nf(s.d,2)+"d",CL.ink,"d");noglow(c);dimV(c,x1+14,cy-R,cy,st.r===1?"r":nf(s.r,2)+"r",CL.ink,"r")}}
+function crossView(c,B,s){const n=cv.narrow,q=st.q;ttl(c,B,"右端から見た断面",n?"":"⊙：磁束密度（紙面の手前向き）");
+ const cx=B.x+B.w/2,cy=B.y+B.h/2+22,sc=Math.min(B.w-40,B.h-76)/2/(showP()?2.05:1.75),R=s.r*sc,sp=n?15:19,a=Math.min(0.95,0.2+0.55*s.B);
+ if(s.m==="R"&&Math.abs(s.r-1)>0.004){c.beginPath();c.arc(cx,cy,Math.max(R,sc),0,7);c.moveTo(cx+Math.min(R,sc),cy);c.arc(cx,cy,Math.min(R,sc),0,7,true);c.fillStyle=alpha(CL.acc,HL("dPhi")?0.4:0.16);c.fill("evenodd");c.setLineDash([4,3]);c.beginPath();c.arc(cx,cy,sc,0,7);c.strokeStyle=CL.mute;c.lineWidth=1;c.stroke();c.setLineDash([])}
+ c.save();c.beginPath();c.arc(cx,cy,R,0,7);c.clip();glow(c,["B","Phi"],CL.acc);
+ for(let i=-9;i<=9;i++)for(let j=-9;j<=9;j++){const x=cx+i*sp,y=cy+j*sp;if(Math.hypot(x-cx,y-cy)>R-5)continue;dot(c,x,y,3.6,null,alpha(CL.acc,a),1.1);dot(c,x,y,1.2,alpha(CL.acc,a))}
+ noglow(c);c.restore();
+ glow(c,"I",CL.fr);c.beginPath();c.arc(cx,cy,R,0,7);c.strokeStyle=HL("I")?CL.fr:CL.ink;c.lineWidth=W_("I",2.2);c.stroke();noglow(c);
+ [0.3,1.87,3.44,5.01].forEach(t0=>{const th=t0+S.flow*0.5,px=cx+R*Math.cos(th),py=cy-R*Math.sin(th),tx=-Math.sin(th),ty=-Math.cos(th);arrow(c,px-tx*7,py-ty*7,px+tx*7,py+ty*7,CL.fr,2.2)});
+ if(showP()&&s.m==="R"){const Lm=Math.max(6,Math.min(26,15*s.B*s.B));for(let k=0;k<8;k++){const th=k*Math.PI/4+0.39;karrow(c,"pm",cx+(R+3)*Math.cos(th),cy+(R+3)*Math.sin(th),cx+(R+3+Lm)*Math.cos(th),cy+(R+3+Lm)*Math.sin(th),CL.frc,2.2)}
+  txt(c,"電流が磁場から受ける力は外向き",cx,B.y+B.h-12,CL.frc,{s:11,al:"center"})}
+ else if(s.m==="R"&&Math.abs(s.r-1)>0.004)ktag(c,"dPhi","色の帯：増えた磁束",cx,B.y+B.h-12,CL.acc,{s:11,al:"center"});
+ else txt(c,"電流は反時計回り",cx,B.y+B.h-12,CL.fr,{s:11,al:"center"})}
+function wireView(c,B,s){const n=cv.narrow;ttl(c,B,n?"となり合う巻きの拡大":"となり合う巻きの拡大（手前側）",n?"":"同じ向きの平行電流は引き合う");
+ const cx=B.x+B.w/2,cy=B.y+B.h/2+16,sp=(n?30:44)*s.d,H=(B.h-104)/2,nw=n?4:5,len=Math.max(5,Math.min(sp/2-4,24*s.I*s.I/s.d));
+ for(let i=0;i<nw;i++){const x=cx+(i-(nw-1)/2)*sp;glow(c,"I",CL.fr);line(c,[[x,cy-H],[x,cy+H]],HL("I")?CL.fr:CL.ink,W_("I",2.4));noglow(c);arrow(c,x,cy+H*0.55,x,cy+H*0.55+16,CL.fr,2.4);
+  const ph=((S.flow*0.5+i*0.3)%1+1)%1;dot(c,x,cy-H+2*H*ph,2.3,alpha(CL.fr,0.85));
+  if(i<nw-1)[-0.45,0.1].forEach(f=>{karrow(c,"pm",x+3,cy+H*f,x+3+len,cy+H*f,CL.frc,2.2);karrow(c,"pm",x+sp-3,cy+H*f,x+sp-3-len,cy+H*f,CL.frc,2.2)})}
+ txt(c,n?"引き合う → 縮もうとする":"引き合う → 長さ方向に縮もうとする",cx,B.y+B.h-12,CL.frc,{s:11,al:"center"})}
+function plotG(c,B,o){ttl(c,B,o.title,o.sub);const n=cv.narrow,G=gbox(B,n?34:50,n?22:30,62,28),T=TT;let ym=0.2;for(let j=0;j<=40;j++){const s=at(T*j/40);o.curves.forEach(cu=>{ym=Math.max(ym,Math.abs(cu.f(s)))})}ym*=1.15;
+ const pos=o.pos,ax=axes(c,G,[0,T],pos?[0,ym]:[-ym,ym],{xl:"t",y0:0}),tn=Math.min(S.t,T);
+ o.curves.forEach((cu,ci)=>{const col=CL[cu.col],pts=[],gh=[];for(let j=0;j<=200;j++){const t=T*j/200,v=cu.f(at(t));(t<=tn+1e-9?pts:gh).push([ax.X(t),ax.Y(v)])}line(c,gh,alpha(col,0.2),1.2,cu.dash);glow(c,cu.key,col);line(c,pts,col,W_(cu.key,2.2),cu.dash);noglow(c);
+  const v=cu.f(at(tn));dot(c,ax.X(tn),ax.Y(v),4,col);const lw=mwid(c,cu.lab,{s:11}),rt=ax.X(tn)+8+lw>B.x+B.w-6;ktag(c,cu.key,cu.lab,rt?ax.X(tn)-8:ax.X(tn)+8,ax.Y(v)+(cu.dy?cu.dy(v):-11),col,{s:11,m:1,al:rt?"right":"left"})})}
+function drawBars(c,B,s){const n=cv.narrow,K=s.m==="K";ttl(c,B,"エネルギーの出入り（はじめから数えた量，単位 U₀）",K?"電源の仕事が、そのままコイルのエネルギーになる":"エネルギーの増加 ＝ 電源の仕事 ＋ 圧力差の仕事");
+ const it=K?[[s.W,"電源の仕事","fr","W"],[s.dU,"エネルギーの増加","acc","dU"]]:[[s.W,"電源の仕事","fr","W"],[s.w,"圧力差の仕事","grav","w"],[s.dU,"エネルギーの増加","acc","dU"]];
+ const G={x:B.x+(n?46:54),y:B.y+62,w:B.w-(n?76:90),h:B.h-62-78},em=EM*1.25,y0=G.y+G.h/2,Y=v=>y0-v/em*G.h/2,bw=G.w/it.length*0.46;
+ line(c,[[G.x-8,y0],[G.x+G.w+8,y0]],CL.mute,1.2);txt(c,"0",G.x-12,y0,CL.mute,{s:11,al:"right"});txt(c,"＋",G.x-12,G.y+8,CL.mute,{s:11,al:"right"});txt(c,"−",G.x-12,G.y+G.h-8,CL.mute,{s:11,al:"right"});
+ it.forEach(([v,l,col,k],j)=>{const x=G.x+G.w*(j+0.5)/it.length;glow(c,k,CL[col]);rect(c,x-bw/2,Math.min(Y(v),y0),bw,Math.max(1,Math.abs(Y(v)-y0)),alpha(CL[col],HL(k)?0.95:0.75));noglow(c);
+  ktag(c,k,l,x,G.y+G.h+16,CL[col],{s:n?11:12,al:"center"});txt(c,sg(v,2),x,Y(v)+(v>=0?-11:12),CL[col],{s:12,al:"center",m:1,b:1});
+  if(j<it.length-1)txt(c,j===it.length-2?"＝":"＋",G.x+G.w*(j+1)/it.length,G.y+G.h+16,CL.ink,{s:13,b:1,al:"center"})});
+ const t2=K?"電源の仕事 ＝ エネルギーの増加（外へ出ていく分はない）":s.m==="R"?(s.v>=0?"電源の仕事の半分がコイルに、半分が気体を押す仕事になる":"気体が膜を押しこむ仕事と、コイルが失うエネルギーが電源にもどる"):(s.v>=0?"コイルが失った分と気体が膜を押した仕事が電源にもどる":"電源の仕事の半分がコイルに、半分が気体を押す仕事になる");
+ txt(c,t2,B.x+B.w/2,B.y+B.h-34,CL.ink,{s:n?11:12,al:"center"});
+ if(!K)txt(c,"電源：増加：圧力差 ＝ 2：1：−1",B.x+B.w/2,B.y+B.h-14,CL.mute,{s:11,al:"center",m:1})}
+function drawBI(c,B,s){ttl(c,B,"B と I の関係（傾き μN/d）","長さ d を変えると傾きが変わる。半径 r では変わらない");const G=gbox(B,50,36,66,40),ax=axes(c,G,[0,1.6],[0,2.4],{xl:"I",yl:"B",xt:[[1,"I₀"]],yt:[[1,"B₀"]]});
+ glow(c,"B",CL.acc);line(c,[[ax.X(0),ax.Y(0)],[ax.X(1.6),ax.Y(1.6/s.d)]],CL.acc,W_("B",2.2));noglow(c);line(c,[[ax.X(s.I),ax.Y(0)],[ax.X(s.I),ax.Y(s.B)],[ax.X(0),ax.Y(s.B)]],alpha(CL.mute,0.7),1,[3,3]);dot(c,ax.X(s.I),ax.Y(s.B),5,CL.acc);ktag(c,"B","B ＝ "+nf(s.B,2)+" B₀",ax.X(s.I)+8,ax.Y(s.B)-12,CL.acc,{s:12,m:1})}
+function drawBd(c,B,s){ttl(c,B,"B と長さ d の関係（N，I は一定）","同じ巻き数で長くすると、巻き数密度 N/d が下がり B は小さくなる");const n=cv.narrow,G=gbox(B,n?34:50,n?22:30,62,28),ax=axes(c,G,[0.5,1.5],[0,3.2],{xl:"d",xt:[[1,"d"]],yt:[[1,"B₀"]]});
+ const pts=[];for(let j=0;j<=80;j++){const d=0.6+0.85*j/80;pts.push([ax.X(d),ax.Y(s.I/d)])}glow(c,["B","d"],CL.acc);line(c,pts,CL.acc,W_(["B","d"],2.2));noglow(c);dot(c,ax.X(s.d),ax.Y(s.B),5,CL.acc)}
+function drawAll(){const c=begin(cv),n=cv.narrow,q=st.q;if(!S)restart();const s=at(S.t),m=s.m;
+ const A=n?{x:0,y:0,w:480,h:400}:{x:0,y:0,w:560,h:400},Bm=n?{x:0,y:400,w:480,h:330}:{x:560,y:0,w:440,h:400},C=n?{x:0,y:730,w:480,h:270}:{x:0,y:400,w:1000,h:260};
+ const lw=n?176:300,Cl={x:C.x,y:C.y,w:lw,h:C.h},Cr={x:C.x+lw,y:C.y,w:C.w-lw,h:C.h};
+ if(n)[400,730].forEach(y=>line(c,[[0,y],[480,y]],CL.line,1));else{line(c,[[560,0],[560,400]],CL.line,1);line(c,[[0,400],[1000,400]],CL.line,1)}line(c,[[Cr.x,C.y],[Cr.x,C.y+C.h]],CL.line,1);
+ const clip=(B,f)=>{c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(B);c.restore()};
+ const sub={S:"電流を流すと内部に一様な磁束密度（青い線）ができる",K:"電流を変えると磁束が変わり、変化を妨げる向きの起電力が生じる",R:"電流は一定。半径が変わると 1 巻きを貫く磁束が変わる（B は一定）",X:"電流は一定。長さが変わると巻き数密度が変わり、B が変わる"}[m];
+ clip(A,B=>{ttl(c,B,m==="R"||m==="X"?"膜に巻いたソレノイド（横から見た図）":"円筒に巻いたソレノイド（横から見た図）",showP()&&(m==="R"||m==="X")?"":sub);sideView(c,B,s)});
+ if(m==="S")clip(Bm,B=>drawBI(c,B,s));else clip(Bm,B=>drawBars(c,B,s));
+ clip(Cl,B=>m==="X"?wireView(c,B,s):crossView(c,B,s));
+ const cW={f:s=>s.W,col:"fr",key:"W",lab:"電源の仕事",dy:v=>v>=0?-11:13},cU={f:s=>s.dU,col:"acc",key:"dU",lab:"エネルギーの増加",dy:v=>v>=0?13:-11},cw={f:s=>s.w,col:"grav",key:"w",lab:"圧力差の仕事",dash:[6,4],dy:v=>v>=0?-11:13},cV={f:s=>s.V,col:"fic",key:"V",lab:"起電力",dash:[6,4],dy:v=>13};
+ if(m==="S")clip(Cr,B=>drawBd(c,B,s));
+ else if(q==="b")clip(Cr,B=>plotG(c,B,{title:"電流 I（実線）と起電力（破線）",sub:"起電力は I のグラフの傾きに比例する",curves:[{f:s=>s.I,col:"fr",key:"I",lab:"I"},cV]}));
+ else if(q==="c")clip(Cr,B=>plotG(c,B,{title:"電源の仕事とコイルのエネルギーの増加",sub:"2 本の線はぴったり重なる",curves:[cW,{...cU,dash:[6,4]}]}));
+ else if(q==="d"||q==="g")clip(Cr,B=>plotG(c,B,{title:"1 巻きを貫く磁束 Φ（実線）と起電力（破線）",sub:q==="d"?"Φ が増える → 起電力は正":"Φ が減る → 起電力は負",curves:[{f:s=>s.Phi,col:"acc",key:"Phi",lab:"Φ",dy:v=>q==="d"?13:-11},{...cV,dy:v=>q==="d"?-11:13}]}));
+ else clip(Cr,B=>plotG(c,B,{title:"はじめから数えた仕事とエネルギーの変化",sub:"いつも エネルギーの増加 ＝ 電源の仕事 ＋ 圧力差の仕事",curves:q==="e"?[cW,cU]:[cW,cU,cw]}))}
+/* ================= live equations ================= */
+const r=String.raw;
+function eqs0(){const q=st.q,s=at(S.t),f=(x,d=2)=>nf(x,d),m=s.m;
+ const bal=r`\text{エネルギーの増加}`,tW=TK("W","fr",r`\Delta W`),tU=TK("dU","acc",r`\Delta U`),tw=TK("w","grav",r`\Delta w`);
+ if(q==="ALL")return{title:"電流一定で形を変える：コイルのエネルギーの増加 ＝ 外部電源の仕事 ＋ 気体の圧力差の仕事",list:[{t:tU+"="+tW+"+"+tw,n:`いま ${NS(sg(s.dU),"acc")} ＝ ${NS(sg(s.W),"fr")} ＋ (${NS(sg(s.w),"grav")})（× U₀）`},
+  {t:m==="R"?TK("dp","acc",r`\delta p`)+r`=+`+TK("pm","frc",r`\frac{B^2}{2\mu}`)+r`%%\quad(\text{半径方向：膜を外へ押す})`:TK("dp","acc",r`\delta p`)+r`=-`+TK("pm","frc",r`\frac{B^2}{2\mu}`)+r`%%\quad(\text{長さ方向：端面を内へ引く})`,n:`δp = ${NS(sg(s.dp),"frc")} × B₀²/(2μ)`}]};
+ if(q==="a")return{title:"ソレノイド内部の磁束密度：巻き数密度 N/d と電流 I で決まる（半径によらない）",list:[{t:TK("B","acc","B")+r`=\mu\cdot\frac{N}{`+TK("d","ink","d")+r`}\cdot `+TK("I","fr","I"),n:`I = ${f(s.I)} I₀，長さ ${f(s.d)}d → B = ${NS(f(s.B),"acc")} B₀`}]};
+ if(q==="b")return{title:"電流を変えると、N 巻きぶんの磁束の変化が起電力になる（上流側が高電位のとき正）",list:[{t:TK("V","fic","V")+r`=N\frac{\Delta\Phi}{\Delta t}=`+TK("L","acc",r`\frac{\mu\pi r^2N^2}{d}`)+r`\times\frac{\Delta I}{\Delta t}`,n:`ΔI/Δt = ${f(s.k,1)} → 起電力 ${NS(sg(s.V),"fic")}（単位 L I₀/T）`},{t:TK("L","acc","L")+r`=\frac{\mu\pi r^2N^2}{d}`,n:"起電力 ＝ L × ΔI/Δt の係数が自己インダクタンス"}]};
+ if(q==="c")return{title:"電源は起電力に逆らって電流を流す：仕事 ＝ 起電力 × 電流 × 時間",list:[{t:tW+"="+TK("V","fic","V")+TK("I","fr","I")+r`\Delta t=\frac{\mu\pi r^2N^2I}{d}\times\Delta I`,n:`はじめからの電源の仕事 ${NS(sg(s.W),"fr")} U₀`},{t:TK("U","acc","U")+r`=\frac12LI^2=\frac{\mu\pi r^2N^2I^2}{2d}`,n:`U = ${NS(f(s.U),"acc")} U₀，増加 ${NS(sg(s.dU),"acc")} U₀（電源の仕事と一致）`}]};
+ if(q==="d")return{title:"B は一定のまま、1 巻きの面積が増える → 磁束が増える",list:[{t:TK("dPhi","acc",r`\Delta\Phi`)+r`=`+TK("B","acc","B")+r`\cdot\pi\{(r+v\Delta t)^2-r^2\}%%\fallingdotseq\frac{2\pi\mu NIrv}{d}\times\Delta t`,n:`Φ = ${NS(f(s.Phi),"acc")} × B₀πr²`},{t:TK("V","fic","V")+r`=N\frac{\Delta\Phi}{\Delta t}=\frac{2\pi\mu N^2Irv}{d}`,n:`起電力 ${NS(sg(s.V),"fic")}（単位 L I₀ v₀/r）：${s.V>0?"正＝上流側が高電位":s.V<0?"負＝下流側が高電位":"0"}`}]};
+ if(q==="e")return{title:"I 一定：電源の仕事はエネルギーの増加のちょうど 2 倍",list:[{t:tW+"="+TK("V","fic","V")+r`I\Delta t=\frac{2\pi\mu N^2I^2rv}{d}\times\Delta t`,n:`はじめからの電源の仕事 ${NS(sg(s.W),"fr")} U₀`},{t:tU+r`=\frac{\mu\pi N^2I^2}{2d}\{(r+v\Delta t)^2-r^2\}%%\fallingdotseq\frac{\pi\mu N^2I^2rv}{d}\times\Delta t`,n:`はじめからの増加 ${NS(sg(s.dU),"acc")} U₀（残り ${NS(sg(s.W-s.dU),"grav")} U₀ はどこへ？ → ヌ〜ワ）`}]};
+ if(q==="f")return{title:"残りの半分は、膜が気体を押しのける仕事になる → 圧力差が決まる",list:[{t:tU+"="+tW+"+"+tw+r`,\quad `+tw+r`=-`+TK("dp","acc",r`\delta p`)+r`\cdot2\pi rdv\,\Delta t`,n:`${NS(sg(s.dU),"acc")} ＝ ${NS(sg(s.W),"fr")} ＋ (${NS(sg(s.w),"grav")})（× U₀）`},{t:TK("dp","acc",r`\delta p`)+r`=\frac{\mu N^2I^2}{2d^2}=`+TK("pm","frc",r`\frac{B^2}{2\mu}`)+r`\gt0%%\quad\Rightarrow\quad\text{電流は膜を外へ押す}`,n:`δp = ${NS(sg(s.dp),"frc")} × B₀²/(2μ)（半径によらず一定）`}]};
+ if(q==="g")return{title:"長さが伸びると巻き数密度が下がり B が減る → 磁束が減って起電力は負",list:[{t:TK("V","fic","V'")+r`=N\frac{\Delta\Phi'}{\Delta t}=-\frac{\mu\pi r^2N^2Iv}{d^2}`,n:`起電力 ${NS(sg(s.V),"fic")}（単位 L I₀ v₀/d）：${s.V>0?"正＝上流側が高電位":s.V<0?"負＝下流側が高電位":"0"}`},{t:TK("W","fr",r`\Delta W'`)+"="+TK("V","fic","V'")+r`I\Delta t=-\frac{\mu\pi r^2N^2I^2v}{d^2}\times\Delta t`,n:`はじめからの電源の仕事 ${NS(sg(s.W),"fr")} U₀`}]};
+ if(q==="h")return{title:"同じ収支の式を長さ方向に使う。体積の増加は πr²vΔt",list:[{t:TK("dU","acc",r`\Delta U'`)+"="+TK("W","fr",r`\Delta W'`)+"+"+TK("w","grav",r`\Delta w'`)+r`,\quad `+TK("w","grav",r`\Delta w'`)+r`=-`+TK("dp","acc",r`\delta p`)+r`\cdot\pi r^2v\,\Delta t`,n:`${NS(sg(s.dU),"acc")} ＝ ${NS(sg(s.W),"fr")} ＋ (${NS(sg(s.w),"grav")})（× U₀）`},{t:TK("dp","acc",r`\delta p`)+r`=-\frac{\mu N^2I^2}{2d^2}=-`+TK("pm","frc",r`\frac{B^2}{2\mu}`),n:`δp = ${NS(sg(s.dp),"frc")} × B₀²/(2μ)（B はいまの値 ${f(s.B)} B₀）`}]};
+ return{title:"両端面のつり合い：内部の気体が外へ押す分を、外部の気体と電流による圧力が内へ押し返す",list:[{t:TK("pi","grav",r`(\text{内部の圧力})`)+"="+TK("po","acc",r`(\text{外部の圧力})`)+"+"+TK("pm","frc",r`\frac{B^2}{2\mu}`),n:`電流による圧力 ${NS(f(s.B*s.B),"frc")} × B₀²/(2μ)：コイルを縮める向き`}]}}
+function eqs(){const E=eqs0();if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/(%%)?\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ")});E.list.forEach(e=>{e.t=e.t.replace(/%%/g,cv.narrow?"\\\\":"")});if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/,\\quad ?/g,"\\\\");if(e.t.includes("\\\\"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function note(){const q=st.q;$("#row_mode").hidden=q!=="ALL";$("#mR").setAttribute("aria-pressed",String(st.mode==="R"));$("#mX").setAttribute("aria-pressed",String(st.mode==="X"));
+ if(q==="ALL")return"電流を一定にしたまま膜の形を変えます。半径を広げると電源は正の仕事をし、その半分がコイルに、半分が気体を押す仕事になります。長さを伸ばすと符号がすべて逆になります。速さ v を負にすると縮む向きです。";
+ if(q==="a")return"青い線は磁束密度です（本数は断面を貫く磁束の目安）。長さ d を変えると B が変わりますが、半径 r を変えても B は変わらず、線の本数（磁束）だけが変わります。";
+ if(q==="b")return"ΔI/Δt を負にすると電流が減り、起電力の符号が逆になります（高電位・低電位の表示が入れかわる）。";
+ if(q==="c")return"電流を増やすあいだ、電源は起電力に逆らって仕事をし、その分がすべてコイルのエネルギーになります。電流を減らすとコイルのエネルギーが電源にもどります。";
+ if(q==="d")return"下の断面図の色の帯が、半径が広がって増えた磁束です。v を負にすると磁束が減り、起電力が負になります。";
+ if(q==="e")return"電流が一定でも、形が変われば電源は仕事をします。電源の仕事（オレンジ）はエネルギーの増加（青）の 2 倍です。";
+ if(q==="f")return"膜の矢印は、外部の気体（青）・内部の気体（緑）・電流（赤）による圧力です。つり合い：外部 ＝ 内部 ＋ 電流。電流 I を大きくすると赤の矢印が I² に比例して伸びます。";
+ if(q==="g")return"長さが伸びると青い線（磁束）が減っていきます。起電力が負なので、コイルが電源にエネルギーを返しています。";
+ if(q==="h")return"両端面の矢印に注目。内部の気体（緑）が、外部の気体（青）と電流による圧力（赤）の合計とつり合っています。";
+ return"左下は、となり合う巻きの拡大図です。同じ向きの平行電流が引き合うので、コイルは長さ方向に縮もうとします。長さが伸びて巻きの間隔が開くと、引き合う力は弱くなります。"}
+function readout(){const q=st.q,s=at(S.t),f=(x,d=3)=>nf(x,d),m=s.m;
+ const geo=[["半径",f(s.r,2)+" r"],["長さ",f(s.d,2)+" d"],["電流 I",f(s.I,2)+" I₀"],["磁束密度 B",f(s.B)+" B₀"],["1 巻きを貫く磁束 Φ",f(s.Phi)+" B₀πr²"],["自己インダクタンス L",f(s.L)+" ×μπr²N²/d"],["コイルのエネルギー U",f(s.U)+" U₀"]];
+ if(m==="S")return geo;
+ const en=[["電源の仕事（はじめから）",sg(s.W,3)+" U₀"],["エネルギーの増加",sg(s.dU,3)+" U₀"]];
+ if(m==="K")return[["起電力の符号",Math.abs(s.V)<1e-9?"0":s.V>0?"正（上流側が高電位）":"負（下流側が高電位）"],...en,...geo];
+ return[["起電力の符号",Math.abs(s.V)<1e-9?"0":s.V>0?"正（上流側が高電位）":"負（下流側が高電位）"],...en,["圧力差の仕事",sg(s.w,3)+" U₀"],["圧力差 δp ＝ 外部 − 内部",sg(s.dp,3)+" B₀²/(2μ)",m==="R"?"正：電流は膜を膨らませる向きに押す":"負：電流は両端面を縮める向きに引く"],...geo]}
+$("#mR").addEventListener("click",()=>{st.mode="R";restart();syncUI()});$("#mX").addEventListener("click",()=>{st.mode="X";restart();syncUI()});
+initUI("ALL");
+}
+</script>
+</body>
+</html>
