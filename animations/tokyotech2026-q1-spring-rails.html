@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<title>2本のレール上をばねでつながれて動く2物体</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E5%8A%9B%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>2本のレール上をばねでつながれて動く2物体：近似の単振動・入れ替わり・追い越し（東京科学大学（旧 東京工業大学） 2026年 第1問）</h1>
+<p class="lead">平行な 2 本のレールの上を、ばねでつながれた物体 P と Q が動きます。ばねは斜めに張っているので、運動を決めるのはばねの力の <span class="v">x</span> 成分だけです。前半は Q を固定して P の往復運動を調べ、ずれが小さいときに単振動とみなせることを確かめます。後半は Q も動けるようにして、P と Q の位置が入れ替わる条件と、ストッパーで止めた P を Q が追い越す条件を、位置エネルギーのグラフで調べます。下のボタンで設問を選び、スライダーを動かしてください。</p>
+
+<div class="stage">
+<canvas id="cv" role="img" aria-label="2本の平行なレールの上をばねでつながれた物体PとQが動くようすと、位置エネルギーや力のグラフ、位置の時間変化のグラフを表したアニメーション"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="ALL">全体図</button>
+<button class="qb" data-q="a">⒜ 原点での速さ V₀</button>
+<button class="qb" data-q="b">⒝ 力の x 成分 F_x</button>
+<button class="qb" data-q="c">⒞ 近似と周期 T</button>
+<button class="qb" data-q="d">⒟ 入れ替わる B₀</button>
+<button class="qb" data-q="e">⒠ 動き始め x₁，V₁</button>
+<button class="qb" data-q="f">⒡ 追い越す V₂</button>
+<button class="qb" data-q="g">⒢ 追い越す C₀</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<div class="row" id="row_view"><label>見る立場</label><div class="seg"><button id="vw0" aria-pressed="true">レール（地面）から</button><button id="vw1" aria-pressed="false">重心から</button></div></div>
+<div class="row" id="row_pre"><label>問題の値</label><div class="seg"><button id="pre">問題の値にする</button></div></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note">長さは自然長 <span class="v">l</span>、時間は <span class="v">√(m/k)</span>、速さは <span class="v">l√(k/m)</span> を単位にしています。</p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<p class="note" style="margin-top:0">見出しを押すと開きます。各設問は「方針 → 解答（法則 → 式 → 結果）」の順で、くわしい説明は下の「式の立て方」「補足」「注意点」にまとめました。「この状況にする」で上のアニメーションがその設問の設定になります。</p>
+<div class="box"><b>この大問の流れ</b>
+<p>P と Q はレールの上しか動けないので、ばねの力のうち運動を変えるのは \(x\) 成分だけです。縦成分はレールからの力が打ち消し、その力は運動の向きに垂直なので仕事をしません。だから、どの場面でも<b>力学的エネルギー保存</b>が使えます。前半（⒜〜⒞）は Q を固定した 1 物体の運動で、⒞ だけは「周期」を聞かれているので運動方程式を立てます。後半（⒟〜⒢）は 2 物体とも動くので、<b>運動量保存（重心の運動）</b>も加えます。入れ替わり・追い越しは、どちらも「ばねが最も縮む位置（2 物体の \(x\) 座標が等しい位置）を越えられるか」という同じ問題で、位置エネルギーの「山」を越えるだけのエネルギーがあるかで決まります。</p></div>
+
+<details id="d-a"><summary>⒜　\(x_P=0\) に達したときの速さ \(V_0\)<span class="ans">答 \(V_0=\sqrt{\dfrac{k}{m}(3h-2l)h}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>聞かれているのは「速さ」だけで、かかる時間は聞かれていないので、力学的エネルギー保存で求める。ばねの長さは直角三角形の斜辺として書く。</p>
+<h3>解答</h3>
+<p>\(x_P=A\) でのばねの長さは \(\sqrt{A^2+h^2}\)、\(x_P=0\) では \(h\) である。</p>
+<p class="law">力学的エネルギー保存（P とばね）</p>
+$$\frac12mV_0^{\,2}+\frac12k(h-l)^2=\frac12k\left(\sqrt{A^2+h^2}-l\right)^2$$
+<p>\(A=\sqrt3\,h\) のとき \(\sqrt{A^2+h^2}=2h\) なので</p>
+$$\frac12mV_0^{\,2}=\frac12k\left\{(2h-l)^2-(h-l)^2\right\}\nobreak=\frac12k\,h(3h-2l)\qquad\therefore\ V_0=\sqrt{\frac{k}{m}(3h-2l)h}$$
+<div class="box"><b>式の立て方</b>
+<p>ばねの位置エネルギーは「(伸び)²」で決まります。伸びは「いまの長さ − 自然長」です。P と Q の \(x\) 座標の差を底辺、レールの間隔 \(h\) を高さとする直角三角形を描くと、ばねの長さはその斜辺 \(\sqrt{x_P^{\,2}+h^2}\) です。\(h\gt l\) なので、ばねはいつも伸びています（いちばん短い \(x_P=0\) でも伸び \(h-l\)）。</p>
+<p>右辺から左辺の \(\frac12k(h-l)^2\) を移すと、2 乗の差 \(a^2-b^2=(a-b)(a+b)\) の形になります。\(a=2h-l,\ b=h-l\) とすると \(a-b=h,\ a+b=3h-2l\) で、計算が一気に終わります。</p></div>
+<div class="box"><b>補足</b><br><b>なぜエネルギー保存が使えるか</b>　P にはたらく力は、重力・ばねの力・レールからの力です。重力とレールからの力は運動の向き（\(x\) 方向）に垂直なので仕事をしません。Q を止めているストッパーの力も、Q が動かないので仕事をしません。仕事をするのはばねの力だけなので、「P の運動エネルギー＋ばねの位置エネルギー」が一定です。<br><b>\(x_P=0\) で速さが最大</b>　ばねの長さは \(x_P=0\) で最も短く、伸びも最小です。位置エネルギーが最小になる位置なので、そこで運動エネルギーが最大になります。右上のグラフで、曲線の谷底と速さ（オレンジの棒）の関係を確かめられます。<br><b>答えの次元の確認</b>　\(\dfrac{k}{m}\) は (時間)\(^{-2}\)、\((3h-2l)h\) は (長さ)\(^2\) なので、\(V_0\) は (長さ)/(時間) で速さの次元になっています。</div>
+<div class="box chui"><b>注意点</b>
+<p>・位置エネルギーを \(\frac12k\left(\sqrt{A^2+h^2}\right)^2\) と書いてしまうミスが多いです。ばねの長さそのものではなく、自然長からの伸びを 2 乗します。<br>・\(x_P=0\) でもばねは自然長ではありません（\(h\gt l\) なので伸び \(h-l\) が残る）。左辺の \(\frac12k(h-l)^2\) を忘れないようにします。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：「問題の値にする」で \(A=\sqrt3\,h\) にして、\(h\) を動かしてみましょう。\(h\) を大きくすると \(V_0\) が大きくなります。\(A\) を変えると、破線（力学的エネルギー）の高さが変わり、原点での運動エネルギーの棒の長さも変わります。</div>
+<button class="goto" data-q="a">この状況にする</button>
+</div></details>
+
+<details id="d-b"><summary>⒝　ばねの力の \(x\) 成分 \(F_x\)<span class="ans">答 \(F_x=-k\left(1-\dfrac{l}{\sqrt{x_P^{\,2}+h^2}}\right)x_P\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>ばねの力の大きさはフックの法則（伸び × \(k\)）で、向きはばねにそって Q の向き。\(x\) 成分は「斜辺に対する底辺の比」をかけて取り出す。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="ばねの力の分解" style="width:400px;height:220px"><svg width="400" height="220" viewBox="0 0 400 220"><polyline points="20,50 380,50" style="fill:none;stroke:var(--mute);stroke-width:3"/><polyline points="20,170 380,170" style="fill:none;stroke:var(--mute);stroke-width:3"/><polyline points="290,50 283.3,54.4 275.9,53.4 272.2,67.9 257.4,65.7 253.7,80.2 238.9,78.1 235.2,92.6 220.4,90.4 216.7,104.9 201.9,102.8 198.1,117.2 183.3,115.1 179.6,129.6 164.8,127.4 161.1,141.9 146.3,139.8 142.6,154.3 127.8,152.1 124.1,166.6 116.7,165.6 110,170" style="fill:none;stroke:var(--frc);stroke-width:1.6"/><rect x="100" y="160" width="20" height="20" rx="0" style="fill:var(--fic);opacity:0.88"/><rect x="100" y="160" width="20" height="20" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><text x="110" y="174" style="fill:#fff;font-size:11px" text-anchor="middle">Q</text><rect x="280" y="40" width="20" height="20" rx="0" style="fill:var(--acc);opacity:0.88"/><rect x="280" y="40" width="20" height="20" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><text x="290" y="54" style="fill:#fff;font-size:11px" text-anchor="middle">P</text><line x1="290" y1="50" x2="230.9" y2="89.4" style="stroke:var(--frc);stroke-width:2.6"/><path d="M225.1,93.3 L230.1,84.5 L235.1,92 Z" style="fill:var(--frc)"/><line x1="290" y1="49" x2="232.1" y2="49" style="stroke:var(--frc);stroke-width:2" stroke-dasharray="5 3"/><path d="M225.1,49 L234.1,44.5 L234.1,53.5 Z" style="fill:var(--frc)"/><line x1="290" y1="50" x2="290" y2="13.7" style="stroke:var(--mute);stroke-width:2.2"/><path d="M290,6.7 L294.5,15.7 L285.5,15.7 Z" style="fill:var(--mute)"/><polyline points="225.1,49 225.1,93.3" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="290,50 290,170" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="110,196 290,196" style="fill:none;stroke:var(--acc);stroke-width:1.4"/><polyline points="110,190 110,202" style="fill:none;stroke:var(--acc);stroke-width:1.4"/><polyline points="290,190 290,202" style="fill:none;stroke:var(--acc);stroke-width:1.4"/></svg><span class="lab" style="left:203.1px;top:99.3px;transform:translate(-100%,-50%);font-size:13px;color:var(--frc)">\(k(s-l)\)</span><span class="lab" style="left:221.1px;top:36px;transform:translate(-100%,-50%);font-size:13px;color:var(--frc)">\(F_x\)</span><span class="lab" style="left:300px;top:8.7px;transform:translate(0,-50%);font-size:13px;color:var(--mute)">\(N\)</span><span class="lab" style="left:298px;top:128px;transform:translate(0,-50%);font-size:13px;color:var(--mute)">\(h\)</span><span class="lab" style="left:200px;top:212px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(x_P\)</span><span class="lab" style="left:180px;top:80px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(s=\sqrt{x_P^{\,2}+h^2}\)</span><span class="lab" style="left:24px;top:38px;transform:translate(0,-50%);font-size:11px;color:var(--mute)">レール 1</span><span class="lab" style="left:24px;top:158px;transform:translate(0,-50%);font-size:11px;color:var(--mute)">レール 2</span><span class="lab" style="left:110px;top:190px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute)">原点 O</span></div><figcaption>P にはたらくばねの力は、ばねにそって Q の向き。縦成分はレールからの力 N が打ち消し、x 成分 F<sub>x</sub> だけが運動を変える（Q が原点にあるとき）。</figcaption></figure>
+<p class="law">フックの法則</p>
+$$F=k\left(\sqrt{x_P^{\,2}+h^2}-l\right)$$
+<p>ばねの向きと \(x\) 軸のなす角を考えると、\(x\) 成分は \(F\) に \(\dfrac{x_P}{\sqrt{x_P^{\,2}+h^2}}\) をかけ、Q（原点）の向きなので負の符号がつく。</p>
+$$F_x=-k\left(\sqrt{x_P^{\,2}+h^2}-l\right)\frac{x_P}{\sqrt{x_P^{\,2}+h^2}}\qquad\therefore\ F_x=-k\left(1-\frac{l}{\sqrt{x_P^{\,2}+h^2}}\right)x_P$$
+<div class="box"><b>式の立て方</b>
+<p>力を成分に分けるときは、角度の文字を新しく置くより、図の直角三角形の辺の比を使うほうが速く、まちがいも減ります。ばねは「底辺 \(x_P\)、高さ \(h\)、斜辺 \(s=\sqrt{x_P^{\,2}+h^2}\)」の三角形の斜辺にそっているので、力の \(x\) 成分は \(F\times\dfrac{x_P}{s}\)、縦成分は \(F\times\dfrac{h}{s}\) です。</p>
+<p>符号は具体的な位置で確かめます。\(x_P\gt0\) のとき、ばねは P を左（\(x\) の負の向き）へ引くので \(F_x\lt0\)。\(x_P\lt0\) のときは右へ引くので \(F_x\gt0\)。どちらも上の 1 つの式で表せているので、場合分けはいりません（\(h\gt l\) なので括弧の中はいつも正）。</p></div>
+<div class="box"><b>補足</b><br><b>束縛条件：レールの上しか動けない</b>　P は「レール 1 の上にある」という制約を受けています。これを式にすると「P の縦方向の座標は一定」、つまり縦方向の加速度は 0 です。だから縦方向の力はつり合い、レールからの力は \(N=F\cdot\dfrac{h}{s}\) と決まります。この \(N\) は、制約を守らせるために必要なだけ生じる力で、大きさははじめから分かっているわけではありません。運動の向きに垂直なので、\(x\) 方向の運動方程式にも、エネルギーの式にも入ってきません。だからこの問題では、<b>ばねの力の \(x\) 成分だけを考えれば十分</b>です。<br><b>原点にもどす力だが、比例はしない</b>　\(F_x\) はいつも原点に向かうので P は原点のまわりを往復します。しかし \(F_x\) は \(x_P\) に比例していない（右上のグラフが直線でない）ので、このままでは単振動ではありません。これを比例の形に近似するのが ⒞ です。</div>
+<div class="box chui"><b>注意点</b>
+<p>・\(F_x\) の前の負の符号を忘れやすいです。答えを出したら「\(x_P\gt0\) で負になっているか」を確かめましょう。<br>・ばねの力の大きさに \(k\sqrt{x_P^{\,2}+h^2}\)（長さそのもの）を使わないようにします。⒜ と同じく、伸び＝長さ − 自然長です。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：P が動くと、ばねの力（赤い矢印）の向きと大きさが変わり、点線の \(F_x\) の矢印はいつも原点を向きます。式の \(N\) に触れると、レールからの力が縦成分を打ち消しているようすが光ります。</div>
+<button class="goto" data-q="b">この状況にする</button>
+</div></details>
+
+<details id="d-c"><summary>⒞　近似した力 (ア) と周期 (イ)<span class="ans">答 (ア) \(-k\left(1-\dfrac{l}{h}\right)\)　(イ) \(2\pi\sqrt{\dfrac{mh}{k(h-l)}}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>指示どおり \(y=\dfrac{x_P}{h}\) として \(\sqrt{1+y^2}\fallingdotseq1\) を使い、\(F_x\) を「定数 × \(x_P\)」の形にする。そうすれば運動方程式が単振動の形になり、周期が読める。</p>
+<h3>解答</h3>
+<p>\(|x_P|\leqq A\ll h\) なので</p>
+$$\sqrt{x_P^{\,2}+h^2}=h\sqrt{1+\left(\frac{x_P}{h}\right)^2}\fallingdotseq h\qquad\therefore\ F_x\fallingdotseq-k\left(1-\frac{l}{h}\right)x_P$$
+<p>よって (ア) は \(-k\left(1-\dfrac{l}{h}\right)\) である。</p>
+<p class="law">運動方程式（P・\(x\) 方向）</p>
+$$ma=-k\left(1-\frac{l}{h}\right)x_P$$
+<p>これは原点を中心とする単振動で、</p>
+$$T=2\pi\sqrt{\frac{m}{k\left(1-\frac{l}{h}\right)}}\qquad\therefore\ T=2\pi\sqrt{\frac{mh}{k(h-l)}}$$
+<div class="box"><b>式の立て方</b>
+<p>単振動は「\(ma=-K\times(\text{中心からのずれ})\)」の形の運動方程式で決まり、周期は \(T=2\pi\sqrt{m/K}\) です。ここでは \(K=k\left(1-\dfrac{l}{h}\right)\) が「見かけのばね定数」にあたります。(ア) は「\(x_P\) を含まない数式」と指定されているので、比例定数（負の符号を含む）だけを答えます。</p></div>
+<div class="box"><b>補足</b><br><b>見かけのばね定数が \(k\) より小さい理由</b>　P が原点にあるとき、ばねはすでに \(h-l\) だけ伸びていて、張力 \(k(h-l)\) で P を真下に引いています。P が少し横にずれても長さはほとんど変わらないので、張力はほぼ \(k(h-l)\) のまま、向きだけが少し傾きます。傾きの割合は \(\dfrac{x_P}{h}\) なので、横向きの成分は \(k(h-l)\cdot\dfrac{x_P}{h}=k\left(1-\dfrac{l}{h}\right)x_P\)。ぴんと張った糸を横にはじいたときの復元力と同じしくみです。<br><b>\(h\) が \(l\) に近いとき</b>　\(h\to l\) では張力がなくなり、\(K\to0\)、周期は無限に長くなります。このとき \(F_x\) は \(x_P\) の 3 乗に比例する小さな力になり、単振動とはいえません。<br><b>近似が悪くなるとき</b>　\(A\) が大きいと、\(|F_x|\) は直線（接線）より大きくなります（右上のグラフ）。復元力が強いぶん、実際の周期は近似の \(T\) より短くなります。x–t グラフで、実線が破線より先に戻ってくるのが見えます。</div>
+<div class="box chui"><b>注意点</b>
+<p>・近似は「\(1\) に比べて \(y^2\) を無視する」ことです。\(\sqrt{x_P^{\,2}+h^2}\) を \(x_P\) で近似する（\(h\) を無視する）のは逆で、まちがいです。<br>・(ア) に \(x_P\) をつけて答えないようにします。問題文の \(F_x=\boxed{(ア)}\,x_P\) の形をよく見ましょう。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：\(A\) を小さくすると、x–t グラフの実線と破線（周期 \(T\) の単振動）がほとんど重なります。\(A\) を \(h\) 程度まで大きくすると、実線の周期が短くなっていきます。「いまの値」の「シミュレーションの周期」とくらべてみましょう。</div>
+<button class="goto" data-q="c">この状況にする</button>
+</div></details>
+
+<details id="d-d"><summary>⒟　\(x\) 座標の大小が入れ替わる最小の \(B_0\)<span class="ans">答 \(B_0=\sqrt{l(l-h)}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>同じ質量の 2 物体を原点に関して対称な位置から静かに放すので、運動量保存から重心は原点に止まり、いつも \(x_Q=-x_P\)。変数が 1 つになるので、P が \(x_P=0\)（ばねが最も縮む位置）を越えられるかをエネルギーで判定する。</p>
+<h3>解答</h3>
+<p class="law">運動量保存（\(x\) 方向、P と Q）</p>
+$$mv_P+mv_Q=0\qquad\therefore\ x_P+x_Q=0\ (\text{いつも})$$
+<p>このとき \(x\) 座標の差は \(2x_P\) なので、ばねの長さは \(\sqrt{4x_P^{\,2}+h^2}\)。\(x_P=0\) では長さ \(h\lt l\) で最も縮み、位置エネルギーは \(\frac12k(l-h)^2\) となる。入れ替わるには、はじめのばねの位置エネルギーがこれより大きければよい（はじめにばねが縮んでいると、2 物体は押し離されて近づかないので、はじめは伸びている \(\sqrt{4B^2+h^2}\gt l\) の場合を考える）。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="位置エネルギーの山" style="width:400px;height:220px"><svg width="400" height="220" viewBox="0 0 400 220"><polyline points="20,190 380,190" style="fill:none;stroke:var(--mute);stroke-width:1.2"/><polyline points="200,194 200,16" style="fill:none;stroke:var(--mute);stroke-width:1.2"/><polyline points="78.8,30.6 80,36.1 81.2,41.5 82.4,46.7 83.6,51.9 84.8,57 86,61.9 87.2,66.8 88.4,71.6 89.6,76.3 90.8,80.8 92,85.3 93.2,89.7 94.4,94 95.6,98.2 96.8,102.2 98,106.2 99.2,110.1 100.4,113.9 101.6,117.6 102.8,121.2 104,124.7 105.2,128.1 106.4,131.4 107.6,134.6 108.8,137.7 110,140.7 111.2,143.7 112.4,146.5 113.6,149.2 114.8,151.9 116,154.4 117.2,156.9 118.4,159.2 119.6,161.5 120.8,163.7 122,165.8 123.2,167.8 124.4,169.7 125.6,171.5 126.8,173.2 128,174.8 129.2,176.4 130.4,177.8 131.6,179.2 132.8,180.5 134,181.7 135.2,182.8 136.4,183.8 137.6,184.8 138.8,185.6 140,186.4 141.2,187.1 142.4,187.7 143.6,188.3 144.8,188.7 146,189.1 147.2,189.4 148.4,189.7 149.6,189.9 150.8,190 152,190 153.2,190 154.4,189.9 155.6,189.7 156.8,189.5 158,189.2 159.2,188.9 160.4,188.5 161.6,188 162.8,187.6 164,187 165.2,186.4 166.4,185.8 167.6,185.2 168.8,184.5 170,183.8 171.2,183 172.4,182.3 173.6,181.5 174.8,180.7 176,179.9 177.2,179.1 178.4,178.3 179.6,177.5 180.8,176.7 182,175.9 183.2,175.2 184.4,174.4 185.6,173.7 186.8,173.1 188,172.4 189.2,171.9 190.4,171.3 191.6,170.8 192.8,170.4 194,170.1 195.2,169.7 196.4,169.5 197.6,169.3 198.8,169.2 200,169.2 201.2,169.2 202.4,169.3 203.6,169.5 204.8,169.7 206,170.1 207.2,170.4 208.4,170.8 209.6,171.3 210.8,171.9 212,172.4 213.2,173.1 214.4,173.7 215.6,174.4 216.8,175.2 218,175.9 219.2,176.7 220.4,177.5 221.6,178.3 222.8,179.1 224,179.9 225.2,180.7 226.4,181.5 227.6,182.3 228.8,183 230,183.8 231.2,184.5 232.4,185.2 233.6,185.8 234.8,186.4 236,187 237.2,187.6 238.4,188 239.6,188.5 240.8,188.9 242,189.2 243.2,189.5 244.4,189.7 245.6,189.9 246.8,190 248,190 249.2,190 250.4,189.9 251.6,189.7 252.8,189.4 254,189.1 255.2,188.7 256.4,188.3 257.6,187.7 258.8,187.1 260,186.4 261.2,185.6 262.4,184.8 263.6,183.8 264.8,182.8 266,181.7 267.2,180.5 268.4,179.2 269.6,177.8 270.8,176.4 272,174.8 273.2,173.2 274.4,171.5 275.6,169.7 276.8,167.8 278,165.8 279.2,163.7 280.4,161.5 281.6,159.2 282.8,156.9 284,154.4 285.2,151.9 286.4,149.2 287.6,146.5 288.8,143.7 290,140.7 291.2,137.7 292.4,134.6 293.6,131.4 294.8,128.1 296,124.7 297.2,121.2 298.4,117.6 299.6,113.9 300.8,110.1 302,106.2 303.2,102.2 304.4,98.2 305.6,94 306.8,89.7 308,85.3 309.2,80.8 310.4,76.3 311.6,71.6 312.8,66.8 314,61.9 315.2,57 316.4,51.9 317.6,46.7 318.8,41.5 320,36.1 321.2,30.6" style="fill:none;stroke:var(--frc);stroke-width:2.4"/><polyline points="30,169.2 370,169.2" style="fill:none;stroke:var(--fic);stroke-width:1.4;stroke-dasharray:4 3"/><polyline points="30,61.9 370,61.9" style="fill:none;stroke:var(--acc);stroke-width:1.4;stroke-dasharray:6 4"/><polyline points="275.9,190 275.9,169.2" style="fill:none;stroke:var(--acc);stroke-width:1.2;stroke-dasharray:2 3"/><polyline points="124.1,190 124.1,169.2" style="fill:none;stroke:var(--acc);stroke-width:1.2;stroke-dasharray:2 3"/><circle cx="314" cy="61.9" r="5" style="fill:var(--acc);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:275.9px;top:204px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(B_0\)</span><span class="lab" style="left:124.1px;top:204px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(-B_0\)</span><span class="lab" style="left:206px;top:18px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(U\)</span><span class="lab" style="left:372px;top:178px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(x_P\)</span><span class="lab" style="left:372px;top:157.2px;transform:translate(-100%,-50%);font-size:12px;color:var(--fic)">\(\tfrac12k(l-h)^2\)</span><span class="lab" style="left:28px;top:49.9px;transform:translate(0,-50%);font-size:12px;color:var(--acc)">力学的エネルギー</span><span class="lab" style="left:322px;top:75.9px;transform:translate(0,-50%);font-size:12px;color:var(--acc)">\(B\)</span><span class="lab" style="left:200px;top:157.2px;transform:translate(-50%,-50%);font-size:11px;color:var(--fic)">山（x 座標が等しい）</span></div><figcaption>ばねの位置エネルギー U を P の位置の関数として描くと、x<sub>P</sub> ＝ 0 が山になる（ばねが最も縮む）。力学的エネルギーの線が山より上なら越えられる。</figcaption></figure>
+<p class="law">力学的エネルギー保存（P・Q・ばね）</p>
+$$\frac12k\left(\sqrt{4B^2+h^2}-l\right)^2\gt\frac12k(l-h)^2$$
+$$\sqrt{4B^2+h^2}-l\gt l-h\qquad 4B^2\gt(2l-h)^2-h^2=4l(l-h)\qquad\therefore\ B_0=\sqrt{l(l-h)}$$
+<div class="box"><b>式の立て方</b>
+<p>2 物体の運動を 1 つの変数で表せるかを最初に考えます。外から \(x\) 方向の力を受けないので運動量は保存し、はじめは 0 です。質量が等しいので \(v_Q=-v_P\)、はじめの位置も \(x_Q=-x_P\) なので、この関係はずっと続きます。</p>
+<p>「入れ替わる」は「\(x_P\) が正から負へ 0 を通りすぎる」ことです。位置エネルギーを \(x_P\) の関数として描くと \(x_P=0\) が山の頂上になるので、エネルギーの線が山より高ければ通りぬけられます。両辺の 2 乗をはずすときは、どちらも正（はじめは伸び、\(x_P=0\) では縮み）なので、そのまま大きさをくらべてかまいません。</p></div>
+<div class="box"><b>補足</b><br><b>ばねの中点は動かない</b>　対称性から、ばねの中点はずっと \(\left(0,\ \dfrac h2\right)\) にとどまります。そこで中点を固定点とみなすと、P は「自然長 \(\dfrac l2\)、ばね定数 \(2k\) の半分のばね」に 1 物体でつながれていると考えることもできます（ばねを半分に切るとばね定数は 2 倍）。⒜〜⒞ と同じ 1 物体の問題になり、同じ条件が出てきます。<br><b>山の頂上はつり合いの位置</b>　\(x_P=0\) では、ばねの力はちょうど縦向きで、\(x\) 成分は 0 です。ただし少しずれると縮んだばねが押し広げる向きに力がはたらくので、不安定なつり合いです。<br><b>入れ替わったあと</b>　エネルギーは保存するので、P は反対側の \(x_P=-B\) まで行って止まり、またもどってきます。2 物体は何度も入れ替わりながら往復します。</div>
+<div class="box chui"><b>注意点</b>
+<p>・\(B=B_0\) のときは、2 物体が \(x_P=0\) にちょうど速さ 0 で着くことになります。山の頂上はつり合いの位置なので、近づくにつれて限りなく遅くなり、実際には有限の時間では届きません。だから入れ替わる条件は \(B\gt B_0\)（等号なし）です。<br>・P と Q の距離を \(\sqrt{B^2+h^2}\) としてしまうミスに注意します。\(x\) 座標の差は \(B-(-B)=2B\) です。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：\(B\) を目印の \(B_0\) より少し大きくすると、山の頂上近くでゆっくりになりながら通りぬけます。少し小さくすると、頂上の手前でもどってきます。\(h\) を変えると \(B_0\) の目印が動きます。</div>
+<button class="goto" data-q="d">この状況にする</button>
+</div></details>
+
+<details id="d-e"><summary>⒠　P が動き始めるときの Q の位置 \(x_1\) と速さ \(V_1\)<span class="ans">答 \(x_1=-\sqrt{l^2-h^2}\)，\(V_1=\sqrt{\dfrac{k}{m}}\left(\sqrt{C^2+h^2}-l\right)\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>P が止まっている間は、ストッパーからの力を未知数として P のつり合いを書く。ストッパーは押すことしかできないので、その力が 0 になる瞬間（ばねが自然長）に P が動き始める。それまでは Q だけが動くので、Q とばねのエネルギー保存で速さを出す。</p>
+<h3>解答</h3>
+<p>ストッパーが P を右向きに押す力を \(R\) とし、ばねの長さを \(s=\sqrt{x_Q^{\,2}+h^2}\) とする。Q は P の左にあるので、ばねが伸びているとき P は左に引かれる。</p>
+<p class="law">力のつり合い（P・\(x\) 方向、P が止まっている間）</p>
+$$R-k(s-l)\frac{|x_Q|}{s}=0\qquad\therefore\ R=k(s-l)\frac{|x_Q|}{s}$$
+<p>\(R\geqq0\) であるのは \(s\geqq l\) の間なので、P が動き始めるのはばねが自然長になるときである。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="ばねが自然長になる位置" style="width:400px;height:200px"><svg width="400" height="200" viewBox="0 0 400 200"><polyline points="20,50 380,50" style="fill:none;stroke:var(--mute);stroke-width:3"/><polyline points="20,140 380,140" style="fill:none;stroke:var(--mute);stroke-width:3"/><polyline points="280,50 272.7,53.3 265.5,51 259.3,64.8 244.9,60.3 238.7,74.1 224.3,69.6 218.1,83.3 203.7,78.9 197.5,92.6 183.1,88.1 176.9,101.9 162.5,97.4 156.3,111.1 141.9,106.7 135.7,120.4 121.3,115.9 115.1,129.7 100.7,125.2 94.5,139 87.3,136.7 80,140" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><rect x="261" y="42" width="7" height="16" style="fill:var(--mute);stroke:var(--ink);stroke-width:1"/><rect x="70" y="130" width="20" height="20" rx="0" style="fill:var(--fic);opacity:0.88"/><rect x="70" y="130" width="20" height="20" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><text x="80" y="144" style="fill:#fff;font-size:11px" text-anchor="middle">Q</text><rect x="270" y="40" width="20" height="20" rx="0" style="fill:var(--acc);opacity:0.88"/><rect x="270" y="40" width="20" height="20" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><text x="280" y="54" style="fill:#fff;font-size:11px" text-anchor="middle">P</text><polyline points="280,50 280,140" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="80,166 280,166" style="fill:none;stroke:var(--acc);stroke-width:1.4"/><polyline points="80,160 80,172" style="fill:none;stroke:var(--acc);stroke-width:1.4"/><polyline points="280,160 280,172" style="fill:none;stroke:var(--acc);stroke-width:1.4"/><line x1="18" y1="122" x2="57" y2="122" style="stroke:var(--fic);stroke-width:2.2"/><path d="M64,122 L55,126.5 L55,117.5 Z" style="fill:var(--fic)"/></svg><span class="lab" style="left:14px;top:122px;transform:translate(-100%,-50%);font-size:13px;color:var(--fic)">\(V_1\)</span><span class="lab" style="left:288px;top:95px;transform:translate(0,-50%);font-size:13px;color:var(--mute)">\(h\)</span><span class="lab" style="left:162px;top:79px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(l\)（自然長）</span><span class="lab" style="left:180px;top:184px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(\sqrt{l^2-h^2}\)</span><span class="lab" style="left:266px;top:32px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute)">ストッパー</span><span class="lab" style="left:288px;top:166px;transform:translate(0,-50%);font-size:11px;color:var(--mute)">O</span><span class="lab" style="left:72px;top:166px;transform:translate(-100%,-50%);font-size:12px;color:var(--acc)">\(x_1\)</span></div><figcaption>Q が x₁ に来た瞬間、ばねの長さは自然長 l。直角三角形から |x₁| ＝ √(l² − h²)。ここから先はばねが縮み、P を右へ押す。</figcaption></figure>
+$$\sqrt{x_1^{\,2}+h^2}=l\qquad\therefore\ x_1=-\sqrt{l^2-h^2}$$
+<p class="law">力学的エネルギー保存（Q とばね、P は静止）</p>
+$$\frac12mV_1^{\,2}+0=\frac12k\left(\sqrt{C^2+h^2}-l\right)^2\qquad\therefore\ V_1=\sqrt{\frac{k}{m}}\left(\sqrt{C^2+h^2}-l\right)$$
+<div class="box"><b>式の立て方</b>
+<p>「動き始める瞬間」を聞かれたら、動き始める直前まで止めている力を文字で置き、それが 0 になる条件を探します。ここで止めている力はストッパーの力 \(R\) で、P は動かないので \(x\) 方向の力はつり合っています。\(R\) が正でいられる間は P は止まったまま、\(R\) が 0 になったら離れます。</p>
+<p>Q は原点の左側（\(x_1\lt0\)）にいるので、\(x_1\) の符号は負を選びます。この瞬間ばねは自然長なので、ばねの位置エネルギーは 0 で、はじめのエネルギーがすべて Q の運動エネルギーになっています。</p></div>
+<div class="box"><b>補足</b><br><b>束縛条件：ストッパーに押しつけられている間</b>　P がストッパーに接している間は「\(x_P=0\) のまま」という制約があり、加速度は 0 です。この制約を守らせているのがストッパーの力 \(R\) で、大きさはつり合いの式から決まります。ストッパーは押せても引けないので、制約が続く条件は \(R\geqq0\)、離れる瞬間は \(R=0\) です。「面から離れる瞬間は垂直抗力 0」「糸がたるむ瞬間は張力 0」と同じ考え方です。<br><b>この間、運動量は保存しない</b>　ストッパーは P を右に押し続けるので、P・Q 全体は右向きの力積を受けます。はじめ全体の運動量は 0 ですが、P が動き始める瞬間には \(mV_1\) になっています。一方、P は動かないのでストッパーの力は仕事をせず、エネルギーは保存します。保存則を使うときは、どちらが成り立つかを別々に判断することが大切です。<br><b>\(V_1\) は Q の最大の速さ</b>　P が止まっている間は、ばねの長さが自然長に近いほど位置エネルギーが小さく、Q は速くなります。\(x_1\) で自然長になるので、ここで Q の速さは最大です。</div>
+<div class="box chui"><b>注意点</b>
+<p>・「Q が P の真下（\(x_Q=0\)）に来たときに P が動き始める」と考えるのはまちがいです。\(x_1\lt x_Q\lt0\) ではばねは縮んでいて、すでに P を右へ押しています。<br>・ばねがはじめ伸びているためには \(C\gt\sqrt{l^2-h^2}\) が必要です（問題文の「ばねが伸びている状態」）。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：P を中心とするオレンジの点線の円は、半径が自然長 \(l\) です。Q がこの円とレール 2 の交点 \(x_1\) に来た瞬間に、P が動き出します。\(h\) を変えると \(x_1\) が動くことも確かめましょう。</div>
+<button class="goto" data-q="e">この状況にする</button>
+</div></details>
+
+<details id="d-f"><summary>⒡　Q が P を追い越す最小の速さ \(V_2\)<span class="ans">答 \(V_2=\sqrt{\dfrac{2k}{m}}\,(l-h)\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>P がストッパーを離れたあとは、\(x\) 方向に外力がないので運動量が保存し、エネルギーも保存する。追い越すには 2 物体の \(x\) 座標が等しくなる（ばねが最も縮む）状態を通りすぎればよいので、その瞬間の速度が実数で存在するかを 2 つの保存則から調べる。</p>
+<h3>解答</h3>
+<p>\(x_P=x_Q\) となる瞬間の P、Q の速度を \(v_P,\ v_Q\) とする。このときばねの長さは \(h\) である。</p>
+<p class="law">運動量保存（\(x\) 方向、P が動き始めてから）</p>
+$$mv_P+mv_Q=mV_1$$
+<p class="law">力学的エネルギー保存</p>
+$$\frac12mv_P^{\,2}+\frac12mv_Q^{\,2}+\frac12k(l-h)^2=\frac12mV_1^{\,2}$$
+<p>\(v_P^{\,2}+v_Q^{\,2}=\frac12(v_P+v_Q)^2+\frac12(v_Q-v_P)^2\) を使って \(v_P+v_Q=V_1\) を代入すると</p>
+$$\frac14m(v_Q-v_P)^2=\frac14mV_1^{\,2}-\frac12k(l-h)^2\gt0\qquad\therefore\ V_2=\sqrt{\frac{2k}{m}}\,(l-h)$$
+<div class="box"><b>式の立て方</b>
+<p>未知数は \(v_P,\ v_Q\) の 2 つで、式も 2 本です。速度の和と差に分けると、和は運動量保存で決まり、差（相対速度）だけが残ります。相対速度の 2 乗が正でなければならないので、条件 \(V_1\gt V_2\) が出ます。</p>
+<p>和と差に分けずに、2 式から \(v_P\) を消して \(v_Q\) の 2 次方程式を作り、実数解をもつ条件（判別式 \(\geqq0\)）を書いても同じ結果になります。</p></div>
+<div class="box"><b>補足</b><br><b>重心から見ると</b>　重心の速度は \(\dfrac{V_1}{2}\) で一定です。重心と一緒に動く立場から見ると、2 物体は重心をはさんで逆向きに同じ速さで動き、全体の運動エネルギーは「重心の運動の分 \(\frac12(2m)\left(\frac{V_1}{2}\right)^2=\frac14mV_1^{\,2}\)」と「相対運動の分 \(\frac14mV_1^{\,2}\)」に分かれます。重心の運動の分はずっと変わらず、ばねの山を登るのに使えるのは相対運動の分だけです。上の式の左辺はちょうどその残りを表しています。<br><b>⒟ との違い</b>　⒟ では重心が止まっていたので、エネルギーをすべて山登りに使えました。⒡ では半分が重心の運動に取られるので、Q の速さ \(V_1\) には「山の高さ分の速さ」の \(\sqrt2\) 倍が必要になります。<br><b>P はストッパーにもどらない</b>　\(v_P=\dfrac{V_1}{2}-\dfrac{v_Q-v_P}{2}\) で、相対速度の大きさは \(V_1\) をこえないので \(v_P\geqq0\) です。P がもう一度ストッパーに当たることはなく、運動量保存はずっと使えます。<br><b>追い越せないとき</b>　\(V_1\lt V_2\) なら、Q は P に近づいたあと押しもどされ、2 物体はくっついたり離れたりしながら、重心と一緒に右へ進んでいきます。</div>
+<div class="box chui"><b>注意点</b>
+<p>・P が止まっている間（⒠ の前半）は運動量保存が成り立ちません。運動量保存の式の右辺は、P が動き始める瞬間の値 \(mV_1\) を使います。<br>・「追い越す瞬間に \(v_P=v_Q\)」とするのはまちがいです。速度が等しいのはばねが最も縮んだ瞬間で、追い越せないときに起こることです。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：「重心から」に切りかえると、2 物体が重心をはさんで逆向きに動くようすが見えます。右上のグラフでは、横軸が相対位置 \(u=x_Q-x_P\)、青い破線が相対運動のエネルギー \(\frac14mV_1^{\,2}\) です。この線が山の高さ \(\frac12k(l-h)^2\) を超えているかどうかで、追い越すかが決まります。</div>
+<button class="goto" data-q="f">この状況にする</button>
+</div></details>
+
+<details id="d-g"><summary>⒢　\(h=\dfrac{l}{\sqrt2}\) のとき、追い越す最小の \(C_0\)<span class="ans">答 \(C_0=\sqrt{\dfrac32}\,l\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>⒠ の \(V_1\) を ⒡ の条件 \(V_1\gt V_2\) に代入し、\(h=\dfrac{l}{\sqrt2}\) を入れて \(C\) の条件にする。</p>
+<h3>解答</h3>
+$$\sqrt{\frac{k}{m}}\left(\sqrt{C^2+h^2}-l\right)\gt\sqrt{\frac{2k}{m}}\,(l-h)\qquad\therefore\ \sqrt{C^2+h^2}\gt l+\sqrt2\,(l-h)$$
+<p>\(h=\dfrac{l}{\sqrt2}\) のとき右辺は \(l+(\sqrt2-1)l=\sqrt2\,l\) なので</p>
+$$C^2+\frac{l^2}{2}\gt2l^2\qquad\therefore\ C_0=\sqrt{\frac32}\,l$$
+<div class="box"><b>式の立て方</b>
+<p>両辺とも正なので、2 乗しても大小は変わりません。\(\sqrt2\,(l-h)\) に \(h=\dfrac{l}{\sqrt2}\) を入れると \(\sqrt2\,l-l\) となり、\(l\) を足すとちょうど \(\sqrt2\,l\) になります。</p></div>
+<div class="box"><b>補足</b><br><b>前提の確認</b>　\(C_0=\sqrt{1.5}\,l\fallingdotseq1.22\,l\) は、ばねがはじめ伸びているための条件 \(C\gt\sqrt{l^2-h^2}=\dfrac{l}{\sqrt2}\fallingdotseq0.71\,l\) を満たしています。<br><b>一般の \(h\) では</b>　\(C_0=\sqrt{\left\{l+\sqrt2\,(l-h)\right\}^2-h^2}\) です。\(h\) が小さい（レールが近い）ほど、ばねを強く縮めないと追い越せないので、\(C_0\) は大きくなります。アニメーションの \(h\) のスライダーで目印の動きを確かめられます。<br><b>大問全体のまとめ</b>　入れ替わり（⒟）も追い越し（⒡⒢）も、「2 物体の \(x\) 座標が等しい ＝ ばねが最も縮む位置」という山を越えられるかの問題でした。重心が止まっているか動いているかで、山登りに使えるエネルギーが変わる点が鍵です。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：「問題の値にする」で \(h=\dfrac{l}{\sqrt2}\) にしてから、\(C\) のスライダーを \(C_0\) の目印の前後で動かしてみましょう。目印をこえると x–t グラフの 2 本の線が交わります。</div>
+<button class="goto" data-q="g">この状況にする</button>
+</div></details>
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);c2.fillText(r.t,cx,yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0));cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0-14,CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,true);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,true);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ================= model (units: l = 1, m = 1, k = 1) =================
+ P on rail 1 (x_P), Q on rail 2 (x_Q), rails a distance h apart. Spring length s = √((x_Q − x_P)² + h²).
+ Force on P along +x: F = (s − 1)(x_Q − x_P)/s  (tension pulls P toward Q); force on Q = −F.
+ modes: "fixQ" (Q held at 0), "free", "stop" (stopper on the left of P at x = 0: P cannot go to x < 0). */
+const st={q:"ALL",hA:1.5,Ar:0.3,hB:0.6,Br:1.0,Cr:1.6,view:0,spd:1};
+const SL=[
+ ["hA","h","レールの間隔（h ＞ l：l の何倍か）","倍",1.1,3,0.05,2,"a b c"],
+ ["Ar","A","はじめの位置 A（h の何倍か）","倍",0.05,2.5,0.01,2,"a b c"],
+ ["hB","h","レールの間隔（h ＜ l：l の何倍か）","倍",0.2,0.95,0.01,2,"d e f g"],
+ ["Br","B","はじめの位置 B（l の何倍か）","倍",0.05,1.5,0.01,2,"d"],
+ ["Cr","C","Q を引っ張る位置 C（l の何倍か）","倍",0.4,2.5,0.01,2,"e f g"],
+ ["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={xP:"物体 P の位置 x<sub>P</sub>",xQ:"物体 Q の位置 x<sub>Q</sub>",vP:"P の速度",vQ:"Q の速度",F:"ばねの力（大きさ k(s − l)，ばねにそって Q の向き）",Fx:"ばねの力の x 成分 F<sub>x</sub>（運動を決める成分）",N:"レールからの力 N（ばねの力の縦成分を打ち消す）",
+ V0:"x<sub>P</sub> ＝ 0 での速さ V₀",Ua:"放した位置でのばねの位置エネルギー（＝力学的エネルギー）",Ub:"x<sub>P</sub> ＝ 0 でのばねの位置エネルギー ½k(h − l)²",app:"近似した力 −k(1 − l/h)x<sub>P</sub>（原点での接線）",Tp:"周期 T",
+ E:"力学的エネルギー（放した位置でのばねの位置エネルギー）",bar:"ばねが最も縮む位置（x 座標が等しい）での位置エネルギー ½k(l − h)²",B0:"入れ替わる限界の位置 B₀ ＝ √(l(l − h))",mid:"ばねの中点（ずっと動かない）",
+ x1:"P が動き始めるときの Q の位置 x₁（ばねが自然長）",V1:"そのときの Q の速さ V₁",l:"自然長 l の円（P を中心）：Q がこの円とレール 2 の交点にくるとばねは自然長",G:"重心（P と Q の中点）",Erel:"重心から見た運動エネルギー ¼mV₁²（相対運動のエネルギー）",V2:"追い越せる限界の速さ V₂",C0:"追い越せる限界の位置 C₀",h:"レールの間隔 h"};
+const cv=mkCv($("#cv"),n=>n?[480,1000]:[1000,660]);
+const DT=0.01;let S=null,SIMS=null;
+const isA=()=>"abc".includes(st.q)&&st.q.length===1,isC=()=>"efg".includes(st.q)&&st.q.length===1;
+const B0f=h=>Math.sqrt(1-h),V2f=h=>Math.SQRT2*(1-h),x1f=h=>-Math.sqrt(1-h*h),V1f=(C,h)=>Math.hypot(C,h)-1,C0f=h=>Math.sqrt((1+Math.SQRT2*(1-h))**2-h*h);
+function simulate(mode,xP,xQ,h,Tmax,stopAfter){const o={mode,h,t:[],xP:[],xQ:[],vP:[],vQ:[],xc:[],tLeave:null,tCross:null,tTurn:null};let vP=0,vQ=0,t=0,ds=0.001;
+ const acc=(xP,xQ,vP)=>{const d=xQ-xP,s=Math.hypot(d,h),F=(s-1)*d/s;let aP=F,aQ=-F;if(mode==="fixQ")aQ=0;if(mode==="stop"&&xP<=1e-9&&vP<=1e-9&&F<0)aP=0;return[aP,aQ]};
+ let a=acc(xP,xQ,vP),nxt=0,lastV=0;
+ while(t<=Tmax+1e-9){if(t>=nxt-1e-9){o.t.push(t);o.xP.push(xP);o.xQ.push(xQ);o.vP.push(vP);o.vQ.push(vQ);o.xc.push((xP+xQ)/2);nxt+=DT}
+  vP+=a[0]*ds/2;vQ+=a[1]*ds/2;xP+=vP*ds;xQ+=vQ*ds;if(mode==="fixQ"){xQ=0;vQ=0}if(mode==="stop"&&xP<0){xP=0;vP=Math.max(0,vP)}
+  a=acc(xP,xQ,vP);vP+=a[0]*ds/2;vQ+=a[1]*ds/2;if(mode==="stop"&&xP<=0&&vP<0)vP=0;t+=ds;
+  if(mode==="stop"&&o.tLeave===null&&xP>1e-7)o.tLeave=t;
+  if(o.tCross===null&&((mode==="free"&&xP<0)||(mode==="stop"&&xQ>xP)))o.tCross=t;
+  if(mode==="fixQ"&&o.tTurn===null&&t>0.5&&lastV>0&&vP<=0)o.tTurn=t;lastV=vP;
+  if(stopAfter&&o.tLeave!==null&&t>o.tLeave+stopAfter)break}
+ o.T=o.t[o.t.length-1];return o}
+function Tlin(h){return 2*Math.PI*Math.sqrt(h/(h-1))}
+function mk(kind){if(kind==="A"){const A=st.Ar*st.hA;return simulate("fixQ",A,0,st.hA,Math.min(60,2.15*Tlin(st.hA)))}
+ if(kind==="D")return simulate("free",st.Br,-st.Br,st.hB,18);
+ return simulate("stop",0,-st.Cr,st.hB,70,6.5)}
+function restart(){const q=st.q;SIMS=q==="ALL"?{A:mk("A"),D:mk("D"),C:mk("C")}:{M:mk(isA()?"A":q==="d"?"D":"C")};S={t:0,hold:0,done:{}};updMarks()}
+function onParam(k){if(k==="hB"||k==="Cr"){const mn=Math.sqrt(1-st.hB*st.hB)+0.03;if(st.Cr<mn)st.Cr=+mn.toFixed(2)}restart()}
+const cur=sim=>Math.max(0,Math.min(sim.t.length-1,Math.floor(Math.min(S.t,sim.T)/DT)));
+function evTimes(){const q=st.q,m=SIMS.M;if(!m)return[];if(q==="d"&&m.tCross!==null)return[m.tCross];if(q==="e"&&m.tLeave!==null)return[m.tLeave];if((q==="f"||q==="g")&&m.tCross!==null)return[m.tCross];return[]}
+function step(dt){if(!S)return;dt=Math.max(0,dt)*2.6;const ev=evTimes();
+ for(const te of ev){if(!S.done[te]&&S.t<te&&S.t+dt>=te){S.t=te;S.hold=0;S.done[te]=1;S.holding=te}}
+ if(S.holding!=null){S.hold+=dt/2.6;if(S.hold<1.1)return;S.holding=null}
+ S.t+=dt;const T=Math.max(...Object.values(SIMS).map(s=>s.T));if(S.t>T+2.5)restart()}
+/* ---------- drawing ---------- */
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=52,r=24,t=56,b=36){return{x:B.x+l,y:B.y+t,w:B.w-l-r,h:B.h-t-b}}
+function zig(c,x1,y1,x2,y2,col,w,nz=10,amp=6){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<4)return;const ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(10,L*0.12),pts=[[x1,y1],[x1+ux*ld,y1+uy*ld]],seg=(L-2*ld)/(2*nz);
+ for(let i=0;i<2*nz;i++){const s=ld+seg*(i+0.5),a=i%2?-amp:amp;pts.push([x1+ux*s+px*a,y1+uy*s+py*a])}pts.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,pts,col,w)}
+function box(c,x,y,sz,col,lab,k){glow(c,k,col);c.fillStyle=alpha(col,0.88);c.fillRect(x-sz/2,y-sz/2,sz,sz);noglow(c);c.strokeStyle=HL(k)?col:CL.ink;c.lineWidth=HL(k)?2.4:1.2;c.strokeRect(x-sz/2,y-sz/2,sz,sz);txt(c,lab,x,y+0.5,"#fff",{s:sz>18?12:10,b:1,al:"center"})}
+function rangeOf(sim,view,extra){let lo=Infinity,hi=-Infinity;for(let j=0;j<sim.t.length;j++){const of=view?sim.xc[j]-sim.xc[0]:0;lo=Math.min(lo,sim.xP[j]-of,sim.xQ[j]-of);hi=Math.max(hi,sim.xP[j]-of,sim.xQ[j]-of)}(extra||[]).forEach(v=>{lo=Math.min(lo,v);hi=Math.max(hi,v)});return[lo,hi]}
+/* o: {view, ticks:[[x,lab,col,key]], force, circle, mid, cm, compact} */
+function drawRails(c,B,sim,o={}){const n=cv.narrow,i=cur(sim),h=sim.h,view=!!o.view,off=view?sim.xc[i]-sim.xc[0]:0;
+ const key=(view?"v":"g")+B.w+"_"+B.h;if(!sim.rg||sim.rgk!==key){sim.rg=rangeOf(sim,view,[0,...(o.ticks||[]).map(t=>t[0])]);sim.rgk=key}
+ const [lo0,hi0]=sim.rg,lo=lo0-0.25,hi=hi0+0.25,top=B.y+(o.top||66),bot=B.y+B.h-(o.bot||52),mxL=n?44:56,mxR=n?30:40;
+ const sc=Math.min((B.w-mxL-mxR)/(hi-lo),(bot-top)/h,n?95:120),y1=top+((bot-top)-h*sc)/2,y2=y1+h*sc,x0=B.x+mxL+((B.w-mxL-mxR)-(hi-lo)*sc)/2,X=x=>x0+(x-lo)*sc;
+ const bs=n?16:20,xP=sim.xP[i]-off,xQ=sim.xQ[i]-off,PX=X(xP),QX=X(xQ);
+ /* rails */
+ [[y1,"レール 1"],[y2,"レール 2"]].forEach(([y,l])=>{line(c,[[B.x+8,y],[B.x+B.w-8,y]],CL.road,3);txt(c,l,B.x+10,y-12,CL.mute,{s:10})});
+ /* h dimension */
+ dimV(c,B.x+B.w-(n?14:18),y1,y2,"h",CL.mute,"h",-1);
+ /* natural-length circle around P */
+ if(o.circle){glow(c,"l",CL.fr);c.beginPath();c.arc(PX,y1,sc,0,Math.PI*2);c.strokeStyle=alpha(CL.fr,HL("l")?0.95:0.55);c.lineWidth=W_("l",1.2);c.setLineDash([4,4]);c.stroke();c.setLineDash([]);noglow(c);
+  if(h<1){const dx=Math.sqrt(1-h*h)*sc;[PX-dx,PX+dx].forEach(xx=>dot(c,xx,y2,3.5,CL.fr))}}
+ /* axis */
+ const ya=y2+(n?30:34);line(c,[[B.x+10,ya],[B.x+B.w-14,ya]],CL.mute,1);arrow(c,B.x+B.w-26,ya,B.x+B.w-12,ya,CL.mute,1.2);txt(c,"x",B.x+B.w-12,ya-12,CL.mute,{m:1,s:13,al:"center"});
+ const tk=(x,lab,col,k,dy=0)=>{const xx=X(x);if(xx<B.x+6||xx>B.x+B.w-6)return;glow(c,k||"zz",col);line(c,[[xx,ya-5],[xx,ya+5]],col,W_(k,1.4));noglow(c);ktag(c,k||"zz",lab,xx,ya+15+dy,col,{s:11,m:1,al:"center"})};
+ tk(0-off,"O",CL.mute);(o.ticks||[]).forEach(([x,l,col,k,dy])=>tk(x-off,l,CL[col]||col,k,dy));
+ /* stoppers */
+ if(sim.mode==="fixQ")[-1,1].forEach(s=>rect(c,X(0)+s*(bs/2+3)-3,y2-bs*0.35,6,bs*0.7,CL.mute,CL.ink,1));
+ if(sim.mode==="stop"){const sx=X(0-off)-bs/2-7;rect(c,sx,y1-bs*0.4,7,bs*0.8,CL.mute,CL.ink,1);if(!n||!o.compact)txt(c,"ストッパー",sx+3,y1-bs*0.4-9,CL.mute,{s:10,al:"center"})}
+ /* spring */
+ const s=Math.hypot(xQ-xP,h),col=s>1.002?CL.frc:s<0.998?CL.acc:CL.ink;glow(c,["F","Us","E","bar","Ua","Ub"],col);zig(c,PX,y1,QX,y2,HL(["F","Ua","Ub","E","bar"])?col:alpha(col,0.85),HL(["F","Ua","Ub","E","bar"])?2.4:1.6,n?9:11,n?4.5:5.5);noglow(c);
+ if(!o.compact&&!o.force){const mx=(PX+QX)/2,my=(y1+y2)/2,lbl=s>1.002?"伸び":s<0.998?"縮み":"自然長";txt(c,lbl,mx+(QX>PX?-10:10),my,col,{s:11,al:QX>PX?"right":"left"})}
+ if(o.mid){const mx=(PX+QX)/2,my=(y1+y2)/2;glow(c,"mid",CL.fic);dot(c,mx,my,HL("mid")?6:4.5,CL.fic,CL.bg,1.5);noglow(c);ktag(c,"mid","中点",mx+8,my-12,CL.fic,{s:11})}
+ /* blocks */
+ box(c,PX,y1,bs,CL.acc,"P","xP");box(c,QX,y2,bs,CL.fic,"Q","xQ");
+ /* centre of mass */
+ if(o.cm){const gx=X((sim.xP[i]+sim.xQ[i])/2-off);glow(c,"G",CL.grav);c.beginPath();c.moveTo(gx,ya-3);c.lineTo(gx-6,ya-13);c.lineTo(gx+6,ya-13);c.closePath();c.fillStyle=CL.grav;c.fill();noglow(c);ktag(c,"G","重心",gx,ya-22,CL.grav,{s:10,al:"center"})}
+ /* velocities */
+ const vs=n?26:34,va=(v,x,y,col,k,lab)=>{if(Math.abs(v)*vs<3)return;karrow(c,k,x,y,x+Math.max(-90,Math.min(90,v*vs)),y,col,2.4);ktag(c,k,lab,x+Math.max(-90,Math.min(90,v*vs))+(v>0?6:-6),y-11,col,{s:11,m:1,al:v>0?"left":"right"})};
+ if(!o.noV){va(sim.vP[i]-(view?(sim.vP[i]+sim.vQ[i])/2:0),PX,y1-bs/2-12,CL.acc,"vP","v_P");va(sim.vQ[i]-(view?(sim.vP[i]+sim.vQ[i])/2:0),QX,y2+bs/2+10,CL.fic,"vQ","v_Q")}
+ /* forces on P */
+ if(o.force){const fs=n?40:52,d=xQ-xP,F=(s-1),ux=d/s,uy=h/s,Fx=F*ux*fs,Fy=F*uy*fs;
+  karrow(c,"F",PX,y1,PX+Fx,y1+Fy,CL.frc,2.6);ktag(c,"F","k(s−l)",PX+Fx+(Fx>=0?6:-6),y1+Fy+8,CL.frc,{s:11,m:1,al:Fx>=0?"left":"right"});
+  if(Math.abs(Fx)>3){arrow(c,PX,y1-1,PX+Fx,y1-1,alpha(CL.frc,0.9),W_("Fx",2.2),[5,3]);ktag(c,"Fx","F_x",PX+Fx+(Fx>0?6:-6),y1-12,CL.frc,{s:12,m:1,al:Fx>0?"left":"right"})}
+  karrow(c,"N",PX,y1,PX,y1-Fy,CL.mute,2.2);ktag(c,"N","N",PX+7,y1-Fy+4,CL.mute,{s:12,m:1})}
+ return{X,y1,y2,sc}}
+/* ---------- graphs ---------- */
+function plotCurve(c,ax,f,a,b,col,w,k,dash,yr){const pts=[];for(let j=0;j<=160;j++){const x=a+(b-a)*j/160,y=f(x);if(yr&&(y>yr[1]*1.05||y<yr[0]-0.05*(yr[1]-yr[0])))continue;pts.push([ax.X(x),ax.Y(y)])}glow(c,k||"zz",col);line(c,pts,col,W_(k,w),dash);noglow(c)}
+const nf=(v,d=2)=>{const s=(+v).toFixed(d);return s.replace(/^-/,"−")};
+function graphU(c,B,o){/* o: f(x), xr, E, x, title, sub, xl, marks [[x,lab,col,key]], barrier, Ekey, curKey */
+ ttl(c,B,o.title,o.sub);const G=gbox(B,48,22,64,34);const ymax=Math.max(o.E,o.barrier||0,1e-3)*1.35;
+ const ax=axes(c,G,o.xr,[0,ymax],{xl:o.xl,x0:Math.max(o.xr[0],Math.min(o.xr[1],0)),xt:(o.marks||[]).map(m=>[m[0],m[1]])});
+ txt(c,"U",ax.X(Math.max(o.xr[0],Math.min(o.xr[1],0)))+8,G.y-4,CL.ink,{m:1,s:13});
+ plotCurve(c,ax,o.f,o.xr[0],o.xr[1],CL.frc,2.4,o.uKey||"Us",null,[0,ymax]);
+ if(o.barrier!=null){const bk=[o.barKey||"bar","V2","C0"];glow(c,bk,CL.fic);line(c,[[G.x,ax.Y(o.barrier)],[G.x+G.w,ax.Y(o.barrier)]],alpha(CL.fic,HL(bk)?0.95:0.6),W_(bk,1.2),[3,3]);noglow(c);ktag(c,bk,o.barLab||"½k(l−h)²",G.x+G.w-4,ax.Y(o.barrier)-11,CL.fic,{s:11,m:1,al:"right"})}
+ if(o.E!=null&&o.showE!==false){glow(c,o.Ekey||"E",CL.acc);line(c,[[G.x,ax.Y(o.E)],[G.x+G.w,ax.Y(o.E)]],CL.acc,W_(o.Ekey||"E",1.4),[6,4]);noglow(c);ktag(c,o.Ekey||"E",o.ELab||"力学的エネルギー",G.x+6,ax.Y(o.E)-12,CL.acc,{s:11})}
+ (o.marks||[]).forEach(([x,l,col,k])=>{if(!k)return;glow(c,k,CL[col]);line(c,[[ax.X(x),G.y+G.h],[ax.X(x),ax.Y(o.f(x))]],alpha(CL[col],HL(k)?0.95:0.6),W_(k,1.2),[2,3]);noglow(c)});
+ if(o.x!=null){const ux=o.f(o.x);if(o.E!=null&&o.showE!==false){glow(c,o.kKey||"K",CL.fr);line(c,[[ax.X(o.x),ax.Y(ux)],[ax.X(o.x),ax.Y(Math.max(ux,o.E))]],CL.fr,W_(o.kKey||"K",3.5));noglow(c)}
+  dot(c,ax.X(o.x),ax.Y(ux),7,alpha(CL[o.dotCol||"acc"],0.35),CL[o.dotCol||"acc"],2)}
+ return ax}
+function graphXT(c,B,sims,o){/* plots x_P, x_Q vs t */
+ ttl(c,B,o.title,o.sub);const G=gbox(B,cv.narrow?44:52,24,66,30);const sim=sims;let lo=Infinity,hi=-Infinity;sim.xP.forEach((v,j)=>{lo=Math.min(lo,v,o.noQ?v:sim.xQ[j]);hi=Math.max(hi,v,o.noQ?v:sim.xQ[j])});if(o.ghost){lo=Math.min(lo,-o.ghost.A);hi=Math.max(hi,o.ghost.A)}
+ const pad=(hi-lo)*0.08+0.05;const ax=axes(c,G,[0,sim.T],[lo-pad,hi+pad],{xl:"t",y0:0,xt:o.xt||[],yt:o.yt||[]});
+ txt(c,"x/l",G.x+8,G.y-4,CL.ink,{m:1,s:12});
+ const i=cur(sim),seg=(arr)=>arr.slice(0,i+1).map((v,j)=>[ax.X(sim.t[j]),ax.Y(v)]);
+ if(o.ghost){const g=o.ghost,pts=[];for(let j=0;j<=240;j++){const t=sim.T*j/240;pts.push([ax.X(t),ax.Y(g.A*Math.cos(g.w*t))])}glow(c,"app",CL.fic);line(c,pts,alpha(CL.fic,HL("app")?0.95:0.6),W_("app",1.6),[6,4]);noglow(c);ktag(c,"app","近似の単振動",G.x+G.w-4,G.y+10,CL.fic,{s:11,al:"right"})}
+ if(o.Tbr&&HL("Tp")){const T=o.Tbr;line(c,[[ax.X(0),G.y+4],[ax.X(T),G.y+4]],CL.acc,2.2);[0,T].forEach(t=>line(c,[[ax.X(t),G.y-2],[ax.X(t),G.y+10]],CL.acc,2.2));txt(c,"T",ax.X(T/2),G.y+14,CL.acc,{s:12,m:1,al:"center"})}
+ (o.vl||[]).forEach(([t,col])=>line(c,[[ax.X(t),G.y],[ax.X(t),G.y+G.h]],alpha(CL[col],0.6),1,[3,3]));
+ glow(c,"xP",CL.acc);line(c,seg(sim.xP),CL.acc,W_("xP",2.2));noglow(c);
+ if(!o.noQ){glow(c,"xQ",CL.fic);line(c,seg(sim.xQ),CL.fic,W_("xQ",2.2),[6,4]);noglow(c)}
+ dot(c,ax.X(sim.t[i]),ax.Y(sim.xP[i]),4,CL.acc);if(!o.noQ)dot(c,ax.X(sim.t[i]),ax.Y(sim.xQ[i]),4,CL.fic);
+ const lx=Math.min(ax.X(sim.t[i])+8,G.x+G.w-30),up=o.noQ||sim.xP[i]>=sim.xQ[i];ktag(c,"xP","x_P",lx,ax.Y(sim.xP[i])+(up?-10:12),CL.acc,{s:11,m:1});if(!o.noQ)ktag(c,"xQ","x_Q",lx,ax.Y(sim.xQ[i])+(up?12:-10),CL.fic,{s:11,m:1});
+ if(o.cross!=null&&S.t>=o.cross){const j=Math.floor(o.cross/DT);dot(c,ax.X(o.cross),ax.Y(sim.xP[Math.min(j,sim.xP.length-1)]),6,null,CL.frc,2);txt(c,o.crossLab,ax.X(o.cross)+8,G.y+8,CL.frc,{s:11,b:1})}
+ return ax}
+const Uh=h=>x=>0.5*(Math.hypot(x,h)-1)**2;
+function drawAll(){const c=begin(cv),n=cv.narrow,q=st.q;if(!S)restart();
+ if(q==="ALL"){const parts=[["A","① Q を固定（h ＞ l）","P だけが往復運動"],["D","② 両方を放す（h ＜ l）","重心は原点に止まったまま"],["C","③ P の左にストッパー","Q を放すと、やがて P も動く"]];
+  parts.forEach(([k,t1,t2],j)=>{const sim=SIMS[k];const B=n?{x:0,y:j*333,w:480,h:333}:{x:j*333.3,y:0,w:333.3,h:380};if(j&&n)line(c,[[0,B.y],[480,B.y]],CL.line,1);if(j&&!n)line(c,[[B.x,0],[B.x,660]],CL.line,1);
+   c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();ttl(c,B,t1,t2);drawRails(c,B,sim,{compact:1,cm:k!=="A",mid:k==="D",top:58,bot:n?44:48,ticks:k==="A"?[[st.Ar*st.hA,"A","acc"]]:k==="D"?[[st.Br,"B","acc"],[-st.Br,"−B","fic"]]:[[-st.Cr,"−C","fic"]]});c.restore();
+   if(!n){const G={x:B.x,y:380,w:B.w,h:280};line(c,[[B.x,380],[B.x+B.w,380]],CL.line,1);c.save();c.beginPath();c.rect(G.x,G.y,G.w,G.h);c.clip();graphXT(c,G,sim,{title:"位置の時間変化",sub:k==="A"?"x_P だけ（Q は固定）":"実線 P・破線 Q",noQ:k==="A",cross:sim.tCross,crossLab:k==="D"?"入れ替わり":"追い越し"});c.restore()}});return}
+ const A=n?{x:0,y:0,w:480,h:400}:{x:0,y:0,w:560,h:400},Bm=n?{x:0,y:400,w:480,h:330}:{x:560,y:0,w:440,h:400},C=n?{x:0,y:730,w:480,h:270}:{x:0,y:400,w:1000,h:260};
+ if(n)[400,730].forEach(y=>line(c,[[0,y],[480,y]],CL.line,1));else{line(c,[[560,0],[560,400]],CL.line,1);line(c,[[0,400],[1000,400]],CL.line,1)}
+ const sim=SIMS.M,i=cur(sim),h=sim.h;
+ const clip=(B,f)=>{c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(B);c.restore()};
+ if(isA()){const Av=st.Ar*h;
+  clip(A,B=>{ttl(c,B,"Q を固定し、P を x_P ＝ A で静かに放す（h ＞ l）",q==="a"?"ばねはいつも伸びている。ストッパーとレールは仕事をしない":"ばねの力のうち、運動を決めるのは x 成分だけ");drawRails(c,B,sim,{force:q!=="a",ticks:[[Av,"A","acc"],[-Av,"−A","acc"]]})});
+  if(q==="a")clip(Bm,B=>graphU(c,B,{title:"ばねの位置エネルギー U と P の位置",sub:"破線＝力学的エネルギー。差が運動エネルギー",f:Uh(h),xr:[-Av*1.1,Av*1.1],E:Uh(h)(Av),Ekey:"Ua",ELab:"放した位置の U",x:sim.xP[i],xl:"x_P",barrier:Uh(h)(0),barKey:"Ub",barLab:"½k(h−l)²",kKey:"V0",marks:[[0,"0"],[Av,"A"],[-Av,"−A"]]}));
+  else clip(Bm,B=>{ttl(c,B,"ばねの力の x 成分 F_x/(kl) と x_P/l",q==="c"?"原点の近くでは、接線（破線）とほとんど重なる":"原点を通り、x_P と逆向き（原点にもどす向き）");const G=gbox(B,48,22,64,34),xm=Math.max(Av*1.1,0.5),f=x=>-(1-1/Math.hypot(x,h))*x,ym=Math.max(Math.abs(f(xm)),0.05)*1.2;
+   const ax=axes(c,G,[-xm,xm],[-ym,ym],{xl:"x_P",x0:0,y0:0,xt:[[Av,"A"],[-Av,"−A"]].filter(v=>Math.abs(v[0])<=xm)});txt(c,"F_x",ax.X(0)+8,G.y-4,CL.ink,{m:1,s:13});
+   if(q==="c"){const k1=1-1/h;plotCurve(c,ax,x=>-k1*x,-xm,xm,alpha(CL.fic,0.85),1.6,"app",[6,4],[-ym,ym]);ktag(c,"app","−k(1−l/h)x_P",ax.X(-xm*0.55),ax.Y(k1*xm*0.55)-14,CL.fic,{s:11,m:1,al:"center"})}
+   plotCurve(c,ax,f,-xm,xm,CL.frc,2.4,"Fx",null,[-ym,ym]);const xx=sim.xP[i];glow(c,"Fx",CL.frc);line(c,[[ax.X(xx),ax.Y(0)],[ax.X(xx),ax.Y(f(xx))]],CL.frc,W_("Fx",2));noglow(c);dot(c,ax.X(xx),ax.Y(f(xx)),6,alpha(CL.acc,0.35),CL.acc,2)});
+  const k1=1-1/h;clip(C,B=>graphXT(c,B,sim,{title:"P の位置 x_P の時間変化",sub:q==="c"?"破線は近似した単振動（周期 T）。A が小さいほどよく重なる":"Q は固定されている",noQ:1,ghost:q==="c"?{A:Av,w:Math.sqrt(k1)}:null,Tbr:q==="c"?Tlin(h):0,xt:q==="c"?[[Tlin(h),"T"],[2*Tlin(h),"2T"]].filter(v=>v[0]<sim.T):[],yt:[[Av,"A"],[-Av,"−A"]],vl:q==="c"&&sim.tTurn?[[sim.tTurn,"acc"]]:[]}));
+  return}
+ if(q==="d"){const Bv=st.Br,b0=B0f(h),Ud=x=>0.5*(Math.hypot(2*x,h)-1)**2,crossed=sim.tCross!==null;
+  clip(A,B=>{ttl(c,B,"P と Q を x ＝ B，−B から同時に放す（h ＜ l）","ばねの中点は動かない。いつも x_Q ＝ −x_P");drawRails(c,B,sim,{mid:1,circle:1,ticks:[[Bv,"B","acc"],[-Bv,"−B","fic"],[b0,"B₀","acc","B0",14],[-b0,"−B₀","fic","B0",14]]})});
+  clip(Bm,B=>graphU(c,B,{title:"ばねの位置エネルギー U と x_P（x_Q ＝ −x_P）",sub:crossed?"E が山の高さを超える → 原点を通りぬけて入れ替わる":"E が山の高さより低い → 原点に届かずもどる",f:Ud,xr:[-Math.max(Bv,b0)*1.15,Math.max(Bv,b0)*1.15],E:Ud(Bv),x:sim.xP[i],xl:"x_P",barrier:Ud(0),marks:[[b0,"B₀","acc","B0"],[-b0,"−B₀","acc","B0"],[Bv,"B"]]}));
+  clip(C,B=>graphXT(c,B,sim,{title:"P と Q の位置の時間変化（実線 P・破線 Q）",sub:crossed?"2本の線が交わる時刻に、x 座標の大小が入れ替わる":"2本の線は交わらない（B ≦ B₀）",cross:sim.tCross,crossLab:"入れ替わり"}));return}
+ /* e, f, g */
+ const Cv=st.Cr,x1=x1f(h),V1=V1f(Cv,h),V2=V2f(h),c0=C0f(h),tl=sim.tLeave,left=tl!==null&&S.t>=tl;
+ clip(A,B=>{ttl(c,B,"ストッパーで P を止め、Q を x ＝ −C から放す",q==="e"?(left?"ばねが自然長になった瞬間から P が動き出す":"ばねが伸びている間、P はストッパーに押しつけられたまま"):(st.view?"重心から見ると、2物体は重心をはさんで逆向きに動く":"P が動き出したあとは、x 方向の運動量が保存"));
+  drawRails(c,B,sim,{view:st.view&&q!=="e",cm:q!=="e",circle:q==="e"||!left,ticks:[[-Cv,"−C","fic"],[x1,"x₁","acc","x1",14],...(q==="e"?[]:[[-c0,"−C₀","fr","C0",28]])]})});
+ if(q==="e")clip(Bm,B=>graphU(c,B,{title:"P が止まっている間：U と x_Q",sub:"U ＝ 0（自然長）の点 x₁ で Q の速さが最大の V₁",f:Uh(h),xr:[-Cv*1.1,Math.max(0.3,-x1*0.6)],E:Uh(h)(-Cv),x:left?x1:sim.xQ[i],dotCol:"fic",xl:"x_Q",marks:[[x1,"x₁","acc","x1"],[-Cv,"−C"]],kKey:"V1"}));
+ else{const u=sim.xQ[i]-sim.xP[i],Er=V1*V1/4,R=Math.max(1.05*Math.sqrt(Math.max(0,(1+V1/Math.SQRT2)**2-h*h)),0.6,-x1*1.3);clip(Bm,B=>graphU(c,B,{title:"相対位置 u ＝ x_Q − x_P と U",sub:left?(V1>V2?"重心から見た運動エネルギーが山を越える → 追い越す":"山を越えられず、はね返される"):"P が動き出すまで待っています",f:Uh(h),xr:[-R,R],E:Er,Ekey:"Erel",ELab:"¼mV₁²",showE:left,x:left?u:null,xl:"u",barrier:Uh(h)(0),marks:[[x1,"x₁"],[-x1,"−x₁"]]}))}
+ clip(C,B=>graphXT(c,B,sim,{title:"P と Q の位置の時間変化（実線 P・破線 Q）",sub:q==="e"?"t₁ まで P は x ＝ 0 に止まっている":sim.tCross!==null?"2本の線が交わる ＝ Q が P を追い越す":"2本の線は交わらない（追い越せない）",xt:tl!==null?[[tl,"t₁"]]:[],vl:tl!==null?[[tl,"mute"]]:[],cross:q==="e"?null:sim.tCross,crossLab:"追い越し"}))}
+/* ================= live equations ================= */
+const r=String.raw;
+function eqs0(){const q=st.q,f=(x,d=3)=>nf(x,d);
+ if(q==="ALL")return{title:"3つの場面に共通の考え方（ばねの長さ s ＝ √((x_P − x_Q)² ＋ h²)）",list:[{t:r`\tfrac12m`+TK("vP","acc",r`v_P^{\,2}`)+r`+\tfrac12m`+TK("vQ","fic",r`v_Q^{\,2}`)+"+"+TK("F","frc",r`\tfrac12k(s-l)^2`)+r`=\text{一定}`,n:"レールの力は運動の向きに垂直、ストッパーは動かないので、どちらも仕事をしない"},{t:r`m`+TK("vP","acc",r`v_P`)+"+m"+TK("vQ","fic",r`v_Q`)+r`=\text{一定}\quad(\text{P も Q もレール以外から力を受けないとき})`,n:"② ではいつも 0（重心は原点に止まる）、③ では P が動き出してから一定"}]};
+ const sim=SIMS.M,i=cur(sim),h=sim.h;
+ if(q==="a"){const Av=st.Ar*h,V0=Math.sqrt(Math.max(0,(Math.hypot(Av,h)-1)**2-(h-1)**2));return{title:"力学的エネルギー保存（Q は固定。x_P ＝ A で静止 → x_P ＝ 0）",list:[{t:r`\tfrac12m`+TK("V0","fr",r`V_0^{\,2}`)+"+"+TK("Ub","fic",r`\tfrac12k(h-l)^2`)+"="+TK("Ua","acc",r`\tfrac12k\left(\sqrt{A^2+h^2}-l\right)^2`),n:`A = ${f(st.Ar,2)}h のとき V₀ = ${NS(f(V0),"fr")} l√(k/m)`},{t:r`A=\sqrt3\,h:\ \sqrt{A^2+h^2}=2h\quad\Rightarrow\quad `+TK("V0","fr",r`V_0`)+r`=\sqrt{\frac{k}{m}(3h-2l)h}`,n:`h = ${f(h,2)}l で √((3h − 2l)h) = ${NS(f(Math.sqrt((3*h-2)*h)),"fr")} l√(k/m)${Math.abs(st.Ar-Math.sqrt(3))<0.01?NS("（いまは A ＝ √3 h）","ok"):"（「問題の値にする」で A ＝ √3 h）"}`}]}}
+ if(q==="b"){const x=sim.xP[i],s=Math.hypot(x,h);return{title:"ばねの力の大きさ k(s − l) と、その x 成分（向きは P から Q へ）",list:[{t:TK("Fx","frc",r`F_x`)+"=-"+TK("F","frc",r`k\left(\sqrt{x_P^{\,2}+h^2}-l\right)`)+r`\cdot\frac{x_P}{\sqrt{x_P^{\,2}+h^2}}%%=-k\left(1-\frac{l}{\sqrt{x_P^{\,2}+h^2}}\right)x_P`,n:`いま x_P = ${f(x,2)}l → F_x = ${NS(f(-(1-1/s)*x),"frc")} kl`},{t:TK("N","mute","N")+r`=k(s-l)\frac{h}{s}\quad(\text{縦成分はレールからの力が打ち消す})`,n:`N = ${f((s-1)*h/s)} kl`}]}}
+ if(q==="c"){const T=Tlin(h),Tex=sim.tTurn;return{title:"|x_P| ≪ h なら √(x_P² ＋ h²) ≒ h：F_x は x_P に比例 → 単振動",list:[{t:r`\sqrt{x_P^{\,2}+h^2}=h\sqrt{1+(x_P/h)^2}\fallingdotseq h\quad\Rightarrow\quad `+TK("app","fic",r`F_x\fallingdotseq-k\left(1-\frac{l}{h}\right)x_P`),n:`比例定数 k(1 − l/h) = ${f(1-1/h)} k`},{t:r`m a=-k\left(1-\frac lh\right)x_P\quad\Rightarrow\quad `+TK("Tp","acc","T")+r`=2\pi\sqrt{\frac{mh}{k(h-l)}}`,n:`近似の T = ${NS(f(T,2),"acc")} √(m/k)　シミュレーションの周期 ${Tex?f(Tex,2):"—"}（A = ${f(st.Ar,2)}h）`}]}}
+ if(q==="d"){const b0=B0f(h);return{title:"対称性から x_Q ＝ −x_P。力学的エネルギー保存で、x_P ＝ 0（山の頂上）に届くかを調べる",list:[{t:TK("E","acc",r`\tfrac12k\left(\sqrt{4B^2+h^2}-l\right)^2`)+r`\gt`+TK("bar","fic",r`\tfrac12k(l-h)^2`)+r`\quad(\sqrt{4B^2+h^2}\gt l)`,n:`B = ${f(st.Br,2)}l：左辺 ${f(Uh(h)(2*st.Br))}，右辺 ${f(Uh(h)(0))} → ${st.Br>b0?NS("入れ替わる","ok"):NS("入れ替わらない","ng")}`},{t:r`\sqrt{4B^2+h^2}\gt2l-h\quad\Rightarrow\quad B\gt`+TK("B0","acc",r`B_0`)+r`=\sqrt{l(l-h)}`,n:`h = ${f(h,2)}l → B₀ = ${NS(f(b0),"acc")} l`}]}}
+ const Cv=st.Cr,x1=x1f(h),V1=V1f(Cv,h),V2=V2f(h);
+ if(q==="e")return{title:"P はばねが縮み始める（自然長になる）まで動かない。その間 Q だけのエネルギー保存",list:[{t:r`\sqrt{`+TK("x1","acc",r`x_1^{\,2}`)+r`+h^2}=l\quad\Rightarrow\quad x_1=-\sqrt{l^2-h^2}`,n:`x₁ = ${NS(f(x1),"acc")} l`},{t:r`\tfrac12m`+TK("V1","fr",r`V_1^{\,2}`)+"="+TK("E","acc",r`\tfrac12k\left(\sqrt{C^2+h^2}-l\right)^2`)+r`%%\quad\Rightarrow\quad V_1=\sqrt{\frac km}\left(\sqrt{C^2+h^2}-l\right)`,n:`C = ${f(Cv,2)}l → V₁ = ${NS(f(V1),"fr")} l√(k/m)`}]};
+ if(q==="f")return{title:"P が動き出したあと：運動量保存と力学的エネルギー保存（重心から見ると相対運動だけ）",list:[{t:r`mV_1=m`+TK("vP","acc",r`v_P`)+"+m"+TK("vQ","fic",r`v_Q`)+r`,\quad\tfrac12mV_1^{\,2}=\tfrac12mv_P^{\,2}+\tfrac12mv_Q^{\,2}+\tfrac12k(s-l)^2`,n:`重心の速度 V₁/2 = ${f(V1/2)} l√(k/m)（ずっと一定）`},{t:TK("Erel","acc",r`\tfrac12\cdot\frac m2\,V_1^{\,2}`)+r`\gt`+TK("bar","fic",r`\tfrac12k(l-h)^2`)+r`\quad\Rightarrow\quad V_1\gt`+TK("V2","fr",r`V_2`)+r`=\sqrt{\frac{2k}{m}}\,(l-h)`,n:`V₁ = ${f(V1)}，V₂ = ${NS(f(V2),"fr")} → ${V1>V2?NS("追い越す","ok"):NS("追い越さない","ng")}`}]};
+ const c0=C0f(h);return{title:"⒠ の V₁ と ⒡ の V₂ をくらべる。h ＝ l/√2 を代入",list:[{t:r`\sqrt{\frac km}\left(\sqrt{C^2+h^2}-l\right)\gt\sqrt{\frac{2k}{m}}\,(l-h)%%\quad\Rightarrow\quad\sqrt{C^2+h^2}\gt l+\sqrt2(l-h)`,n:`h = ${f(h,2)}l のとき C₀ = ${NS(f(c0),"acc")} l（C = ${f(Cv,2)}l：${Cv>c0?NS("追い越す","ok"):NS("追い越さない","ng")}）`},{t:r`h=\frac{l}{\sqrt2}:\ C^2+\frac{l^2}{2}\gt2l^2\quad\Rightarrow\quad `+TK("C0","acc",r`C_0`)+r`=\sqrt{\frac32}\,l`,n:`√(3/2) = ${f(Math.sqrt(1.5))}${Math.abs(h-1/Math.SQRT2)<0.006?NS("（いまは h ＝ l/√2）","ok"):"（「問題の値にする」で h ＝ l/√2）"}`}]}}
+function eqs(){const E=eqs0();if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/(%%)?\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ")});E.list.forEach(e=>{e.t=e.t.replace(/%%/g,cv.narrow?"\\\\":"")});if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/,\\quad ?/g,"\\\\");if(e.t.includes("\\\\"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function marks(){const q=st.q,h=st.hB;if("abc".includes(q)&&q.length===1)return{Ar:[[Math.sqrt(3),"√3","acc"]]};if(q==="d")return{Br:[[B0f(h),"B₀","acc"]]};if(q==="e")return{Cr:[[Math.sqrt(1-h*h),"自然長","mute"]]};if(q==="f"||q==="g")return{Cr:[[C0f(h),"C₀","acc"]],hB:q==="g"?[[1/Math.SQRT2,"l/√2","fr"]]:[]};return{}}
+function updMarks(){const M=marks();SL.forEach(([k,,,,mn,mx])=>{const row=$("#row_"+k);if(!row)return;let d=row.querySelector(".slm");const L=M[k]||[];
+ if(!L.length){if(d)d.remove();return}
+ if(!d){d=document.createElement("div");d.className="slm";row.querySelector(".sl").appendChild(d)}
+ const html=L.filter(([v])=>v>=mn&&v<=mx).map(([v,l,c])=>{const f=(v-mn)/(mx-mn);return`<i style="left:calc(8px + (100% - 7em - 26px)*${f.toFixed(4)});border-color:var(--${c})"></i><b style="left:calc(8px + (100% - 7em - 26px)*${f.toFixed(4)});color:var(--${c})">${mhtml(l)}</b>`}).join("");
+ if(d.innerHTML!==html)d.innerHTML=html})}
+function note(){updMarks();const q=st.q;$("#row_view").hidden=!(q==="f"||q==="g");[0,1].forEach(j=>$("#vw"+j).setAttribute("aria-pressed",String(st.view===j)));$("#row_pre").hidden=!(q==="a"||q==="g");
+ if(q==="ALL")return"① Q を固定して P だけを動かす（⒜〜⒞）、② 両方を放す（⒟）、③ ストッパーで P を止めて Q を放す（⒠〜⒢）、の 3 つの場面を同時に動かしています。上段のボタンでそれぞれの設問へ進めます。";
+ if(q==="a")return"A を √3 h（目印）にすると問題の設定です。A を変えると、力学的エネルギー（破線）の高さが変わり、原点での速さ V₀ も変わります。";
+ if(q==="b")return"P の位置によって、ばねの力の向きと大きさが変わります。レールからの力 N が縦成分を打ち消すので、残るのは x 成分 F_x だけです。";
+ if(q==="c")return"A を小さくすると、x–t グラフの実線（本当の運動）と破線（近似した単振動）がほとんど重なります。A を大きくすると、周期がずれていきます。";
+ if(q==="d")return"B を目印の B₀ より大きくすると、P と Q が原点を通りぬけて入れ替わります。B₀ より小さいと、原点の手前でもどってきます。";
+ if(q==="e")return"Q を放した直後、ばねは伸びていて P を左へ引くので、P はストッパーに押しつけられて動けません。Q が x₁ に来るとばねが自然長になり、そこから P が押されて動き出します。";
+ return"C を目印の C₀ より大きくすると Q が P を追い越します。「重心から」にすると、2物体が重心をはさんで逆向きに動き、山（ばねが最も縮む位置）を越えるかどうかがよく見えます。"}
+function readout(){const q=st.q,f=(x,d=3)=>nf(x,d);
+ if(q==="ALL"){const a=SIMS.A,d=SIMS.D,c=SIMS.C;return[["① P の位置 x_P",f(a.xP[cur(a)],2)+" l"],["② P／Q の位置",f(d.xP[cur(d)],2)+"／"+f(d.xQ[cur(d)],2)+" l"],["③ P／Q の位置",f(c.xP[cur(c)],2)+"／"+f(c.xQ[cur(c)],2)+" l"],["時刻 t",f(S.t,1)+" √(m/k)"]]}
+ const sim=SIMS.M,i=cur(sim),h=sim.h,s=Math.hypot(sim.xQ[i]-sim.xP[i],h);
+ const base=[["時刻 t",f(Math.min(S.t,sim.T),2)+" √(m/k)"],["ばねの長さ s",f(s)+" l",s>1.0005?"伸びている":s<0.9995?"縮んでいる":"自然長"]];
+ if(isA()){const Av=st.Ar*h;return[["A ＝ "+f(st.Ar,2)+" h",f(Av)+" l"],["P の位置 x_P",f(sim.xP[i])+" l"],["P の速度 v_P",f(sim.vP[i])+" l√(k/m)"],["F_x",f(-(1-1/Math.hypot(sim.xP[i],h))*sim.xP[i])+" kl"],["近似の周期 T",f(Tlin(h),2)+" √(m/k)",sim.tTurn?`シミュレーションの周期 ${f(sim.tTurn,2)}`:""],...base]}
+ if(q==="d"){const b0=B0f(h);return[["B₀ ＝ √(l(l − h))",f(b0)+" l"],["B",f(st.Br)+" l",st.Br>b0?"B ＞ B₀：入れ替わる":"B ≦ B₀：入れ替わらない"],["x_P ／ x_Q",f(sim.xP[i])+" ／ "+f(sim.xQ[i])+" l"],["v_P ／ v_Q",f(sim.vP[i])+" ／ "+f(sim.vQ[i])],["重心の位置",f(sim.xc[i])+" l"],...base]}
+ const Cv=st.Cr,V1=V1f(Cv,h),V2=V2f(h),c0=C0f(h);
+ return[["x₁ ＝ −√(l² − h²)",f(x1f(h))+" l"],["V₁",f(V1)+" l√(k/m)"],["V₂ ＝ √2 (l − h)",f(V2)+" l√(k/m)",V1>V2?"V₁ ＞ V₂：追い越す":"V₁ ≦ V₂：追い越さない"],["C₀（この h で）",f(c0)+" l"],["x_P ／ x_Q",f(sim.xP[i])+" ／ "+f(sim.xQ[i])+" l"],["v_P ／ v_Q",f(sim.vP[i])+" ／ "+f(sim.vQ[i])],...base]}
+[0,1].forEach(j=>$("#vw"+j).addEventListener("click",()=>{st.view=j;SIMS&&Object.values(SIMS).forEach(s=>s.rg=null);syncUI()}));
+$("#pre").addEventListener("click",()=>{if(st.q==="a")st.Ar=+Math.sqrt(3).toFixed(2);if(st.q==="g"){st.hB=0.71;onParam("hB")}restart();syncUI()});
+document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{const q=b.dataset.q;if(q==="a")st.Ar=1.73;if(q==="b"&&st.Ar<0.6)st.Ar=1.2;if(q==="c")st.Ar=0.25;if(q==="g"){st.hB=0.71;if(st.Cr<1)st.Cr=1.4}onParam("hB");syncUI()}));
+initUI("ALL");
+}
+</script>
+</body>
+</html>
