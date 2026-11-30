@@ -866,7 +866,67 @@ function updateEntries() {
     list.push({ date: i.updatedAt, text: `${where}の「${i.title}」を追加・更新しました。`,
       textEn: `Added or updated "${i.en.title || i.title}" in ${whereEn}.`, item: i.order, kind: "item" });
   }
-  return list.sort((a, b) => b.date - a.date);
+  return compactExamEntries(list).sort((a, b) => b.date - a.date);
+}
+
+// 過去問の追加は「京都大学 2020年（第1〜3問）を追加しました。」のように、同じ日・同じ大学・同じ年度をまとめて1行にする
+// （changelog.csv には今までどおり大問ごとに1行ずつ書いてよい。表示のときにまとめる）
+const EXAM_LOG_JA = /」（((?:[^「」（）]|（旧 [^）]*）)+?) (\d{4})年(?: (後期))?(?: 第(\d+)問)?）を追加しました。$/;
+const EXAM_LOG_EN = /\(([^()]+?) (\d{4})(?:, ([^,()]+?))?(?:, Question (\d+))?\) to [^()]+\.$/;
+function examLogInfo(e) {
+  if (e.kind === "item") {
+    const i = data.items.find((x) => x.order === e.item);
+    if (!i || !i.isExam || !i.university || !i.year) return null;
+    const qt = i.tagList.find((t) => /^第\s*\d+\s*問$/.test(t));
+    return { uni: i.university, uniEn: uniNameEn(i.university), year: i.year, stage: i.tagList.includes("後期") ? "後期" : "",
+      stageEn: i.tagList.includes("後期") ? "second-round exam" : "", q: qt ? +qt.replace(/\D/g, "") : null, item: i };
+  }
+  const m = e.text.match(EXAM_LOG_JA);
+  if (!m) return null;
+  const me = (e.textEn || "").match(EXAM_LOG_EN);
+  const item = data.items.find((x) => x.title && e.text.includes(`「${x.title}」`));
+  // 「東京科学大学」→ シートの「東京科学大学（旧 東京工業大学）」のように、シートの大学名にそろえる
+  const sheetUni = data.items.find((x) => x.university && x.university.startsWith(m[1] + "（"));
+  const uni = item ? item.university : sheetUni ? sheetUni.university : m[1];
+  const late = m[3] || (item && item.tagList.includes("後期") ? "後期" : "");
+  return { uni, uniEn: me ? me[1] : uniNameEn(uni), year: m[2], stage: late, stageEn: late ? (m[3] && me && me[3] ? me[3].toLowerCase() : "second-round exam") : "",
+    q: m[4] ? +m[4] : null, item };
+}
+function uniNameEn(name) {
+  const it = data.items.find((i) => i.university === name && i.en.university);
+  return (it && it.en.university) || name;
+}
+function qRange(nums, enMode) {
+  const n = [...new Set(nums)].sort((a, b) => a - b);
+  const run = n.length >= 3 && n[n.length - 1] - n[0] === n.length - 1;
+  if (enMode) return (n.length === 1 ? "Question " : "Questions ") + (run ? `${n[0]}–${n[n.length - 1]}` : n.length === 2 ? `${n[0]} and ${n[1]}` : n.join(", "));
+  return "第" + (run ? `${n[0]}〜${n[n.length - 1]}` : n.join("・")) + "問";
+}
+function compactExamEntries(list) {
+  const out = [], groups = new Map();
+  for (const e of list) {
+    const info = examLogInfo(e);
+    if (!info) { out.push(e); continue; }
+    const key = [formatDay(e.date), info.uni, info.year, info.stage].join("|");
+    if (!groups.has(key)) groups.set(key, { date: e.date, infos: [] });
+    const g = groups.get(key);
+    if (e.date > g.date) g.date = e.date;
+    g.infos.push(info);
+  }
+  for (const g of groups.values()) {
+    const f = g.infos[0], nums = g.infos.map((x) => x.q).filter((q) => q != null);
+    const n = g.infos.length;
+    const qJa = nums.length === n ? `（${qRange(nums)}）` : n > 1 ? `（${n}問）` : "";
+    const qEn = nums.length === n ? ` (${qRange(nums, true)})` : n > 1 ? ` (${n} problems)` : "";
+    const withItem = g.infos.find((x) => x.item);
+    const uni = f.uni, year = withItem ? withItem.item.year : f.year;
+    const uniEn = withItem && withItem.item.en.university ? withItem.item.en.university : f.uniEn;
+    out.push({ date: g.date, kind: "site",
+      text: `${uni} ${f.year}年${f.stage ? " " + f.stage : ""}${qJa}を追加しました。`,
+      textEn: `Added ${uniEn} ${f.year}${f.stageEn ? ", " + f.stageEn : ""}${qEn}.`,
+      href: `#exams/${encodeURIComponent(uni)}/${encodeURIComponent(year)}` });
+  }
+  return out;
 }
 
 function updatesPage() {
