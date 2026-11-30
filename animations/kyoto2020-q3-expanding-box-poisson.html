@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<title>広がる箱の中の粒子とポアソンの法則</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E7%86%B1%E5%8A%9B%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>広がる立方体の箱の中の粒子：遠ざかる壁との衝突からポアソンの法則と比熱比 γ を導く（京都大学 2020年 第3問）</h1>
+<p class="lead">各辺が一定の速さ w でのびていく箱の中を、1 個の粒子が壁 A と壁 B の間を往復します。遠ざかる壁 B ではね返るたびに粒子は少しずつ遅くなり、壁 A が受ける圧力 P は体積 V の増え方より速く下がっていきます。位置と時刻のグラフ（x–t 図）、P と V の両対数グラフで、ΔP/P ＋ γΔV/V ＝ 0（ポアソンの法則）と γ ＝ 5/3（単原子分子）、γ ＝ 7/5（二原子分子）を確かめます。下のボタンで設問を選び、スライダーを動かしてください。</p>
+
+<div class="stage">
+<canvas id="cv" role="img" aria-label="一定の速さで広がる立方体の箱の中を粒子が壁Aと壁Bの間で往復するようすと、位置と時刻のグラフ、圧力と体積の両対数グラフ、二原子分子と重い物体の衝突のエネルギーの棒グラフを表したアニメーション"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="ALL">全体図</button>
+<button class="qb" data-q="a">あ〜え 往復の時間 T₁₂</button>
+<button class="qb" data-q="o">お 圧力 P</button>
+<button class="qb" data-q="ka">か 動く壁との衝突</button>
+<button class="qb" data-q="ki">き 辺の長さ L₃</button>
+<button class="qb" data-q="ku">く〜こ ΔP と ΔV，γ</button>
+<button class="qb" data-q="sa">さ・し 温度と γ の値</button>
+<button class="qb" data-q="q1">問1 二原子分子の衝突</button>
+<button class="qb" data-q="q2">問2 二原子分子の γ</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<div class="row" id="row_view"><label>見る立場</label><div class="seg"><button id="vw0">地面</button><button id="vw1">壁 B</button><button id="vw2">重心</button></div></div>
+<div class="row" id="row_f"><label>粒子の種類</label><div class="seg"><button id="f3">単原子分子（E ＝ K<sub>x</sub>）</button><button id="f5">二原子分子（E ＝ 5K<sub>x</sub>/3）</button></div></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note">長さは <span class="v">L</span>（<span class="v">t</span> ＝ 0 での辺の長さ）、速さは <span class="v">v</span>（<span class="v">t</span> ＝ 0 での粒子の速さ）、時間は <span class="v">L/v</span>、圧力は <span class="v">mv²/L³</span>、体積は <span class="v">L³</span> を単位にしています。</p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<p class="note" style="margin-top:0">見出しを押すと開きます。各設問は「方針 → 解答（法則 → 式 → 結果）」の順で、くわしい説明は下の「式の立て方」「補足」「注意点」にまとめました。「この状況にする」で上のアニメーションがその設問の設定になります。</p>
+<div class="box"><b>この大問の流れ</b>
+<p>気体の分子運動論の基本は、「1 回の衝突での運動量の変化」→「同じ壁にもどってくるまでの時間でならす」→「壁が受ける平均の力」→「圧力」の順に進むことです。この大問でもこの流れはそのまま使います。</p>
+<p>ふつうの問題と違うのは、<b>壁が一定の速さ \(w\) で遠ざかっている</b>ことです。そのため、次の 2 点が変わります。</p>
+<p>・粒子が進む距離が時刻によって違う（\(L_1,\ L,\ L_2,\ L_3\)）。これは「粒子が進んだ距離」と「壁が動いた距離」を別々に書いて連立します。<br>・遠ざかる壁ではね返ると、粒子は遅くなる（\(v'=v-aw\)）。これが断熱膨張で温度が下がることの正体です。</p>
+<p>後半は、\(\dfrac wv\) が小さいことを使った近似の計算です。問題文の近似式の形（\(1+\text{小さい量}\) の積）に合わせて式を変形できれば、係数を足すだけで答えが出ます。最後の問 1・問 2 は、壁 B を重い物体に置きかえた 2 物体の衝突として、エネルギー保存と運動量保存を立てます。</p></div>
+
+<details id="d-a"><summary>あ・い・う・え　辺の長さ \(L_1\)，\(L_2\) と，図 2 の過程の時間 \(T_{12}\)<span class="ans">答　あ：\(\dfrac{v}{v+w}L\)　い：\(\dfrac{v}{v-w}L\)　う：\(\dfrac{2vL}{v^2-w^2}\)　え：\(\dfrac{2L}{v}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>粒子は「速さ \(v\)」、壁 B は「一定の速さ \(w\)」で、どちらも等速で動く。同じ時間の間に「粒子が進んだ距離」と「壁 B が動いた距離」を 1 つずつ書いて連立する。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="粒子と壁Bの位置と時刻のグラフ" style="width:440px;height:250px"><svg width="440" height="250" viewBox="0 0 440 250"><polyline points="34,205 412,205" style="fill:none;stroke:var(--frc);stroke-width:3"/><polyline points="134.2,209 134.2,22" style="fill:none;stroke:var(--mute);stroke-width:1.2"/><polyline points="40,120.3 400,55" style="fill:none;stroke:var(--grav);stroke-width:3"/><polyline points="61,116.5 134.2,205 233.3,85.2 374.7,205" style="fill:none;stroke:var(--acc);stroke-width:2.4"/><polyline points="61,205 61,116.5" style="fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:4 4"/><polyline points="233.3,205 233.3,85.2" style="fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:4 4"/><polyline points="374.7,205 374.7,59.6" style="fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:4 4"/><polyline points="134.7,205 134.7,103.2" style="fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:4 4"/><line x1="412" y1="205" x2="419" y2="205" style="stroke:var(--mute);stroke-width:1.2"/><path d="M424,205 L417,208.5 L417,201.5 Z" style="fill:var(--mute)"/></svg><span class="lab" style="left:61px;top:219px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">\(t_1\)</span><span class="lab" style="left:134.2px;top:219px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">\(0\)</span><span class="lab" style="left:233.3px;top:219px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">\(t_2\)</span><span class="lab" style="left:374.7px;top:219px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">\(t_3\)</span><span class="lab" style="left:432px;top:205px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(t\)</span><span class="lab" style="left:142.2px;top:24px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(x\)</span><span class="lab" style="left:55px;top:151.9px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(L_1\)</span><span class="lab" style="left:141.2px;top:123.6px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(L\)</span><span class="lab" style="left:240.3px;top:151.1px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(L_2\)</span><span class="lab" style="left:381.7px;top:117.7px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(L_3\)</span><span class="lab" style="left:104.3px;top:178.5px;transform:translate(-100%,-50%);font-size:12px;color:var(--acc)">傾き \(-v\)</span><span class="lab" style="left:195.8px;top:162.2px;transform:translate(0,-50%);font-size:12px;color:var(--acc)">傾き \(v\)</span><span class="lab" style="left:316px;top:149px;transform:translate(0,-50%);font-size:12px;color:var(--acc)">傾き \(-v'\)</span><span class="lab" style="left:396px;top:43px;transform:translate(-100%,-50%);font-size:12px;color:var(--grav)">壁 B（傾き \(w\)）</span><span class="lab" style="left:424px;top:221px;transform:translate(-100%,-50%);font-size:12px;color:var(--frc)">壁 A</span></div><figcaption>位置と時刻のグラフ。粒子の線（青）と壁 B の線（緑）の交点が壁 B との衝突、横軸との交点が壁 A との衝突。図は見やすいように w を大きめに描いている。</figcaption></figure>
+<p>時刻 \(t_1\) から \(0\) までの時間は \(0-t_1\)。この間に粒子は壁 B（位置 \(L_1\)）から壁 A まで進み、壁 B は \(L_1\) から \(L\) まで動くので</p>
+$$L_1=v(0-t_1),\qquad L-L_1=w(0-t_1)$$
+<p>\(t_1\) を消去すると</p>
+$$L-L_1=\frac wvL_1\qquad\therefore\ L_1=\frac{v}{v+w}L\quad(\text{あ})$$
+<p>時刻 \(0\) から \(t_2\) までも同じように書くと</p>
+$$L_2=vt_2,\qquad L_2-L=wt_2\qquad\therefore\ L_2=\frac{v}{v-w}L\quad(\text{い})$$
+<p>かかった時間は、それぞれ \(\dfrac{L_1}{v}\)，\(\dfrac{L_2}{v}\) なので</p>
+$$T_{12}=\frac{L_1}{v}+\frac{L_2}{v}=\frac{L}{v+w}+\frac{L}{v-w}\qquad\therefore\ T_{12}=\frac{2vL}{v^2-w^2}\quad(\text{う})$$
+<p>分母と分子を \(v^2\) で割って \(\dfrac wv\) で表し、\(\dfrac{1}{1+x}\fallingdotseq1-x\) を \(x=-\left(\dfrac wv\right)^2\) として使うと</p>
+$$T_{12}=\frac{2L}{v}\cdot\frac{1}{1-\left(\frac wv\right)^2}\nobreak\fallingdotseq\frac{2L}{v}\left\{1+\left(\frac wv\right)^2\right\}\qquad\therefore\ T_{12}\fallingdotseq\frac{2L}{v}\quad(\text{え})$$
+<div class="box"><b>式の立て方</b>
+<p>動いている壁との衝突の時刻は、「2 つの物体が同じ位置にくる」という条件で決まります。粒子と壁のそれぞれについて「位置 ＝ はじめの位置 ＋ 速度 × 時間」を書き、等しいとおくのが基本です。この問題では、\(t=0\) で粒子が壁 A（\(x=0\)）にいて、壁 B が \(x=L\) にあることが基準になります。そこから前の時刻（\(t_1\lt0\)）と後の時刻（\(t_2\gt0\)）をそれぞれ考えます。</p>
+<p>上の図のように位置と時刻のグラフを描くと、粒子の線と壁 B の線の交点を求めているだけだとわかります。</p></div>
+<div class="box"><b>補足</b><br><b>壁 B から見ると 1 行で出る</b>　時刻 \(0\) に、粒子と壁 B は \(L\) だけはなれています。\(0\) から \(t_2\) までは、粒子が壁 B を速さ \(v\) で追いかけ、壁 B は速さ \(w\) で逃げるので、間の距離は毎秒 \(v-w\) ずつ縮まります。したがって \(t_2=\dfrac{L}{v-w}\) です。\(t_1\) から \(0\) までは、粒子と壁 B が逆向きに動いて毎秒 \(v+w\) ずつはなれていくので、\(0-t_1=\dfrac{L}{v+w}\) です。この 2 つを足せば、すぐに \(T_{12}\) が出ます。
+<br><b>なぜ \(\dfrac wv\) の 1 次の項が残らないのか</b>　行き（壁 B → 壁 A）は箱が少し小さいので時間が \(\dfrac Lv\) より短く、帰り（壁 A → 壁 B）は箱が少し大きいので長くなります。短くなる分と長くなる分が \(\dfrac wv\) の 1 次ではちょうど打ち消し合うので、残るのは 2 次の項だけです。たとえば \(\dfrac wv=0.08\) のとき、\(T_{12}\) は \(\dfrac{2L}{v}\) より 0.64 % 長いだけです。
+<br><b>\(L_1\lt L\lt L_2\)</b>　箱はのび続けているので、あとの時刻ほど辺は長くなります。答えの大小がこの順になっていることを確かめておくと、符号のまちがいに気づけます。</div>
+<div class="box chui"><b>注意点</b>
+<p>・\(t_1\) は負の値です。時間は \(0-t_1=-t_1\) と書きます。<br>・「え」は「\(\dfrac wv\) の 2 次以上を無視する」ので、\(\left(\dfrac wv\right)^2\) の項を落とします。1 次の項ははじめからありません。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：右の位置と時刻のグラフで、青い折れ線（粒子）と緑の線（壁 B）が交わる点が衝突です。\(w/v\) のスライダーを大きくすると、\(L_1\) と \(L_2\) の差が開きますが、\(T_{12}\) はほとんど \(2L/v\) のままです。式の \(L_1\)，\(L_2\)，\(T_{12}\) に触れると、グラフの対応する部分が光ります。</div>
+<button class="goto" data-q="a">この状況にする</button>
+</div></details>
+
+<details id="d-o"><summary>お　壁 A が粒子から受ける圧力 \(P\)<span class="ans">答　お：\(\dfrac{mv^2}{L^3}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「力の時間平均」は、力積と運動量の関係から求める。壁 A での 1 回の衝突で粒子が受ける力積を、次に同じ衝突が起こるまでの時間 \(T_{12}\) でならす。</p>
+<h3>解答</h3>
+<p>壁 A が粒子から受ける力の平均が \(\overline{F_x}\) なので、作用・反作用の法則より、粒子が壁 A から受ける力の平均は \(-\overline{F_x}\)。</p>
+<p class="law">力積と運動量の関係（粒子、x 軸の正の向きが正）</p>
+$$-\overline{F_x}\,T_{12}=mv-(-mv)\qquad\therefore\ \overline{F_x}=-\frac{2mv}{T_{12}}$$
+<p>\(T_{12}\fallingdotseq\dfrac{2L}{v}\) を代入し、壁 A の面積 \(L^2\) で割ると</p>
+$$\overline{F_x}=-\frac{mv^2}{L},\qquad P=\frac{|\overline{F_x}|}{L^2}\qquad\therefore\ P=\cacc{\frac{mv^2}{L^3}}$$
+<div class="box"><b>式の立て方</b>
+<p>壁が粒子から力を受けるのは、衝突の一瞬だけです。その一瞬の力の大きさはわかりませんが、力積（力 × 時間）は運動量の変化から逆算できます。1 回の衝突の力積 \(2mv\) を、「1 回の衝突あたりの時間」で割れば、ならした力になります。ここでは図 2 の過程の時間 \(T_{12}\) を、壁 A に 1 回当たるあたりの時間として使うよう、問題文が指示しています。</p>
+<p>速度の向きに注意して、衝突前の速度を \(-v\)、衝突後の速度を \(+v\) と書きます。運動量の変化は「あと − まえ」です。</p></div>
+<div class="box"><b>補足</b><br><b>\(P\) が \(w\) によらない理由</b>　壁 A は動いていないので、1 回の衝突の力積は \(2mv\) のままです。また \(T_{12}\) には \(\dfrac wv\) の 1 次の項がないので、ならす時間も \(\dfrac{2L}{v}\) のままです。壁が動く効果は、次の衝突までに \(v\) と \(L\) が変わるという形で現れます（か〜こ）。
+<br><b>体積をかけると運動エネルギー</b>　\(V=L^3\) をかけると \(PV=mv^2=2\times\dfrac12mv^2\) です。粒子がたくさんあり、3 つの方向に同じように動いているとして足し合わせると、\(PV=\dfrac23\times\)（全粒子の運動エネルギーの和）になります。これを状態方程式 \(PV=nRT\) とくらべると、温度 \(T\) は粒子の運動エネルギーに比例することがわかります。「さ」で使う考え方です。</div>
+<div class="box chui"><b>注意点</b>
+<p>・\(\overline{F_x}\) は負です（壁 A は x 軸の負の向きに押される）。圧力は大きさなので絶対値をとります。<br>・ならす時間を、片道の時間 \(\dfrac Lv\) にしないこと。同じ壁にもどってくるまでの往復の時間です。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：粒子が壁 A に当たる瞬間、壁 A に赤い矢印（壁が受ける力積）が出ます。「いまの値」の \(P=2mv/(T_{12}L^2)\) は、\(w/v\) を変えてもほとんど 1（単位 \(mv^2/L^3\)）のままです。</div>
+<button class="goto" data-q="o">この状況にする</button>
+</div></details>
+
+<details id="d-ka"><summary>か　遠ざかる壁 B との弾性衝突：\(v'=v-aw\) の定数 \(a\)<span class="ans">答　か：\(2\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「弾性衝突」なので反発係数は 1。壁 B は重く、衝突しても速度 \(w\) のまま動くので、「壁から見た速さが衝突の前後で同じ」という式を書く。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="動く壁との弾性衝突を地面から見た図と壁から見た図" style="width:440px;height:200px"><svg width="440" height="200" viewBox="0 0 440 200"><rect x="20" y="26" width="180" height="166" rx="8" style="fill:var(--panel);stroke:var(--line)"/><polyline points="160,48 160,100" style="fill:none;stroke:var(--grav);stroke-width:4"/><circle cx="104" cy="78" r="7" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><line x1="164" y1="64" x2="185" y2="64" style="stroke:var(--grav);stroke-width:2.2"/><path d="M190,64 L183,67.5 L183,60.5 Z" style="fill:var(--grav)"/><polyline points="160,120 160,172" style="fill:none;stroke:var(--grav);stroke-width:4"/><circle cx="104" cy="150" r="7" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><line x1="164" y1="136" x2="185" y2="136" style="stroke:var(--grav);stroke-width:2.2"/><path d="M190,136 L183,139.5 L183,132.5 Z" style="fill:var(--grav)"/><line x1="82" y1="60" x2="131" y2="60" style="stroke:var(--acc);stroke-width:2.6"/><path d="M138,60 L129,64.5 L129,55.5 Z" style="fill:var(--acc)"/><line x1="126" y1="132" x2="89" y2="132" style="stroke:var(--acc);stroke-width:2.6"/><path d="M82,132 L91,127.5 L91,136.5 Z" style="fill:var(--acc)"/><rect x="240" y="26" width="180" height="166" rx="8" style="fill:var(--panel);stroke:var(--line)"/><polyline points="380,48 380,100" style="fill:none;stroke:var(--grav);stroke-width:4"/><circle cx="324" cy="78" r="7" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><polyline points="380,120 380,172" style="fill:none;stroke:var(--grav);stroke-width:4"/><circle cx="324" cy="150" r="7" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><line x1="302" y1="60" x2="345" y2="60" style="stroke:var(--acc);stroke-width:2.6"/><path d="M352,60 L343,64.5 L343,55.5 Z" style="fill:var(--acc)"/><line x1="352" y1="132" x2="309" y2="132" style="stroke:var(--acc);stroke-width:2.6"/><path d="M302,132 L311,127.5 L311,136.5 Z" style="fill:var(--acc)"/><line x1="204" y1="110" x2="231" y2="110" style="stroke:var(--mute);stroke-width:2"/><path d="M236,110 L229,113.5 L229,106.5 Z" style="fill:var(--mute)"/><line x1="236" y1="118" x2="209" y2="118" style="stroke:var(--mute);stroke-width:2"/><path d="M204,118 L211,114.5 L211,121.5 Z" style="fill:var(--mute)"/></svg><span class="lab" style="left:110px;top:14px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">地面から見る</span><span class="lab" style="left:30px;top:90px;transform:translate(0,-50%);font-size:11px;color:var(--mute)">衝突前</span><span class="lab" style="left:178px;top:50px;transform:translate(-50%,-50%);font-size:12px;color:var(--grav)">\(w\)</span><span class="lab" style="left:30px;top:162px;transform:translate(0,-50%);font-size:11px;color:var(--mute)">衝突後</span><span class="lab" style="left:178px;top:122px;transform:translate(-50%,-50%);font-size:12px;color:var(--grav)">\(w\)</span><span class="lab" style="left:110px;top:46px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(v\)</span><span class="lab" style="left:104px;top:118px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(v'=v-2w\)</span><span class="lab" style="left:330px;top:14px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">壁 B から見る</span><span class="lab" style="left:250px;top:90px;transform:translate(0,-50%);font-size:11px;color:var(--mute)">衝突前</span><span class="lab" style="left:384px;top:58px;transform:translate(0,-50%);font-size:11px;color:var(--grav)">静止</span><span class="lab" style="left:250px;top:162px;transform:translate(0,-50%);font-size:11px;color:var(--mute)">衝突後</span><span class="lab" style="left:384px;top:130px;transform:translate(0,-50%);font-size:11px;color:var(--grav)">静止</span><span class="lab" style="left:327px;top:46px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(v-w\)</span><span class="lab" style="left:327px;top:118px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(v'+w\ (=v-w)\)</span></div><figcaption>壁 B から見ると、粒子は速さ v − w で入ってきて同じ速さで出ていく。地面から見た速度にもどすと、はね返ったあとの速さは v − 2w になる。</figcaption></figure>
+<p>x 軸の正の向きを正とすると、衝突前の速度は粒子が \(v\)、壁 B が \(w\)。衝突後は粒子が \(-v'\)、壁 B が \(w\)。</p>
+<p class="law">反発係数の式（弾性衝突：\(e=1\)）</p>
+$$(-v')-w=-1\cdot(v-w)\qquad\therefore\ v'=\cacc{v-2w},\quad a=2$$
+<div class="box"><b>式の立て方</b>
+<p>反発係数の式は「衝突後の相対速度 ＝ \(-e\ \times\) 衝突前の相対速度」です。相対速度は、どちらも「粒子の速度 − 壁の速度」の順にそろえて書きます。\(v'\) は速さ（大きさ）として定義されているので、速度としては \(-v'\) を入れます。</p>
+<p>壁の速度が衝突の前後で変わらないとしてよいのは、壁が粒子にくらべてとても重いからです。問 1 では、この点を「質量 \(M\) の物体」としてきちんと扱います。</p></div>
+<div class="box"><b>補足</b><br><b>壁 B と一緒に動く立場で見る</b>　壁 B から見ると、粒子は速さ \(v-w\) で近づいてきます。止まっている壁との弾性衝突なので、同じ速さ \(v-w\) ではね返ります。これを地面から見た速度にもどすと \(-(v-w)+w=-(v-2w)\) です。「行きで \(w\) 引かれ、帰りでもう一度 \(w\) 引かれる」ので、合わせて \(2w\) だけ遅くなります。
+<br><b>遅くなった分のエネルギーはどこへ行ったか</b>　粒子の運動エネルギーの減少は \(\dfrac12mv^2-\dfrac12m(v-2w)^2=2mw(v-w)\) です。一方、粒子が壁 B に与えた力積は \(m(v+v')=2m(v-w)\) で、その間に壁は速さ \(w\) で動いているので、粒子が壁にした仕事は \(2m(v-w)\times w\) です。2 つはぴったり一致します。つまり、粒子は壁を押して仕事をした分だけ運動エネルギーを失います。気体が断熱膨張で外に仕事をすると温度が下がることを、粒子 1 個で見たものです。
+<br><b>壁が近づいてくる場合</b>　\(w\) を \(-w\) にすれば、はね返ったあとの速さは \(v+2w\) です。押しこまれると粒子は速くなり、温度が上がります（断熱圧縮）。</div>
+<div class="box chui"><b>注意点</b>
+<p>・\(v'=v-w\) としないこと。壁から見た速さが同じ（\(v-w\)）であって、地面から見た速さはさらに \(w\) だけ小さくなります。<br>・この先の計算では、問題文の指示どおり \(v'\) を \(v-aw\) と書いたまま進めます（問 2 で \(a\) の値を変えて使うため）。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：「見る立場」を「壁 B」にすると、粒子が同じ速さで入って同じ速さで出ていくことがわかります。右のグラフも壁 B から測った位置に切りかわり、折れ線が左右対称になります。「地面」にもどすと、はね返ったあとの速さが \(2w\) だけ小さくなっています。</div>
+<button class="goto" data-q="ka">この状況にする</button>
+</div></details>
+
+<details id="d-ki"><summary>き　粒子が再び壁 A に衝突したときの辺の長さ \(L_3\)<span class="ans">答　き：\(\dfrac{v(v'+w)}{v'(v-w)}L\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「あ・い」と同じく、時刻 \(t_2\) から \(t_3\) の間に「粒子が進んだ距離」と「壁 B が動いた距離」を書いて連立する。粒子の速さは \(v'\) に変わっている。</p>
+<h3>解答</h3>
+<p>粒子は壁 B（位置 \(L_2\)）から壁 A まで速さ \(v'\) で進み、その間に壁 B は \(L_2\) から \(L_3\) まで動くので</p>
+$$L_2=v'(t_3-t_2),\qquad L_3-L_2=w(t_3-t_2)$$
+<p>\(t_3-t_2\) を消去し、「い」の \(L_2=\dfrac{v}{v-w}L\) を代入すると</p>
+$$L_3=\frac{v'+w}{v'}L_2\qquad\therefore\ L_3=\cacc{\frac{v(v'+w)}{v'(v-w)}L}$$
+<div class="box"><b>式の立て方</b>
+<p>粒子が壁 A にもどるまでの時間は、距離 \(L_2\) を速さ \(v'\) で割った \(\dfrac{L_2}{v'}\) です。壁 A は動かないので、粒子が進む距離は出発したときの壁 B の位置 \(L_2\) のままです。その時間の間に箱は \(w\times\dfrac{L_2}{v'}\) だけのびます。</p></div>
+<div class="box"><b>補足</b><br><b>単原子分子では \(v'L_3=vL\) がぴったり成り立つ</b>　\(v'=v-2w\) を入れると \(v'+w=v-w\) なので、\(L_3=\dfrac{v}{v'}L\)、つまり \(v'L_3=vL\) です。近似なしで、「速さ × 辺の長さ」が 1 往復の前後で変わりません。すると \(v\) は \(\dfrac1L\) に比例するので、\(P=\dfrac{mv^2}{L^3}\) は \(\dfrac{1}{L^5}\)、つまり \(V^{-\frac53}\) に比例します。これが \(PV^{\frac53}=\) 一定（ポアソンの法則）です。このあとの「く〜こ」は、同じことを \(a\) を残したまま近似で確かめる計算になっています。
+<br><b>おおよその値</b>　\(\dfrac wv\) の 1 次までで見ると \(L_3\fallingdotseq\left(1+\dfrac{2w}{v}\right)L\) です。1 往復の時間 \(\dfrac{2L}{v}\) の間に、箱が \(w\times\dfrac{2L}{v}\) だけのびたことを表しています。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：右の位置と時刻のグラフで、\(t_2\) から \(t_3\) の線の傾きが少しゆるくなっています（速さ \(v'\)）。式の \(L_3\) に触れると、時刻 \(t_3\) の辺の長さが光ります。「いまの値」の \(v'\) と \(L_3\) をかけると、単原子分子ではちょうど 1 になります。</div>
+<button class="goto" data-q="ki">この状況にする</button>
+</div></details>
+
+<details id="d-ku"><summary>く・け・こ　\(\dfrac{\Delta P}{P}\)，\(\dfrac{\Delta V}{V}\) と \(\gamma\)<span class="ans">答　く：\(-2(a+3)\)　け：\(6\)　こ：\(\dfrac{a+3}{3}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>\(P'\) と \(P\) の比を作り、問題文の近似式の形「\((1+a_1x)^{b_1}(1+a_2x)^{b_2}\left(1+\dfrac{a_3x}{1+cx}\right)^{b_3}\)」に合わせる。\(x=\dfrac wv\) とおいて、\(\dfrac{v'}{v}\) と \(\dfrac{L_3}{L}\) を \(x\) で表す。</p>
+<h3>解答</h3>
+<p>\(x=\dfrac wv\) とおく。\(v'=v-aw\) と「き」より</p>
+$$\frac{v'}{v}=1-ax,\qquad\frac{L_3}{L}=\frac{1}{1-x}\left(1+\frac{w}{v'}\right)\nobreak=(1-x)^{-1}\left(1+\frac{x}{1-ax}\right)$$
+<p>\(P=\dfrac{mv^2}{L^3}\)，\(P'=\dfrac{mv'^2}{L_3^{\,3}}\) の比をとると</p>
+$$\frac{P'}{P}=\left(\frac{v'}{v}\right)^2\left(\frac{L}{L_3}\right)^3\nobreak=(1-ax)^2(1-x)^3\left(1+\frac{x}{1-ax}\right)^{-3}$$
+<p>近似式で \(a_1=-a,\ b_1=2\)，\(a_2=-1,\ b_2=3\)，\(a_3=1,\ b_3=-3\) とすると</p>
+$$\frac{P'}{P}\fallingdotseq1+(-2a-3-3)x\qquad\therefore\ \frac{\Delta P}{P}=\frac{P'}{P}-1=\cacc{-2(a+3)}\times\frac wv\quad(\text{く})$$
+<p>体積も同じように</p>
+$$\frac{V'}{V}=\left(\frac{L_3}{L}\right)^3=(1-x)^{-3}\left(1+\frac{x}{1-ax}\right)^{3}\nobreak\fallingdotseq1+(3+3)x\qquad\therefore\ \frac{\Delta V}{V}=\cacc{6}\times\frac wv\quad(\text{け})$$
+<p>2 つの式から \(\dfrac wv\) を消去すると</p>
+$$\frac{\Delta P}{P}=-\frac{2(a+3)}{6}\cdot\frac{\Delta V}{V}\qquad\therefore\ \gamma=\cacc{\frac{a+3}{3}}\quad(\text{こ})$$
+<div class="box"><b>式の立て方</b>
+<p>近似の計算は、まず比を「\(1+\)（小さい量）」の積の形にするのがこつです。\(v'\) は \(v\) でくくって \(v(1-ax)\)、\(v-w\) は \(v(1-x)\)、\(\dfrac{w}{v'}\) は \(\dfrac{x}{1-ax}\) と書きかえます。形がそろえば、あとは「係数 × 指数」を足すだけです。</p>
+<p>\(\left(1+\dfrac{x}{1-ax}\right)\) の中の分母 \(1-ax\) は、近似式の \(c\) にあたります。近似式の右辺に \(c\) が出てこないことからわかるように、ここは結果にひびきません（\(x\) の 2 次の量になるため）。</p></div>
+<div class="box"><b>補足</b><br><b>3 つの数の意味</b>　\(\dfrac{\Delta P}{P}\) の係数 \(-2a-6\) は、2 つの効果の和です。\(-2a\) は粒子が遅くなる効果（\(P\) は \(v^2\) に比例し、\(v\) が \(a\dfrac wv\) の割合で減る）、\(-6\) は箱が大きくなる効果（\(P\) は \(L^3\) に反比例し、\(L\) が 1 往復で \(2\dfrac wv\) の割合でのびる）です。\(\dfrac{\Delta V}{V}\) の \(6\) も、同じ「\(L\) が \(2\dfrac wv\) の割合でのびる」の 3 倍です。
+<br><b>もし粒子が遅くならなければ</b>　\(a=0\) とすると \(\gamma=1\) で、\(\dfrac{\Delta P}{P}+\dfrac{\Delta V}{V}=0\)、つまり \(PV=\) 一定（ボイルの法則、温度一定）になります。\(\gamma\) が 1 より大きいのは、膨張するときに粒子が遅くなる（温度が下がる）分だけ、圧力が余計に下がるからです。
+<br><b>式 (iv) とポアソンの法則</b>　\(\dfrac{\Delta P}{P}+\gamma\dfrac{\Delta V}{V}=0\) は、小さな変化を積み重ねると \(PV^{\gamma}=\) 一定 になります。縦軸・横軸とも対数の目盛りにしたグラフ（両対数グラフ）では、\(PV^\gamma=\) 一定 は傾き \(-\gamma\) の直線です。
+<br><b>正確な値とのずれ</b>　1 往復での \(\Delta P\)，\(\Delta V\) は、\(\dfrac wv\) がよほど小さくないと「微小」とはいえません。たとえば \(\dfrac wv=0.08\)，\(a=2\) では \(\dfrac{\Delta V}{V}\) の正確な値は 0.687 で、近似の 0.48 とかなり違います。それでも両対数グラフの点は傾き \(-\dfrac53\) の直線にぴったり乗ります（「き」の補足）。近似式は「\(\dfrac wv\to0\) で正しくなる関係」を取り出すための道具です。</div>
+<div class="box chui"><b>注意点</b>
+<p>・\(\left(\dfrac{L}{L_3}\right)^3\) は逆数なので、指数の符号が \(V'/V\) のときと逆になります。<br>・「く」は負の数です。体積が増えると圧力は下がります。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：右のグラフのはじめの 2 点が、図 2 の \((V,\ P)\) と図 3 の \((V',\ P')\) です。粒子が壁 A に当たるたびに点が増え、傾き \(-\gamma\) の紫の直線にそって並びます。\(w/v\) を小さくすると、式の下の「正確な値の比」が \(-\gamma\) に近づいていきます。</div>
+<button class="goto" data-q="ku">この状況にする</button>
+</div></details>
+
+<details id="d-sa"><summary>さ・し　温度の変化 \(\dfrac{\Delta T}{T}\) と，\(a=2\) のときの \(\gamma\)<span class="ans">答　さ：\(\gamma-1\)　し：\(\dfrac53\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「状態方程式を用いる」とあるので、変化の前と後の状態方程式を書いて割り算し、\(\dfrac{\Delta P}{P}\)，\(\dfrac{\Delta V}{V}\)，\(\dfrac{\Delta T}{T}\) の関係を作る。それを式 (iv) に入れて \(\dfrac{\Delta P}{P}\) を消す。</p>
+<h3>解答</h3>
+<p>物質量を \(n\)、気体定数を \(R\) とする。</p>
+<p class="law">理想気体の状態方程式（変化の前と後）</p>
+$$PV=nRT,\qquad(P+\Delta P)(V+\Delta V)=nR(T+\Delta T)$$
+<p>下の式を上の式で割り、微小量どうしの積 \(\dfrac{\Delta P}{P}\cdot\dfrac{\Delta V}{V}\) を無視すると</p>
+$$\left(1+\frac{\Delta P}{P}\right)\left(1+\frac{\Delta V}{V}\right)=1+\frac{\Delta T}{T}\qquad\therefore\ \frac{\Delta P}{P}+\frac{\Delta V}{V}=\frac{\Delta T}{T}$$
+<p>式 (iv) の \(\dfrac{\Delta P}{P}=-\gamma\dfrac{\Delta V}{V}\) を代入すると</p>
+$$\frac{\Delta T}{T}+(\gamma-1)\frac{\Delta V}{V}=0\qquad\therefore\ \text{さ}:\ \cacc{\gamma-1}$$
+<p>「こ」に \(a=2\) を代入すると</p>
+$$\gamma=\frac{2+3}{3}\qquad\therefore\ \gamma=\cacc{\frac53}\quad(\text{し})$$
+<div class="box"><b>式の立て方</b>
+<p>「少しだけ変化した」ときの関係がほしいときは、変化の前と後で同じ法則の式を 2 本書き、辺々割ります。すると \(nR\) のような定数が消えて、「変化の割合」だけの式になります。積の形 \(PV\) は割合の和 \(\dfrac{\Delta P}{P}+\dfrac{\Delta V}{V}\) に変わる、と覚えておくと、いろいろな問題で使えます。</p></div>
+<div class="box"><b>補足</b><br><b>粒子の速さから直接確かめる</b>　温度は粒子の運動エネルギーに比例する（「お」の補足）ので、\(T\) は \(v^2\) に比例します。1 往復で \(v\) は \(a\dfrac wv\) の割合で減るので \(\dfrac{\Delta T}{T}\fallingdotseq-2a\dfrac wv\) です。一方 \((\gamma-1)\dfrac{\Delta V}{V}=\dfrac a3\times6\dfrac wv=2a\dfrac wv\) なので、たしかに和は 0 になります。\(\gamma-1=\dfrac a3\) は、「遠ざかる壁ではね返るときにどれだけ遅くなるか」をそのまま表す量です。
+<br><b>比熱との関係</b>　\(\gamma\) は比熱比（定圧モル比熱 ÷ 定積モル比熱）と呼ばれる量です。単原子分子の理想気体では定積モル比熱が \(\dfrac32R\)、定圧モル比熱が \(\dfrac52R\) なので、\(\gamma=\dfrac53\) です。壁との衝突だけを考えた力学の計算から、熱力学で知られた値がそのまま出てきました。
+<br><b>\(TV^{\gamma-1}=\) 一定</b>　「さ」の式を積み重ねると \(TV^{\gamma-1}=\) 一定 になります。断熱膨張で温度が下がることを表す式です。</div>
+<div class="box chui"><b>注意点</b>
+<p>・「さ」は \(\gamma\) ではなく \(\gamma-1\) です。圧力の式 (iv) の \(\gamma\) と混同しないこと。<br>・この変化では粒子の数は変わらないので、\(n\) は一定として割り算できます。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：右のグラフが温度 \(T\)（\(v^2\) に比例）と体積 \(V\) の両対数グラフになります。点は傾き \(-(\gamma-1)=-\dfrac23\) の直線にそって下がります。「粒子の種類」を二原子分子にすると、傾きが \(-\dfrac25\) にゆるくなります（問 2）。</div>
+<button class="goto" data-q="sa">この状況にする</button>
+</div></details>
+
+<details id="d-q1"><summary>問 1　二原子分子と重い物体（質量 \(M\)）の衝突：保存則の式と \(v'\)<span class="ans">答　\(\dfrac53\cdot\dfrac12mv^2+\dfrac12Mw^2=\dfrac53\cdot\dfrac12mv'^2+\dfrac12Mw'^2\)，\(mv+Mw=-mv'+Mw'\)，\(v'=\dfrac{\left(5-3\frac mM\right)v-6w}{5+3\frac mM}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「二原子分子はエネルギー \(E\) を持った質量 \(m\) の粒子と考えればよい」とあるので、エネルギー保存の式で分子のエネルギーを \(E=\dfrac53K_x\) とする。運動量は重心の並進運動だけがもつので、ふつうの 2 物体の衝突と同じ形で書く。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="二原子分子と重い物体の衝突の前後" style="width:440px;height:160px"><svg width="440" height="160" viewBox="0 0 440 160"><polyline points="16,114 204,114" style="fill:none;stroke:var(--mute);stroke-width:2"/><polyline points="57,86 75,98" style="fill:none;stroke:var(--ink);stroke-width:2"/><circle cx="57" cy="86" r="5.5" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><circle cx="75" cy="98" r="5.5" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><rect x="134" y="72" width="42" height="42" style="fill:color-mix(in srgb,var(--grav) 28%,transparent);stroke:var(--grav);stroke-width:2"/><line x1="44" y1="58" x2="89" y2="58" style="stroke:var(--acc);stroke-width:2.6"/><path d="M96,58 L87,62.5 L87,53.5 Z" style="fill:var(--acc)"/><line x1="144" y1="58" x2="163" y2="58" style="stroke:var(--grav);stroke-width:2.4"/><path d="M168,58 L161,61.5 L161,54.5 Z" style="fill:var(--grav)"/><polyline points="236,114 424,114" style="fill:none;stroke:var(--mute);stroke-width:2"/><polyline points="277,86 295,98" style="fill:none;stroke:var(--ink);stroke-width:2"/><circle cx="277" cy="86" r="5.5" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><circle cx="295" cy="98" r="5.5" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><rect x="354" y="72" width="42" height="42" style="fill:color-mix(in srgb,var(--grav) 28%,transparent);stroke:var(--grav);stroke-width:2"/><line x1="308" y1="58" x2="267" y2="58" style="stroke:var(--acc);stroke-width:2.6"/><path d="M260,58 L269,53.5 L269,62.5 Z" style="fill:var(--acc)"/><line x1="360" y1="58" x2="389" y2="58" style="stroke:var(--grav);stroke-width:2.4"/><path d="M394,58 L387,61.5 L387,54.5 Z" style="fill:var(--grav)"/><line x1="208" y1="86" x2="227" y2="86" style="stroke:var(--mute);stroke-width:2"/><path d="M232,86 L225,89.5 L225,82.5 Z" style="fill:var(--mute)"/></svg><span class="lab" style="left:66px;top:126px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">\(m\)</span><span class="lab" style="left:155px;top:93px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(M\)</span><span class="lab" style="left:110px;top:12px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">衝突前</span><span class="lab" style="left:70px;top:44px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(v\)</span><span class="lab" style="left:156px;top:44px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(w\)</span><span class="lab" style="left:286px;top:126px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">\(m\)</span><span class="lab" style="left:375px;top:93px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(M\)</span><span class="lab" style="left:330px;top:12px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">衝突後</span><span class="lab" style="left:284px;top:44px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(v'\)</span><span class="lab" style="left:377px;top:44px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(w'\)</span><span class="lab" style="left:110px;top:142px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">エネルギー \(\frac53\cdot\frac12mv^2+\frac12Mw^2\)</span><span class="lab" style="left:330px;top:142px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">エネルギー \(\frac53\cdot\frac12mv'^2+\frac12Mw'^2\)</span></div><figcaption>x 軸の正の向き（右向き）を正とする。v′ は速さ（大きさ）なので、衝突後の分子の速度は −v′。回転のエネルギーは運動量をもたない。</figcaption></figure>
+<p>分子のエネルギーは、衝突前が \(\left(1+\dfrac23\right)\dfrac12mv^2\)、衝突後が \(\left(1+\dfrac23\right)\dfrac12mv'^2\)。</p>
+<p class="law">エネルギー保存則</p>
+$$\frac53\cdot\frac12mv^2+\frac12Mw^2=\frac53\cdot\frac12mv'^2+\frac12Mw'^2$$
+<p class="law">運動量保存則（x 軸の正の向きが正）</p>
+$$mv+Mw=-mv'+Mw'$$
+<p>2 式から \(w'\) を消去すると</p>
+$$v'=\cacc{\frac{\left(5-3\dfrac mM\right)v-6w}{5+3\dfrac mM}}$$
+<div class="box"><b>式の立て方</b>
+<p><b>未知数と式の数</b>　未知数は \(v'\) と \(w'\) の 2 つ、式はエネルギー保存と運動量保存の 2 本なので、解けます。</p>
+<p><b>計算の進め方</b>（答案に書く必要はありませんが、自分で解けるようにしておきましょう）　2 式を「分子の項 ＝ 物体の項」の形に移項して因数分解します。</p>
+$$\frac53m(v-v')(v+v')\nobreak=M(w'-w)(w'+w),\qquad m(v+v')=M(w'-w)$$
+<p>上の式を下の式で辺々割ると、1 次式になります。</p>
+$$\frac53(v-v')=w'+w$$
+<p>運動量保存から \(w'=w+\dfrac mM(v+v')\) なので、これを代入して \(v'\) について整理すれば答えになります。2 次方程式を解く必要はありません。</p></div>
+<div class="box"><b>補足</b><br><b>物体から見たはね返りの速さ</b>　上の 1 次式 \(\dfrac53(v-v')=w'+w\) を書きかえると \(v'+w'=(v-w)+\dfrac23(v-v')\) です。左辺は衝突後に分子と物体が遠ざかる速さ、\(v-w\) は衝突前に近づく速さです。単原子分子（係数 \(\dfrac53\) が 1）なら 2 つは等しく、反発係数 1 の式になります。二原子分子では、遠ざかる速さの方が \(\dfrac23(v-v')\) だけ大きくなります。並進が遅くなるのに合わせて回転のエネルギーも減り、その分が分子と物体を引きはなす運動にまわるからです。
+<br><b>重心の運動と相対運動に分けて考える</b>　2 物体の並進の運動エネルギーの和は、「重心の運動エネルギー \(\dfrac12(m+M)V_{\mathrm G}^{\,2}\)」と「相対運動のエネルギー \(\dfrac12\mu u^2\)」の和に分けられます。\(\mu=\dfrac{mM}{m+M}\) は換算質量、\(u\) は相対速度の大きさです。運動量が保存するので重心の速度 \(V_{\mathrm G}\) は衝突の前後で変わらず、重心の運動エネルギーは両辺で消えます。残るのは</p>
+$$\frac12\mu(v-w)^2+\frac23\cdot\frac12mv^2\nobreak=\frac12\mu(v'+w')^2+\frac23\cdot\frac12mv'^2$$
+<p>です。「相対運動のエネルギー ＋ 回転のエネルギー」が保存する、という見通しのよい式になります。\(M\) が十分大きいときは \(\mu\to m\)，\(w'\to w\) なので</p>
+$$(v'+w)^2-(v-w)^2=\frac23(v^2-v'^2)$$
+<p>となり、両辺を \(v+v'\) で割ると \(v'-v+2w=\dfrac23(v-v')\)、すなわち \(v'=v-\dfrac65w\) がすぐに出ます（問 2 の結果）。
+<br><b>このモデルの仮定について</b>　回転のエネルギーがいつも \(\dfrac13K_x\) ずつ、という仮定は、分子どうしの衝突などを通じて、エネルギーが並進と回転のそれぞれの運動に同じだけ分け与えられる（エネルギー等分配）ことを、1 個の分子で表したものです。並進は x，y，z の 3 つ、回転は 2 つなので、1 つあたりが \(K_x\) の \(\dfrac13\) という割り当てになっています。</div>
+<div class="box chui"><b>注意点</b>
+<p>・エネルギー保存の式で、分子の項を \(\dfrac12mv^2\) だけにしないこと。回転のエネルギーも衝突の前後で変わります。<br>・運動量保存の式には \(\dfrac53\) は付きません。重心のまわりの回転は、分子全体の運動量をもちません。<br>・\(v'\) は速さなので、衝突後の分子の運動量は \(-mv'\) です。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：右の棒グラフで、分子が失ったエネルギー（並進 ＋ 回転）が、物体が得た運動エネルギーと等しいことを確かめましょう。「見る立場」を「物体 M」にすると、近づく速さより遠ざかる速さの方が大きいことがわかります。「重心」にすると、棒グラフが「相対運動 ＋ 回転」に変わり、和が保存していることが見えます。\(m/M\) を 0 に近づけると \(v'\) は \(v-\dfrac65w\) に近づきます。「粒子の種類」を単原子分子にすると、ふつうの弾性衝突になります。</div>
+<button class="goto" data-q="q1">この状況にする</button>
+</div></details>
+
+<details id="d-q2"><summary>問 2　二原子分子気体の \(a\) と \(\gamma\)<span class="ans">答　\(a=\dfrac65\)，\(\gamma=\dfrac75\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>問 1 の \(v'\) で \(\dfrac mM=0\) とし、式 (i) \(v'=v-aw\) と見くらべて \(a\) を読みとる。\(\gamma\) は「こ」の \(\gamma=\dfrac{a+3}{3}\) がそのまま使える。</p>
+<h3>解答</h3>
+<p>問 1 の結果で \(\dfrac mM=0\) とすると</p>
+$$v'=\frac{5v-6w}{5}=v-\frac65w\qquad\therefore\ a=\cacc{\frac65}$$
+<p>「こ」の式に代入すると</p>
+$$\gamma=\frac{a+3}{3}=\frac{\frac65+3}{3}\qquad\therefore\ \gamma=\cacc{\frac75}$$
+<div class="box"><b>式の立て方</b>
+<p>「あ」から「こ」までの計算は、壁 B ではね返ったあとの速さを \(v'=v-aw\) と書いたまま進めてきました。粒子の種類で変わるのは \(a\) の値だけなので、二原子分子でも \(L_1\)，\(L_2\)，\(L_3\)，\(P\) の式や \(\gamma=\dfrac{a+3}{3}\) はそのまま使えます。問題文が「\(a\) を用いた表式を用いること」と指定していたのは、このためです。</p></div>
+<div class="box"><b>補足</b><br><b>なぜ \(a\) が小さくなるのか</b>　壁から見ると、二原子分子は速さ \(v-w\) で入ってきて、\(v-\dfrac15w\) で出ていきます（地面から見た \(v'\) に \(w\) を足したもの）。回転のエネルギーが並進にまわる分だけ、単原子分子より勢いよくはね返ります。その結果、1 回の衝突で失う速さが \(2w\) から \(\dfrac65w\) に減り、膨張しても圧力や温度が下がりにくくなります。熱力学の言葉でいえば、同じ仕事を外にしても、回転の分までエネルギーをためているので温度が下がりにくい（定積モル比熱が大きい）ということです。
+<br><b>比熱の値との一致</b>　二原子分子の理想気体の定積モル比熱は \(\dfrac52R\)、定圧モル比熱は \(\dfrac72R\) で、比熱比は \(\dfrac75\) です。この問題のモデルの結果と一致します。
+<br><b>一般の形</b>　エネルギーが \(E=\dfrac f3K_x\)（\(f\) は運動の自由度：単原子分子で 3、二原子分子で 5）のとき、同じ計算をすると \(a=\dfrac6f\)，\(\gamma=\dfrac{f+2}{f}\) になります。\(f=3\) で \(\dfrac53\)、\(f=5\) で \(\dfrac75\) です。</div>
+<div class="box chui"><b>注意点</b>
+<p>・\(\gamma\) を求めるのに、近似の計算をやり直す必要はありません。「こ」の式に \(a\) を入れるだけです。<br>・\(\dfrac mM\) を 0 にするのは、\(v'\) の式を作ったあとです。はじめから \(M\) を無限大にすると、物体の運動エネルギーの変化（\(\dfrac12M(w'^2-w^2)\) は 0 にならない）を落としてしまいます。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：二原子分子の点は、傾き \(-\dfrac75\) の直線にそって並びます。「粒子の種類」を単原子分子に切りかえると、傾き \(-\dfrac53\) の直線に移ります。同じだけ体積が増えたとき、二原子分子の方が圧力の下がり方が小さいことを見くらべましょう。</div>
+<button class="goto" data-q="q2">この状況にする</button>
+</div></details>
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);c2.fillText(r.t,cx,yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0));cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0-14,CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,true);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,true);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ================= model (units: L, v, L/v, m; P in mv²/L³) =================
+ b = w/v, f = 3 (単原子: E = Kx) or 5 (二原子: E = 5Kx/3), e = m/M (問1 only).
+ Wall B collision (M → ∞): v → v − a w with a = 6/f.  γ = (a + 3)/3.
+ EV = list of collisions {t,x,k:"A"|"B",u: velocity after,n}.  DAT = values at each wall-A collision. */
+const st={q:"ALL",b:0.08,e:0.2,f:3,view:0,spd:1};
+const SL=[
+ ["b","w/v","壁が動く速さ（粒子の速さの何倍か）","",0.005,0.2,0.005,3,"all"],
+ ["e","m/M","分子と物体の質量の比","",0,1,0.01,2,"q1"],
+ ["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={v:"粒子の速さ v",vp:"壁 ‹B› ではね返ったあとの速さ v′",w:"壁 ‹B› が遠ざかる速さ w",L1:"時刻 t₁ の辺の長さ L₁",L:"時刻 0 の辺の長さ L",L2:"時刻 t₂ の辺の長さ L₂",L3:"時刻 t₃ の辺の長さ L₃",T12:"図 2 の過程の時間 T₁₂ ＝ t₂ − t₁",imp:"壁 ‹A› での衝突による粒子の運動量の変化",P:"壁 ‹A› が受ける圧力 P",dP:"圧力の変化 ΔP ＝ P′ − P",dV:"体積の変化 ΔV ＝ V′ − V",gam:"傾き −γ の直線（ポアソンの法則）",T:"温度 T（粒子の運動エネルギーに比例）",Kx:"分子の並進運動のエネルギー K_x",rot:"分子の回転運動のエネルギー",KM:"物体が得た運動エネルギー",wp:"衝突後の物体の速さ w′",rel:"相対運動のエネルギー（換算質量 μ）"};
+const cv=mkCv($("#cv"),n=>n?[480,930]:[1000,540]);
+let EV=[],DAT=[],RNG=[0,1],S=null,lastQ=null;
+const LONG=q=>["ALL","ku","sa","q2"].includes(q);
+const aV=()=>6/st.f,gam=()=>(aV()+3)/3,Lw=t=>1+st.b*t;
+const nf=(v,d=2)=>{const s=(+v).toFixed(d);return s.replace(/^-/,"−")};
+function col(){const e=st.e,b=st.b,f=st.f,vp=((f-3*e)-6*b)/(f+3*e),wp=b+e*(1+vp),Vg=(e+b)/(1+e),mu=1/(1+e);
+ const Kx=0.5,rot=(f-3)/3*0.5,Kx2=0.5*vp*vp,rot2=(f-3)/3*Kx2,dKM=(1+vp)*(wp+b)/2,u0=1-b,u1=vp+wp;
+ return{vp,wp,Vg,mu,Kx,rot,Kx2,rot2,dKM,u0,u1,R0:0.5*mu*u0*u0,R1:0.5*mu*u1*u1}}
+function build(){const b=st.b,a=aV(),long=LONG(st.q);EV=[];DAT=[];
+ const t1=-1/(1+b);EV.push({t:t1,x:1+b*t1,k:"B",u:-1,n:0});
+ let t=0,v=1,n=0;EV.push({t:0,x:0,k:"A",u:1,n:0});DAT.push({t:0,L:1,v:1});
+ for(let i=0;i<800;i++){if(v<=b*1.0005)break;const tb=t+(1+b*t)/(v-b),Lb=1+b*tb,vn=v-a*b;n++;
+  EV.push({t:tb,x:Lb,k:"B",u:-vn,n});if(vn<=1e-9)break;
+  const ta=tb+Lb/vn;EV.push({t:ta,x:0,k:"A",u:vn,n});DAT.push({t:ta,L:1+b*ta,v:vn});t=ta;v=vn;
+  if(long?(1+b*ta>3.2):DAT.length>=3)break}
+ const q=st.q,last=EV[EV.length-1];
+ if(q==="q1")RNG=[-1.2,1.5];
+ else if(q==="a"||q==="o")RNG=[t1,EV[2].t];
+ else if(q==="ka")RNG=[EV[2].t-0.6,EV[2].t+0.6];
+ else if(q==="ki")RNG=[t1,EV[4]?EV[4].t:EV[3].t];
+ else RNG=[t1,last.k==="A"?last.t:last.t+1.5]}
+const rate=()=>st.q==="q1"?0.55:st.q==="ka"?0.4:LONG(st.q)?Math.max(0.9,(RNG[1]-RNG[0])/16):0.6;
+function pos(t){let i=0;for(let j=0;j<EV.length;j++){if(EV[j].t<=t+1e-12)i=j;else break}const e=EV[i];return{x:e.x+e.u*(t-e.t),u:e.u,i,e}}
+function restart(){const q=st.q;if(q!==lastQ){const two=q==="q1"||q==="q2",was=lastQ==="q1"||lastQ==="q2";if(two)st.f=5;else if(was||lastQ===null)st.f=3;if(q!=="q1"&&st.view===2)st.view=0;lastQ=q}
+ build();S={t:RNG[0],hold:0}}
+function onParam(){restart()}
+function step(dt){if(!S)return;dt=Math.max(0,dt);if(S.hold>0){S.hold-=dt;if(S.hold<=0)S.t=RNG[0];return}
+ S.t+=dt*rate();if(S.t>=RNG[1]){S.t=RNG[1];S.hold=1.6}}
+/* ---------- drawing ---------- */
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=52,r=24,t=56,b=36){return{x:B.x+l,y:B.y+t,w:B.w-l-r,h:B.h-t-b}}
+function oarrow(c,k,x1,y1,x2,y2,col,lab,lx,ly,al){karrow(c,k,x1,y1,x2,y2,col,2.6);if(lab)ktag(c,k,lab,lx,ly,col,{s:12,m:1,al:al||"left"})}
+function drawBox(c,B){const n=cv.narrow,b=st.b,t=S.t,p=pos(t),L=Lw(t),Lend=Math.max(1.05,Lw(RNG[1])),vw=st.view,q=st.q;
+ ttl(c,B,vw?"壁 ‹B› から見た箱と粒子":"箱と粒子（z 軸の正の側から見た図）",vw?"壁 ‹B› は止まって見え、壁 ‹A› が速さ w で遠ざかる":"壁 ‹A›（x ＝ 0）は固定。壁 ‹B› と上の面が速さ w で動く");
+ const Ss=Math.min(B.w-(n?130:120),B.h-(n?150:160)),s=Ss/Lend,ox=B.x+(n?66:60),oy=B.y+B.h-(n?62:70);
+ const X=x=>vw?ox+s*(Lend-L+x):ox+s*x,xa=X(0),xb=X(L),yt=oy-s*L;
+ c.fillStyle=alpha(CL.fr,0.07);c.fillRect(xa,yt,xb-xa,oy-yt);
+ line(c,[[xa,oy],[xb,oy]],CL.ink,2);line(c,[[xa,yt],[xb,yt]],CL.ink,2);
+ glow(c,["P","imp"],CL.frc);line(c,[[xa,oy],[xa,yt]],CL.frc,W_(["P","imp"],4));noglow(c);
+ glow(c,"w",CL.grav);line(c,[[xb,oy],[xb,yt]],CL.grav,W_("w",4));noglow(c);
+ txt(c,"壁 ‹A›",xa-8,yt+14,CL.frc,{s:12,b:1,al:"right",m:1});txt(c,"壁 ‹B›",xb+8,yt+14,CL.grav,{s:12,b:1,m:1});
+ if(!vw){txt(c,"‹O›",xa-6,oy+12,CL.mute,{s:12,al:"right",m:1});arrow(c,xb+4,oy,xb+(n?44:54),oy,CL.mute,1.2);txt(c,"x",xb+(n?48:58),oy,CL.mute,{s:13,m:1})}
+ /* moving faces */
+ const ym=oy-s*L*0.5;
+ if(vw)oarrow(c,"w",xa-6,yt+s*L*0.3,xa-40,yt+s*L*0.3,CL.grav,"w",xa-44,yt+s*L*0.3,"right");else oarrow(c,"w",xb+6,yt+s*L*0.3,xb+40,yt+s*L*0.3,CL.grav,"w",xb+44,yt+s*L*0.3);
+ oarrow(c,"w",(xa+xb)/2,yt-4,(xa+xb)/2,yt-30,CL.grav,"w",(xa+xb)/2+8,yt-20);
+ /* highlighted side lengths (ground view, short scenes) */
+ if(!vw&&!LONG(q))[["L1",EV[0].x,"L₁"],["L",1,"L"],["L2",EV[2].x,"L₂"],["L3",Lw(EV[3].t),"L₃"]].forEach(([k,val,lab])=>{if(!HL(k))return;line(c,[[X(val),oy+6],[X(val),oy-s*val]],CL.ink,1.6,[5,4]);ktag(c,k,lab,X(val),oy-s*val-12,CL.ink,{s:13,m:1,al:"center"})});
+ /* side length now */
+ const yd=oy+(n?24:28);line(c,[[xa,yd],[xb,yd]],CL.ink,1.4);[xa,xb].forEach(x=>line(c,[[x,yd-5],[x,yd+5]],CL.ink,1.4));
+ txt(c,`L ＋ wt ＝ ${nf(L,3)} L`,(xa+xb)/2,yd+14,CL.ink,{s:12,m:1,al:"center"});
+ /* particle */
+ const px=X(p.x),py=oy-s*Math.min(0.42,L*0.42),uv=p.u-(vw?b:0),nn=p.e.n,key=nn===1?"vp":"v",colv=CL.acc;
+ const al=Math.sign(uv)*Math.max(16,Math.min(Ss*0.42,(n?78:92)*Math.abs(uv)));
+ let lab=!vw?(nn===0?"v":nn===1?`v′ ＝ ${nf(Math.abs(p.u),3)} v`:`${nf(Math.abs(p.u),3)} v`):`${nf(Math.abs(uv),3)} v`+(nn===0?(uv<0?"（v ＋ w）":"（v − w）"):nn===1?(uv<0?"（v′ ＋ w）":"（v′ − w）"):"");
+ if(Math.abs(uv)>1e-6){karrow(c,key,px,py-16,px+al,py-16,colv,3);const lx=Math.max(xa+4,Math.min(xb-4,px+al/2));ktag(c,key,lab,Math.max(B.x+50,Math.min(B.x+B.w-60,lx)),py-37,colv,{s:12,m:1,al:"center"})}
+ glow(c,key,colv);dot(c,px,py,st.f===5?5:7,colv);if(st.f===5){const ph=t*7;dot(c,px+9*Math.cos(ph),py+9*Math.sin(ph),4,CL.fic);dot(c,px-9*Math.cos(ph),py-9*Math.sin(ph),4,CL.fic)}noglow(c);
+ /* impulse flash at wall A */
+ const fl=p.e.k==="A"&&(t-p.e.t)/rate()<0.45;
+ if(fl||HL(["imp","P"])){karrow(c,"imp",xa-5,py,xa-42,py,CL.frc,3);ktag(c,"imp",n?"力積":"壁 ‹A› が受ける力積",xa-6,py+18,CL.frc,{s:11,al:"right",m:1})}
+ txt(c,`t ＝ ${nf(t,2)} L/v`,B.x+B.w-12,B.y+16,CL.mute,{s:12,m:1,al:"right"})}
+function drawXT(c,B){const n=cv.narrow,b=st.b,t=S.t,vw=st.view,q=st.q,[ta,tb]=RNG,Lend=Lw(tb)*1.08;
+ ttl(c,B,"位置 x と時刻 t のグラフ（x–t 図）",vw?"縦軸は壁 ‹B› から測った位置。粒子は同じ傾きで入って出ていく":"青い折れ線が粒子、緑の線が壁 ‹B›。線が交わる点が衝突");
+ const G=gbox(B,n?40:52,30,66,q==="a"||q==="o"||q==="ki"?64:44),pad=(tb-ta)*0.05,xr=[ta-pad,tb+pad],yr=vw?[-Lend,0.13*Lend]:[0,Lend];
+ const X=v=>G.x+G.w*(v-xr[0])/(xr[1]-xr[0]),Yv=v=>G.y+G.h-G.h*(v-yr[0])/(yr[1]-yr[0]),Y=(x,tt)=>Yv(vw?x-Lw(tt):x),yb=G.y+G.h;
+ /* axes */
+ const x0=xr[0]<0&&xr[1]>0?X(0):G.x;line(c,[[x0,yb],[x0,G.y-6]],CL.mute,1.2);txt(c,vw?"x − (L ＋ wt)":"x",x0+6,G.y-10,CL.ink,{m:1,s:13});
+ line(c,[[G.x,yb],[G.x+G.w+6,yb]],CL.mute,1.2);txt(c,"t",G.x+G.w+10,yb,CL.ink,{m:1,s:14});
+ /* walls */
+ glow(c,["P","imp"],CL.frc);line(c,[[X(xr[0]),Y(0,xr[0])],[X(xr[1]),Y(0,xr[1])]],CL.frc,W_(["P","imp"],3));noglow(c);
+ glow(c,"w",CL.grav);line(c,[[X(xr[0]),Y(Lw(xr[0]),xr[0])],[X(xr[1]),Y(Lw(xr[1]),xr[1])]],CL.grav,W_("w",3));noglow(c);
+ if(!LONG(q)){const tl=xr[0]+(xr[1]-xr[0])*(n?0.52:0.46);const ta2=xr[0]+(xr[1]-xr[0])*0.02;if(vw){const tr=xr[1]-(xr[1]-xr[0])*0.02;txt(c,"壁 ‹A›（遠ざかって見える）",X(tr),Y(0,tr)-16,CL.frc,{s:11,b:1,m:1,al:"right"})}else txt(c,"壁 ‹A›",X(ta2),Y(0,ta2)-12,CL.frc,{s:11,b:1,m:1});
+  txt(c,vw?"壁 ‹B›（止まって見える）":"壁 ‹B›（傾き w）",X(tl),Y(Lw(tl),tl)+(vw?-12:-16),CL.grav,{s:11,b:1,m:1,al:"center"})}
+ /* event guides + labels */
+ const names=["t₁","0","t₂","t₃","t₄","t₅"],lk=["L1","L","L2","L3"],ll=["L₁","L","L₂","L₃"],show=!LONG(q);
+ if(show)EV.forEach((e,i)=>{if(i>4||e.t<xr[0]||e.t>xr[1])return;const xx=X(e.t);
+  line(c,[[xx,yb],[xx,yb+5]],CL.mute,1.2);txt(c,names[i],xx,yb+15,CL.mute,{m:1,s:12,al:"center"});
+  if(i<4&&(q==="ki"||q==="ka"||i<3)){const k=lk[i],y1=Y(0,e.t),y2=Y(Lw(e.t),e.t);glow(c,k,CL.ink);line(c,[[xx,y1],[xx,y2]],HL(k)?CL.ink:alpha(CL.mute,0.8),W_(k,1.2),[4,4]);noglow(c);if(!vw||HL(k))ktag(c,k,ll[i],xx+(i===0?8:-8),y1+(y2-y1)*(i%2?0.8:0.3),CL.ink,{s:13,m:1,al:i===0?"left":"right",bg:1})}});
+ /* particle world line */
+ const pts=[];const pa=Math.max(xr[0],EV[0].t),pb=xr[1];{const p0=pos(pa);pts.push([pa,p0.x]);EV.forEach(e=>{if(e.t>pa&&e.t<pb)pts.push([e.t,e.x])});const p1=pos(pb);pts.push([pb,Math.min(p1.x,Lw(pb))])}
+ line(c,pts.map(([tt,x])=>[X(tt),Y(x,tt)]),alpha(CL.acc,0.28),1.6);
+ const past=pts.filter(([tt])=>tt<=t),pc=pos(t);past.push([t,pc.x]);glow(c,["v","vp"],CL.acc);line(c,past.map(([tt,x])=>[X(tt),Y(x,tt)]),CL.acc,W_(["v","vp"],2.6));noglow(c);
+ if(show&&!n){const sl=vw?["−(v ＋ w)","＋(v − w)","−(v′ ＋ w)","＋(v′ − w)"]:["−v","＋v","−v′","＋v′"];for(let i=0;i<Math.min(4,EV.length-1);i++){const e1=EV[i],e2=EV[i+1],t_a=Math.max(e1.t,xr[0]),t_b=Math.min(e2.t,xr[1]);if(t_b-t_a<0.2*(xr[1]-xr[0])/(q==="ki"?2:1))continue;const tm=(t_a+t_b)/2,xm=e1.x+e1.u*(tm-e1.t);txt(c,"傾き "+sl[i],X(tm)+8,Y(xm,tm)+(i%2?10:-10)*(vw?-1:1),CL.acc,{s:11,m:1})}}
+ /* T12 */
+ if(q==="a"||q==="o"||q==="ki"){const x1=X(EV[0].t),x2=X(EV[2].t),yy=yb+32,w=W_("T12",1.6);glow(c,"T12",CL.fr);line(c,[[x1,yy],[x2,yy]],CL.fr,w);[x1,x2].forEach(x=>line(c,[[x,yy-5],[x,yy+5]],CL.fr,w));noglow(c);ktag(c,"T12",`T₁₂ ＝ ${nf(EV[2].t-EV[0].t,3)} L/v`,(x1+x2)/2,yy+15,CL.fr,{s:12,m:1,al:"center"})}
+ line(c,[[X(t),G.y],[X(t),yb]],alpha(CL.mute,0.5),1,[2,3]);dot(c,X(t),Y(pc.x,t),5,CL.acc,CL.bg,1.5)}
+function drawLog(c,B,mode){const n=cv.narrow,T=mode==="T",t=S.t,q=st.q,g=gam();
+ ttl(c,B,T?"温度 T と体積 V（両対数グラフ）":"圧力 P と体積 V（両対数グラフ）",T?"点は壁 ‹A› に当たるたびの値（T は運動エネルギーに比例）。傾きは −(γ − 1)":"点は壁 ‹A› に当たるたびの P ＝ mv²/L³ と V ＝ L³。傾きが −γ");
+ const G=gbox(B,n?46:58,n?30:40,70,40),xm=3*Math.log(3.3),ym=(T?-(2/3):-(5/3))*xm*1.03;
+ const ax=axes(c,G,[0,xm],[ym,0],{xl:"V",xt:[2,5,10,20].map(v=>[Math.log(v),v+" L³"]),yt:(T?[1,0.5,0.2,0.1]:[1,0.1,0.01]).map(v=>[Math.log(v),String(v)])});
+ txt(c,T?"T":"P",G.x-10,G.y-12,CL.ink,{m:1,s:15,al:"right"});
+ const ray=(sl,col,w,dash,lab,dy)=>{const xe=sl<0?Math.min(xm,ym/sl):xm;line(c,[[ax.X(0),ax.Y(0)],[ax.X(xe),ax.Y(sl*xe)]],col,w,dash);if(lab){const xl=xe*(n?0.8:0.86);txt(c,lab,ax.X(xl)+6,ax.Y(sl*xl)+(dy||-10),col,{s:11,m:1})}};
+ ray(T?0:-1,alpha(CL.mute,0.8),1.2,[2,4],T?"等温（T 一定）":"等温（傾き −1）",T?12:-10);
+ [3,5].forEach(f=>{const gs=(f+2)/f,sl=T?-(gs-1):-gs,on=f===st.f,nm=(f===3?"単原子 ":"二原子 ")+(T?(f===3?"−2/3":"−2/5"):(f===3?"−5/3":"−7/5"));
+  if(on){glow(c,"gam",CL.fic);ray(sl,CL.fic,W_("gam",2.2),null,null);noglow(c);const xe=Math.min(xm,ym/sl)*(n?0.5:0.55);ktag(c,"gam","傾き "+nm,ax.X(xe)+(f===3?-10:10),ax.Y(sl*xe)+(f===3?16:-14),CL.fic,{s:12,m:1,al:f===3?"right":"left"})}
+  else{const xe=Math.min(xm,ym/sl)*(n?0.8:0.86);ray(sl,alpha(CL.fic,0.45),1.2,[6,4]);txt(c,nm,ax.X(xe)+(f===3?-8:8),ax.Y(sl*xe)+(f===3?12:-10),alpha(CL.fic,0.7),{s:10,m:1,al:f===3?"right":"left"})}});
+ const D=DAT.filter(d=>d.t<=t+1e-9),P=d=>[ax.X(3*Math.log(d.L)),ax.Y(2*Math.log(d.v)-(T?0:3*Math.log(d.L)))];
+ if(q==="ku"&&DAT.length>1&&D.length>1){const a=P(DAT[0]),b2=P(DAT[1]);glow(c,"dV",CL.ink);line(c,[a,[b2[0],a[1]]],CL.ink,W_("dV",1.6));noglow(c);glow(c,"dP",CL.frc);line(c,[[b2[0],a[1]],b2],CL.frc,W_("dP",1.6));noglow(c);
+  if(b2[0]-a[0]>26){ktag(c,"dV","ΔV",(a[0]+b2[0])/2,a[1]-10,CL.ink,{s:11,m:1,al:"center"});ktag(c,"dP","ΔP",b2[0]+8,(a[1]+b2[1])/2,CL.frc,{s:11,m:1})}}
+ const kk=T?"T":"P",cc=T?CL.fr:CL.acc;D.forEach((d,i)=>{const p=P(d),lastp=i===D.length-1;if(lastp)glow(c,kk,cc);dot(c,p[0],p[1],lastp?5.5:D.length>40?2.2:3.2,cc,lastp?CL.bg:null,1.2);noglow(c)});
+ if(DAT.length>1){const d0=DAT[0],d1=DAT[1],sl=(2*Math.log(d1.v/d0.v)-(T?0:3*Math.log(d1.L/d0.L)))/(3*Math.log(d1.L/d0.L));txt(c,`はじめの 2 点を結ぶ傾き ${nf(sl,3)}`,G.x+8,G.y+G.h-12,CL.ink,{s:12,m:1})}
+ txt(c,`衝突 ${D.length} 回め`,B.x+B.w-12,B.y+16,CL.mute,{s:12,al:"right",m:1})}
+function drawCol(c,B){const n=cv.narrow,C=col(),e=st.e,b=st.b,tau=S.t,vw=st.view,aft=tau>0;
+ ttl(c,B,["地面から見た衝突","物体（質量 M）から見た衝突","重心から見た衝突"][vw],["壁 ‹B› を重い物体（質量 M）に置きかえて、x 方向の衝突として考える","物体は止まって見える。近づく速さと遠ざかる速さをくらべる","運動量の和が 0 に見える立場。重心の速度は衝突の前後で変わらない"][vw]);
+ const cx=B.x+B.w*0.5,s=B.w/(n?3.5:3.6),y0=B.y+B.h*(n?0.56:0.54);
+ const xm=aft?-C.vp*tau:tau,xM=aft?C.wp*tau:b*tau,ref=vw===0?0:vw===1?xM:C.Vg*tau,uref=vw===0?0:vw===1?(aft?C.wp:b):C.Vg;
+ const bs=n?38:46,XM=cx+s*(xM-ref),Xm=cx+s*(xm-ref)-18;
+ line(c,[[B.x+16,y0+bs/2],[B.x+B.w-16,y0+bs/2]],CL.road,2);
+ rect(c,XM,y0-bs/2,bs,bs,alpha(CL.grav,0.3),CL.grav,2);txt(c,"M",XM+bs/2,y0,CL.grav,{s:15,m:1,al:"center",b:1});
+ /* molecule */
+ const ph=7*(aft?Math.abs(C.vp)*tau:tau);if(st.f===5){const dx=10*Math.cos(ph),dy=10*Math.sin(ph);line(c,[[Xm-dx,y0-dy],[Xm+dx,y0+dy]],CL.ink,2);glow(c,"rot",CL.fic);dot(c,Xm-dx,y0-dy,5.5,CL.fic);dot(c,Xm+dx,y0+dy,5.5,CL.fic);noglow(c)}else{glow(c,"Kx",CL.acc);dot(c,Xm,y0,8,CL.acc);noglow(c)}
+ txt(c,"m",Xm,y0+26,CL.acc,{s:14,m:1,al:"center"});
+ const um=(aft?-C.vp:1)-uref,uM=(aft?C.wp:b)-uref,sc=n?62:80;
+ const va=(k,x,u,lab,col,yy)=>{if(Math.abs(u)<0.004){txt(c,"静止",x,yy,col,{s:11,al:"center"});return}const len=Math.sign(u)*Math.max(14,Math.min(sc*1.25,sc*Math.abs(u)));karrow(c,k,x-len/2,yy,x+len/2,yy,col,3);ktag(c,k,lab,x,yy-16,col,{s:12,m:1,al:"center"})};
+ va(aft?"vp":"v",Xm,um,vw===0?(aft?`v′ ＝ ${nf(Math.abs(C.vp),3)} v`:"v"):`${nf(Math.abs(um),3)} v`,CL.acc,y0-34);
+ va(aft?"wp":"w",XM+bs/2,uM,vw===0?(aft?`w′ ＝ ${nf(C.wp,3)} v`:`w ＝ ${nf(b,3)} v`):`${nf(Math.abs(uM),3)} v`,CL.grav,y0-bs/2-16);
+ /* centre of mass */
+ const XG=cx+s*((e*xm+xM)/(1+e)-ref)+(e*(-18)+bs/2)/(1+e)*0+0;{const gx=cx+s*((e*(xm)+xM)/(1+e)-ref);const yy=y0+bs/2+6;c.fillStyle=CL.fr;c.beginPath();c.moveTo(gx,yy);c.lineTo(gx-6,yy+11);c.lineTo(gx+6,yy+11);c.closePath();c.fill();txt(c,"重心 ‹G›",gx,yy+22,CL.fr,{s:11,m:1,al:"center"})}
+ txt(c,aft?"衝突後":"衝突前",B.x+B.w-12,B.y+16,CL.ink,{s:13,b:1,al:"right"});
+ const yy=B.y+B.h-(n?40:46);txt(c,`近づく速さ v − w ＝ ${nf(C.u0,3)} v`,B.x+14,yy,aft?CL.mute:CL.ink,{s:12,m:1});txt(c,`遠ざかる速さ v′ ＋ w′ ＝ ${nf(C.u1,3)} v`,B.x+14,yy+20,aft?CL.ink:CL.mute,{s:12,m:1});}
+function drawEn(c,B){const n=cv.narrow,C=col(),vw=st.view,aft=S.t>0,cm=vw===2;
+ ttl(c,B,cm?"相対運動のエネルギー ＋ 回転のエネルギー（単位 mv²）":"エネルギーの内わけ（単位 mv²）",cm?"相対運動 ½μ(v − w)² → ½μ(v′ ＋ w′)²。重心の運動エネルギーは変わらないので、和が保存":"並進 ½mv² と回転（その ⅔）。分子が失った分 ＝ 物体が得た運動エネルギー");
+ const G=gbox(B,n?30:50,n?20:30,66,44);
+ const sets=cm?[[["rel",C.R0,CL.acc,"相対運動 ½μ(v − w)²"],["rot",C.rot,CL.fic,"回転"]],[["rel",C.R1,CL.acc,"相対運動 ½μ(v′ ＋ w′)²"],["rot",C.rot2,CL.fic,"回転"]]]
+  :[[["Kx",C.Kx,CL.acc,"並進 K_x ＝ ½mv²"],["rot",C.rot,CL.fic,"回転 ⅔K_x"]],[["Kx",C.Kx2,CL.acc,"並進 ½mv′²"],["rot",C.rot2,CL.fic,"回転"],["KM",C.dKM,CL.grav,"物体が得た分"]]];
+ const tot=Math.max(...sets.map(s=>s.reduce((a,x)=>a+x[1],0)))*1.12,Y=v=>G.y+G.h-G.h*v/tot,bw=Math.min(n?70:96,G.w/4.2);
+ line(c,[[G.x,G.y+G.h],[G.x+G.w,G.y+G.h]],CL.mute,1.2);
+ sets.forEach((s,j)=>{const x=G.x+G.w*(j?0.6:0.14),on=j===0||aft;let acc=0;s.forEach(([k,v,colr,lab])=>{if(v<1e-6)return;const y1=Y(acc),y2=Y(acc+v);glow(c,k,colr);rect(c,x,y2,bw,y1-y2,alpha(colr,on?0.8:0.18),on?colr:alpha(colr,0.4),1.2);noglow(c);
+   if(on){const big=y1-y2>18;ktag(c,k,lab.split(" ")[0]+" "+nf(v,3),x+bw+8,(y1+y2)/2,colr,{s:11,m:1,bg:!big&&0})}acc+=v});
+  txt(c,j?"衝突後":"衝突前",x+bw/2,G.y+G.h+16,CL.ink,{s:12,b:1,al:"center"});if(on)txt(c,"合計 "+nf(acc,3),x+bw/2,Y(acc)-10,CL.ink,{s:11,m:1,al:"center"})});
+ if(!aft)txt(c,"（衝突後に表示）",G.x+G.w*0.6+bw/2,G.y+G.h/2,CL.mute,{s:11,al:"center"})}
+function drawAll(){const c=begin(cv),n=cv.narrow,q=st.q;if(!S)restart();
+ const A=n?{x:0,y:0,w:480,h:430}:{x:0,y:0,w:450,h:540},Bm=n?{x:0,y:430,w:480,h:500}:{x:450,y:0,w:550,h:540};
+ if(n)line(c,[[0,430],[480,430]],CL.line,1);else line(c,[[450,0],[450,540]],CL.line,1);
+ const clip=(B,f)=>{c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(B);c.restore()};
+ if(q==="q1"){clip(A,B=>drawCol(c,B));clip(Bm,B=>drawEn(c,B));return}
+ clip(A,B=>drawBox(c,B));clip(Bm,B=>LONG(q)?drawLog(c,B,q==="sa"?"T":"P"):drawXT(c,B))}
+/* ================= live equations ================= */
+const r=String.raw;
+function eqs0(){const q=st.q,b=st.b,a=aV(),g=gam(),f=st.f,F=(x,d=3)=>nf(x,d),L1=EV[0].x,L2=EV[2]?EV[2].x:NaN,T12=EV[2]?EV[2].t-EV[0].t:NaN,d1=DAT[1],L3=d1?d1.L:NaN,v1=d1?d1.v:NaN;
+ const as=f===3?"2":r`\tfrac65`,gs=f===3?r`\tfrac53`:r`\tfrac75`,dP=v1*v1/(L3**3)-1,dV=L3**3-1;
+ if(q==="ALL")return{title:"遠ざかる壁 ‹B› ではね返るたびに遅くなる → 圧力は体積の増え方より速く下がる",list:[{t:TK("vp","acc","v'")+"="+TK("v","acc","v")+"-a"+TK("w","grav","w")+r`,\quad\frac{\Delta P}{P}+`+TK("gam","fic",r`\gamma`)+r`\frac{\Delta V}{V}=0,\quad \gamma=\frac{a+3}{3}`,n:`いま a = ${f===3?"2":"6/5"}，γ = ${NS(f===3?"5/3":"7/5","fic")}（${f===3?"単原子分子":"二原子分子"}），w/v = ${F(b)}`}]};
+ if(q==="a")return{title:"粒子が進んだ距離 ＝ 速さ × 時間、壁 ‹B› が動いた距離 ＝ w × 時間 を連立する",list:[{t:TK("L1","ink","L_1")+r`=\frac{v}{v+w}L,\quad `+TK("L2","ink","L_2")+r`=\frac{v}{v-w}L`,n:`L₁ = ${F(L1)} L，L₂ = ${F(L2)} L`},{t:TK("T12","fr","T_{12}")+r`=\frac{L_1}{v}+\frac{L_2}{v}=\frac{2vL}{v^2-w^2}%%\fallingdotseq\frac{2L}{v}`,n:`T₁₂ = ${NS(F(T12),"fr")} L/v（近似 2L/v との差 ${F((T12/2-1)*100,2)} %）`}]};
+ if(q==="o")return{title:"粒子が受けた力積 ＝ 運動量の変化（壁 ‹A› での 1 回の衝突を、時間 T₁₂ でならす）",list:[{t:r`-\overline{F_x}\,`+TK("T12","fr","T_{12}")+"="+TK("imp","frc","mv-(-mv)")+r`%%\quad\Rightarrow\quad `+TK("P","frc","P")+r`=\frac{|\overline{F_x}|}{L^2}=\frac{2mv}{T_{12}L^2}\fallingdotseq\frac{mv^2}{L^3}`,n:`P = ${NS(F(2/T12),"frc")} mv²/L³（T₁₂ ≒ 2L/v とすると 1。w によらない）`}]};
+ if(q==="ka")return f===3?{title:"弾性衝突：壁 ‹B› から見ると、同じ速さではね返る（反発係数 1 の式）",list:[{t:"(-"+TK("vp","acc","v'")+")-"+TK("w","grav","w")+"=-("+TK("v","acc","v")+"-"+TK("w","grav","w")+r`)\quad\Rightarrow\quad v'=v-2w\ \ (a=2)`,n:`v′ = ${NS(F(v1),"acc")} v，壁 B から見た速さ：前 ${F(1-b)} v，後 ${F(v1+b)} v`}]}
+  :{title:"二原子分子（問2）：回転のエネルギーの分だけ、壁 ‹B› から見たはね返りが速くなる",list:[{t:TK("vp","acc","v'")+"="+TK("v","acc","v")+r`-\frac65`+TK("w","grav","w")+r`\ \ \left(a=\frac65\right)`,n:`v′ = ${NS(F(v1),"acc")} v，壁 B から見た速さ：前 ${F(1-b)} v，後 ${F(v1+b)} v`}]};
+ if(q==="ki")return{title:"速さ v′ で壁 ‹A› にもどる間（時間 L₂/v′）も、箱は速さ w でのび続ける",list:[{t:TK("L3","ink","L_3")+"="+TK("L2","ink","L_2")+r`+w\cdot\frac{L_2}{v'}=\frac{v(v'+w)}{v'(v-w)}L`,n:`L₃ = ${NS(F(L3),"ink")} L（v′ = ${F(v1)} v）`}]};
+ if(q==="ku")return{title:"P′ ＝ mv′²/L₃³ と P ＝ mv²/L³ をくらべる（w/v の 1 次まで）",list:[{t:r`\frac{`+TK("dP","frc",r`\Delta P`)+r`}{P}\fallingdotseq-2(a+3)\frac wv,\quad\frac{`+TK("dV","ink",r`\Delta V`)+r`}{V}\fallingdotseq6\frac wv`,n:`正確な値：ΔP/P = ${NS(F(dP),"frc")}（近似 ${F(-2*(a+3)*b)}），ΔV/V = ${F(dV)}（近似 ${F(6*b)}）`},{t:r`\frac{\Delta P}{P}+`+TK("gam","fic",r`\gamma`)+r`\frac{\Delta V}{V}=0,\quad \gamma=\frac{a+3}{3}`,n:`a = ${f===3?"2":"6/5"} のとき γ = ${NS(f===3?"5/3":"7/5","fic")}。正確な値の比 (ΔP/P)÷(ΔV/V) = ${F(dP/dV)} は、w/v を小さくすると −γ = ${F(-g)} に近づく`}]};
+ if(q==="sa")return{title:"状態方程式 PV ＝ nRT の両辺の微小変化：ΔP/P ＋ ΔV/V ＝ ΔT/T を式 (iv) に入れる",list:[{t:r`\frac{`+TK("T","fr",r`\Delta T`)+r`}{T}+(`+TK("gam","fic",r`\gamma`)+r`-1)\frac{\Delta V}{V}=0,\quad \gamma=\frac{a+3}{3}=`+gs+r`\ \ (a=`+as+")",n:`γ = ${NS(f===3?"5/3":"7/5","fic")}，γ − 1 = ${f===3?"2/3":"2/5"}（${f===3?"単原子分子":"二原子分子"}）`}]};
+ if(q==="q1"){const C=col(),k=f===5?r`\frac53\cdot`:"",ks=f===5?"5":"1",k3=f===5?"3":"";return{title:f===5?"エネルギー保存（E ＝ 5K_x/3 と物体の運動エネルギー）と運動量保存（x 軸の正の向きが正）":"単原子分子（E ＝ K_x）の場合：ふつうの弾性衝突",list:[
+  {t:k+TK("Kx","acc",r`\frac12mv^2`)+r`+\frac12Mw^2%%=`+k+TK("Kx","acc",r`\frac12mv'^2`)+"+"+TK("KM","grav",r`\frac12Mw'^2`)+r`%%,\quad m`+TK("v","acc","v")+"+M"+TK("w","grav","w")+"=-m"+TK("vp","acc","v'")+"+M"+TK("wp","grav","w'"),n:`分子が失ったエネルギー ${F(C.Kx+C.rot-C.Kx2-C.rot2)} mv² ＝ 物体が得た分 ${NS(F(C.dKM),"grav")} mv²`},
+  {t:TK("vp","acc","v'")+r`=\frac{\left(${ks}-${k3}\frac mM\right)v-${f===5?6:2}w}{${ks}+${k3}\frac mM}`,n:`m/M = ${F(st.e,2)}，w/v = ${F(b)} のとき v′ = ${NS(F(C.vp),"acc")} v，w′ = ${F(C.wp)} v`}]}}
+ return{title:"m/M → 0 として、式 (i) v′ ＝ v − aw とくらべる",list:[{t:TK("vp","acc","v'")+r`=\frac{5v-6w}{5}=v-\frac65`+TK("w","grav","w")+r`\quad\Rightarrow\quad a=\frac65,\quad `+TK("gam","fic",r`\gamma`)+r`=\frac{a+3}{3}=\frac75`,n:f===5?`グラフの点は傾き ${NS("−7/5","fic")} の直線にそって並ぶ`:`いまは単原子分子の表示です（a = 2，γ = 5/3）。「粒子の種類」を二原子分子にしてください`}]}}
+function eqs(){const E=eqs0();if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/(%%)?\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ")});E.list.forEach(e=>{e.t=e.t.replace(/%%/g,cv.narrow?"\\\\":"")});if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/,\\quad ?/g,"\\\\");if(e.t.includes("\\\\"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function note(){const q=st.q;$("#f3").setAttribute("aria-pressed",String(st.f===3));$("#f5").setAttribute("aria-pressed",String(st.f===5));
+ [0,1,2].forEach(i=>$("#vw"+i).setAttribute("aria-pressed",String(st.view===i)));$("#vw2").hidden=q!=="q1";$("#vw1").innerHTML=mhtml(q==="q1"?"物体 M":"壁 ‹B›");
+ const few=LONG(q)&&DAT.length<5?"　※ いまの w/v では粒子がすぐに壁 B に追いつけなくなり、点が少なくなります。w/v を小さくしてください。":"";
+ if(q==="ALL")return"粒子は壁 A と壁 B の間を往復します。壁 B は遠ざかっているので、はね返るたびに粒子は aw ずつ遅くなります。右のグラフの点（壁 A に当たるたびの圧力と体積）が、傾き −γ の直線にそって下がっていきます。"+few;
+ if(q==="a")return"右の x–t 図で、粒子の線（傾き ∓v）と壁 B の線（傾き w）の交点が衝突です。w/v を大きくすると L₁ と L₂ の差が開き、T₁₂ が 2L/v より少し長くなります（ずれは w/v の 2 乗に比例）。";
+ if(q==="o")return"壁 A が粒子から力を受けるのは衝突の一瞬だけです。その力積 2mv を、次に同じ粒子がもどってくるまでの時間（図 2 の過程の時間 T₁₂）でならしたものが、力の時間平均です。";
+ if(q==="ka")return"「見る立場」を壁 B にすると、粒子が同じ速さで入って出ていくことがわかります。地面から見ると、はね返ったあとは 2w だけ遅くなっています（二原子分子では 6w/5）。";
+ if(q==="ki")return"図 3 の過程です。粒子が壁 A にもどるまでの時間は L₂/v′ で、その間にも箱はのびます。x–t 図で L₃ の線を確かめましょう。単原子分子では v′L₃ ＝ vL がちょうど成り立ちます。";
+ if(q==="ku")return"図 2 の点（P，V）と図 3 の点（P′，V′）が、グラフのはじめの 2 点です。両対数グラフでは PV^γ ＝ 一定 が傾き −γ の直線になります。"+few;
+ if(q==="sa")return"温度は粒子の運動エネルギー（v²）に比例します。遠ざかる壁ではね返るたびに遅くなる ＝ 断熱膨張で温度が下がる、という対応です。"+few;
+ if(q==="q1")return"二原子分子は並進のエネルギー K_x のほかに回転のエネルギー 2K_x/3 をもちます。衝突で並進が遅くなると回転のエネルギーも減るので、その分だけ物体に対するはね返りが強くなります。「見る立場」を物体・重心に切りかえて確かめましょう。";
+ return"m/M → 0 では v′ ＝ v − 6w/5 です。1 回の衝突で失う速さが単原子分子（2w）より小さいので、圧力の下がり方がゆるやかになり、γ ＝ 7/5 になります。"+few}
+function readout(){const q=st.q,F=(x,d=3)=>nf(x,d),b=st.b,t=S.t;
+ if(q==="q1"){const C=col();return[["衝突後の分子の速さ v′",F(C.vp)+" v",C.vp<0?"負の値：分子ははね返らず、x 軸の正の向きに進み続けます":""],["衝突後の物体の速さ w′",F(C.wp)+" v"],["近づく速さ v − w",F(C.u0)+" v"],["遠ざかる速さ v′ ＋ w′",F(C.u1)+" v",st.f===5?"二原子分子では、遠ざかる速さの方が大きくなります":"単原子分子では等しい（反発係数 1）"],["重心の速さ",F(C.Vg)+" v"],["m/M → 0 のときの v′",F(1-aV()*b)+" v","v − "+(st.f===5?"6w/5":"2w")]]}
+ const p=pos(t),D=DAT.filter(d=>d.t<=t+1e-9),d=D[D.length-1]||DAT[0],L1=EV[0].x,L2=EV[2]?EV[2].x:NaN,d1=DAT[1];
+ const rows=[["時刻 t",F(t,2)+" L/v"],["辺の長さ L ＋ wt",F(Lw(t))+" L"],["粒子の速さ",F(Math.abs(p.u))+" v"]];
+ if(q==="a"||q==="o"||q==="ki"||q==="ka")rows.push(["L₁ ／ L₂",F(L1)+" L ／ "+F(L2)+" L"],["T₁₂",F(EV[2].t-EV[0].t)+" L/v"]);
+ if(q==="o")rows.push(["圧力 P ＝ 2mv/(T₁₂L²)",F(2/(EV[2].t-EV[0].t))+" mv²/L³"]);
+ if(d1&&(q==="ka"||q==="ki"||q==="ku"))rows.push(["v′",F(d1.v)+" v"],["L₃",F(d1.L)+" L"]);
+ if(d1&&q==="ku")rows.push(["ΔP/P（正確な値）",F(d1.v*d1.v/d1.L**3-1)],["ΔV/V（正確な値）",F(d1.L**3-1)]);
+ if(LONG(q))rows.push(["いちばん新しい点の P",fx(d.v*d.v/d.L**3)+" mv²/L³"],["そのときの V",F(d.L**3)+" L³"],[q==="sa"?"T（はじめを 1 として）":"PV^γ（はじめを 1 として）",q==="sa"?F(d.v*d.v):F(d.v*d.v/d.L**3*Math.pow(d.L,3*gam())),q==="sa"?"":"1 のまま変わらなければ PV^γ ＝ 一定"]);
+ return rows}
+$("#f3").addEventListener("click",()=>{st.f=3;restart();syncUI()});$("#f5").addEventListener("click",()=>{st.f=5;restart();syncUI()});
+[0,1,2].forEach(i=>$("#vw"+i).addEventListener("click",()=>{st.view=i;syncUI()}));
+initUI("ALL");
+}
+</script>
+</body>
+</html>
