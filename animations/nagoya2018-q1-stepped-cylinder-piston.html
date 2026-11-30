@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>段つきシリンダーの気体とピストン</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+</head>
+</head>
+<body>
+<div class="wrap">
+<style>@media(max-width:560px){.eqlive .num{min-height:44px}}</style>
+<div class="sitenav"><a href="../#anime/%E7%86%B1%E5%8A%9B%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>段つきシリンダーの気体とピストン：円環部からの抗力・離れる条件・振動後のエネルギー保存（名古屋大学 2018年 第1問）</h1>
+<p class="lead">断面積 S の太い円筒 A と、断面積 aS の細い円筒 B をつないだシリンダーに、質量 M のピストンで単原子分子の理想気体を閉じこめます。冷やすとピストンが下がって円環部 C に乗り、温めると圧力が上がって、抗力が 0 になった瞬間に C から離れます。離れたピストンは振動してから静止します。ピストンにはたらく力（気体が押す力・抗力・重力）、P–V 図、気体とピストンのエネルギーの帯で、それぞれの場面を確かめます。下のボタンで設問を選び、スライダーを動かしてください。</p>
+
+<div class="stage">
+<canvas id="cv" role="img" aria-label="太い円筒と細い円筒をつないだシリンダーの中の気体とピストン、ピストンにはたらく力の矢印、圧力と体積のグラフ、内部エネルギーと位置エネルギーの帯グラフを表したアニメーション"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="S0">(ア)〜(ウ) 状態 0</button>
+<button class="qb" data-q="CL">(エ)(オ) 冷却して C に接する</button>
+<button class="qb" data-q="HT">(カ)(キ) 加熱して離れる</button>
+<button class="qb" data-q="OS">(ク)〜(サ) 振動して静止</button>
+<button class="qb" data-q="PV">設問(2) P–V 図</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<div class="row" id="row_pre"><label>はじめの設定</label><div class="seg"><button id="pre">はじめの設定にもどす</button></div></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="unote">問題に数値がないので、a ＝ 0.5、x ＝ 0.8L をはじめの設定にしています。</p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<p class="note" style="margin-top:0">見出しを押すと開きます。各設問は「方針 → 解答（法則 → 式 → 結果）」の順で、くわしい説明は下の「式の立て方」「補足」「注意点」にまとめました。「この状況にする」で上のアニメーションがその設問の場面になります。</p>
+<div class="box"><b>この大問の流れ</b>
+<p>気体の問題の基本は、どの場面でも同じ順番です。</p>
+<p>・<b>圧力</b>は、ピストンにはたらく<b>力のつり合い</b>から決める。<br>・<b>体積</b>は、ピストンの位置から決める。<br>・<b>温度</b>は、状態方程式から。<br>・<b>熱</b>や<b>エネルギー</b>は、内部エネルギーの式と、エネルギーの出入りの式から最後に決める。</p>
+<p>ただし、この問題では次の 2 か所で切りかえが必要です。</p>
+<p>・ピストンが円環部 C に乗っている間は、ピストンに<b>抗力 \(N\)</b> が加わり、気体がピストンにふれる面積が \(S\) ではなく \(aS\) になります。この間は「体積が決まっていて、圧力は状態方程式から決まり、つり合いの式は \(N\) を決める式」に役目が入れかわります。<br>・C から離れたあとの振動は、ゆっくりした変化ではありません。途中は追わず、<b>気体とピストンを 1 つの系</b>とみて、はじめ（状態 1）と終わり（状態 2）のエネルギーだけをくらべます。</p></div>
+
+<details id="d-a" data-s="S0"><summary>設問(1)(ア)　状態 0 の圧力 \(P_0\)<span class="ans">答 \(P_0=\dfrac{Mg}{S}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「ピストンは…静止していた」とあるので、ピストンにはたらく力のつり合いを書く。「真空中に」置かれているので、ピストンの上から押す気体はない。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="ピストンが浮いているとき、円環部に乗っているとき、離れた直後の力の図" style="width:500px;height:268px"><svg width="500" height="268" viewBox="0 0 500 268"><rect x="58" y="128" width="52" height="64" rx="0" style="fill:var(--frc);opacity:0.13"/><rect x="32" y="94" width="104" height="34" rx="0" style="fill:var(--frc);opacity:0.13"/><polyline points="32,44 32,128 58,128 58,192 110,192 110,128 136,128 136,44" style="fill:none;stroke:var(--ink);stroke-width:2.4"/><rect x="34" y="84" width="100" height="10" rx="0" style="fill:var(--mute);opacity:0.7"/><rect x="34" y="84" width="100" height="10" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><line x1="48" y1="114" x2="48" y2="100" style="stroke:var(--frc);stroke-width:2.2"/><path d="M48,95 L51.5,102 L44.5,102 Z" style="fill:var(--frc)"/><line x1="72" y1="114" x2="72" y2="100" style="stroke:var(--frc);stroke-width:2.2"/><path d="M72,95 L75.5,102 L68.5,102 Z" style="fill:var(--frc)"/><line x1="96" y1="114" x2="96" y2="100" style="stroke:var(--frc);stroke-width:2.2"/><path d="M96,95 L99.5,102 L92.5,102 Z" style="fill:var(--frc)"/><line x1="120" y1="114" x2="120" y2="100" style="stroke:var(--frc);stroke-width:2.2"/><path d="M120,95 L123.5,102 L116.5,102 Z" style="fill:var(--frc)"/><line x1="84" y1="89" x2="84" y2="112" style="stroke:var(--grav);stroke-width:2.8"/><path d="M84,119 L79.5,110 L88.5,110 Z" style="fill:var(--grav)"/><rect x="224" y="128" width="52" height="64" rx="0" style="fill:var(--frc);opacity:0.13"/><polyline points="198,44 198,128 224,128 224,192 276,192 276,128 302,128 302,44" style="fill:none;stroke:var(--ink);stroke-width:2.4"/><rect x="200" y="118" width="100" height="10" rx="0" style="fill:var(--mute);opacity:0.7"/><rect x="200" y="118" width="100" height="10" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><line x1="238" y1="150" x2="238" y2="134" style="stroke:var(--frc);stroke-width:2.2"/><path d="M238,129 L241.5,136 L234.5,136 Z" style="fill:var(--frc)"/><line x1="262" y1="150" x2="262" y2="134" style="stroke:var(--frc);stroke-width:2.2"/><path d="M262,129 L265.5,136 L258.5,136 Z" style="fill:var(--frc)"/><line x1="211" y1="154" x2="211" y2="135" style="stroke:var(--acc);stroke-width:2.4"/><path d="M211,130 L214.5,137 L207.5,137 Z" style="fill:var(--acc)"/><line x1="289" y1="154" x2="289" y2="135" style="stroke:var(--acc);stroke-width:2.4"/><path d="M289,130 L292.5,137 L285.5,137 Z" style="fill:var(--acc)"/><line x1="280" y1="84" x2="280" y2="109" style="stroke:var(--grav);stroke-width:2.8"/><path d="M280,116 L275.5,107 L284.5,107 Z" style="fill:var(--grav)"/><rect x="390" y="128" width="52" height="64" rx="0" style="fill:var(--frc);opacity:0.13"/><rect x="364" y="94" width="104" height="34" rx="0" style="fill:var(--frc);opacity:0.13"/><polyline points="364,44 364,128 390,128 390,192 442,192 442,128 468,128 468,44" style="fill:none;stroke:var(--ink);stroke-width:2.4"/><rect x="366" y="84" width="100" height="10" rx="0" style="fill:var(--mute);opacity:0.7"/><rect x="366" y="84" width="100" height="10" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><line x1="380" y1="126" x2="380" y2="101" style="stroke:var(--frc);stroke-width:3"/><path d="M380,95 L384,103 L376,103 Z" style="fill:var(--frc)"/><line x1="404" y1="126" x2="404" y2="101" style="stroke:var(--frc);stroke-width:3"/><path d="M404,95 L408,103 L400,103 Z" style="fill:var(--frc)"/><line x1="428" y1="126" x2="428" y2="101" style="stroke:var(--frc);stroke-width:3"/><path d="M428,95 L432,103 L424,103 Z" style="fill:var(--frc)"/><line x1="452" y1="126" x2="452" y2="101" style="stroke:var(--frc);stroke-width:3"/><path d="M452,95 L456,103 L448,103 Z" style="fill:var(--frc)"/><line x1="446" y1="50" x2="446" y2="75" style="stroke:var(--grav);stroke-width:2.8"/><path d="M446,82 L441.5,73 L450.5,73 Z" style="fill:var(--grav)"/></svg><span class="lab" style="left:84px;top:162px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(P_0S\)</span><span class="lab" style="left:60px;top:70px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(Mg\)</span><span class="lab" style="left:84px;top:20px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink);text-align:center;line-height:1.35">① 浮いている</span><span class="lab" style="left:84px;top:228px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute);text-align:center;line-height:1.35">下面全体（面積 \(S\)）を<br>気体が押す</span><span class="lab" style="left:250px;top:168px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(P\cdot aS\)</span><span class="lab" style="left:316px;top:150px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(N\)</span><span class="lab" style="left:254px;top:98px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(Mg\)</span><span class="lab" style="left:250px;top:20px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink);text-align:center;line-height:1.35">② C に乗っている</span><span class="lab" style="left:250px;top:228px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute);text-align:center;line-height:1.35">気体がふれるのは \(aS\) だけ。<br>足りない分を抗力 \(N\) が支える</span><span class="lab" style="left:416px;top:162px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(P_1S\)</span><span class="lab" style="left:420px;top:64px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(Mg\)</span><span class="lab" style="left:416px;top:20px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink);text-align:center;line-height:1.35">③ 離れたあと（すぐ）</span><span class="lab" style="left:416px;top:228px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute);text-align:center;line-height:1.35">ふれる面が \(S\) にもどり、押す力は<br>\(P_1S=\dfrac{Mg}{a}\)（\(Mg\) より大きい）</span></div><figcaption>ピストンにはたらく力。上は真空なので、上から押す力は重力だけ。気体が押す力は「圧力 × 気体がふれている面積」で決まる。</figcaption></figure>
+<p class="law">力のつり合い（ピストン、鉛直上向きを正）</p>
+$$P_0S-Mg=0\qquad\therefore\ P_0=\cfrc{\frac{Mg}{S}}$$
+<div class="box"><b>式の立て方</b>
+<p>ピストンにはたらく力を、重力 → ふれている相手の順に数えます。重力は下向きに \(Mg\)。ふれている相手は、下面の気体（上向きに \(P_0S\)）とシリンダーの側面（なめらかなので鉛直方向の力は 0）だけです。ピストンの上は真空なので、上から押す力はありません。ピストンは C から離れているので、C からの抗力もありません（上の図の ①）。</p></div>
+<div class="box"><b>補足</b><br><b>ピストンが浮いている間、圧力はいつも \(\dfrac{Mg}{S}\)</b>　この式には \(x\) も温度も入っていません。ピストンが C から離れて静止している（または、ゆっくり動いている）かぎり、気体の圧力は \(\dfrac{Mg}{S}\) に決まります。このあとの冷却の間も、最後の状態 2 でも同じ値です。
+<br><b>大気がある場合</b>　もし外が大気圧 \(p_{\text{大気}}\) なら、つり合いは \(P_0S=Mg+p_{\text{大気}}S\) になります。この問題は真空中なので、ピストンの重さだけが気体を押さえています。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：赤い矢印（気体が押す力）と緑の矢印（重力）の長さが同じです。左下の帯でも、上向きと下向きがちょうど同じ長さになっています。\(x\) のスライダーを動かしても、圧力の表示は \(1.00\,P_0\) のまま変わりません。</div>
+<button class="goto" data-q="S0">この状況にする</button>
+</div></details>
+
+<details id="d-b" data-s="S0"><summary>設問(1)(イ)(ウ)　状態 0 の体積 \(V_0\) と温度 \(T_0\)<span class="ans">答 \(V_0=S(x+aL)\)，\(T_0=\dfrac{Mg(x+aL)}{nR}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>体積は容器の形から決める。円筒部 B の全部と、円筒部 A のうちピストンより下の部分の和になる。圧力と体積が決まったので、温度は状態方程式から求める。</p>
+<h3>解答</h3>
+<p>円筒部 B（断面積 \(aS\)、長さ \(L\)）と、円筒部 A の高さ \(x\) の部分（断面積 \(S\)）の体積を足す。</p>
+$$V_0=aS\cdot L+S\cdot x\qquad\therefore\ V_0=S(x+aL)$$
+<p class="law">状態方程式（状態 0）</p>
+$$\frac{Mg}{S}\cdot S(x+aL)=nRT_0\qquad\therefore\ T_0=\cfr{\frac{Mg(x+aL)}{nR}}$$
+<div class="box"><b>式の立て方</b>
+<p>「圧力はつり合い → 体積は形 → 温度は状態方程式」の順に進めています。状態方程式に入れる圧力は (ア) の \(\dfrac{Mg}{S}\) です。\(P_0V_0\) を計算すると \(S\) が消えて \(Mg(x+aL)\) になります。</p></div>
+<div class="box"><b>補足</b><br><b>\(P V\) は「力 × 長さ」</b>　\(P_0V_0=Mg(x+aL)\) は、重力 \(Mg\) に長さ \((x+aL)\) をかけた形です。\(x+aL\) は「気体を全部、断面積 \(S\) の円筒につめかえたときの高さ」にあたります。細い円筒部 B は、太さ \(S\) に直すと高さ \(aL\) 分しかありません。
+<br><b>温度の単位にすると便利な量</b>　あとで出てくる \(T_1=\dfrac{MgL}{nR}\) を使うと、\(T_0=\dfrac{x+aL}{L}T_1\) と書けます。アニメーションの温度は、この \(T_1\) を 1 として表示しています。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：\(a=0.5\)、\(x=0.8L\) のとき、\(V=1.30\,SL\)、\(T=1.30\,T_1\) と表示されます。体積と温度の数値が同じになるのは、圧力が \(P_0\) のとき \(T/T_1=V/(SL)\) だからです。図の幅は断面積に比例させてあるので、色のついた部分の面積が体積に比例しています。</div>
+<button class="goto" data-q="S0">この状況にする</button>
+</div></details>
+
+<details id="d-c" data-s="CL"><summary>設問(1)(エ)　C に接したときの温度 \(T\)<span class="ans">答 \(T=\dfrac{MgaL}{nR}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「ゆっくり冷却」「ゆっくり下降」とあるので、下がっている間もピストンの力はつり合っていて、圧力は \(P_0\) のまま（定圧変化）。(ウ) の式は \(x\) がいくつでも成り立つので、\(x=0\) とすればよい。</p>
+<h3>解答</h3>
+<p>ピストンが C に接する瞬間（\(x=0\)）まで、圧力は \(\dfrac{Mg}{S}\)。このとき体積は \(aSL\)。</p>
+<p class="law">状態方程式（\(x=0\) になったとき）</p>
+$$\frac{Mg}{S}\cdot aSL=nRT\qquad\therefore\ T=\cfr{\frac{MgaL}{nR}}$$
+<div class="box"><b>式の立て方</b>
+<p>「ゆっくり」は、ピストンの加速度が 0、つまりどの瞬間も力がつり合っているという意味です。ピストンが浮いている間のつり合いの式は (ア) と同じなので、圧力は変わりません。変わるのは体積と温度だけです。</p></div>
+<div class="box"><b>補足</b><br><b>シャルルの法則で求める</b>　定圧変化では体積と温度が比例します。
+$$\frac{S(x+aL)}{T_0}=\frac{aSL}{T}\qquad\therefore\ T=\frac{aL}{x+aL}T_0$$
+これに (ウ) の \(T_0\) を代入すると、同じ答えになります。
+<br><b>冷却器が受け取った熱</b>　単原子分子の理想気体の定圧変化なので、気体が放出した熱は
+$$\frac52nR(T_0-T)=\frac52Mgx$$
+です。内わけは、内部エネルギーの減少が \(\dfrac32Mgx\)、気体がされた仕事が \(P_0\cdot Sx=Mgx\) です。この仕事 \(Mgx\) は、ピストンが \(x\) だけ下がって失った位置エネルギーにあたります。ピストンの位置エネルギーも、最後は気体を通って冷却器へ出ていったことになります。
+<br><b>答えに \(x\) が入らない</b>　C に接する瞬間の状態は、圧力 \(\dfrac{Mg}{S}\) と体積 \(aSL\) で決まるので、はじめの位置 \(x\) には関係しません。</div>
+<div class="box chui"><b>注意点</b>
+<p>・「ピストンは C にぴったりと接し静止した。それと同時に冷却をやめた」とあるので、接した瞬間の圧力はまだ \(P_0\) です。接したあとも冷やし続けると圧力は \(P_0\) より下がりますが、この問題ではそうしていません。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：冷却の間、\(P\) の表示は \(1.00\,P_0\) のままで、\(P\)–\(V\) 図の点は水平に左へ動きます。C に接したときの温度は \(a\) の値と同じ数（\(a=0.5\) なら \(0.50\,T_1\)）になります。右下の帯では、出ていった熱（青い点線の部分）が、下がった距離に比例してふえていきます。</div>
+<button class="goto" data-q="CL">この状況にする</button>
+</div></details>
+
+<details id="d-d" data-s="CL"><summary>設問(1)(オ)　C に接した直後の抗力 \(N\)<span class="ans">答 \(N=(1-a)Mg\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>問題文に「気体はピストンの面積 \(aS\) の部分にのみ接している」とある。気体が押す力は「圧力 × ふれている面積」なので \(P_0\cdot aS\) に減る。足りない分を C からの抗力が支えるとして、つり合いを書く。</p>
+<h3>解答</h3>
+<p class="law">力のつり合い（ピストン、鉛直上向きを正）</p>
+$$N+P_0\cdot aS-Mg=0$$
+<p>\(P_0=\dfrac{Mg}{S}\) を代入すると</p>
+$$N=Mg-\frac{Mg}{S}\cdot aS\qquad\therefore\ N=\cacc{(1-a)Mg}$$
+<div class="box"><b>式の立て方</b>
+<p>ピストンにふれている相手が 1 つふえました。重力 \(Mg\)（下向き）、気体（上向き、ふれている面積は円筒部 B の口の \(aS\) だけ）、円環部 C（上向きに \(N\)）の 3 つです（(ア) の図の ②）。圧力は接する直前と同じ \(P_0\) ですが、ふれている面積が \(S\) から \(aS\) に変わったので、気体が押す力は \(Mg\) から \(aMg\) に急に減ります。</p></div>
+<div class="box"><b>束縛条件として見る</b>
+<p><b>何が束縛しているか</b>　円環部 C は変形しないので、ピストンは \(x=0\) より下へは行けません。ピストンが C に乗っている間は「\(x=0\)（体積が \(aSL\) で一定）」が束縛条件です。</p>
+<p><b>式の書き方</b>　浮いているときは、未知数が圧力 \(P\) と位置 \(x\) で、式は「つり合い（\(PS=Mg\)）」と「状態方程式」の 2 本でした。C に乗ると未知の力 \(N\) が 1 つふえるので、式が 1 本足りなくなります。それを補うのが \(x=0\) です。その結果、役目が入れかわります。</p>
+<p>・浮いているとき：つり合い → 圧力が決まる。状態方程式 → 体積（位置）が決まる。<br>・C に乗っているとき：\(x=0\) → 体積が決まる。状態方程式 → 圧力が決まる。つり合い → \(N\) が決まる。</p>
+<p><b>外れる条件</b>　C はピストンを押すことはできても、引っぱることはできません。したがって \(N\geqq0\) が必要で、\(N=0\) になった瞬間に束縛が外れます（ピストンが C から離れる）。次の (カ) はこの条件を使います。</p></div>
+<div class="box"><b>補足</b><br><b>極端な場合</b>　\(a\to1\)（段差がない）なら \(N\to0\) です。接しても気体がふれる面積が変わらないので、気体だけで支えられます。\(a\to0\)（B がとても細い）なら \(N\to Mg\) で、ほとんど C だけで支えることになります。
+<br><b>円環部の上の面にはたらく力</b>　ピストンが乗る前、C の上の面（面積 \((1-a)S\)）は気体に \(P_0(1-a)S=(1-a)Mg\) の力で下向きに押されていました。乗ったあとは、同じ大きさの力をピストンから受けます。C にとっては、押してくる相手が気体からピストンに変わっただけです。</div>
+<div class="box chui"><b>注意点</b>
+<p>・気体が押す力を \(P_0S\) のままにしないこと。そうすると \(N=0\) になってしまいます。力は「圧力 × その圧力がかかっている面積」です。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：C に接した瞬間、左下の帯の赤（気体が押す力）が \(1.00\) から \(a\) の値まで短くなり、青（抗力 \(N\)）があらわれて、合わせて緑（重力）と同じ長さになります。\(a\) を変えると、青の長さが \((1-a)\) に比例して変わります。式の \(N\) に触れると、円環部と抗力の矢印が光ります。</div>
+<button class="goto" data-q="CL">この状況にする</button>
+</div></details>
+
+<details id="d-e" data-s="HT"><summary>設問(1)(カ)(キ)　C から離れるときの圧力 \(P_1\) と温度 \(T_1\)<span class="ans">答 \(P_1=\dfrac{Mg}{aS}\)，\(T_1=\dfrac{MgL}{nR}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「C から離れた」は、抗力が 0 になったということ。加熱の間ピストンは動かない（体積 \(aSL\) で一定）ので、つり合いの式で \(N=0\) とおいて圧力を求め、状態方程式で温度に直す。</p>
+<h3>解答</h3>
+<p>加熱中の圧力を \(P\) とする。</p>
+<p class="law">力のつり合い（ピストン、鉛直上向きを正）</p>
+$$N+P\cdot aS-Mg=0$$
+<p>離れる瞬間は \(N=0\)、\(P=P_1\) なので</p>
+$$P_1\cdot aS=Mg\qquad\therefore\ P_1=\cfrc{\frac{Mg}{aS}}$$
+<p class="law">状態方程式（状態 1）</p>
+$$\frac{Mg}{aS}\cdot aSL=nRT_1\qquad\therefore\ T_1=\cfr{\frac{MgL}{nR}}$$
+<div class="box"><b>式の立て方</b>
+<p>加熱の間、つり合いの式から \(N=Mg-P\cdot aS\) です。温めて圧力 \(P\) が上がるほど \(N\) は小さくなります。\(N\) が負になることはできないので、\(N=0\) になる圧力が、乗っていられる限界です。「面から離れる ＝ 抗力が 0」は力学と同じ考え方です。</p></div>
+<div class="box"><b>補足</b><br><b>\(P_1=\dfrac{P_0}{a}\)</b>　気体がふれている面積が \(a\) 倍しかないので、同じ重力を支えるには圧力が \(\dfrac1a\) 倍必要です。
+<br><b>定積変化として求める</b>　体積が一定なので、圧力と温度は比例します。(エ) の温度を \(T\) とすると
+$$\frac{P_0}{T}=\frac{P_1}{T_1}\qquad\therefore\ T_1=\frac{P_1}{P_0}T=\frac{1}{a}\cdot\frac{MgaL}{nR}=\frac{MgL}{nR}$$
+<br><b>加熱中の抗力</b>　途中の温度を \(T'\) とすると、\(P=\dfrac{nRT'}{aSL}\) なので
+$$N=Mg-\frac{nRT'}{L}=Mg\left(1-\frac{T'}{T_1}\right)$$
+となり、抗力は温度の 1 次式でまっすぐ減っていきます。
+<br><b>加熱器が与えた熱</b>　定積変化なので仕事は 0 で、熱はすべて内部エネルギーになります。
+$$\frac32nR(T_1-T)=\frac32(1-a)MgL$$
+<br><b>離れた直後に起こること</b>　離れると、気体はピストンの下面全体（面積 \(S\)）にふれます。圧力は \(P_1\) のままなので、押す力は \(P_1S=\dfrac{Mg}{a}\) になり、重力 \(Mg\) より大きくなります（(ア) の図の ③。図は少し上がったところ）。ピストンは上向きに \(\left(\dfrac1a-1\right)g\) の加速度でとび出します。「離れた瞬間に加熱をやめた」のに振動が始まるのは、このためです。</div>
+<div class="box chui"><b>注意点</b>
+<p>・\(P_1S=Mg\) としないこと。離れる直前まで、気体がふれている面積は \(aS\) です。<br>・状態 1 の温度 \(T_1\) は、状態 0 の温度 \(T_0\) より高いとはかぎりません。\(T_0=\dfrac{x+aL}{L}T_1\) なので、\(x\gt(1-a)L\) なら \(T_0\) のほうが高くなります。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：加熱の間、左下の帯で赤（気体が押す力）がのびて、青（抗力）が同じだけ短くなります。青がなくなった瞬間が状態 1 です。\(P\)–\(V\) 図の点は鉛直に上へ動きます。\(a\) を小さくすると \(P_1\) が高くなり、グラフの縦軸の目もりが大きく変わります。</div>
+<button class="goto" data-q="HT">この状況にする</button>
+</div></details>
+
+<details id="d-f" data-s="OS"><summary>設問(1)(ク)(ケ)　内部エネルギーの変化と位置エネルギーの増加<span class="ans">答 \(\varDelta U=\dfrac32nR(T_2-T_1)\)，位置エネルギーの増加 \(Mgx_2\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「単原子分子理想気体」なので、内部エネルギーは温度だけで決まり \(\dfrac32nRT\)。位置エネルギーは、ピストンが上がった高さから求める。</p>
+<h3>解答</h3>
+<p class="law">単原子分子の理想気体の内部エネルギー</p>
+$$\varDelta U=\frac32nRT_2-\frac32nRT_1\qquad\therefore\ \varDelta U=\cfic{\frac32nR(T_2-T_1)}$$
+<p>ピストンは \(x=0\) から \(x=x_2\) まで上がったので、重力による位置エネルギーの増加は</p>
+$$\cgrav{Mgx_2}$$
+<div class="box"><b>式の立て方</b>
+<p>内部エネルギーは「状態で決まる量」です。途中でどんなに激しく振動しても、はじめの温度 \(T_1\) と終わりの温度 \(T_2\) だけで変化が決まります。位置エネルギーも、はじめの高さと終わりの高さだけで決まります。どちらも途中の動きを知らなくても書ける、という点が大事です。</p></div>
+<div class="box"><b>補足</b><br><b>運動エネルギーは入らない</b>　状態 1（離れる直前）も状態 2（静止）も、ピストンの速さは 0 です。振動の途中ではピストンは運動エネルギーをもちますが、はじめと終わりをくらべる式には出てきません。
+<br><b>符号の見通し</b>　ピストンは上がるので \(Mgx_2\gt0\)。次の (コ)(サ) で分かるように、その分だけ内部エネルギーが減るので \(\varDelta U\lt0\)、つまり \(T_2\lt T_1\) です。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：右下の帯で、紫（内部エネルギー）が短くなった分だけ、緑（位置エネルギー）と橙（運動エネルギー）がのびます。静止したあとは橙がなくなり、紫と緑だけになります。</div>
+<button class="goto" data-q="OS">この状況にする</button>
+</div></details>
+
+<details id="d-g" data-s="OS"><summary>設問(1)(コ)(サ)　状態 2 の位置 \(x_2\) と温度 \(T_2\)<span class="ans">答 \(x_2=\dfrac35(1-a)L\)，\(T_2=\dfrac{3+2a}{5}T_1\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「振動運動を行ったのち静止」とあるので、途中はゆっくりした変化ではなく、追いかけられない。問題文の誘導どおり、気体とピストンを合わせた系のエネルギー保存で、はじめと終わりだけをくらべる。未知数は \(x_2\) と \(T_2\) の 2 つなので、もう 1 本は状態 2 の状態方程式。</p>
+<h3>解答</h3>
+<p class="law">エネルギー保存則（気体 ＋ ピストン、状態 1 → 状態 2）</p>
+$$\frac32nR(T_2-T_1)+Mgx_2=0\quad\cdots\text{①}$$
+<p>状態 2 ではピストンは C から離れて静止しているので、圧力は (ア) と同じ \(\dfrac{Mg}{S}\)、体積は \(S(x_2+aL)\)。</p>
+<p class="law">状態方程式（状態 2）</p>
+$$\frac{Mg}{S}\cdot S(x_2+aL)=nRT_2\quad\cdots\text{②}$$
+<p>答えは \(T_1\) で表すので、(キ) の \(nRT_1=MgL\) を使って \(MgL\) を \(nRT_1\) に書きかえる。② より</p>
+$$Mgx_2=nRT_2-MgaL=nRT_2-a\,nRT_1$$
+<p>これを ① に代入すると</p>
+$$\frac32nR(T_2-T_1)+nRT_2-a\,nRT_1=0\qquad\therefore\ T_2=\cfr{\frac{3+2a}{5}T_1}$$
+<p>② にもどして</p>
+$$Mgx_2=\left(\frac{3+2a}{5}-a\right)nRT_1=\frac{3(1-a)}{5}MgL\qquad\therefore\ x_2=\cgrav{\frac35(1-a)L}$$
+<div class="box"><b>式の立て方</b>
+<p><b>系の選び方</b>　ピストンだけに注目すると、気体がピストンにした仕事が必要になりますが、振動中の圧力は分からないので計算できません。気体とピストンをまとめて 1 つの系にすると、気体がピストンを押す力は系の中の力になり、式に出てきません。</p>
+<p><b>外とのやりとりを数える</b>　シリンダーとピストンは断熱材で、加熱は離れた瞬間にやめてあるので、熱の出入りは 0 です。外は真空なので、外から仕事をされることもありません。したがって「気体の内部エネルギー ＋ ピストンの力学的エネルギー」が保存します。</p>
+<p><b>式の数</b>　未知数は \(x_2,\ T_2\)。式は ①（エネルギー）と ②（状態方程式。圧力はつり合いから \(\dfrac{Mg}{S}\) と分かっている）の 2 本で足ります。</p></div>
+<div class="box"><b>補足</b><br><b>振動がおさまるしくみ</b>　ピストンが動くと、気体の中に流れやむらができ、それがならされるときにピストンの運動エネルギーが気体の内部エネルギーに変わっていきます。外へは逃げないので、①の式がそのまま成り立ちます。振動がどれだけ早くおさまるかは答えに関係しません。
+<br><b>断熱変化の式（ポアソンの法則）は使えない</b>　\(PV^{\frac53}=\text{一定}\) は、どの瞬間も気体全体が同じ圧力・温度になっている、ゆっくりした断熱変化の式です。今回はピストンがとび出して振動するので使えません。実際、使ってみると \(P_1(aSL)^{\frac53}=P_0V^{\frac53}\) から \(V=a^{\frac25}SL\) となり、正しい体積 \(V_2=\dfrac{3+2a}{5}SL\) とは違う値になります（\(a=0.5\) で \(0.76\,SL\) と \(0.80\,SL\)）。
+<br><b>答えに \(M\) も \(n\) も入らない</b>　\(x_2=\dfrac35(1-a)L\) は、装置の形（\(a\) と \(L\)）だけで決まります。ピストンが重いと、離れるときの温度 \(T_1\) も高くなり、ちょうど打ち消し合うからです。
+<br><b>極端な場合</b>　\(a\to1\)（段差なし）では \(x_2\to0\)、\(T_2\to T_1\)。離れても押す力が変わらないので、何も起こりません。\(a\to0\) では \(x_2\to\dfrac35L\)、\(T_2\to\dfrac35T_1\) です。どんな \(a\) でも \(T_2\lt T_1\) で、気体は温度を下げてピストンをもち上げています。
+<br><b>エネルギーの行き先</b>　内部エネルギーの減少は \(\dfrac32nR(T_1-T_2)=\dfrac35(1-a)MgL\) で、これがちょうど \(Mgx_2\) になっています。
+<br><b>体積の式にすると</b>　②は \(P_0V_2=nRT_2\) なので、\(V_2=\dfrac{3+2a}{5}SL\) です。状態 1 の体積 \(V_1=aSL\) とくらべると、\(V_2-V_1=\dfrac35(1-a)SL\) だけふえています。
+<br><b>振動の途中の式</b>　途中でピストンの速さが \(v\)、位置が \(x\) のとき、気体の内部エネルギーを \(\dfrac32nRT\) と書けるとすれば
+$$\frac32nR(T-T_1)+Mgx+\frac12Mv^2=0$$
+です。アニメーションのライブ数式はこの形で、3 つの項の和がいつも 0 になることを数値で示しています。</div>
+<div class="box chui"><b>注意点</b>
+<p>・振動の最高点ではピストンの速さが 0 になりますが、そこは状態 2 ではありません。力がつり合っていないので、また下がります。状態 2 は「速さが 0」で、しかも「力がつり合っている（\(P=\dfrac{Mg}{S}\)）」点です。<br>・気体だけに熱力学第 1 法則を使って「断熱だから \(\varDelta U=-(\text{気体がした仕事})\)、仕事は \(P_0(V_2-V_1)\)」と書くと、結果は同じ式になります。ただし、振動中の気体の圧力は \(P_0\) ではないので、この書き方は「気体がした仕事 ＝ ピストンの力学的エネルギーの増加 \(Mgx_2\)」を言いかえたものだと理解しておく必要があります。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：右下の「合計」の帯の長さが、振動の間も変わらず、黒い線（状態 1 の合計）に合ったままです。\(P\)–\(V\) 図では、点が状態 1 から出発し、\(P_0\) の線をはさんで行き来しながら状態 2 に落ち着きます。「振動のおさまりやすさ」を変えると途中の道すじは変わりますが、落ち着く点は変わりません。\(a=0.5\) なら \(x_2=0.300L\)、\(T_2=0.800T_1\) です。</div>
+<button class="goto" data-q="OS">この状況にする</button>
+</div></details>
+
+<details id="d-2" data-s="PV"><summary>設問(2)　状態 0 から状態 1 までの \(P\)–\(V\) 図<span class="ans">答 状態 0 から水平に左へ \(V_1\) まで、そこから鉛直に上へ \(P_1\) まで</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>過程を「何が一定か」で 2 つに分ける。ピストンが浮いている冷却の間は圧力が一定、C に乗っている加熱の間は体積が一定。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="状態0から定圧で体積V1まで進み、そこから定積で圧力P1の状態1まで上がるP–V図" style="width:380px;height:262px"><svg width="380" height="262" viewBox="0 0 380 262"><line x1="60" y1="214" x2="345" y2="214" style="stroke:var(--mute);stroke-width:1.4"/><path d="M350,214 L343,217.5 L343,210.5 Z" style="fill:var(--mute)"/><line x1="60" y1="214" x2="60" y2="27" style="stroke:var(--mute);stroke-width:1.4"/><path d="M60,22 L63.5,29 L56.5,29 Z" style="fill:var(--mute)"/><polyline points="60,141.3 276.7,141.3" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="60,68.5 143.3,68.5" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="143.3,214 143.3,141.3" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="276.7,214 276.7,141.3" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="276.7,141.3 143.3,141.3" style="fill:none;stroke:var(--acc);stroke-width:2.8"/><polyline points="143.3,141.3 143.3,68.5" style="fill:none;stroke:var(--frc);stroke-width:2.8"/><line x1="222" y1="141.3" x2="207" y2="141.3" style="stroke:var(--acc);stroke-width:2.8"/><path d="M200,141.3 L209,136.8 L209,145.8 Z" style="fill:var(--acc)"/><line x1="143.3" y1="116.9" x2="143.3" y2="101.9" style="stroke:var(--frc);stroke-width:2.8"/><path d="M143.3,94.9 L147.8,103.9 L138.8,103.9 Z" style="fill:var(--frc)"/><circle cx="276.7" cy="141.3" r="4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="143.3" cy="68.5" r="4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="143.3" cy="141.3" r="3" style="fill:var(--mute);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:46px;top:141.3px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(P_0\)</span><span class="lab" style="left:46px;top:68.5px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(P_1\)</span><span class="lab" style="left:143.3px;top:228px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(V_1\)</span><span class="lab" style="left:276.7px;top:228px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(V_0\)</span><span class="lab" style="left:48px;top:226px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">\(\mathrm{O}\)</span><span class="lab" style="left:360px;top:214px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(V\)</span><span class="lab" style="left:60px;top:10px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(P\)</span><span class="lab" style="left:284.7px;top:127.3px;transform:translate(0,-50%);font-size:12px;color:var(--ink);text-align:center;line-height:1.35">状態 0</span><span class="lab" style="left:153.3px;top:66.5px;transform:translate(0,-50%);font-size:12px;color:var(--ink);text-align:center;line-height:1.35">状態 1</span><span class="lab" style="left:210px;top:157.3px;transform:translate(-50%,-50%);font-size:11px;color:var(--acc);text-align:center;line-height:1.35">冷却（定圧）</span><span class="lab" style="left:153.3px;top:104.9px;transform:translate(0,-50%);font-size:11px;color:var(--frc);text-align:center;line-height:1.35">加熱（定積）</span><span class="lab" style="left:137.3px;top:155.3px;transform:translate(-100%,-50%);font-size:11px;color:var(--mute);text-align:center;line-height:1.35">C に接する</span></div><figcaption>設問(2) の答え。状態 0 から水平に左へ進み、\(V_1\) で折れて鉛直に上へ進む。</figcaption></figure>
+<p>・冷却（状態 0 → C に接する）：圧力は \(P_0=\dfrac{Mg}{S}\) で一定。体積は \(V_0=S(x+aL)\) から \(V_1=aSL\) まで減る。グラフは水平な線分で、矢印は左向き。</p>
+<p>・加熱（C に接する → 状態 1）：体積は \(V_1\) で一定。圧力は \(P_0\) から \(P_1=\dfrac{Mg}{aS}\) まで上がる。グラフは鉛直な線分で、矢印は上向き。</p>
+<div class="box"><b>式の立て方</b>
+<p>グラフを描く問題でも、式が土台です。冷却の間はつり合いの式 \(PS=Mg\) が成り立つので \(P\) が一定、加熱の間は束縛条件 \(x=0\) が成り立つので \(V\) が一定、と式から線の形を決めます。折れ曲がる点 \((V_1,\ P_0)\) は、C に接した瞬間です。</p></div>
+<div class="box"><b>補足</b><br><b>軸に書く値どうしの関係</b>　\(P_1=\dfrac{P_0}{a}\)、\(V_1=\dfrac{aL}{x+aL}V_0\) です。\(a\lt1\) なので \(P_1\gt P_0\)、\(V_1\lt V_0\) になります。
+<br><b>面積の意味</b>　水平な線の下の面積 \(P_0(V_0-V_1)=Mgx\) は、冷却の間に気体がされた仕事です。鉛直な線の下には面積がないので、加熱の間の仕事は 0 です。
+<br><b>温度の読み取り</b>　\(P\)–\(V\) 図では、\(PV\) の値が大きい点ほど温度が高くなります。折れ曲がる点が最も温度が低く（\(aT_1\)）、状態 1 は \(P_1V_1=MgL\)、状態 0 は \(P_0V_0=Mg(x+aL)\) です。\(x=(1-a)L\) のとき、状態 0 と状態 1 は同じ等温線にのります。
+<br><b>続きを描くと</b>　状態 2 は圧力が \(P_0\) にもどるので、同じ水平な線の上の \(V_2=\dfrac{3+2a}{5}SL\) の点です。ただし、状態 1 から状態 2 への途中は気体にむらがあり、気体全体で 1 つの圧力が決まらないので、本来は \(P\)–\(V\) 図に線として描けません。アニメーションの「振動して静止」の場面の曲線は、気体がいつも一様だと仮定したモデルで描いたものです。</div>
+<div class="box chui"><b>注意点</b>
+<p>・矢印の向きを忘れないこと。問題文に「変化の方向を矢印で表せ」とあります。<br>・折れ曲がる点を曲線でつながないこと。冷却と加熱の間に、圧力と体積が同時に変わる区間はありません。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：点が水平に左へ進み、C に接したところで少し止まってから、鉛直に上へ進みます。緑にぬった長方形が、冷却の間に気体がされた仕事 \(Mgx\) です。\(x\) のスライダーで状態 0 の位置が左右に動き、\(a\) のスライダーで \(V_1\) と \(P_1\) が動きます。</div>
+<button class="goto" data-q="PV">この状況にする</button>
+</div></details>
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);c2.fillText(r.t,cx,yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0));cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0-14,CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.dataset.s===q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,!b.classList.contains("goto"));if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ================= model (units: length L, force Mg, pressure P0 = Mg/S, volume SL, temperature T1 = MgL/(nR), energy MgL = nRT1, time sqrt(L/g)) =================
+ state 0: x = x0, P = 1, V = x0 + a, T = x0 + a.
+ cool (isobaric): x: x0 -> 0, T = x + a.   landed: N = 1 - a (gas touches the piston only on area aS).
+ heat (isochoric, V = a): T: a -> 1, P = T/a, N = 1 - T.   state 1: P = 1/a, T = 1, N = 0.
+ osc: x'' = P - 1 - c x',  P = T/(x + a),  1.5 T' = -P x' + c x'^2  (damping heat stays in the gas -> 1.5T + x + x'^2/2 = 1.5 conserved)
+ state 2: x2 = 0.6(1 - a), T2 = (3 + 2a)/5. */
+const st={q:"S0",a:0.5,x0:0.8,c:0.5,spd:1};
+const SL=[
+ ["a","a","断面積の比（B の断面積 ＝ aS）","",0.2,0.8,0.01,2,"all"],
+ ["x0","x/L","状態 0 のピストンの位置","",0.2,1.2,0.01,2,"S0 CL PV"],
+ ["c","","振動のおさまりやすさ（終わりの状態は変わらない）","",0.25,1.5,0.05,2,"OS"],
+ ["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={PS:"気体がピストンを押す力（圧力 × ふれている面積）",Mg:"ピストンにはたらく重力 Mg",N:"円環部 C がピストンを押す抗力 N",V:"気体の体積（ピストンの位置で決まる）",T:"気体の温度",x:"C からピストンの底面までの距離 x",
+ U:"気体の内部エネルギー（の変化）",Ep:"ピストンの位置エネルギー Mgx",K:"ピストンの運動エネルギー",Q:"加熱冷却器との熱のやりとり",P:"気体の圧力",W:"気体がされた仕事（P–V 図の面積）",s0:"状態 0",s1:"状態 1",s2:"状態 2"};
+const cv=mkCv($("#cv"),n=>n?[480,1100]:[1000,640]);
+let S=null,SIM=null;const MOL=[];for(let i=0;i<70;i++)MOL.push({x:Math.random(),y:Math.random(),a:Math.random()*Math.PI*2,k:Math.random()});
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const SEGS={S0:["s0"],CL:["cool"],HT:["heat"],OS:["osc"],PV:["cool","heat"]},CHAIN={S0:"CL",CL:"HT",HT:"OS",OS:"CL",PV:"OS"};
+const x2f=()=>0.6*(1-st.a),T2f=()=>(3+2*st.a)/5;
+function ensureSim(){if(SIM&&SIM.a===st.a&&SIM.c===st.c)return;const a=st.a,c=st.c,h=0.002,xs=[],vs=[],Ts=[];let x=0,v=0,T=1,t=0,ipk=-1,xmax=0;
+ const f=(x,v,T)=>{const P=T/(x+a);return[v,P-1-c*v,(-P*v+c*v*v)/1.5]};
+ const x2=x2f();let quiet=0;
+ for(let i=0;i<60000;i++){if(i%5===0){xs.push(x);vs.push(v);Ts.push(T);if(ipk<0&&xs.length>3&&v<=0)ipk=xs.length-1;if(x>xmax)xmax=x}
+  const k1=f(x,v,T),k2=f(x+h/2*k1[0],v+h/2*k1[1],T+h/2*k1[2]),k3=f(x+h/2*k2[0],v+h/2*k2[1],T+h/2*k2[2]),k4=f(x+h*k3[0],v+h*k3[1],T+h*k3[2]);
+  x+=h/6*(k1[0]+2*k2[0]+2*k3[0]+k4[0]);v+=h/6*(k1[1]+2*k2[1]+2*k3[1]+k4[1]);T+=h/6*(k1[2]+2*k2[2]+2*k3[2]+k4[2]);t+=h;if(x<0){x=0;v=Math.abs(v)*0}
+  if(Math.abs(v)<2e-3&&Math.abs(x-x2)<2e-3)quiet++;else quiet=0;if(quiet>400&&t>4)break}
+ xs.push(x2);vs.push(0);Ts.push(T2f());
+ SIM={a,c,xs,vs,Ts,dt:h*5,n:xs.length,tEnd:(xs.length-1)*h*5,ipk:Math.max(1,ipk),xmax}}
+function restart(){ensureSim();S={i:0,u:0,hold:0.7,pk:false,done:false}}
+function onParam(k){ensureSim();restart()}
+const segOf=()=>SEGS[st.q][Math.min(S.i,SEGS[st.q].length-1)];
+const DUR=g=>g==="osc"?Math.min(26,SIM.tEnd/1.6):g==="s0"?2.2:5;
+/* 再生: ふつうは区切り（C に接する・最高点・静止）で少し止まり、同じ場面をくり返す。通し再生（PMODE.c()）では止まらず、場面を 冷却 → 加熱 → 振動 → 冷却 … と続けて流す */
+function step(dt){if(!S)return;dt=Math.max(0,dt);const cont=window.PMODE&&PMODE.c(),H=d=>window.PMODE?PMODE.h(d):d;
+ if(cont)S.hold=0;
+ if(S.hold>0){S.hold-=dt;if(S.hold<=0&&S.done){S.i=0;S.u=0;S.pk=false;S.done=false;S.hold=0.7}return}
+ const g=segOf();if(g==="s0"&&!cont)return;
+ const u0=S.u;S.u+=dt/DUR(g);
+ if(g==="osc"&&!S.pk){const up=SIM.ipk/(SIM.n-1);if(u0<up&&S.u>=up){S.pk=true;if(!cont){S.u=up;S.hold=H(1.0);return}}}
+ if(S.u>=1){const segs=SEGS[st.q];
+  if(S.i<segs.length-1){S.i++;S.u=0;S.pk=false;S.hold=H(1.2);return}
+  if(cont){const nx=CHAIN[st.q];st.q=nx;restart();S.hold=0;document.querySelectorAll("#kaisetsu details").forEach(dd=>{if(dd.open&&dd.dataset.s!==nx)dd.open=false});syncUI();return}
+  S.u=1;S.done=true;S.hold=2.6}}
+function cur(){if(!S)restart();const a=st.a,x0=st.x0,g=segOf(),u=clamp(S.u,0,1);let o;
+ if(g==="s0")o={x:x0,v:0,T:x0+a,P:1,N:0,ar:1,Q:0,lab:"状態 0"};
+ else if(g==="cool"){const x=x0*(1-u),land=u>=1;o={x,v:0,T:x+a,P:1,N:land?1-a:0,ar:land?a:1,Q:-2.5*(x0-x),lab:u<=0?"状態 0":land?"C に接した（x ＝ 0）":"冷却中"}}
+ else if(g==="heat"||(g==="osc"&&u<=0)){const uu=g==="osc"?1:u,T=a+(1-a)*uu;o={x:0,v:0,T,P:T/a,N:Math.max(0,1-T),ar:a,Q:1.5*(T-a),lab:uu>=1?"状態 1（離れる直前）":uu<=0?"C に接している":"加熱中"}}
+ else{const fi=u*(SIM.n-1),i=Math.min(SIM.n-2,Math.floor(fi)),w=fi-i,L=(A)=>A[i]+(A[i+1]-A[i])*w;const x=L(SIM.xs),v=L(SIM.vs),T=L(SIM.Ts);
+  o={x,v,T,P:T/(x+a),N:0,ar:1,Q:0,lab:u>=1?"状態 2（静止）":"振動中"}}
+ o.g=g;o.u=u;o.V=o.x+a;o.Fg=o.P*o.ar;o.U=1.5*o.T;o.Ep=o.x;o.K=0.5*o.v*o.v;o.net=o.Fg+o.N-1;return o}
+/* ---------- drawing ---------- */
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=52,r=24,t=56,b=36){return{x:B.x+l,y:B.y+t,w:B.w-l-r,h:B.h-t-b}}
+const nf=(v,d=2)=>{const s=(+v).toFixed(d);return s.replace(/^-/,"−")};
+function mols(c,i0,i1,x,y,w,h,T,col){const t0=performance.now()/1000;if(w<8||h<8)return;for(let i=i0;i<i1;i++){const m=MOL[i],sp=0.22*Math.sqrt(Math.max(T,0.05))*(0.6+0.8*m.k);
+ const px=Math.abs((m.x+Math.cos(m.a)*sp*t0)%2),py=Math.abs((m.y+Math.sin(m.a)*sp*t0)%2);dot(c,x+4+(w-8)*(px>1?2-px:px),y+4+(h-8)*(py>1?2-py:py),2.2,alpha(col,0.7))}}
+function drawApp(c,B){const n=cv.narrow,s=cur(),a=st.a,g=s.g;
+ const T1={s0:"状態 0：ピストンが C から x の位置で静止",cool:"気体をゆっくり冷却：ピストンがゆっくり下がる（定圧）",heat:"C に接したまま、ゆっくり加熱（定積）",osc:"C から離れたピストンが振動して静止する（断熱）"}[g];
+ const T2={s0:"気体が押す力と重力がつり合っている",cool:s.u>=1?"C に接した。気体がふれる面積が aS になり、抗力 N があらわれる":"力はつり合ったまま。圧力は P₀ ＝ Mg/S で一定",heat:s.u>=1?"抗力 N ＝ 0：ここで C から離れる（状態 1）":"圧力が上がるにつれて、抗力 N が小さくなる",osc:s.u<=0?"状態 1：離れた瞬間、気体がふれる面積が aS → S にひろがる":s.u>=1?"状態 2：ふたたび力がつり合って静止":S.pk&&S.hold>0?"最高点：速度 0。ただし力はつり合っていない":"気体が押す力と重力はつり合っていない"}[g];
+ ttl(c,B,T1,T2);
+ const Lp=n?100:122,wA=n?170:200,cx=B.x+(n?150:168),HA=1.62*Lp,th=13,yC=B.y+62+HA+th,yB=yC+Lp,wB=wA*a,yp=yC-s.x*Lp;
+ const hot=clamp(0.05+0.2*s.T,0.05,0.42);c.fillStyle=alpha(CL.frc,hot);c.fillRect(cx-wB/2,yC,wB,Lp);if(s.x>0)c.fillRect(cx-wA/2,yp,wA,yC-yp);
+ const nB=Math.round(MOL.length*a/(a+s.x));mols(c,0,nB,cx-wB/2,yC,wB,Lp-8,s.T,CL.fic);mols(c,nB,MOL.length,cx-wA/2,yp,wA,yC-yp,s.T,CL.fic);
+ /* walls */
+ line(c,[[cx-wA/2,yC-HA-th-8],[cx-wA/2,yC],[cx-wB/2,yC],[cx-wB/2,yB],[cx+wB/2,yB],[cx+wB/2,yC],[cx+wA/2,yC],[cx+wA/2,yC-HA-th-8]],CL.ink,3);
+ glow(c,"N",CL.acc);if(HL("N")){line(c,[[cx-wA/2,yC],[cx-wB/2,yC]],CL.acc,5);line(c,[[cx+wB/2,yC],[cx+wA/2,yC]],CL.acc,5)}noglow(c);
+ txt(c,n?"C":"円環部 C",cx-wA/2-8,yC+13,CL.mute,{s:11,al:"right"});
+ txt(c,"A（断面積 S）",cx,yC-HA-th+6,CL.mute,{s:11,al:"center",m:1});
+ txt(c,n?"B":"B（断面積 aS）",cx-wB/2-8,yC+Lp*0.62,CL.mute,{s:11,al:"right",m:1});
+ dimV(c,cx+wB/2+13,yC,yB,"L",CL.mute,"L",1);
+ /* heater/cooler */
+ const hc=g==="cool"&&s.u<1?CL.acc:g==="heat"&&s.u<1?CL.frc:CL.mute,zz=[];for(let i=0;i<=10;i++)zz.push([cx-wB/2+5+(wB-10)*i/10,yB-6+(i%2?-3:3)]);glow(c,"Q",hc);line(c,zz,hc,W_("Q",1.6));noglow(c);
+ if(g==="cool"&&s.u<1&&s.u>0){karrow(c,"Q",cx,yB+5,cx,yB+30,CL.acc,2.6);ktag(c,"Q","熱が出ていく",cx+10,yB+20,CL.acc,{s:11})}
+ else if(g==="heat"&&s.u<1&&s.u>0){karrow(c,"Q",cx,yB+30,cx,yB+5,CL.frc,2.6);ktag(c,"Q","熱が入る",cx+10,yB+20,CL.frc,{s:11})}
+ else txt(c,"加熱冷却器"+(g==="osc"?"（止めてある）":""),cx,yB+16,CL.mute,{s:11,al:"center"});
+ /* piston */
+ glow(c,"x",CL.ink);rect(c,cx-wA/2+2,yp-th,wA-4,th,alpha(CL.mute,0.75),CL.ink,1.4);noglow(c);
+ txt(c,"ピストン",cx+wA/2+8,yp-th/2,CL.mute,{s:11});
+ if(s.x*Lp>10)dimV(c,cx-wA/2-14,yp,yC,"x",CL.ink,"x",-1);else if(HL("x"))txt(c,"x ＝ 0",cx-wA/2-8,yC-14,CL.ink,{s:13,b:1,al:"right",m:1});
+ /* forces (1 Mg = FU px) */
+ const FU=n?44:50,off=Math.min(18,wB/2-7),lg=Math.min(2.6,s.Fg)*FU;
+ karrow(c,"PS",cx-off,yp+lg,cx-off,yp,CL.frc,3.4);ktag(c,"PS",s.ar<1?"P·aS":"PS",cx-off-8,yp+Math.max(16,lg*0.55),CL.frc,{s:12,m:1,al:"right",bg:1});
+ karrow(c,"Mg",cx+off,yp-th/2,cx+off,yp-th/2+FU,CL.grav,3.4);ktag(c,"Mg","Mg",cx+off+9,yp-th/2+FU-8,CL.grav,{s:12,m:1,bg:1});
+ if(s.N>0.004){const xr=wB/2+(wA-wB)/4,ln=Math.max(8,s.N/2*FU*1.6);[-1,1].forEach(sg=>karrow(c,"N",cx+sg*xr,yC+ln+3,cx+sg*xr,yC+3,CL.acc,3));ktag(c,"N","N",cx+xr+9,yC+ln*0.5+8,CL.acc,{s:12,m:1,bg:1})}
+ /* gauges */
+ const gx=cx+wA/2+(n?16:24),gy=B.y+(n?74:84),gh=n?21:24;
+ [["P",`P ＝ ${nf(s.P,2)} P₀`,CL.frc],["V",`V ＝ ${nf(s.V,2)} SL`,CL.ink],["T",`T ＝ ${nf(s.T,2)} T₁`,CL.fr],["x",`x ＝ ${nf(s.x,2)} L`,CL.ink]].forEach(([k,l,col],j)=>ktag(c,k,l,gx,gy+j*gh,col,{s:n?12:13,m:1}));
+ txt(c,s.lab,gx,gy+4*gh+6,CL.ink,{s:12,b:1,m:1});
+ /* force bars */
+ const by=yB+(n?52:58),bx=B.x+(n?52:60),mx=g==="osc"?Math.max(1.3,1.06/a):1.3,sc=(B.w-bx-(n?16:22))/mx,bh=17;
+ txt(c,"ピストンにはたらく力（Mg を 1 として）",B.x+12,by,CL.ink,{s:12,b:1,m:1});
+ txt(c,"上向き",B.x+12,by+26,CL.mute,{s:11});txt(c,"下向き",B.x+12,by+26+bh+12,CL.mute,{s:11});
+ glow(c,"PS",CL.frc);rect(c,bx,by+26-bh/2,s.Fg*sc,bh,alpha(CL.frc,HL("PS")?0.95:0.75));noglow(c);
+ if(s.N>0.004){glow(c,"N",CL.acc);rect(c,bx+s.Fg*sc,by+26-bh/2,s.N*sc,bh,alpha(CL.acc,HL("N")?0.95:0.75));noglow(c)}
+ glow(c,"Mg",CL.grav);rect(c,bx,by+26+12+bh/2,sc,bh,alpha(CL.grav,HL("Mg")?0.95:0.75));noglow(c);
+ line(c,[[bx+sc,by+12],[bx+sc,by+26+12+bh*1.5+5]],CL.ink,1,[3,3]);
+ const l1=`気体 ${nf(s.Fg,2)}`+(s.N>0.004?` ＋ 抗力 N ${nf(s.N,2)}`:"");txt(c,l1,bx,by+26+12+bh*1.5+20,CL.ink,{s:11,m:1});
+ const bal=Math.abs(s.net)<0.006;txt(c,bal?"つり合っている":s.net>0?"上向きが大きい → 上向きに加速":"下向きが大きい → 下向きに加速",B.x+B.w-(n?12:18),by+26+12+bh*1.5+20,bal?CL.ok:CL.ng,{s:11,b:1,al:"right"})}
+function drawPV(c,B){const n=cv.narrow,s=cur(),a=st.a,x0=st.x0,q=st.q,os=q==="OS",x2=x2f();
+ ttl(c,B,"P–V 図（縦軸 P/P₀，横軸 V/SL）",os?"状態 1 から、うずをまいて状態 2（P₀ の線の上）に落ち着く":"状態 0 → 定圧で V₁ まで → 定積で P₁ まで（状態 1）");
+ const G=gbox(B,n?44:52,30,60,36),Vm=Math.max(x0+a,(os?SIM.xmax:0)+a)*1.12,Pm=1.12/a;
+ const xt=[[a,"V₁"]];if(!os||Math.abs(x0-x2)>0.12)xt.push([x0+a,"V₀"]);if(os)xt.push([x2+a,"V₂"]);
+ const ax=axes(c,G,[0,Vm],[0,Pm],{xl:"V",yl:"P",xt,yt:[[1,"P₀"],[1/a,"P₁"]]});
+ const X=ax.X,Y=ax.Y,p0=[X(x0+a),Y(1)],pa=[X(a),Y(1)],p1=[X(a),Y(1/a)];
+ /* guide lines */
+ line(c,[[G.x,Y(1)],[G.x+G.w,Y(1)]],alpha(CL.mute,0.45),1,[2,4]);line(c,[[X(a),Y(0)],[X(a),Y(1)]],alpha(CL.mute,0.45),1,[2,4]);line(c,[[p0[0],Y(0)],[p0[0],Y(1)]],alpha(CL.mute,0.45),1,[2,4]);line(c,[[G.x,Y(1/a)],[X(a),Y(1/a)]],alpha(CL.mute,0.45),1,[2,4]);
+ /* isotherm through state 1 */
+ const iso=[];for(let j=0;j<=60;j++){const V=a+(Vm-a)*j/60;iso.push([X(V),Y(1/V)])}line(c,iso,alpha(CL.fr,0.55),1,[5,4]);{const Vl=Math.min(Vm*0.93,a+0.75*(Vm-a));txt(c,"T₁ の等温線",X(Vl),Y(1/Vl)-9,alpha(CL.fr,0.9),{s:10,al:"center",m:1})}
+ /* work area on cooling */
+ if(q==="CL"||q==="PV"||HL("W")){glow(c,"W",CL.grav);rect(c,pa[0],Y(1),p0[0]-pa[0],Y(0)-Y(1),alpha(CL.grav,HL("W")?0.3:0.13));noglow(c)}
+ const actC=s.g==="cool",actH=s.g==="heat";
+ glow(c,"P",CL.acc);line(c,[p0,pa],actC?CL.acc:alpha(CL.acc,0.6),W_("P",actC?3:2));noglow(c);line(c,[pa,p1],actH?CL.frc:alpha(CL.frc,0.6),actH?3:2);
+ if(p0[0]-pa[0]>30){const m=(p0[0]+pa[0])/2;arrow(c,m+8,Y(1),m-8,Y(1),CL.acc,2.4)}{const m=(pa[1]+p1[1])/2;arrow(c,pa[0],m+8,pa[0],m-8,CL.frc,2.4)}
+ if(os){const N2=Math.round(s.g==="osc"?s.u*(SIM.n-1):0),pts=[];for(let i=0;i<=N2;i+=2)pts.push([X(SIM.xs[i]+a),Y(SIM.Ts[i]/(SIM.xs[i]+a))]);pts.push([X(s.V),Y(s.P)]);line(c,pts,CL.fic,2.2);
+  dot(c,X(x2+a),Y(1),5,null,CL.ink,1.6);ktag(c,"s2","状態 2",X(x2+a),Y(1)+16,CL.ink,{s:12,al:"center"})}
+ dot(c,p0[0],p0[1],4,CL.ink);if(!os||Math.abs(x0-x2)>0.12)ktag(c,"s0","状態 0",p0[0],p0[1]-14,CL.ink,{s:12,al:"center"});
+ dot(c,p1[0],p1[1],4,CL.ink);ktag(c,"s1","状態 1",p1[0]+10,p1[1]-2,CL.ink,{s:12});
+ dot(c,pa[0],pa[1],3.5,CL.mute);if(!os)txt(c,"C に接する",pa[0]-6,pa[1]+13,CL.mute,{s:10,al:n?"center":"right"});
+ glow(c,"P",CL.frc);dot(c,X(s.V),Y(s.P),HL(["P","V"])?8:6.5,alpha(CL.fr,0.4),CL.fr,2);noglow(c)}
+function drawEn(c,B){const n=cv.narrow,s=cur(),a=st.a,x0=st.x0,g=s.g;
+ ttl(c,B,"エネルギー（MgL ＝ nRT₁ を 1 として）",g==="osc"?"気体 ＋ ピストンの合計は変わらない（外とのやりとりなし）":g==="cool"?"出ていった熱の分だけ、合計が減る":g==="heat"?"入った熱が、すべて内部エネルギーになる（仕事 0）":"内部エネルギー U ＝ (3/2)nRT，位置エネルギー Mgx（C の高さを基準）");
+ const E0=g==="osc"?1.5:1.5*(x0+a)+x0,mx=Math.max(1.5,1.5*(x0+a)+x0)*1.04,x=B.x+16,w=B.w-32,sc=w/mx,y0=B.y+58,rh=n?44:44,bh=13;
+ const rows=[["U","気体の内部エネルギー U",s.U,CL.fic],["Ep","ピストンの位置エネルギー Mgx",s.Ep,CL.grav],["K","ピストンの運動エネルギー",s.K,CL.fr]];
+ rows.forEach(([k,l,v,col],j)=>{const y=y0+j*rh;ktag(c,k,l,x,y,col,{s:11,m:1});txt(c,nf(v,3),x+w,y,col,{s:12,al:"right",m:1,b:1});glow(c,k,col);rect(c,x,y+10,Math.max(1,v*sc),bh,alpha(col,HL(k)?0.95:0.75));noglow(c)});
+ const y=y0+3*rh,tot=s.U+s.Ep+s.K;txt(c,"合計",x,y,CL.ink,{s:11,b:1});txt(c,nf(tot,3),x+w,y,CL.ink,{s:12,al:"right",m:1,b:1});
+ let xx=x;rows.forEach(([k,l,v,col])=>{rect(c,xx,y+10,v*sc,bh,alpha(col,HL(k)?0.95:0.75));xx+=v*sc});
+ if(g==="cool"&&-s.Q>0.002){glow(c,"Q",CL.acc);c.fillStyle=alpha(CL.acc,HL("Q")?0.45:0.22);c.fillRect(xx,y+10,-s.Q*sc,bh);c.strokeStyle=CL.acc;c.lineWidth=1;c.setLineDash([3,3]);c.strokeRect(xx,y+10,-s.Q*sc,bh);c.setLineDash([]);noglow(c)}
+ if(g==="osc"||g==="cool"){line(c,[[x+E0*sc,y+4],[x+E0*sc,y+10+bh+5]],CL.ink,1.4);txt(c,g==="osc"?"状態 1 の合計":"状態 0 の合計",x+E0*sc,y+10+bh+15,CL.mute,{s:10,al:E0*sc>w-60?"right":"center",m:1})}
+ const y5=y0+4*rh+10;const qt=g==="cool"?`冷却器へ出た熱 ${nf(-s.Q,3)}（＝ (5/2)Mg × 下がった距離）`:g==="heat"?`加熱器から入った熱 ${nf(s.Q,3)}（＝ ΔU）`:g==="osc"?"熱の出入り 0（断熱材のシリンダーとピストン、加熱冷却器は止めてある）":"";
+ if(qt)ktag(c,"Q",n&&g==="osc"?"熱の出入り 0（断熱・加熱冷却器は停止）":qt,x,y5+6,g==="cool"?CL.acc:g==="heat"?CL.frc:CL.mute,{s:11,m:1})}
+function drawAll(){const c=begin(cv),n=cv.narrow;if(!S)restart();
+ const A=n?{x:0,y:0,w:480,h:480}:{x:0,y:0,w:430,h:640},Bm=n?{x:0,y:480,w:480,h:340}:{x:430,y:0,w:570,h:360},C=n?{x:0,y:820,w:480,h:280}:{x:430,y:360,w:570,h:280};
+ if(n)[480,820].forEach(y=>line(c,[[0,y],[480,y]],CL.line,1));else{line(c,[[430,0],[430,640]],CL.line,1);line(c,[[430,360],[1000,360]],CL.line,1)}
+ const clip=(B,f)=>{c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(B);c.restore()};
+ clip(A,B=>drawApp(c,B));clip(Bm,B=>drawPV(c,B));clip(C,B=>drawEn(c,B))}
+/* ================= live equations ================= */
+const r=String.raw;
+function eqs0(){const q=st.q,f=(x,d=2)=>nf(x,d),s=cur(),a=st.a,x0=st.x0;
+ const PS=t=>TK("PS","frc",t),MG=TK("Mg","grav","Mg"),NN=TK("N","acc","N");
+ if(q==="S0")return{title:"ピストンの力のつり合い → 圧力。ピストンの位置 → 体積。状態方程式 → 温度",list:[
+  {t:PS("P_0S")+"="+MG+r`\quad\Rightarrow\quad P_0=\frac{Mg}{S}`,n:`気体が押す力 ${NS(f(s.Fg),"frc")} Mg ／ 重力 ${NS("1.00","grav")} Mg`},
+  {t:r`P_0\cdot`+TK("V","ink",r`S(`)+TK("x","ink","x")+TK("V","ink",r`+aL)`)+"=nR"+TK("T","fr","T_0")+r`\quad\Rightarrow\quad T_0=\frac{Mg(x+aL)}{nR}`,n:`V₀ ＝ ${f(s.V)} SL，T₀ ＝ ${NS(f(s.T),"fr")} T₁（T₁ ＝ MgL/nR）`}]};
+ if(q==="CL")return{title:"定圧のまま冷却（体積と温度が比例）。C に接すると、気体がふれる面積が aS になり抗力 N が加わる",list:[
+  {t:r`\frac{Mg}{S}\cdot`+TK("V","ink",r`S(`)+TK("x","ink","x")+TK("V","ink",r`+aL)`)+"=nR"+TK("T","fr","T")+r`\quad\Rightarrow\quad x=0\ \text{で}\ T=\frac{MgaL}{nR}`,n:`x ＝ ${f(s.x)} L，T ＝ ${NS(f(s.T),"fr")} T₁（接するとき ${f(a)} T₁）`},
+  {t:NN+"+"+PS(r`P_0\cdot aS`)+"="+MG+r`\quad\Rightarrow\quad N=(1-a)Mg`,n:s.ar<1?`気体 ${NS(f(s.Fg),"frc")} Mg ＋ 抗力 ${NS(f(s.N),"acc")} Mg ＝ 重力 1.00 Mg`:`まだ接していない：気体 ${NS(f(s.Fg),"frc")} Mg ＝ 重力 1.00 Mg，N ＝ 0`}]};
+ if(q==="HT")return{title:"C に接したまま加熱（定積）。抗力 N が 0 になった瞬間に離れる",list:[
+  {t:NN+"+"+PS(r`P\cdot aS`)+"="+MG+r`\quad\Rightarrow\quad N=0\ \text{で}\ P_1=\frac{Mg}{aS}`,n:`気体 ${NS(f(s.Fg),"frc")} Mg ＋ 抗力 ${NS(f(s.N),"acc")} Mg ＝ 重力 1.00 Mg　（P ＝ ${f(s.P)} P₀，P₁ ＝ ${f(1/a)} P₀）`},
+  {t:r`P_1\cdot`+TK("V","ink","aSL")+"=nR"+TK("T","fr","T_1")+r`\quad\Rightarrow\quad T_1=\frac{MgL}{nR}`,n:`T ＝ ${NS(f(s.T),"fr")} T₁`}]};
+ if(q==="OS")return{title:"気体 ＋ ピストンのエネルギー保存（状態 1 から数えた変化の和が 0）",list:[
+  {t:TK("U","fic",r`\frac32nR(T-T_1)`)+"+"+TK("Ep","grav","Mgx")+"+"+TK("K","fr",r`\frac12Mv^2`)+"=0",n:`${NS(f(s.U-1.5,3),"fic")} ＋ ${NS(f(s.Ep,3),"grav")} ＋ ${NS(f(s.K,3),"fr")} ＝ ${f(s.U-1.5+s.Ep+s.K,3)}（単位 MgL）`},
+  {t:r`\text{静止後：}\ \frac{Mg}{S}\cdot S(x_2+aL)=nRT_2\quad\Rightarrow\quad `+TK("x","ink",r`x_2=\frac35(1-a)L`)+r`,\quad `+TK("T","fr",r`T_2=\frac{3+2a}{5}T_1`),n:`x ＝ ${f(s.x,3)} L → x₂ ＝ ${f(x2f(),3)} L，　T ＝ ${NS(f(s.T,3),"fr")} T₁ → T₂ ＝ ${f(T2f(),3)} T₁`}]};
+ return{title:"設問(2)：定圧（水平な線）で左へ、次に定積（鉛直な線）で上へ",list:[
+  {t:TK("s0","ink",r`(V_0,\ P_0)`)+r`\ \xrightarrow{\ `+TK("P","acc",r`P=P_0\ \text{一定}`)+r`\ }\ (V_1,\ P_0)%%\ \xrightarrow{\ `+TK("V","ink",r`V=V_1\ \text{一定}`)+r`\ }\ `+TK("s1","ink",r`(V_1,\ P_1)`),n:`いま P ＝ ${NS(f(s.P),"frc")} P₀，V ＝ ${f(s.V)} SL　（V₀ ＝ ${f(x0+a)}，V₁ ＝ ${f(a)} SL，P₁ ＝ ${f(1/a)} P₀）`},
+  {t:TK("W","grav",r`P_0(V_0-V_1)`)+r`=Mgx\quad(\text{冷却の間に気体がされた仕事})`,n:`面積 ＝ ${NS(f(x0),"grav")} MgL`}]}}
+function eqs(){const E=eqs0();if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/(%%)?\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ")});E.list.forEach(e=>{e.t=e.t.replace(/%%/g,cv.narrow?"\\\\":"")});if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/,\\quad ?/g,"\\\\");if(e.t.includes("\\\\"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function note(){const q=st.q,cont=window.PMODE&&PMODE.c()?"　「通し再生：オン」のあいだは、冷却 → 加熱 → 振動の順に止まらずに続けて流れます。":"";
+ if(q==="S0")return"問題に数値はないので、長さは L、力は Mg、圧力は P₀ ＝ Mg/S、温度は T₁ ＝ MgL/(nR) を単位にしています。a と x を動かして、体積と温度がどう変わるか確かめましょう。図の幅は断面積に比例させてあります（図の面積が体積に比例）。"+cont;
+ if(q==="CL")return"冷却の間、圧力は P₀ のまま変わりません。C に接した瞬間、気体がピストンにふれる面積が S から aS に減るので、気体が押す力が Mg から aMg に減り、足りない分を抗力 N が支えます。"+cont;
+ if(q==="HT")return"体積は aSL のまま、圧力が上がります。気体が押す力 P·aS が Mg に届いたとき、抗力が 0 になって離れます。a を小さくすると、離れるのに必要な圧力 P₁ ＝ P₀/a が大きくなります。"+cont;
+ if(q==="OS")return"離れた直後は、気体がふれる面積が S にひろがるので、押す力は Mg/a（重力の 1/a 倍）になり、ピストンは上へとび出します。振動のおさまり方（ピストンの運動エネルギーが気体の内部エネルギーに変わる速さ）は、このページで仮に決めたモデルです。おさまりやすさを変えても、落ち着く位置 x₂ と温度 T₂ は変わりません。"+cont;
+ return"設問(2) の答えのグラフです。水平な線の下の面積は、冷却の間に気体がされた仕事 Mgx です。"+cont}
+function readout(){const f=(x,d=2)=>nf(x,d),s=cur(),a=st.a;
+ return[["いまの状態",s.lab],["圧力 P",f(s.P)+" P₀"],["体積 V",f(s.V)+" SL"],["温度 T",f(s.T,3)+" T₁"],["ピストンの位置 x",f(s.x,3)+" L"],["抗力 N",f(s.N)+" Mg"],["気体が押す力",f(s.Fg)+" Mg",s.ar<1?"圧力 × aS（C に接している）":"圧力 × S"],["状態 2 の x₂ ／ T₂",f(x2f(),3)+" L ／ "+f(T2f(),3)+" T₁"]]}
+$("#pre").addEventListener("click",()=>{st.a=0.5;st.x0=0.8;st.c=0.5;restart();syncUI()});
+if(window.PMODE)PMODE.onChange(()=>{playing=true;syncPlay();syncUI()});
+initUI("S0");
+
+}
+</script>
+</body>
+</html>

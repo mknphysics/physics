@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>食いこんで一体になる衝突と、糸でつるした物体の円運動</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+</head>
+</head>
+<body>
+<div class="wrap">
+<style>@media(max-width:560px){.eqlive .num{min-height:44px}}</style>
+<div class="sitenav"><a href="../#anime/%E5%8A%9B%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>食いこんで一体になる衝突と、糸でつるした物体の円運動：失われるエネルギー・張力・糸がたるむ条件（名古屋大学 2018年 第3問）</h1>
+<p class="lead">小さな物体 A が、なめらかな床の上の物体 B に食いこんで一体になります。運動量は保存されますが、食いこむときの力がした仕事のぶんだけ力学的エネルギーは失われます。一体になった A′ は、糸でつるした物体 C に衝突し、C は糸に引かれて円運動を始めます。C の速さは力学的エネルギー保存で、糸の張力は円運動の運動方程式で決まり、張力が 0 になると糸がたるんで放物運動に切りかわります。下のボタンで設問を選び、スライダーで質量・速さ・糸の長さを変えてください。衝突の場面では「見る立場」を地面・片方の物体・重心に切りかえられます。</p>
+
+<div class="stage">
+<canvas id="cv" role="img" aria-label="物体Aが物体Bに食いこんで一体になる様子、一体になった物体が糸でつるした物体Cに衝突する様子、Cの円運動と糸がたるんだ後の放物運動、速度の時間変化・張力と角度のグラフ・エネルギーと運動量の棒を表したアニメーション"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="s1">設問(1) 一体になる</button>
+<button class="qb" data-q="s2">設問(2) 失われるエネルギー</button>
+<button class="qb" data-q="s3">設問(3) 食いこむときの力</button>
+<button class="qb" data-q="s4">設問(4) ‹A›′ と ‹C› の衝突</button>
+<button class="qb" data-q="s5">設問(5) 糸の張力</button>
+<button class="qb" data-q="s6">設問(6) 振動か、たるむか</button>
+<button class="qb" data-q="s7">設問(7) たるんだ後の最高点</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<div class="row" id="row_view"><label id="lab_view">見る立場</label><div class="seg"><button id="vw0" aria-pressed="true">地面から</button><button id="vw1" aria-pressed="false">B から</button><button id="vw2" aria-pressed="false">重心から</button></div></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note">重力加速度の大きさは <span class="v">g</span> ＝ 9.8 m/s² としています。速度は右向きを正とします。問題に数値はないので、スライダーのはじめの値はこのページで選んだものです（後半は問題どおり A′ の質量 4<span class="v">m</span>、C の質量 2<span class="v">m</span>）。</p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<p class="note" style="margin-top:0">見出しを押すと開きます。各設問は「方針 → 解答（法則 → 式 → 結果）」の順で、くわしい説明は下の「式の立て方」「束縛条件」「補足」「注意点」にまとめました。「この状況にする」で上のアニメーションがその設問の設定になります。</p>
+<div class="box"><b>この大問の流れ</b>
+<p>前半の設問(1)〜(3) は、A が B に食いこんで一体になる衝突です。食いこむ間の力は A と B の間の<b>内力</b>なので、2 物体をまとめて見れば<b>運動量保存</b>が使えます。一方、力学的エネルギーは保存されません。失われた分は「力 \(F\) ×食いこんだ深さ \(d\)」という仕事として数えます。</p>
+<p>後半の設問(4)〜(7) は、一体になった A′ と、糸でつるした C の衝突と、その後の C の円運動です。衝突は運動量保存＋はねかえり係数の式、円運動は「速さは力学的エネルギー保存、張力は中心方向の運動方程式」という決まった組み合わせで解きます。糸は引くことしかできないので、張力が 0 になったところで円運動は終わり、放物運動に切りかわります。速度は右向きを正とします。</p></div>
+
+<details id="d-s1"><summary>設問(1)　衝突直前の A の速さ \(v_0\)<span class="ans">答 \(v_0=\dfrac{m+M}{m}V\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「床と物体の間に摩擦はなく」とあるので、A と B をまとめて見ると水平方向に外から力を受けない。食いこむ間の力のくわしい中身は分からなくても、「両者は一体となり、同じ速さ \(V\) となった」前後を運動量保存で結べる。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="衝突直前と一体になった後の A と B" style="width:420px;height:190px"><svg width="420" height="190" viewBox="0 0 420 190"><polyline points="20,78 400,78" style="fill:none;stroke:var(--mute);stroke-width:2.4"/><polygon points="190,34 310,34 310,78 190,78" style="fill:var(--fic);stroke:none;stroke-width:0;opacity:0.16"/><polyline points="190,34 310,34 310,78 190,78 190,34" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><circle cx="90" cy="56" r="6" style="fill:var(--acc);stroke:var(--ink);stroke-width:1.2"/><line x1="100" y1="56" x2="163" y2="56" style="stroke:var(--acc);stroke-width:2.6"/><path d="M170,56 L161,60.5 L161,51.5 Z" style="fill:var(--acc)"/><polyline points="20,168 400,168" style="fill:none;stroke:var(--mute);stroke-width:2.4"/><polygon points="230,124 350,124 350,168 230,168" style="fill:var(--fic);stroke:none;stroke-width:0;opacity:0.16"/><polyline points="230,124 350,124 350,168 230,168 230,124" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><polyline points="230,146 270,146" style="fill:none;stroke:var(--mute);stroke-width:4"/><circle cx="270" cy="146" r="6" style="fill:var(--acc);stroke:var(--ink);stroke-width:1.2"/><line x1="290" y1="112" x2="323" y2="112" style="stroke:var(--fic);stroke-width:2.6"/><path d="M330,112 L321,116.5 L321,107.5 Z" style="fill:var(--fic)"/></svg><span class="lab" style="left:135px;top:42px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(v_0\)</span><span class="lab" style="left:84px;top:40px;transform:translate(-100%,-50%);font-size:12px;color:var(--acc)">A（\(m\)）</span><span class="lab" style="left:250px;top:22px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">B（\(M\)）静止</span><span class="lab" style="left:22px;top:16px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">衝突直前</span><span class="lab" style="left:310px;top:98px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">\(V\)</span><span class="lab" style="left:358px;top:146px;transform:translate(0,-50%);font-size:12px;color:var(--fic)">A′（\(m+M\)）</span><span class="lab" style="left:22px;top:106px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">一体になった後</span></div><figcaption>A と B をまとめて見ると、水平方向に外から力を受けない。おたがいに及ぼす力は内力なので、運動量の和は前後で同じ。</figcaption></figure>
+<p class="law">運動量保存則（A と B・水平方向，右向き正）</p>
+$$mv_0=(m+M)V\qquad\therefore\ v_0=\cacc{\frac{m+M}{m}V}$$
+<div class="box"><b>式の立て方</b>
+<p>運動量保存を使う前に、「どの物体をまとめて見るか」と「どの方向か」を決めます。A と B をまとめると、食いこむときに A が B から受ける力と、B が A から受ける力は作用・反作用の組になり、足すと消えます。残る外力は重力と床からの垂直抗力で、どちらも鉛直方向です。したがって水平方向の運動量の和は、食いこんでいる途中も含めていつも一定です。</p>
+<p>左辺は衝突直前（B は静止しているので A の分だけ）、右辺は一体になった後（質量 \(m+M\) の 1 つの物体）の運動量です。</p></div>
+<div class="box"><b>束縛条件（動きの制約を式にする）</b>
+<p>衝突後の A の速度と B の速度は、本来は別々の未知数です。未知数が 2 つあるのに、運動量保存の式は 1 本しかありません。もう 1 本の式が「一体となった」＝<b>A は B に対して動かない</b>という条件で、式にすると \(v_A=v_B\ (=V)\) です。右辺を \((m+M)V\) とまとめて書いた時点で、この条件を使っています。</p>
+<p>この条件が成り立つのは、A が B の中で止まった後だけです。食いこんでいる途中は A のほうが速く、条件はまだ成り立っていません（アニメーションで 2 本の速度の線が離れている区間）。</p></div>
+<div class="box"><b>補足</b><br><b>運動方程式で確かめる</b>　食いこむ間、A が受ける力を \(-F\)、B が受ける力を \(+F\) とすると、\(m\dfrac{dv_A}{dt}=-F\)，\(M\dfrac{dv_B}{dt}=F\) です。2 式を足すと \(\dfrac{d}{dt}(mv_A+Mv_B)=0\) となり、\(F\) が一定でも変化していても、運動量の和は変わりません。運動量保存は、作用・反作用の法則と運動方程式を合わせたものです。<br><b>重心の速度</b>　A と B の重心の速度は \(\dfrac{mv_0+M\cdot0}{m+M}=V\) で、衝突の前も後も同じです。一体になった後の速度は、重心の速度そのものです。「見る立場」を重心にすると、A と B が左右から近づいてきて、両方とも止まる運動に見えます。<br><b>極端な場合</b>　\(M\) が \(m\) よりずっと大きいと \(V\) は 0 に近づきます（壁に打ちこむのと同じ）。逆に \(M\) がずっと小さいと \(V\) は \(v_0\) に近づき、A はほとんど減速しません。</div>
+<div class="box chui"><b>注意点</b>
+<p>・\(\dfrac12mv_0^{2}=\dfrac12(m+M)V^2\) のように、力学的エネルギー保存を使うことはできません。食いこむときに力学的エネルギーの一部が失われるからです（設問(2)）。<br>・問われているのは \(v_0\) で、与えられているのが \(V\) です。\(V=\dfrac{m}{m+M}v_0\) の形で止めないようにします。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：右下の運動量の棒は、A の分（青）が減り、B の分（紫）が増えますが、全体の長さは変わりません。式の \(mv_0\) や \((m+M)V\) に触れると、対応する速度の矢印が光ります。\(M\) を大きくすると、一体になった後の速さが小さくなります。</div>
+<button class="goto" data-q="s1">この状況にする</button>
+</div></details>
+
+<details id="d-s2"><summary>設問(2)　一体になるまでに失われた力学的エネルギー<span class="ans">答 \(\dfrac{M(m+M)}{2m}V^2\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>床は水平で高さは変わらないので、力学的エネルギーは運動エネルギーだけを考えればよい。「失われた」量なので（はじめ）−（あと）を計算し、答えに使えない \(v_0\) は設問(1) の結果で消す。</p>
+<h3>解答</h3>
+<p>失われた力学的エネルギーを \(\Delta E\) とする。</p>
+$$\Delta E=\frac12mv_0^{2}-\frac12(m+M)V^2$$
+<p>設問(1) の \(v_0=\dfrac{m+M}{m}V\) を代入すると</p>
+$$\Delta E=\frac{(m+M)^2}{2m}V^2-\frac{m+M}{2}V^2\nobreak=\frac{(m+M)V^2}{2}\Bigl(\frac{m+M}{m}-1\Bigr)\qquad\therefore\ \Delta E=\cfrc{\frac{M(m+M)}{2m}V^2}$$
+<div class="box"><b>式の立て方</b>
+<p>「失われた」と聞かれたら、正の値になるように（はじめ）−（あと）の順に引きます。代入したあとは、共通の \(\dfrac{(m+M)V^2}{2}\) でくくると、かっこの中が \(\dfrac{M}{m}\) になってすぐにまとまります。</p></div>
+<div class="box"><b>補足</b><br><b>重心の運動エネルギー＋相対運動のエネルギーで見る</b>　2 物体の運動エネルギーの和は、いつでも
+$$\frac12mv_A^{2}+\frac12Mv_B^{2}=\frac12(m+M)V_G^{2}+\frac12\mu\,(v_A-v_B)^2,\qquad \mu=\frac{mM}{m+M}$$
+と分けられます（\(V_G\) は重心の速度、\(\mu\) は換算質量）。この問題では重心の速度は \(V\) のまま変わらないので、第 1 項は前後で同じです。変わるのは第 2 項だけで、相対速度が \(v_0\) から 0 になります。したがって
+$$\Delta E=\frac12\mu v_0^{2}=\frac12\cdot\frac{mM}{m+M}\Bigl(\frac{m+M}{m}V\Bigr)^2=\frac{M(m+M)}{2m}V^2$$
+と、引き算をしなくても求められます。一体になる衝突では、<b>相対運動のエネルギーがすべて失われる</b>と覚えておくと見通しがよくなります。<br><b>失われる割合</b>　はじめの運動エネルギー \(\frac12mv_0^{2}\) に対する割合は \(\dfrac{\Delta E}{\frac12mv_0^{2}}=\dfrac{M}{m+M}\) です。\(M\) が大きいほど多く失われ、\(M\gg m\) ではほぼすべてが失われます。<br><b>どこへ行ったか</b>　失われた分は、B の変形や熱に変わっています。エネルギーそのものがなくなったわけではなく、「力学的」エネルギーではなくなった、ということです。</div>
+<div class="box chui"><b>注意点</b>
+<p>・答えは \(M,\ m,\ V\) で表します。\(v_0\) を残さないようにします。<br>・（あと）−（はじめ）で計算すると負になります。「失われたエネルギー」は正の量で答えます。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：エネルギーの棒の赤い部分（失われたエネルギー）が、食いこむにつれて増えていきます。「見る立場」を重心にすると、棒が「重心の運動（一定）＋相対運動（減る）＋失われた分」に変わり、相対運動の分がそのまま失われることが分かります。</div>
+<button class="goto" data-q="s2">この状況にする</button>
+</div></details>
+
+<details id="d-s3"><summary>設問(3)　食いこむときにはたらく力の大きさ \(F\)<span class="ans">答 \(F=\dfrac{M(m+M)V^2}{2md}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「失われた力学的エネルギーのすべてが、この力による仕事に費やされた」「大きさ \(F\) は一定」とあるので、仕事＝力×距離で式を立てる。距離は、A が B に対して進んだ「深さ \(d\)」を使う。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="食いこむ間の A と B の移動距離と力" style="width:440px;height:250px"><svg width="440" height="250" viewBox="0 0 440 250"><polyline points="20,170 420,170" style="fill:none;stroke:var(--mute);stroke-width:2.4"/><polygon points="120,60 310,60 310,170 120,170" style="fill:var(--fic);stroke:none;stroke-width:0;opacity:0.16"/><polyline points="120,60 310,60 310,170 120,170 120,60" style="fill:none;stroke:var(--ink);stroke-width:1.4;stroke-dasharray:5 4"/><polygon points="180,60 370,60 370,170 180,170" style="fill:var(--fic);stroke:none;stroke-width:0;opacity:0.16"/><polyline points="180,60 370,60 370,170 180,170 180,60" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><circle cx="120" cy="103" r="5" style="fill:none;stroke:var(--acc);stroke-width:1.5"/><polyline points="180,103 270,103" style="fill:none;stroke:var(--mute);stroke-width:4"/><circle cx="270" cy="103" r="6" style="fill:var(--acc);stroke:var(--ink);stroke-width:1.2"/><line x1="262" y1="125" x2="219" y2="125" style="stroke:var(--frc);stroke-width:2.4"/><path d="M212,125 L221,120.5 L221,129.5 Z" style="fill:var(--frc)"/><line x1="278" y1="125" x2="321" y2="125" style="stroke:var(--frc);stroke-width:2.4"/><path d="M328,125 L319,129.5 L319,120.5 Z" style="fill:var(--frc)"/><polyline points="120,192 270,192" style="fill:none;stroke:var(--acc);stroke-width:1.3"/><polyline points="120,187 120,197" style="fill:none;stroke:var(--acc);stroke-width:1.3"/><polyline points="270,187 270,197" style="fill:none;stroke:var(--acc);stroke-width:1.3"/><polyline points="120,218 180,218" style="fill:none;stroke:var(--fic);stroke-width:1.3"/><polyline points="120,213 120,223" style="fill:none;stroke:var(--fic);stroke-width:1.3"/><polyline points="180,213 180,223" style="fill:none;stroke:var(--fic);stroke-width:1.3"/><polyline points="180,218 270,218" style="fill:none;stroke:var(--fr);stroke-width:1.3"/><polyline points="180,213 180,223" style="fill:none;stroke:var(--fr);stroke-width:1.3"/><polyline points="270,213 270,223" style="fill:none;stroke:var(--fr);stroke-width:1.3"/><polyline points="120,46 120,226" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/></svg><span class="lab" style="left:195px;top:204px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(x_A\)</span><span class="lab" style="left:150px;top:232px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">\(x_B\)</span><span class="lab" style="left:225px;top:232px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(d\)</span><span class="lab" style="left:264px;top:141px;transform:translate(-100%,-50%);font-size:12px;color:var(--frc)">\(F\)（A が受ける）</span><span class="lab" style="left:276px;top:141px;transform:translate(0,-50%);font-size:12px;color:var(--frc)">\(F\)（B が受ける）</span><span class="lab" style="left:114px;top:38px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute)">衝突した位置</span><span class="lab" style="left:364px;top:72px;transform:translate(-100%,-50%);font-size:12px;color:var(--fic)">B</span><span class="lab" style="left:272px;top:88px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">A</span></div><figcaption>破線は衝突した瞬間の B。一体になるまでに A は \(x_A\)、B は \(x_B\) だけ進み、その差が食いこんだ深さ \(d\)。力 \(F\) は A には進む向きと逆、B には進む向きにはたらく。</figcaption></figure>
+<p class="law">仕事とエネルギーの関係（A と B をまとめた系）</p>
+$$F\,d=\frac{M(m+M)}{2m}V^2\qquad\therefore\ F=\cfrc{\frac{M(m+M)V^2}{2md}}$$
+<div class="box"><b>式の立て方</b>
+<p>\(Fd\) がどこから出てくるかを、物体ごとに確かめます。一体になるまでに、地面から見て A が \(x_A\)、B が \(x_B\) だけ進んだとします。A は進む向きと逆に \(F\) を受け、B は進む向きに \(F\) を受けるので、それぞれについて</p>
+<p class="law">運動エネルギーの変化＝された仕事</p>
+$$\text{A：}\ \frac12mV^2-\frac12mv_0^{2}=-Fx_A,\qquad \text{B：}\ \frac12MV^2-0=+Fx_B$$
+<p>2 式を足すと、左辺は \(-\Delta E\)、右辺は \(-F(x_A-x_B)\) です。A は B の表面から深さ \(d\) まで入ったので \(x_A-x_B=d\)。したがって \(\Delta E=Fd\) となります。</p></div>
+<div class="box"><b>補足</b><br><b>内力なのに仕事の和が 0 にならない理由</b>　A が受ける力と B が受ける力は、大きさが同じで逆向きです。それでも仕事の和が 0 にならないのは、<b>力を受ける点の移動距離がちがう</b>（\(x_A\ne x_B\)）からです。A と B がおたがいにずれながら力を及ぼし合うと、ずれた距離の分だけ力学的エネルギーが減ります。動摩擦力で生じる熱が「動摩擦力×すべった距離」になるのと同じしくみです。<br><b>B から見て解く</b>　A の加速度は \(-\dfrac{F}{m}\)、B の加速度は \(+\dfrac{F}{M}\) なので、B から見た A の加速度は \(-\dfrac{F}{m}-\dfrac{F}{M}=-\dfrac{F}{\mu}\)（\(\mu=\dfrac{mM}{m+M}\)）です。B から見ると、A は速さ \(v_0\) で入ってきて、距離 \(d\) だけ進んで止まります。等加速度運動の式 \(0^2-v_0^{2}=2\Bigl(-\dfrac{F}{\mu}\Bigr)d\) から \(F=\dfrac{\mu v_0^{2}}{2d}\) となり、\(v_0=\dfrac{m+M}{m}V\) を入れると同じ答えになります。<br><b>かかる時間と v–t 図</b>　B から見た A の速さは、\(v_0\) から 0 まで一定の割合で減ります。平均の速さは \(\dfrac{v_0}{2}\) なので、食いこむ時間は \(\dfrac{2d}{v_0}\) です。地面から見た v–t 図では、A の線と B の線にはさまれた三角形の面積が \(\dfrac12v_0\cdot\dfrac{2d}{v_0}=d\) になっています。<br><b>それぞれの移動距離</b>　B の式から \(x_B=\dfrac{MV^2}{2F}=\dfrac{m}{m+M}d\)，A は \(x_A=x_B+d=\dfrac{2m+M}{m+M}d\) です。B が重いほど \(x_B\) は小さくなります。</div>
+<div class="box chui"><b>注意点</b>
+<p>・\(\Delta E=Fx_A\) や \(\Delta E=Fx_B\) としないようにします。失われたエネルギーに対応する距離は、地面に対する移動距離ではなく、A が B に対して進んだ距離 \(d\) です。<br>・A だけに注目して \(\frac12mv_0^{2}-\frac12mV^2=Fd\) とするのも誤りです。A の運動エネルギーの減少は \(Fx_A\) で、その一部 \(Fx_B\) は B の運動エネルギーに移っています。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：床の下に、地面から見た A の移動距離 \(x_A\)（青）と B の移動距離 \(x_B\)（紫）、B の中に深さ（オレンジ）が出ます。v–t 図のオレンジの面積が深さと同じ値で増えていき、最後に \(d\) になります。「見る立場」を B にすると、A が \(d\) だけ進んで止まるようすが見られます。</div>
+<button class="goto" data-q="s3">この状況にする</button>
+</div></details>
+
+<details id="d-s4"><summary>設問(4)　衝突直後の C の速さ \(u\) と A′ の速さ \(w\)<span class="ans">答 \(u=V\)，\(w=\dfrac12V\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「はねかえり係数は 0.5」と条件が与えられているので、運動量保存の式とはねかえり係数の式を連立する。衝突は一瞬で、その間 C の糸は鉛直のままなので、張力は水平方向の運動量を変えない。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="衝突直前と直後の A′ と C" style="width:440px;height:200px"><svg width="440" height="200" viewBox="0 0 440 200"><polyline points="20,84 420,84" style="fill:none;stroke:var(--mute);stroke-width:2.4"/><polyline points="290,10 290,75" style="fill:none;stroke:var(--ink);stroke-width:1.3"/><circle cx="290" cy="10" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><polygon points="150,54 214,54 214,84 150,84" style="fill:var(--fic);stroke:none;stroke-width:0;opacity:0.16"/><polyline points="150,54 214,54 214,84 150,84 150,54" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><circle cx="290" cy="75" r="9" style="fill:var(--fr);stroke:var(--ink);stroke-width:1.2"/><line x1="170" y1="42" x2="233" y2="42" style="stroke:var(--acc);stroke-width:2.6"/><path d="M240,42 L231,46.5 L231,37.5 Z" style="fill:var(--acc)"/><polyline points="20,180 420,180" style="fill:none;stroke:var(--mute);stroke-width:2.4"/><polyline points="290,106 290,171" style="fill:none;stroke:var(--ink);stroke-width:1.3"/><circle cx="290" cy="106" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><polygon points="190,150 254,150 254,180 190,180" style="fill:var(--fic);stroke:none;stroke-width:0;opacity:0.16"/><polyline points="190,150 254,150 254,180 190,180 190,150" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><circle cx="290" cy="171" r="9" style="fill:var(--fr);stroke:var(--ink);stroke-width:1.2"/><line x1="210" y1="138" x2="238" y2="138" style="stroke:var(--acc);stroke-width:2.6"/><path d="M245,138 L236,142.5 L236,133.5 Z" style="fill:var(--acc)"/><line x1="302" y1="158" x2="365" y2="158" style="stroke:var(--fr);stroke-width:2.6"/><path d="M372,158 L363,162.5 L363,153.5 Z" style="fill:var(--fr)"/></svg><span class="lab" style="left:205px;top:28px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(V\)</span><span class="lab" style="left:306px;top:74px;transform:translate(0,-50%);font-size:12px;color:var(--fr)">C（\(2m\)）静止</span><span class="lab" style="left:144px;top:69px;transform:translate(-100%,-50%);font-size:12px;color:var(--fic)">A′（\(4m\)）</span><span class="lab" style="left:22px;top:18px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">衝突直前</span><span class="lab" style="left:226px;top:124px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(w\)</span><span class="lab" style="left:338px;top:144px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(u\)</span><span class="lab" style="left:22px;top:114px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">衝突直後</span></div><figcaption>速度はどちらも右向きを正として w, u とおく。衝突の瞬間、糸は鉛直なので、張力は水平方向の運動量を変えない。</figcaption></figure>
+<p>A′ の質量は \(m+M=4m\)、C の質量は \(2m\)。衝突直後の速度を、右向きを正として A′：\(w\)，C：\(u\) とする。</p>
+<p class="law">運動量保存則（A′ と C・水平方向，右向き正）</p>
+$$4mV=4mw+2mu\quad\cdots①$$
+<p class="law">はねかえり係数の式</p>
+$$u-w=0.5\,(V-0)\quad\cdots②$$
+<p>② の \(u=w+\dfrac12V\) を ① に代入すると \(4V=6w+V\)。</p>
+$$\therefore\ w=\cacc{\frac12V},\qquad u=\cfr{V}$$
+<p>どちらも正なので、A′ も C も右向きに進む。</p>
+<div class="box"><b>式の立て方</b>
+<p>衝突後の向きがすぐには分からなくても、速度を「右向き正」の文字 \(w,\ u\) でおけば、式は符号を気にせず立てられます。結果の符号が向きを教えてくれます。</p>
+<p>はねかえり係数の式は「（遠ざかる速さ）＝ \(e\) ×（近づく速さ）」です。衝突前は A′ が C に速さ \(V-0\) で近づき、衝突後は C が A′ から速さ \(u-w\) で遠ざかります。引く順番を「前は（うしろの物体）−（前の物体）、後は（前の物体）−（うしろの物体）」と決めておくと、符号をまちがえません。</p></div>
+<div class="box"><b>補足</b><br><b>重心から見る</b>　A′ と C の重心の速度は \(V_G=\dfrac{4mV}{4m+2m}=\dfrac23V\) です。重心から見ると、衝突前の速度は A′ が \(+\dfrac13V\)，C が \(-\dfrac23V\)。重心から見た衝突では、<b>それぞれの速度が向きを反対にして \(e\) 倍</b>になるので、衝突後は A′ が \(-\dfrac16V\)，C が \(+\dfrac13V\) です。地面から見た速度に戻すと \(w=\dfrac23V-\dfrac16V=\dfrac12V\)，\(u=\dfrac23V+\dfrac13V=V\) となり、連立方程式を解かずに求められます。<br><b>失われる運動エネルギー</b>　重心の運動エネルギーは変わらず、相対運動のエネルギー \(\dfrac12\mu(\text{相対速度})^2\)（\(\mu=\dfrac{4m\cdot2m}{4m+2m}=\dfrac43m\)）だけが変わります。相対速度の大きさが \(V\) から \(eV\) になるので、失われる量は
+$$\frac12\cdot\frac43m\,V^2\,(1-e^2)=\frac23m\cdot\frac34V^2=\frac12mV^2$$
+です。直接計算しても \(\dfrac12\cdot4mV^2-\Bigl(\dfrac12\cdot4m\cdot\dfrac{V^2}{4}+\dfrac12\cdot2mV^2\Bigr)=\dfrac12mV^2\) で一致します。<br><b>はねかえり係数を変えると</b>　一般の \(e\) では \(u=\dfrac{2+2e}{3}V\)，\(w=\dfrac{2-e}{3}V\) です。\(e=1\)（弾性衝突）なら \(u=\dfrac43V\)，\(e=0\)（一体になる）なら \(u=w=\dfrac23V\)（重心の速度）です。\(e=0.5\) のときにちょうど \(u=V\) となり、このあとの設問を \(V\) だけで書けるようになっています。<br><b>糸の張力は衝突に関係しないのか</b>　衝突の瞬間、糸は鉛直なので張力は鉛直方向の力です。また、張力も重力も大きさに限りがある力なので、ごく短い衝突の間に与える力積は無視できます。水平方向の運動量保存が成り立つのはこのためです。衝突直後の C は、円軌道の最下点を水平に速さ \(u\) で動き出します。</div>
+<div class="box chui"><b>注意点</b>
+<p>・A′ の質量を \(M\) や \(3m\) としないようにします。A′ は A と B が一体になったものなので \(m+M=4m\) です。<br>・はねかえり係数の式を \(w-u=0.5V\) とすると、A′ が C を追いこすことになってしまいます。衝突後は前にいる C のほうが速くなります。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：右上に衝突直前・直後の速度、右下に運動量と運動エネルギーの棒が出ます。「見る立場」を重心にすると、A′ と C の速度がどちらも反対向きで半分になることが分かります。\(e\) のスライダーを 1 にすると失われるエネルギーが 0 に、0 にすると 2 つの速度が同じになります。</div>
+<button class="goto" data-q="s4">この状況にする</button>
+</div></details>
+
+<details id="d-s5"><summary>設問(5)　角度 \(\theta\) における糸の張力 \(T\)<span class="ans">答 \(T=\dfrac{2mV^2}{L}+2mg(3\cos\theta-2)\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>C は糸に引かれて半径 \(L\) の円運動をする。時間は聞かれておらず、円運動の途中の時刻は追えないので、速さは力学的エネルギー保存で求め、張力は中心方向の運動方程式で求める。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="角θでのCにはたらく力と速度、高さ" style="width:400px;height:290px"><svg width="400" height="290" viewBox="0 0 400 290"><polyline points="20,236 380,236" style="fill:none;stroke:var(--mute);stroke-width:2.4"/><path d="M78.9,202.7 A190,190 0 0 0 350.3,95.9" style="fill:none;stroke:var(--line);stroke-width:1.2;stroke-dasharray:5 4"/><polyline points="170,36 170,226" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="170,36 315.5,158.1" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><circle cx="170" cy="36" r="3.5" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><line x1="315.5" y1="158.1" x2="255" y2="107.3" style="stroke:var(--frc);stroke-width:2.6"/><path d="M249.7,102.8 L259.5,105.2 L253.7,112.1 Z" style="fill:var(--frc)"/><line x1="315.5" y1="158.1" x2="315.5" y2="213.1" style="stroke:var(--grav);stroke-width:2.6"/><path d="M315.5,220.1 L311,211.1 L320,211.1 Z" style="fill:var(--grav)"/><line x1="315.5" y1="158.1" x2="340.7" y2="179.2" style="stroke:var(--grav);stroke-width:1.8" stroke-dasharray="5 3"/><path d="M346.1,183.7 L336.3,181.4 L342.1,174.5 Z" style="fill:var(--grav)"/><polyline points="315.5,220.1 346.1,183.7" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><line x1="315.5" y1="158.1" x2="348.3" y2="119.1" style="stroke:var(--acc);stroke-width:2.4"/><path d="M352.8,113.7 L350.5,123.5 L343.6,117.7 Z" style="fill:var(--acc)"/><circle cx="315.5" cy="158.1" r="9" style="fill:var(--fr);stroke:var(--ink);stroke-width:1.2"/><path d="M170,70 A34,34 0 0 0 196,57.9" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="372,158.1 372,226" style="fill:none;stroke:var(--grav);stroke-width:1.3"/><polyline points="367,158.1 377,158.1" style="fill:none;stroke:var(--grav);stroke-width:1.3"/><polyline points="367,226 377,226" style="fill:none;stroke:var(--grav);stroke-width:1.3"/><polyline points="315.5,158.1 372,158.1" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="170,226 372,226" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><circle cx="170" cy="226" r="8" style="fill:none;stroke:var(--fr);stroke-width:1.2"/></svg><span class="lab" style="left:188px;top:84px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">\(\theta\)</span><span class="lab" style="left:233.7px;top:100.8px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(T\)</span><span class="lab" style="left:307.5px;top:224.1px;transform:translate(-100%,-50%);font-size:13px;color:var(--grav)">\(2mg\)</span><span class="lab" style="left:354.1px;top:195.7px;transform:translate(0,-50%);font-size:12px;color:var(--grav)">\(2mg\cos\theta\)</span><span class="lab" style="left:362.8px;top:109.7px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(v\)</span><span class="lab" style="left:366px;top:192.1px;transform:translate(-100%,-50%);font-size:12px;color:var(--grav)">\(L(1-\cos\theta)\)</span><span class="lab" style="left:230.8px;top:93.1px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(L\)</span><span class="lab" style="left:162px;top:34px;transform:translate(-100%,-50%);font-size:11px;color:var(--mute)">固定点</span><span class="lab" style="left:156px;top:224px;transform:translate(-100%,-50%);font-size:11px;color:var(--mute)">衝突直後（速さ \(V\)）</span></div><figcaption>C にはたらく力は張力 T（糸にそって固定点の向き）と重力 2mg。重力の糸方向の成分は 2mg cosθ で、固定点と反対向き（θ が π/2 より小さいとき）。</figcaption></figure>
+<p>角 \(\theta\) での C の速さを \(v\) とする。衝突直後の速さは設問(4) より \(u=V\)。</p>
+<p class="law">円運動の運動方程式（C・中心向き正）</p>
+$$2m\frac{v^2}{L}=T-2mg\cos\theta\quad\cdots①$$
+<p class="law">力学的エネルギー保存則（C，最下点を高さの基準）</p>
+$$\frac12\cdot2m\,v^2+2mg\,L(1-\cos\theta)=\frac12\cdot2m\,V^2\quad\cdots②$$
+<p>② より \(v^2=V^2-2gL(1-\cos\theta)\)。これを ① に代入すると</p>
+$$T=\frac{2m}{L}\bigl\{V^2-2gL(1-\cos\theta)\bigr\}+2mg\cos\theta\qquad\therefore\ T=\cfrc{\frac{2mV^2}{L}+2mg(3\cos\theta-2)}$$
+<div class="box"><b>式の立て方</b>
+<p>C にはたらく力は、糸の張力 \(T\)（糸にそって固定点の向き）と重力 \(2mg\)（鉛直下向き）の 2 つです。円運動では、力を「糸の方向（中心方向）」と「円の接線方向」に分けます。糸は鉛直から \(\theta\) だけ傾いているので、重力の糸方向の成分は \(2mg\cos\theta\) で、固定点と反対向きです。中心向きを正として、（質量）×（中心向きの加速度 \(\dfrac{v^2}{L}\)）＝（中心向きの力の和）と書いたのが ① です。</p>
+<p>② の高さは、固定点から C までの鉛直距離が \(L\cos\theta\) なので、最下点から \(L-L\cos\theta\) だけ上がっています。張力はいつも速度に垂直で仕事をしないので、C だけで力学的エネルギーが保存されます。</p></div>
+<div class="box"><b>束縛条件（動きの制約を式にする）</b>
+<p>C は「伸び縮みしない糸」でつながれているので、糸が張っている間は、<b>固定点からの距離がいつも \(L\)</b> です。この制約から、C の速度は糸に垂直（糸の方向の速度は 0）になり、加速度の中心向きの成分は \(\dfrac{v^2}{L}\) に決まります。① の左辺はこの条件を使って書いています。</p>
+<p>張力 \(T\) は、この制約を守るのに必要な分だけ生じる力で、大きさははじめから分かっていません。未知数は \(v\) と \(T\) の 2 つで、式は ①② の 2 本です。束縛条件のおかげで加速度の形が決まり、未知の力 \(T\) を求められます。</p>
+<p>ただし、糸は引くことはできても押すことはできません。この制約が成り立つのは \(T\ge0\) の間だけで、\(T=0\) になると糸がたるみ、束縛が外れます（設問(6)(7)）。</p></div>
+<div class="box"><b>補足</b><br><b>最下点で確かめる</b>　\(\theta=0\) とすると \(T=\dfrac{2mV^2}{L}+2mg\) です。最下点では、重さ \(2mg\) を支える分に、円運動に必要な力 \(2m\dfrac{V^2}{L}\) が加わっています。<br><b>張力の減り方</b>　答えは \(T=\Bigl(\dfrac{2mV^2}{L}+2mg\Bigr)-6mg(1-\cos\theta)\) とも書けます。張力は最下点の値から \(6mg(1-\cos\theta)\) だけ小さくなり、その減り方は \(V\) によりません。最下点と最高点（\(\theta=\pi\)）の張力の差は、いつも \(12mg\)（C の重さの 6 倍）です。<br><b>C と一緒に回る立場</b>　C と一緒に回る立場では、外向きに遠心力 \(2m\dfrac{v^2}{L}\) がはたらき、糸の方向の力がつり合います：\(T=2mg\cos\theta+2m\dfrac{v^2}{L}\)。これは ① と同じ式です。<br><b>接線方向の式はなぜ使わないか</b>　接線方向の運動方程式は \(2m\dfrac{dv}{dt}=-2mg\sin\theta\) で、角度が大きいと時間について解けません。そこで、時刻を追わずに速さが出せるエネルギー保存を使います。</div>
+<div class="box chui"><b>注意点</b>
+<p>・C の質量は \(2m\) です。\(m\) のまま式を立てないようにします。<br>・\(\theta\) が \(\dfrac{\pi}{2}\) をこえると \(\cos\theta\lt0\) となり、重力の糸方向の成分は固定点の向きに変わります。① は符号ごと正しく表しているので、式を書きかえる必要はありません。<br>・① を「力のつり合い」\(T=2mg\cos\theta\) としないようにします。C は糸の方向にも加速度（向心加速度）をもっています。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：赤い矢印が張力、緑が重力（破線はその糸方向の成分）、青が速度です。右上のグラフの赤い点が、いまの \(\theta\) と \(T\) です。式の \(T\) や \(2mg\cos\theta\)，\(L(1-\cos\theta)\) に触れると、図の対応する矢印や高さが光ります。\(V\) を変えると、グラフの曲線が形を変えずに上下に動きます。</div>
+<button class="goto" data-q="s5">この状況にする</button>
+</div></details>
+
+<details id="d-s6"><summary>設問(6)　振動する条件 あ・糸がたるむ条件 い<span class="ans">答 あ \(\sqrt{2gL}\)　い \(\sqrt{5gL}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「\(\theta=\dfrac{\pi}{2}\) をこえずに振動」は、\(\dfrac{\pi}{2}\) までに速さが 0 になって折り返すこと。「\(\dfrac{\pi}{2}\lt\theta\lt\pi\) で糸がたるんだ」は、その範囲で張力が 0 になること。設問(5) の \(v^2\) と \(T\) の式に条件を当てはめる。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="Vによる運動の場合分け" style="width:440px;height:104px"><svg width="440" height="104" viewBox="0 0 440 104"><rect x="30" y="40" width="184.9" height="24" rx="0" style="fill:var(--grav);opacity:0.28"/><rect x="214.9" y="40" width="107.4" height="24" rx="0" style="fill:var(--fr);opacity:0.32"/><rect x="322.3" y="40" width="87.7" height="24" rx="0" style="fill:var(--acc);opacity:0.28"/><line x1="30" y1="64" x2="419" y2="64" style="stroke:var(--mute);stroke-width:1.4"/><path d="M426,64 L417,68.5 L417,59.5 Z" style="fill:var(--mute)"/><polyline points="214.9,34 214.9,70" style="fill:none;stroke:var(--grav);stroke-width:1.8"/><polyline points="322.3,34 322.3,70" style="fill:none;stroke:var(--acc);stroke-width:1.8"/></svg><span class="lab" style="left:122.4px;top:52px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">π/2 をこえずに振動</span><span class="lab" style="left:268.6px;top:52px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">途中で糸がたるむ</span><span class="lab" style="left:366.2px;top:52px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">1 回転</span><span class="lab" style="left:214.9px;top:84px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(\sqrt{2gL}\)</span><span class="lab" style="left:322.3px;top:84px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(\sqrt{5gL}\)</span><span class="lab" style="left:432px;top:64px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">\(V\)</span><span class="lab" style="left:30px;top:82px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(0\)</span><span class="lab" style="left:214.9px;top:24px;transform:translate(-50%,-50%);font-size:11px;color:var(--grav)">あ（θ = π/2 で v = 0）</span><span class="lab" style="left:322.3px;top:24px;transform:translate(-50%,-50%);font-size:11px;color:var(--acc)">い（θ = π で T = 0）</span></div><figcaption>衝突直後の C の速さ V による場合分け。境目の √(2gL) は「あ」に、√(5gL) は「い」に入る。</figcaption></figure>
+<p><b>あ</b>　設問(5) の ② より \(v^2=V^2-2gL(1-\cos\theta)\)。\(\theta=\dfrac{\pi}{2}\) に着くまでに速さが 0 になればよいので、\(\theta=\dfrac{\pi}{2}\) で \(v^2\le0\)。</p>
+$$V^2-2gL\le0\qquad\therefore\ V\le\cgrav{\sqrt{2gL}}$$
+<p><b>い</b>　設問(5) の答えで \(T=0\) となる角を \(\theta_1\) とすると</p>
+$$\frac{2mV^2}{L}+2mg(3\cos\theta_1-2)=0\qquad\therefore\ \cos\theta_1=\frac{2gL-V^2}{3gL}$$
+<p>\(\dfrac{\pi}{2}\lt\theta_1\lt\pi\) は \(-1\lt\cos\theta_1\lt0\) と同じなので</p>
+$$-1\lt\frac{2gL-V^2}{3gL}\lt0\qquad\therefore\ \sqrt{2gL}\lt V\lt\cacc{\sqrt{5gL}}$$
+<div class="box"><b>式の立て方</b>
+<p>\(v^2\) も \(T\) も、\(\theta\) が大きくなる（高く上がる）ほど小さくなります。そこで「どこまで行けるか」は、\(v^2=0\) になる点と \(T=0\) になる点のどちらが先に来るかで決まります。</p>
+<p>い の上限は、\(T\) がいちばん小さくなる最高点（\(\theta=\pi\)）で \(T\lt0\) になってしまう、つまり \(\dfrac{2mV^2}{L}-10mg\lt0\) と考えても同じ \(V\lt\sqrt{5gL}\) が出ます。下限 \(\sqrt{2gL}\) は、\(\theta=\dfrac{\pi}{2}\) をこえる条件で、あ の境目と同じです。</p></div>
+<div class="box"><b>束縛条件として見る</b>
+<p>「糸の長さが \(L\) で一定」という束縛は、\(T\ge0\) の間だけ成り立ちます。計算で \(T\lt0\) が出るのは、「円運動を続けるには糸が C を外向きに押さなければならない」という意味で、糸にはそれができません。そこで \(T=0\) になった瞬間に束縛が外れ、C は重力だけを受ける放物運動に移ります。面から離れる条件が「垂直抗力 \(=0\)」であるのと同じ考え方です。</p></div>
+<div class="box"><b>補足</b><br><b>振動している間は糸がたるまないか</b>　\(\theta\le\dfrac{\pi}{2}\) では \(\cos\theta\ge0\) なので、① より \(T=2m\dfrac{v^2}{L}+2mg\cos\theta\ge0\) です。下半分の範囲で折り返すかぎり、糸がたるむことはありません。折り返し点では \(v=0\) で、\(T=2mg\cos\theta\) です。<br><b>上半分では、止まる前に必ずたるむ</b>　\(V\gt\sqrt{2gL}\) のとき、\(v=0\) となる角 \(\theta_0\) は \(\cos\theta_0=\dfrac{2gL-V^2}{2gL}\)、\(T=0\) となる角 \(\theta_1\) は \(\cos\theta_1=\dfrac{2gL-V^2}{3gL}\) です。分子が負で同じなので \(\cos\theta_1\gt\cos\theta_0\)、つまり \(\theta_1\lt\theta_0\) となり、速さが 0 になる前に張力が 0 になります。たるむ瞬間の速さは ① で \(T=0\) として \(v^2=-gL\cos\theta_1\gt0\) で、C はまだ動いています。<br><b>\(V\ge\sqrt{5gL}\) のとき</b>　最高点でも \(T\ge0\) なので、たるまずに 1 回転します。このとき最高点での速さは \(v^2=V^2-4gL\ge gL\) で、0 ではありません。糸のかわりに軽い棒でつないだ場合は、棒が押すこともできるので、最高点で \(v\gt0\)、すなわち \(V\gt2\sqrt{gL}\) で 1 回転できます。糸と棒で条件がちがうのは、束縛が外れるかどうかの差です。<br><b>等号について</b>　\(V=\sqrt{2gL}\) のときは、ちょうど \(\theta=\dfrac{\pi}{2}\) で \(v=0\)，\(T=0\) となって折り返します。\(\dfrac{\pi}{2}\) を「こえない」ので、あ には等号が入ります。</div>
+<div class="box chui"><b>注意点</b>
+<p>・い を「最高点まで届かない条件」と考えて、\(\theta=\pi\) で \(v^2\lt0\)，すなわち \(V\lt2\sqrt{gL}\) としないようにします。糸の場合、円運動が終わるのは速さが 0 になるときではなく、張力が 0 になるときです。<br>・\(2\sqrt{gL}\lt V\lt\sqrt{5gL}\) のとき、エネルギーだけを見ると最高点に届きそうですが、実際には途中で糸がたるみます。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：\(V\) のスライダーを動かすと、右下の帯の上で「振動／途中でたるむ／1 回転」のどこにいるかが分かります。右上のグラフでは、赤い曲線（張力）が 0 の線と交わる角がたるむ角です。\(V\) が \(\sqrt{2gL}\) より小さいと、曲線が 0 になる前に C が折り返します。</div>
+<button class="goto" data-q="s6">この状況にする</button>
+</div></details>
+
+<details id="d-s7"><summary>設問(7)　\(\theta=\dfrac{2\pi}{3}\) でたるんだ後の最高点の高さ \(h\)<span class="ans">答 \(h=\dfrac{27}{16}L\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「\(\theta=\dfrac{2\pi}{3}\) のときに糸がたるんだ」は、そこで \(T=0\) ということ。設問(5) の ① からその瞬間の速さが決まる。たるんだ後は重力だけを受ける放物運動なので、最高点は速度の鉛直成分が 0 になる点である。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="糸がたるむ点と放物運動の最高点" style="width:440px;height:320px"><svg width="440" height="320" viewBox="0 0 440 320"><polyline points="20,305 420,305" style="fill:none;stroke:var(--mute);stroke-width:2.4"/><circle cx="270" cy="176" r="120" style="fill:none;stroke:line;stroke-width:1.2;stroke-dasharray:5 4"/><polyline points="270,176 270,296" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="270,176 373.9,116" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><circle cx="270" cy="176" r="3.5" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><polyline points="270,296 276.3,295.8 282.5,295.3 288.8,294.5 294.9,293.4 301.1,291.9 307.1,290.1 313,288 318.8,285.6 324.5,282.9 330,279.9 335.4,276.6 340.5,273.1 345.5,269.3 350.3,265.2 354.9,260.9 359.2,256.3 363.3,251.5 367.1,246.5 370.6,241.4 373.9,236 376.9,230.5 379.6,224.8 382,219 384.1,213.1 385.9,207.1 387.4,200.9 388.5,194.8 389.3,188.5 389.8,182.3 390,176 389.8,169.7 389.3,163.5 388.5,157.2 387.4,151.1 385.9,144.9 384.1,138.9 382,133 379.6,127.2 376.9,121.5 373.9,116" style="fill:none;stroke:var(--fr);stroke-width:2"/><polyline points="373.9,116 373.1,114.6 372.2,113.2 371.4,111.8 370.5,110.5 369.7,109.3 368.8,108 368,106.9 367.1,105.8 366.3,104.7 365.4,103.7 364.6,102.7 363.7,101.8 362.9,100.9 362,100.1 361.2,99.4 360.3,98.6 359.5,98 358.6,97.3 357.8,96.7 357,96.2 356.1,95.7 355.3,95.3 354.4,94.9 353.6,94.6 352.7,94.3 351.9,94 351,93.8 350.2,93.7 349.3,93.6 348.5,93.5 347.6,93.5 346.8,93.5 345.9,93.6 345.1,93.8 344.2,94 343.4,94.2 342.5,94.5 341.7,94.8 340.8,95.2 340,95.6 339.1,96.1 338.3,96.6 337.4,97.2 336.6,97.8 335.7,98.5 334.9,99.2 334,99.9 333.2,100.8 332.3,101.6 331.5,102.5 330.6,103.5 329.8,104.5 329,105.5 328.1,106.6 327.3,107.8 326.4,109 325.6,110.2 324.7,111.5 323.9,112.8 323,114.2 322.2,115.7 321.3,117.1 320.5,118.7 319.6,120.2 318.8,121.9 317.9,123.5 317.1,125.3 316.2,127 315.4,128.9 314.5,130.7 313.7,132.6 312.8,134.6 312,136.6 311.1,138.7 310.3,140.8 309.4,142.9 308.6,145.1 307.7,147.4 306.9,149.7 306,152 305.2,154.4 304.3,156.9 303.5,159.4 302.6,161.9 301.8,164.5 300.9,167.1 300.1,169.8 299.3,172.5 298.4,175.3 297.6,178.1 296.7,181 295.9,183.9 295,186.9 294.2,189.9 293.3,193 292.5,196.1 291.6,199.3 290.8,202.5 289.9,205.7 289.1,209 288.2,212.4 287.4,215.8 286.5,219.2 285.7,222.7 284.8,226.3 284,229.9 283.1,233.5 282.3,237.2 281.4,240.9 280.6,244.7 279.7,248.6 278.9,252.5 278,256.4 277.2,260.4 276.3,264.4 275.5,268.5 274.6,272.6 273.8,276.8 272.9,281 272.1,285.2 271.3,289.6 270.4,293.9" style="fill:none;stroke:var(--acc);stroke-width:2;stroke-dasharray:6 4"/><line x1="373.9" y1="116" x2="354.8" y2="82.9" style="stroke:var(--acc);stroke-width:2.4"/><path d="M351.3,76.8 L359.7,82.4 L351.9,86.9 Z" style="fill:var(--acc)"/><line x1="375.9" y1="116" x2="375.9" y2="83.8" style="stroke:var(--fr);stroke-width:2" stroke-dasharray="5 3"/><path d="M375.9,76.8 L380.4,85.8 L371.4,85.8 Z" style="fill:var(--fr)"/><polyline points="351.3,76.8 373.9,76.8" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><circle cx="373.9" cy="116" r="8" style="fill:var(--fr);stroke:var(--ink);stroke-width:1.2"/><circle cx="347.9" cy="93.5" r="5" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><circle cx="270" cy="296" r="8" style="fill:none;stroke:var(--fr);stroke-width:1.2"/><path d="M270,202 A26,26 0 0 0 292.5,163" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="96,116 96,296" style="fill:none;stroke:var(--grav);stroke-width:1.3"/><polyline points="91,116 101,116" style="fill:none;stroke:var(--grav);stroke-width:1.3"/><polyline points="91,296 101,296" style="fill:none;stroke:var(--grav);stroke-width:1.3"/><polyline points="96,93.5 96,116" style="fill:none;stroke:var(--fr);stroke-width:1.3"/><polyline points="91,93.5 101,93.5" style="fill:none;stroke:var(--fr);stroke-width:1.3"/><polyline points="91,116 101,116" style="fill:none;stroke:var(--fr);stroke-width:1.3"/><polyline points="52,93.5 52,296" style="fill:none;stroke:var(--acc);stroke-width:1.3"/><polyline points="47,93.5 57,93.5" style="fill:none;stroke:var(--acc);stroke-width:1.3"/><polyline points="47,296 57,296" style="fill:none;stroke:var(--acc);stroke-width:1.3"/><polyline points="88,116 373.9,116" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="44,93.5 347.9,93.5" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="44,296 270,296" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/></svg><span class="lab" style="left:104px;top:206px;transform:translate(0,-50%);font-size:12px;color:var(--grav)">\(\dfrac32L\)</span><span class="lab" style="left:104px;top:103.8px;transform:translate(0,-50%);font-size:12px;color:var(--fr)">\(H\)</span><span class="lab" style="left:44px;top:194.8px;transform:translate(-100%,-50%);font-size:13px;color:var(--acc)">\(h\)</span><span class="lab" style="left:347.3px;top:66.8px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(v\)</span><span class="lab" style="left:383.9px;top:91.5px;transform:translate(0,-50%);font-size:12px;color:var(--fr)">\(v\sin\dfrac{2\pi}{3}\)</span><span class="lab" style="left:300px;top:190px;transform:translate(0,-50%);font-size:12px;color:var(--mute)">\(\dfrac{2\pi}{3}\)</span><span class="lab" style="left:387.9px;top:124px;transform:translate(0,-50%);font-size:11px;color:var(--frc)">糸がたるむ点（T = 0）</span><span class="lab" style="left:337.9px;top:91.5px;transform:translate(-100%,-50%);font-size:11px;color:var(--acc)">最高点</span><span class="lab" style="left:284px;top:292px;transform:translate(0,-50%);font-size:11px;color:var(--mute)">最初の位置</span></div><figcaption>θ = 2π/3 で張力が 0 になり、C は円からはなれて放物運動をする（青の破線）。たるむ瞬間の速度は糸に垂直で、水平から 60° 上向き。最高点では速度の鉛直成分だけが 0 になる。</figcaption></figure>
+<p>たるむ瞬間の速さを \(v\) とする。① で \(T=0\)，\(\theta=\dfrac{2\pi}{3}\) として</p>
+<p class="law">円運動の運動方程式（C・中心向き正，\(T=0\)）</p>
+$$2m\frac{v^2}{L}=0-2mg\cos\frac{2\pi}{3}=mg\qquad\therefore\ v=\sqrt{\frac{gL}{2}}$$
+<p>このときの速度は糸に垂直で、水平から \(60^\circ\) 上向き。鉛直成分は \(v\sin\dfrac{2\pi}{3}=\dfrac{\sqrt3}{2}v\)。たるんだ点から最高点までの高さを \(H\) とする。</p>
+<p class="law">等加速度運動の式（鉛直方向，上向き正）</p>
+$$0^2-\Bigl(\frac{\sqrt3}{2}v\Bigr)^2=-2gH\qquad\therefore\ H=\frac{3v^2}{8g}=\frac{3}{16}L$$
+<p>たるんだ点の高さは \(L\Bigl(1-\cos\dfrac{2\pi}{3}\Bigr)=\dfrac32L\) なので</p>
+$$h=\frac32L+\frac{3}{16}L\qquad\therefore\ h=\cacc{\frac{27}{16}L}$$
+<div class="box"><b>式の立て方</b>
+<p>たるむ瞬間までは円運動なので、速度は円の接線方向（糸に垂直）です。糸が鉛直下向きから \(\theta\) だけ回っているとき、速度の向きも水平右向きから \(\theta\) だけ回っています。したがって速度の成分は（水平，鉛直）＝\((v\cos\theta,\ v\sin\theta)\) で、\(\theta=\dfrac{2\pi}{3}\) では \(\Bigl(-\dfrac12v,\ \dfrac{\sqrt3}{2}v\Bigr)\)、つまり左上向きです。</p>
+<p>たるんだ後は、水平方向は等速、鉛直方向は加速度 \(-g\) の等加速度運動です。最高点の高さだけなら、鉛直方向の式 1 本で求められます。最後に、たるんだ点の高さ \(\dfrac32L\) を足して「最初の位置からの高さ」にします。</p></div>
+<div class="box"><b>補足</b><br><b>エネルギー保存で求める（別解）</b>　最高点でも水平方向の速度 \(-\dfrac12v\) は残っています。衝突直後から最高点までで力学的エネルギー保存を使うと
+$$\frac12\cdot2m\,V^2=2mgh+\frac12\cdot2m\Bigl(\frac v2\Bigr)^2$$
+です。\(\theta=\dfrac{2\pi}{3}\) でたるむ \(V\) は、設問(6) の \(\cos\theta_1=\dfrac{2gL-V^2}{3gL}=-\dfrac12\) から \(V^2=\dfrac72gL\)。\(v^2=\dfrac12gL\) と合わせて \(h=\dfrac{V^2}{2g}-\dfrac{v^2}{8g}=\dfrac74L-\dfrac1{16}L=\dfrac{27}{16}L\) となり、同じ答えになります。<br><b>速さが全部高さに変わるわけではない</b>　もし運動エネルギーがすべて位置エネルギーに変われば、高さは \(\dfrac{V^2}{2g}=\dfrac{28}{16}L\) です。実際の最高点がそれより \(\dfrac1{16}L\) だけ低いのは、水平方向の運動のエネルギーが残っているからです。<br><b>最高点まで糸はたるんだままか</b>　たるんでから最高点までにかかる時間は \(\dfrac{\sqrt3v}{2g}\)、その間に左へ \(\dfrac v2\cdot\dfrac{\sqrt3v}{2g}=\dfrac{\sqrt3}{8}L\) だけ進みます。最高点は固定点から水平に \(\dfrac{3\sqrt3}{8}L\)、鉛直に \(\dfrac{11}{16}L\) の位置で、固定点からの距離は \(\dfrac{\sqrt{229}}{16}L\fallingdotseq0.95L\) です。\(L\) より短いので、最高点では糸はまだたるんでいて、放物運動として計算してよいことが確かめられます。C はその後、放物線を描いて落ちていき、固定点からの距離がふたたび \(L\) になったところで糸が張ります。<br><b>一般の角でたるむとき</b>　角 \(\theta_1\) でたるむなら、\(v^2=-gL\cos\theta_1\) なので \(h=L(1-\cos\theta_1)-\dfrac12L\cos\theta_1\sin^2\theta_1\) です。アニメーションの設問(6) で \(V\) を変えると、この高さが表示されます。</div>
+<div class="box chui"><b>注意点</b>
+<p>・最高点で速さが 0 になるとして、\(\dfrac12\cdot2mv^2=2mgH\) としないようにします。0 になるのは速度の鉛直成分だけです。<br>・\(H=\dfrac{3}{16}L\) で止めず、たるんだ点の高さ \(\dfrac32L\) を足します。問われているのは「最初の位置（\(\theta=0\)）からの高さ」です。<br>・円の最高点（高さ \(2L\)）には届きません。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：この設問では、\(\theta=\dfrac{2\pi}{3}\) でちょうどたるむように \(V=\sqrt{\dfrac72gL}\) に自動で合わせています。たるんだ後の道すじ（青の破線）が円の内側を通り、最高点が \(\dfrac{27}{16}L\) の高さになります。式の \(H\) や \(\dfrac32L\)，\(h\) に触れると、左の高さの目盛りが光ります。\(L\) や \(m\) を変えても、\(h\div L\) は変わりません。</div>
+<button class="goto" data-q="s7">この状況にする</button>
+</div></details>
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);c2.fillText(r.t,cx,yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0));cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0-14,CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,true);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,true);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ================= model =================
+ Part 1 (s1–s3): A (mass m, speed v0) digs into B (mass M, at rest) against a constant force F until both move at V.
+   contact at t=0:  x_A = v0 t − F t²/(2m),  x_B = F t²/(2M)  (0<t<τ),  τ = 2d/v0,  F = μ v0²/(2d),  μ = mM/(m+M).
+   Shown in uniform slow motion (time factor tf = τ/2.2).
+ Part 2 (s4–s7): A′ (4m, speed V) hits C (2m, hanging on a string of length L), restitution e (0.5 in the problem):
+   u = (2+2e)V/3, w = (2−e)V/3.  C: θ¨ = −(g/L) sinθ (RK4), T = 2m(Lθ˙² + g cosθ).
+   T reaches 0 for π/2<θ<π → projectile until the string is taut again. */
+if(!window.PMODE)window.PMODE={h:d=>d,on:()=>true,c:()=>false};
+const G=9.8;
+const st={q:"s1",m:1,M:3,v0:8,d:0.3,V:5,L:1,e:0.5,view:0,spd:1};
+const SL=[
+ ["m","m","物体 A の質量","kg",0.5,3,0.1,1,"all"],
+ ["M","M","物体 B の質量","kg",0.5,10,0.1,1,"s1 s2 s3"],
+ ["v0","v₀","衝突直前の A の速さ","m/s",2,12,0.1,1,"s1 s2 s3"],
+ ["d","d","食いこむ深さ","m",0.1,0.6,0.01,2,"s1 s2 s3"],
+ ["V","V","衝突直前の A′ の速さ","m/s",1,11,0.05,2,"s4 s5 s6"],
+ ["L","L","糸の長さ","m",0.5,2,0.05,2,"s4 s5 s6 s7"],
+ ["e","e","はねかえり係数（問題では 0.5）","",0,1,0.05,2,"s4"],
+ ["spd","","再生の速さ","倍",0.1,2,0.1,1,"all"]];
+const NAMES={pA:"衝突直前の ‹A› の運動量 mv₀",pAB:"一体になった後の運動量 (m+M)V",vA:"‹A› の速度",vB:"‹B› の速度",KA0:"衝突直前の ‹A› の運動エネルギー",KAB:"一体になった後の運動エネルギー",Q:"失われた力学的エネルギー",F:"‹A› と ‹B› がおたがいに及ぼす力 F（作用・反作用）",d:"食いこんだ深さ（‹B› から見た ‹A› の移動距離）",xA:"地面から見た ‹A› の移動距離 x_A",xB:"地面から見た ‹B› の移動距離 x_B",pA4:"衝突直前の ‹A›′ の運動量 4mV",w:"衝突直後の ‹A›′ の速度 w",u:"衝突直後の ‹C› の速度 u",rel:"近づく速さ・遠ざかる速さ（相対速度）",v:"‹C› の速さ v",T:"糸の張力 T",gc:"重力の糸方向の成分 2mg cosθ",h:"最下点からの高さ L(1 − cosθ)",V0:"衝突直後の ‹C› の速さ（＝ V）",K:"‹C› の運動エネルギー",U:"‹C› の重力による位置エネルギー",H:"たるんでから最高点までの高さ H",h0:"糸がたるむ点の高さ 3L/2",hh:"最高点の高さ h",vy:"たるむ瞬間の速度の鉛直成分 v sinθ",za:"境目の速さ √(2gL)（あ）",zb:"境目の速さ √(5gL)（い）",th90:"θ = π/2 での速さ",thpi:"θ = π での張力"};
+const cv=mkCv($("#cv"),n=>n?[480,1000]:[1000,660]);
+let SIM=null,S=null;
+const isP1=()=>/^s[123]$/.test(st.q);
+const VW=()=>(isP1()||st.q==="s4")?st.view:0;
+const eU=()=>st.q==="s4"?st.e:0.5;
+const Vc=()=>st.q==="s7"?Math.sqrt(3.5*G*st.L):st.V;
+const f=(v,d=2)=>isFinite(v)?v.toFixed(d):"—";
+
+function mk1(){const{m,M,v0,d}=st,V=m*v0/(m+M),mu=m*M/(m+M),dE=0.5*mu*v0*v0,F=dE/d,tau=2*d/v0,tf=tau/2.2;
+ const xa=v0*tau-F*tau*tau/(2*m),xb=F*tau*tau/(2*M);
+ const at=t=>{if(t<0)return{xA:v0*t,vA:v0,xB:0,vB:0,ph:0};if(t<tau)return{xA:v0*t-F*t*t/(2*m),vA:v0-F*t/m,xB:F*t*t/(2*M),vB:F*t/M,ph:1};
+  return{xA:xa+V*(t-tau),vA:V,xB:xb+V*(t-tau),vB:V,ph:2}};
+ return{p:1,m,M,v0,d,V,mu,dE,F,tau,tf,xa,xb,E0:0.5*m*v0*v0,t0:-1.0*tf,T:tau+1.5*tf,ev:[{t:0,k:"hit",d:0.8},{t:tau,k:"merge",d:1.2}],at}}
+
+function mk2(){const m=st.m,L=st.L,V=Vc(),e=eU(),q=st.q,u=(2+2*e)*V/3,w=(2-e)*V/3,tf=q==="s4"?Math.min(1,0.8*L/V):1;
+ const pre=(q==="s4"?1.1:Math.min(0.6,1.5*L/V))*tf,h=0.001,X=[],Y=[],VX=[],VY=[],TH=[],TT=[],MD=[];
+ let th=0,om=u/L,t=0,mode=0,x=0,y=0,vx=u,vy=0,end="",thS=null,vS=0,tS=null,top=null,tTurn=null,zc=0,xs=0,ys=0,vxs=0,vys=0;
+ const ev=[{t:0,k:"col",d:1.0}],acc=a=>-(G/L)*Math.sin(a);
+ const push=()=>{X.push(x);Y.push(y);VX.push(vx);VY.push(vy);TH.push(th);TT.push(mode?0:2*m*(L*om*om+G*Math.cos(th)));MD.push(mode)};
+ push();
+ while(t<12&&!end){
+  if(!mode){const k1t=om,k1o=acc(th),k2t=om+h/2*k1o,k2o=acc(th+h/2*k1t),k3t=om+h/2*k2o,k3o=acc(th+h/2*k2t),k4t=om+h*k3o,k4o=acc(th+h*k3t);
+   const th1=th+h/6*(k1t+2*k2t+2*k3t+k4t),om1=om+h/6*(k1o+2*k2o+2*k3o+k4o);
+   if(tTurn==null&&om>0&&om1<=0)tTurn=t+h;
+   if(th>0&&th1<=0)zc++;else if(th<0&&th1>=0){zc++;if(zc>=2)end="swing"}
+   th=th1;om=om1;t+=h;
+   if(L*om*om+G*Math.cos(th)<0&&om>0){const cs=(2*G*L-u*u)/(3*G*L);th=Math.acos(Math.max(-1,Math.min(1,cs)));vS=Math.sqrt(Math.max(0,-G*L*cs));om=vS/L;mode=1;thS=th;tS=t;
+    xs=L*Math.sin(th);ys=L-L*Math.cos(th);vxs=vS*Math.cos(th);vys=vS*Math.sin(th);ev.push({t:tS,k:"slack",d:1.2});
+    top={t:tS+vys/G,x:xs+vxs*vys/G,y:ys+vys*vys/(2*G)};ev.push({t:top.t,k:"top",d:1.2})}
+   if(th>=2*Math.PI)end="loop";
+   x=L*Math.sin(th);y=L-L*Math.cos(th);vx=L*om*Math.cos(th);vy=L*om*Math.sin(th)}
+  else{t+=h;const s=t-tS;x=xs+vxs*s;y=ys+vys*s-0.5*G*s*s;vx=vxs;vy=vys-G*s;if(s>0.05&&x*x+(y-L)*(y-L)>=L*L)end="taut";if(y<0)end="taut"}
+  push()}
+ const N=X.length,tEnd=(N-1)*h,T=q==="s4"?Math.min(tEnd,1.04*L/V):tEnd;
+ const at=tt=>{if(tt<0)return{x:0,y:0,vx:0,vy:0,th:0,T:2*m*G,md:0,xA:V*tt,vA:V,pre:1};
+  const fi=Math.min(N-1,tt/h),i=Math.min(N-2,Math.floor(fi)),a=fi-i,lp=A=>A[i]+(A[i+1]-A[i])*a;
+  return{x:lp(X),y:lp(Y),vx:lp(VX),vy:lp(VY),th:lp(TH),T:MD[i]?0:lp(TT),md:MD[Math.min(N-1,Math.round(fi))],xA:w*tt,vA:w,pre:0}};
+ const u2=u*u,thMax=u2<=2*G*L?Math.acos(1-u2/(2*G*L)):thS!=null?thS:Math.PI;
+ return{p:2,m,L,V,e,u,w,tf,t0:-pre,T,ev:ev.filter(e=>e.t<=T+1e-9),at,X,Y,MD,N,h,end,thS,vS,tS,top,tTurn,thMax,VG:2*V/3,
+  Tth:a=>2*m*u2/L+2*m*G*(3*Math.cos(a)-2)}}
+function holdEv(e){const q=st.q;if(SIM.p===1)return true;if(e.k==="col")return q==="s4";if(e.k==="slack")return true;if(e.k==="top")return q==="s6"||q==="s7";return false}
+function restart(){SIM=isP1()?mk1():mk2();S={t:SIM.t0,hold:0,done:{},holding:null};updMarks()}
+function onParam(k){restart()}
+function step(dt){if(!S)return;const tf=SIM.tf;dt=Math.max(0,dt)*tf;
+ for(const e of SIM.ev){if(!holdEv(e)||!PMODE.on())continue;if(!S.done[e.k]&&S.t<e.t&&S.t+dt>=e.t){S.t=e.t;S.hold=0;S.done[e.k]=1;S.holding=e;break}}
+ if(S.holding){S.hold+=dt/tf;if(S.hold<PMODE.h(S.holding.d||1.2))return;S.holding=null}
+ S.t+=dt;if(S.t>SIM.T+1.6*tf)restart()}
+const tNow=()=>Math.min(S.t,SIM.T);
+/* ---------- helpers ---------- */
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=52,r=24,t=56,b=36){return{x:B.x+l,y:B.y+t,w:B.w-l-r,h:B.h-t-b}}
+function pill(c,l,x,y,B){c.font="700 13px "+JF;const w=c.measureText(l).width+20,x0=Math.max(B.x+4,Math.min(B.x+B.w-w-4,x-w/2));c.fillStyle=CL.bg;c.strokeStyle=CL.acc;c.lineWidth=1.5;c.beginPath();c.roundRect?c.roundRect(x0,y-12,w,24,6):c.rect(x0,y-12,w,24);c.fill();c.stroke();txt(c,l,x0+w/2,y,CL.acc,{s:13,b:1,al:"center"})}
+const EVL={hit:"衝突：‹A› が ‹B› に食いこみ始める",merge:"‹A› と ‹B› の速度がそろう（一体になる）",col:"衝突：‹A›′ が ‹C› を押す",slack:"張力が 0 → 糸がたるむ",top:"最高点（速度の鉛直成分が 0）"};
+function sbar(c,x,y,w,h,segs,tot){let cx=x;
+ segs.forEach(([v,col,lab,k,val],i)=>{const ww=Math.max(0,Math.min(w,w*v/tot));if(ww>0.5){glow(c,k,col);rect(c,cx,y,ww,h,alpha(col,HL(k)?0.9:0.55),col,HL(k)?2.5:1.2);noglow(c)}cx+=ww;
+  const ly=y+h+15+i*17;rect(c,x,ly-5,10,10,alpha(col,0.7),col,1);txt(c,lab,x+16,ly,HL(k)?col:CL.ink,{s:12,m:1,b:HL(k)});txt(c,val,x+w,ly,col,{s:12,m:1,al:"right",b:1})});
+ rect(c,x,y,w,h,null,CL.mute,1)}
+function vlab(c,k,lab,x,y,col,al){ktag(c,k,lab,x,y,col,{m:1,s:13,al:al||"center"})}
+
+/* ================= part 1 : A digs into B ================= */
+function draw1(c,B,sim){const n=cv.narrow,q=st.q,t=tNow(),s=sim.at(t),view=VW(),off=view===1?s.xB:view===2?sim.V*t:0,vf=view===1?s.vB:view===2?sim.V:0;
+ const x0=n?-0.78:-1.05,x1=n?2.5:2.85,sc=B.w/(x1-x0),fy=B.y+B.h-(n?92:84),X=x=>B.x+sc*(x-off-x0),bw=1.2,bh=n?1.0:0.62,ay=fy-bh*sc/2;
+ ttl(c,B,{s1:"設問(1)　‹A› が ‹B› に食いこんで一体になる",s2:"設問(2)　一体になるまでに失われる力学的エネルギー",s3:"設問(3)　食いこむときにはたらく力 F と仕事"}[q],["地面から見た運動。矢印は速度（数字は m/s）","‹B› から見た運動：‹A› は深さ d だけ進んで止まる","重心から見た運動：‹A› と ‹B› が近づいて、どちらも止まる"][view]);
+ txt(c,`スロー再生（実際の約 1/${Math.round(1/sim.tf)} の速さ）`,B.x+B.w-12,B.y+(n?52:16),CL.mute,{s:11,al:"right"});
+ /* floor + ticks fixed to the ground */
+ line(c,[[B.x,fy],[B.x+B.w,fy]],CL.road,2.5);
+ for(let k=Math.ceil((x0+off)/0.2);k*0.2<x1+off;k++){const xx=X(k*0.2);line(c,[[xx,fy],[xx-5,fy+7]],CL.road,1.2)}
+ if(t>=0){line(c,[[X(0),fy-bh*sc-26],[X(0),fy+(q==="s3"?66:12)]],CL.mute,1,[4,4]);txt(c,n?"衝突した位置":"衝突した位置（地面に固定）",X(0)-4,fy-bh*sc-34,CL.mute,{s:11,al:view?"center":"right"})}
+ /* block B */
+ rect(c,X(s.xB),fy-bh*sc,bw*sc,bh*sc,alpha(CL.fic,0.16),CL.ink,1.6);txt(c,"‹B› (M)",X(s.xB)+bw*sc-8,fy-bh*sc+14,CL.fic,{m:1,s:13,b:1,al:"right"});
+ if(s.xA>s.xB)line(c,[[X(s.xB),ay],[X(s.xA),ay]],alpha(CL.mute,0.8),5);
+ /* forces */
+ if(s.ph===1){const Fl=n?46:84,y2=ay+(n?14:18);karrow(c,"F",X(s.xA)-6,y2,X(s.xA)-6-Fl,y2,CL.frc,3);karrow(c,"F",X(s.xA)+6,y2,X(s.xA)+6+Fl,y2,CL.frc,3);
+  vlab(c,"F",n?"F (‹A› が受ける)":"F (‹A› が ‹B› から受ける)",X(s.xA)-10,y2+(n?15:17),CL.frc,"right");vlab(c,"F",n?"F (‹B› が受ける)":"F (‹B› が ‹A› から受ける)",X(s.xA)+10,y2+(n?15:17),CL.frc,"left")}
+ /* A */
+ glow(c,"vA",CL.acc);dot(c,X(s.xA),ay,n?6:7,CL.acc,CL.ink,1.2);noglow(c);txt(c,"‹A› (m)",X(s.xA)-(n?8:10),ay-(n?12:14),CL.acc,{m:1,s:13,b:1,al:"right"});
+ /* velocities */
+ const vs=(n?80:150)/Math.max(6,sim.v0),va=s.vA-vf,vb=s.vB-vf,yA=ay-(n?30:34),yB=fy-bh*sc-12;
+ if(Math.abs(va)>1e-3){karrow(c,["vA","pA"],X(s.xA),yA,X(s.xA)+vs*va,yA,CL.acc,3);vlab(c,"vA",f(va),X(s.xA)+vs*va/2,yA-13,CL.acc)}else vlab(c,"vA","0",X(s.xA)+12,yA,CL.acc,"left");
+ const xb=X(s.xB)+bw*sc*0.62;
+ if(Math.abs(vb)>1e-3){karrow(c,["vB","pAB"],xb,yB,xb+vs*vb,yB,CL.fic,3);vlab(c,"vB",f(vb),xb+vs*vb/2,yB-13,CL.fic)}else vlab(c,"vB","0",xb,yB-2,CL.fic);
+ /* depth and displacements */
+ if(s.xA>s.xB+1e-4&&(q==="s3"||HL("d")))dimH(c,X(s.xB),X(s.xA),ay+(n?44:52),"",CL.fr,"d"),vlab(c,"d",(s.ph===2?"d = ":"")+f(s.xA-s.xB,3)+" m",(X(s.xB)+X(s.xA))/2,ay+(n?59:68),CL.fr);
+ if(t>0&&(q==="s3"||HL(["xA","xB"]))){dimH(c,X(0),X(s.xA),fy+24,"",CL.acc,"xA");vlab(c,"xA","x_A = "+f(s.xA,3)+" m",X(s.xA)+10,fy+24,CL.acc,"left");dimH(c,X(0),X(s.xB),fy+52,"",CL.fic,"xB");vlab(c,"xB","x_B = "+f(s.xB,3)+" m",X(s.xB)+10,fy+52,CL.fic,"left")}
+ if(S.holding)pill(c,EVL[S.holding.k],B.x+B.w/2,B.y+(n?74:58),B)}
+function drawVT(c,B,sim){const view=VW(),g=gbox(B,48,30,62,34),t0=sim.t0,t1=sim.T,t=tNow(),tau=sim.tau,vfA=tt=>{const s=sim.at(tt);return view===1?s.vB:view===2?sim.V:0};
+ ttl(c,B,"速度の時間変化（v–t 図）",["地面から見た速度。2 本の線の間の面積が食いこんだ深さ","‹B› から見た速度（‹B› はいつも 0）","重心から見た速度（一体になると 0）"][view]);
+ const vmin=view===2?-sim.V*1.3:-sim.v0*0.06,vmax=(view===2?sim.v0-sim.V:sim.v0)*1.16;
+ const ax=axes(c,g,[t0,t1],[vmin,vmax],{y0:0,x0:t0,xl:"t",yl:"v [m/s]",xt:[[0,"0"],[tau,(tau*1000).toFixed(0)+" ms"]]}),{X,Y}=ax;
+ const ks=[t0,0,tau,t1],pa=ks.map(k=>[X(k),Y(sim.at(k).vA-vfA(k))]),pb=ks.map(k=>[X(k),Y(sim.at(k).vB-vfA(k))]);
+ /* area between the lines = depth */
+ if(t>0){const te=Math.min(t,tau),sa=sim.at(te),vf=vfA(te);c.beginPath();c.moveTo(X(0),pa[1][1]);c.lineTo(X(te),Y(sa.vA-vf));c.lineTo(X(te),Y(sa.vB-vf));c.lineTo(X(0),pb[1][1]);c.closePath();c.fillStyle=alpha(CL.fr,HL("d")?0.5:0.25);c.fill();
+  if(te>tau*0.45)vlab(c,"d","面積 = "+f(sa.xA-sa.xB,3)+" m",X(tau*0.34),(pa[1][1]+pb[1][1])/2+(view===2?0:8),CL.fr)}
+ line(c,pa,alpha(CL.acc,0.35),2);line(c,pb,alpha(CL.fic,0.35),2);
+ const cut=(P,key,col)=>{const pts=[];ks.forEach((k,i)=>{if(k<=t)pts.push(P[i])});const s=sim.at(t),v=(key==="vA"?s.vA:s.vB)-vfA(t);pts.push([X(t),Y(v)]);glow(c,key,col);line(c,pts,col,W_(key,2.6));noglow(c);dot(c,X(t),Y(v),4.5,col,CL.bg,1.5)};
+ cut(pa,"vA",CL.acc);cut(pb,"vB",CL.fic);
+ const vV=view===0?sim.V:0;line(c,[[g.x,Y(vV)],[g.x+g.w,Y(vV)]],CL.mute,1,[4,4]);
+ if(view===0){txt(c,"V = "+f(sim.V),g.x+g.w,Y(vV)-10,CL.mute,{m:1,s:12,al:"right"});txt(c,"v₀",g.x-6,Y(sim.v0),CL.acc,{m:1,s:12,al:"right"})}
+ txt(c,"‹A›",X(t0)+8,pa[0][1]-11,CL.acc,{m:1,s:13,b:1});txt(c,"‹B›",X(t0)+8,pb[0][1]+(view===2?12:-11),CL.fic,{m:1,s:13,b:1})}
+function drawBars1(c,B,sim){const view=VW(),s=sim.at(tNow()),{m,M}=sim,x=B.x+26,w=B.w-52;
+ const KA=0.5*m*s.vA*s.vA,KB=0.5*M*s.vB*s.vB,Q=Math.max(0,sim.E0-KA-KB),E0=sim.E0;
+ ttl(c,B,"力学的エネルギーと運動量の内わけ",view===2?"重心から見ると、相対運動のエネルギーがすべて失われる":view===1?"棒は地面から見た値（‹B› は加速するので慣性系ではない）":"運動量の和は一定。エネルギーは食いこむぶんだけ減る");
+ let y=B.y+62;txt(c,"エネルギー [J]（全体 = ½mv₀² = "+f(E0,1)+"）",x,y-12,CL.mute,{s:12,m:1});
+ if(view===2){const KG=0.5*(m+M)*sim.V**2,Kr=0.5*sim.mu*(s.vA-s.vB)**2;sbar(c,x,y,w,24,[[KG,CL.grav,"重心の運動 ½(m+M)V²","KAB",f(KG,1)],[Kr,CL.acc,"相対運動 ½μ(v_A − v_B)²","vA",f(Kr,1)],[Q,CL.frc,"失われたエネルギー","Q",f(Q,1)]],E0)}
+ else sbar(c,x,y,w,24,[[KA,CL.acc,"‹A› の運動エネルギー","vA",f(KA,1)],[KB,CL.fic,"‹B› の運動エネルギー","vB",f(KB,1)],[Q,CL.frc,"失われたエネルギー = F × (食いこんだ深さ)","Q",f(Q,1)]],E0);
+ y+=24+3*17+34;
+ if(view===2){txt(c,"重心から見た運動量 [kg·m/s]（和はいつも 0）",x,y-12,CL.mute,{s:12,m:1});const p0=sim.mu*sim.v0,pa=m*(s.vA-sim.V),hw=w/2,xc=x+hw;
+  rect(c,xc,y,hw*pa/p0,24,alpha(CL.acc,0.55),CL.acc,1.2);rect(c,xc-hw*pa/p0,y,hw*pa/p0,24,alpha(CL.fic,0.55),CL.fic,1.2);line(c,[[xc,y-4],[xc,y+28]],CL.ink,1.5);
+  txt(c,"‹A›： +"+f(pa),xc+8,y+40,CL.acc,{m:1,s:12});txt(c,"‹B›： −"+f(pa),xc-8,y+40,CL.fic,{m:1,s:12,al:"right"})}
+ else{const P0=m*sim.v0;txt(c,"運動量 [kg·m/s]（和 = mv₀ = "+f(P0,1)+" で一定）",x,y-12,CL.mute,{s:12,m:1});
+  sbar(c,x,y,w,24,[[m*s.vA,CL.acc,"‹A› の運動量 mv_A","vA",f(m*s.vA)],[M*s.vB,CL.fic,"‹B› の運動量 Mv_B","vB",f(M*s.vB)]],P0)}}
+
+/* ================= part 2 : A′ hits C, pendulum ================= */
+function draw2(c,B,sim){const n=cv.narrow,q=st.q,L=sim.L,t=tNow(),s=sim.at(t),view=VW(),off=view===1?s.xA:view===2?sim.VG*t:0,vf=view===1?s.vA:view===2?sim.VG:0;
+ const vw=view0(B,L),sc=vw.s,X=x=>vw.X(x-off),Y=vw.Y,rC=Math.max(6,0.065*L*sc),fy=Y(0)+rC,m=sim.m;
+ ttl(c,B,{s4:"設問(4)　‹A›′ と ‹C› の衝突（はねかえり係数 "+f(sim.e)+"）",s5:"設問(5)　角 θ での糸の張力 T",s6:"設問(6)　振動するか、途中で糸がたるむか",s7:"設問(7)　θ = 2π/3 でたるんだ後の最高点"}[q],
+  q==="s4"?["地面から見た運動。矢印は速度（数字は m/s）","‹A›′ から見た運動：‹C› が近づいてきて、はね返る","重心（衝突の瞬間の速度 2V/3 で進む立場）から見た運動"][view]:"青：速度　赤：張力　緑：重力（破線は糸方向の成分）");
+ if(sim.tf<0.999)txt(c,`スロー再生（実際の ${f(sim.tf,2)} 倍の速さ）`,B.x+B.w-12,B.y+(n?52:34),CL.mute,{s:11,al:"right"});
+ /* floor */
+ line(c,[[B.x,fy],[B.x+B.w,fy]],CL.road,2.5);const dx=0.2*L,xl=-1.8*L+off;for(let k=Math.ceil(xl/dx);k*dx<xl+3.4*L;k++){const xx=X(k*dx);line(c,[[xx,fy],[xx-5,fy+7]],CL.road,1.2)}
+ /* circle, pivot */
+ const px=X(0),py=Y(L);c.strokeStyle=CL.line;c.lineWidth=1.2;c.setLineDash([5,5]);c.beginPath();c.arc(px,py,L*sc,0,Math.PI*2);c.stroke();c.setLineDash([]);
+ line(c,[[px,py],[px,Y(0)]],CL.line,1.2,[3,4]);
+ /* s6/s7 : path after the string goes slack */
+ if(sim.thS!=null&&q!=="s4"&&q!=="s5"){const pts=[];for(let i=Math.round(sim.tS/sim.h);i<sim.N;i+=8)pts.push([X(sim.X[i]),Y(sim.Y[i])]);pts.push([X(sim.X[sim.N-1]),Y(sim.Y[sim.N-1])]);line(c,pts,alpha(CL.acc,0.6),1.6,[5,4]);
+  const xs=L*Math.sin(sim.thS),ys=L-L*Math.cos(sim.thS);dot(c,X(xs),Y(ys),5,null,CL.frc,2);dot(c,X(sim.top.x),Y(sim.top.y),5,null,CL.acc,2);
+  if(q==="s7"){const xa=vw.X(-1.22*L),xb=vw.X(-1.56*L);line(c,[[xa-8,Y(ys)],[X(xs),Y(ys)]],CL.mute,1,[3,4]);line(c,[[xb-8,Y(sim.top.y)],[X(sim.top.x),Y(sim.top.y)]],CL.mute,1,[3,4]);line(c,[[xb-8,Y(0)],[X(0),Y(0)]],CL.mute,1,[3,4]);
+   dimV(c,xa,Y(ys),Y(0),"",CL.grav,"h0");vlab(c,"h0","3L/2",xa+8,(Y(ys)+Y(0))/2,CL.grav,"left");dimV(c,xa,Y(sim.top.y),Y(ys),"",CL.fr,"H");vlab(c,"H","H",xa+8,(Y(sim.top.y)+Y(ys))/2,CL.fr,"left");
+   dimV(c,xb,Y(sim.top.y),Y(0),"",CL.acc,"hh");vlab(c,"hh","h",xb+8,(Y(sim.top.y)+Y(0))/2+16,CL.acc,"left");
+   if(t>=sim.tS){const vsc=0.3*L*sc/Math.sqrt(G*L),ex=X(xs)+vsc*sim.vS*Math.cos(sim.thS),ey=Y(ys)-vsc*sim.vS*Math.sin(sim.thS);arrow(c,X(xs),Y(ys),ex,ey,alpha(CL.acc,0.5),2);karrow(c,"vy",X(xs),Y(ys),X(xs),ey,CL.fr,2.4);line(c,[[X(xs),ey],[ex,ey]],CL.mute,1,[3,3]);vlab(c,"vy","v sin θ",X(xs)+8,ey-6,CL.fr,"left")}}
+  else txt(c,"たるむ点",X(xs)-10,Y(ys)+12,CL.frc,{s:11,al:"right"})}
+ /* A′ */
+ const aw=0.44*L*sc,ah=0.27*L*sc,ax2=X(s.xA)-rC;rect(c,ax2-aw,fy-ah,aw,ah,alpha(CL.fic,0.18),CL.ink,1.5);dot(c,ax2-aw*0.72,fy-ah/2,Math.max(3,rC*0.45),CL.acc,null);txt(c,"‹A›′ (4m)",ax2-aw/2,fy-ah-12,CL.fic,{m:1,s:13,b:1,al:"center"});
+ /* string */
+ const cx=X(s.x),cy=Y(s.y);
+ if(!s.md)line(c,[[px,py],[cx,cy]],CL.ink,W_("T",1.8));else{const r=Math.hypot(s.x,s.y-L),sag=0.55*Math.sqrt(Math.max(0,L*L-r*r))*sc;c.strokeStyle=CL.mute;c.lineWidth=1.6;c.beginPath();c.moveTo(px,py);c.quadraticCurveTo((px+cx)/2,(py+cy)/2+sag,cx,cy);c.stroke()}
+ dot(c,px,py,4,CL.ink);txt(c,"固定点",px+8,py-12,CL.mute,{s:11});
+ /* angle */
+ const thf=s.th;if(!s.md&&!s.pre&&Math.abs(thf)>0.04&&q!=="s4"){const ra=0.2*L*sc;c.strokeStyle=CL.mute;c.lineWidth=1.3;c.beginPath();c.arc(px,py,ra,Math.PI/2-Math.max(thf,0),Math.PI/2-Math.min(thf,0));c.stroke();
+  const am=thf/2;txt(c,"θ",px+(ra+12)*Math.sin(am),py+(ra+12)*Math.cos(am),CL.mute,{m:1,s:14,al:"center"})}
+ /* arrows on C */
+ const vsc=0.3*L*sc/Math.sqrt(G*L),fsc=0.2*L*sc,vx=s.vx-vf,vy=s.vy;
+ if(q!=="s4"&&!s.pre){ /* forces */
+  karrow(c,"mg",cx,cy,cx,cy+fsc,CL.grav,2.6);txt(c,"2mg",cx+7,cy+fsc-2,CL.grav,{m:1,s:12});
+  if(!s.md){const ux=(px-cx)/(L*sc),uy=(py-cy)/(L*sc),Tl=Math.min(1.35*L*sc,fsc*s.T/(2*m*G)),gcn=Math.cos(s.th)*fsc;
+   if(Math.abs(gcn)>2)karrow(c,"gc",cx,cy,cx-ux*gcn,cy-uy*gcn,CL.grav,HL("gc")?2.4:1.6),HL("gc")&&vlab(c,"gc","2mg cos θ",cx-ux*gcn,cy-uy*gcn+16,CL.grav);
+   if(Tl>2){karrow(c,"T",cx,cy,cx+ux*Tl,cy+uy*Tl,CL.frc,3);vlab(c,"T","T",cx+ux*Tl+12*uy+2,cy+uy*Tl-12*ux,CL.frc)}}
+  if(S.t>0.02&&HL("V0")){karrow(c,"V0",X(0),Y(0),X(0)+vsc*sim.u,Y(0),CL.acc,2.4);vlab(c,"V0","V",X(0)+vsc*sim.u/2,Y(0)-13,CL.acc)}
+  if(q!=="s7"||HL("h")){const xh=vw.X(1.33*L);if(s.y>0.03*L){line(c,[[cx,cy],[xh,cy]],CL.mute,1,[3,4]);dimV(c,xh,cy,Y(0),"",CL.grav,"h");HL("h")&&vlab(c,"h","L(1 − cos θ)",xh-8,(cy+Y(0))/2,CL.grav,"right")}}}
+ if(Math.hypot(vx,vy)>1e-3){karrow(c,["v","u","K"],cx,cy,cx+vsc*vx,cy-vsc*vy,q==="s4"?CL.fr:CL.acc,3);if(q==="s4")vlab(c,"u",f(vx),cx+vsc*vx/2,cy-vsc*vy-14,CL.fr);else vlab(c,"v","v",cx+vsc*vx+10*Math.sign(vx||1),cy-vsc*vy-8,CL.acc)}
+ const va=s.vA-vf;if(q==="s4"||s.pre){const ya=fy-ah-30;if(Math.abs(va)>1e-3){karrow(c,["w","pA4"],ax2-aw/2,ya,ax2-aw/2+vsc*va,ya,CL.acc,3);vlab(c,"w",f(va),ax2-aw/2+vsc*va/2,ya-13,CL.acc)}else vlab(c,"w","0",ax2-aw/2,ya,CL.acc)}
+ glow(c,"u",CL.fr);dot(c,cx,cy,rC,CL.fr,CL.ink,1.3);noglow(c);txt(c,"C",cx,cy+0.5,"#fff",{s:Math.min(13,rC*1.2),b:1,al:"center"});if(q==="s4"||q==="s5"||s.pre)txt(c,"‹C› (2m)",cx+rC+6,cy+rC+8,CL.fr,{m:1,s:13,b:1});
+ if(S.holding)pill(c,EVL[S.holding.k],B.x+B.w/2,B.y+(n?74:60),B);
+ else if(S.t>=SIM.T&&q!=="s4"){const l={taut:"糸がふたたび張る（ここまでを表示）",swing:"1 往復（左右に振動をくり返す）",loop:"たるまずに 1 回転"}[sim.end];if(l)pill(c,l,B.x+B.w/2,B.y+(n?74:60),B)}}
+function view0(B,L){const I={x:B.x+6,y:B.y+46,w:B.w-12,h:B.h-54};return view(I,[-1.72*L,1.4*L],[-0.22*L,2.12*L])}
+function drawCol(c,B,sim){const view=VW(),{V,u,w,e}=sim,x0=B.x+B.w*0.5,sc=(B.w*0.3)/Math.max(V,u),rows=[["衝突直前",V,0,view===1?V:view===2?sim.VG:0],["衝突直後",w,u,view===1?w:view===2?sim.VG:0]];
+ ttl(c,B,"衝突の直前と直後の速度",["地面から見た速度","‹A›′ から見た速度（‹A›′ はいつも 0）","重心から見た速度：どちらも向きが反対になり、大きさが e 倍"][view]);
+ rows.forEach(([lab,va,vc,vf],i)=>{const y=B.y+96+i*(B.h-150)/1.6,xa=x0-B.w*0.2,xc=x0+B.w*0.16;txt(c,lab,B.x+14,y-34,CL.ink,{s:12,b:1});
+  rect(c,xa-24,y-10,48,20,alpha(CL.fic,0.18),CL.ink,1.3);txt(c,"‹A›′",xa,y,CL.fic,{m:1,s:12,al:"center"});dot(c,xc,y,10,CL.fr,CL.ink,1.2);txt(c,"‹C›",xc,y+22,CL.fr,{m:1,s:12,al:"center"});
+  const a=va-vf,b=vc-vf,ka=i?"w":"pA4",kb="u";
+  if(Math.abs(a)>1e-3){karrow(c,ka,xa,y-22,xa+sc*a,y-22,CL.acc,3);vlab(c,ka,f(a),xa+sc*a/2,y-36,CL.acc)}else vlab(c,ka,"0",xa,y-26,CL.acc);
+  if(Math.abs(b)>1e-3){karrow(c,i?kb:"rel",xc,y-22,xc+sc*b,y-22,CL.fr,3);vlab(c,i?kb:"rel",f(b),xc+sc*b/2,y-36,CL.fr)}else vlab(c,"rel","0",xc,y-26,CL.fr);
+  txt(c,i?`遠ざかる速さ（相対速度）= ${f(u-w)} m/s（= eV）`:`近づく速さ（相対速度）= ${f(V)} m/s`,B.x+14,y+40,HL("rel")?CL.fr:CL.mute,{m:1,s:12,b:HL("rel")})})}
+function drawBars4(c,B,sim){const view=VW(),{m,V,u,w}=sim,after=S.t>=0,x=B.x+26,ww=B.w-52,E0=2*m*V*V,KA=after?2*m*w*w:E0,KC=after?m*u*u:0,Q=Math.max(0,E0-KA-KC);
+ ttl(c,B,"運動量と運動エネルギー（"+(after?"衝突直後":"衝突直前")+"）",view===2?"失われるのは相対運動のエネルギーの (1 − e²) 倍":"運動量の和は変わらない。運動エネルギーは e ＜ 1 なら減る");
+ let y=B.y+62;const P0=4*m*V;txt(c,"運動量 [kg·m/s]（和 = 4mV = "+f(P0,1)+"）",x,y-12,CL.mute,{s:12,m:1});
+ sbar(c,x,y,ww,22,[[after?4*m*w:P0,CL.acc,"‹A›′ の運動量 4m × (速度)","w",f(after?4*m*w:P0)],[after?2*m*u:0,CL.fr,"‹C› の運動量 2m × (速度)","u",f(after?2*m*u:0)]],P0);
+ y+=22+2*17+34;txt(c,"運動エネルギー [J]（衝突前 = ½·4m·V² = "+f(E0,1)+"）",x,y-12,CL.mute,{s:12,m:1});
+ if(view===2){const KG=3*m*sim.VG**2,Kr=E0-KG-Q;sbar(c,x,y,ww,22,[[KG,CL.grav,"重心の運動 ½·6m·(2V/3)²","pA4",f(KG,1)],[Kr,CL.acc,"相対運動 ½μ(相対速度)²","rel",f(Kr,1)],[Q,CL.frc,"失われたエネルギー","Q",f(Q,1)]],E0)}
+ else sbar(c,x,y,ww,22,[[KA,CL.acc,"‹A›′ の運動エネルギー","w",f(KA,1)],[KC,CL.fr,"‹C› の運動エネルギー","u",f(KC,1)],[Q,CL.frc,"失われたエネルギー","Q",f(Q,1)]],E0)}
+function drawT(c,B,sim){const g=gbox(B,50,30,62,36),{m,L}=sim,s=sim.at(tNow()),T0=sim.Tth(0),Tp=sim.Tth(Math.PI),ymin=Math.min(-0.12*T0,Tp*1.08),ymax=T0*1.12,PI=Math.PI;
+ ttl(c,B,"張力 T と角度 θ の関係",`T = 2mV²/L + 2mg(3cosθ − 2)　いまの最下点での値 ${f(T0,1)} N`);
+ const ax=axes(c,g,[0,PI],[ymin,ymax],{y0:0,x0:0,xl:"θ",yl:"T [N]",xt:[[PI/2,"π/2"],[2*PI/3,"2π/3"],[PI,"π"]],yt:[[T0,f(T0,0)]]}),{X,Y}=ax;
+ if(Tp<0){rect(c,g.x,Y(0),g.w,Y(ymin)-Y(0),alpha(CL.frc,0.08));txt(c,"T ＜ 0 にはなれない（糸は押せない）",g.x+8,Y(ymin)-10,CL.frc,{s:11,m:1})}
+ const pts=a1=>{const p=[];for(let i=0;i<=60;i++){const a=a1[0]+(a1[1]-a1[0])*i/60;p.push([X(a),Y(sim.Tth(a))])}return p};
+ line(c,pts([sim.thMax,PI]),alpha(CL.frc,0.4),1.6,[5,4]);glow(c,"T",CL.frc);line(c,pts([0,sim.thMax]),CL.frc,W_("T",2.6));noglow(c);
+ /* 2mg cosθ, for reference */
+ const p2=[];for(let i=0;i<=60;i++){const a=PI*i/60;p2.push([X(a),Y(2*m*G*Math.cos(a))])}line(c,p2,alpha(CL.grav,HL("gc")?1:0.55),HL("gc")?2.6:1.4,[2,3]);txt(c,"2mg cos θ",X(0.5),Y(2*m*G*Math.cos(0.5))+13,CL.grav,{m:1,s:11});
+ if(sim.thS!=null){line(c,[[X(sim.thS),Y(0)],[X(sim.thS),g.y+g.h]],CL.frc,1,[3,3]);dot(c,X(sim.thS),Y(0),5,null,CL.frc,2);txt(c,`たるむ：θ = ${f(sim.thS/PI,3)}π`,Math.min(X(sim.thS),g.x+g.w-70),Y(0)+36,CL.frc,{m:1,s:12,al:"center",b:1})}
+ else if(sim.end==="swing"){dot(c,X(sim.thMax),Y(sim.Tth(sim.thMax)),5,null,CL.acc,2);txt(c,`折り返す：θ = ${f(sim.thMax/PI,3)}π（v = 0）`,Math.max(g.x+90,Math.min(X(sim.thMax),g.x+g.w-90)),Y(sim.Tth(sim.thMax))-14,CL.acc,{m:1,s:12,al:"center",b:1})}
+ if(!s.md&&!s.pre){let a=Math.abs(s.th);if(a>PI)a=2*PI-a;dot(c,X(a),Y(s.T),5.5,CL.frc,CL.bg,1.5);txt(c,f(s.T,1)+" N",X(a)+9,Y(s.T)-9,CL.frc,{m:1,s:12,b:1,al:a>2.4?"right":"left"})}
+ else if(s.md)txt(c,"糸がたるんでいる：T = 0",g.x+g.w,g.y+4,CL.frc,{s:12,b:1,al:"right"})}
+function drawEV(c,B,sim){const{m,L,u}=sim,s=sim.at(tNow()),x=B.x+26,w=B.w-52,E0=m*u*u,K=m*(s.vx*s.vx+s.vy*s.vy),U=2*m*G*s.y,pre=s.pre;
+ ttl(c,B,"‹C› の力学的エネルギーと、V による場合分け","張力は速度に垂直で仕事をしない → 運動エネルギー＋位置エネルギーは一定");
+ let y=B.y+62;txt(c,"エネルギー [J]（全体 = ½·2m·V² = "+f(E0,1)+"）",x,y-12,CL.mute,{s:12,m:1});
+ sbar(c,x,y,w,22,[[pre?0:K,CL.acc,"運動エネルギー ½·2m·v²","K",f(pre?0:K,1)],[pre?0:U,CL.grav,"位置エネルギー 2mg × (高さ)","U",f(pre?0:U,1)]],E0);
+ /* V map */
+ y+=22+2*17+62;const a=Math.sqrt(2*G*L),b=Math.sqrt(5*G*L),Vm=b*1.3,XV=v=>x+w*Math.min(v,Vm)/Vm;
+ txt(c,"衝突直後の ‹C› の速さ V による場合分け",x,y-40,CL.mute,{s:12,m:1});
+ [[0,a,CL.grav,"振動"],[a,b,CL.fr,"途中でたるむ"],[b,Vm,CL.acc,"1 回転"]].forEach(([p,q2,col,l])=>{rect(c,XV(p),y,XV(q2)-XV(p),22,alpha(col,0.3),col,1);txt(c,l,(XV(p)+XV(q2))/2,y+11,CL.ink,{s:11,al:"center",b:1})});
+ [[a,"√(2gL) = "+f(a),"za",CL.grav],[b,"√(5gL) = "+f(b),"zb",CL.acc]].forEach(([v,l,k,col])=>{line(c,[[XV(v),y-5],[XV(v),y+27]],col,W_(k,1.6));vlab(c,k,l,XV(v),y+40,col)});
+ if(st.q==="s7"){const v7=Math.sqrt(3.5*G*L);txt(c,"√(7gL/2)",XV(v7),y+58,CL.frc,{m:1,s:11,al:"center"})}
+ const xv=XV(sim.V);c.fillStyle=CL.ink;c.beginPath();c.moveTo(xv,y-2);c.lineTo(xv-6,y-13);c.lineTo(xv+6,y-13);c.closePath();c.fill();txt(c,"V = "+f(sim.V),Math.max(x+34,Math.min(xv,x+w-34)),y-22,CL.ink,{m:1,s:12,b:1,al:"center"})}
+
+function drawAll(){const c=begin(cv),n=cv.narrow;if(!S)restart();const clip=(B,fn)=>{c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();fn(B);c.restore()};
+ if(SIM.p===1){const A=n?{x:0,y:0,w:480,h:370}:{x:0,y:0,w:1000,h:340},G1=n?{x:0,y:370,w:480,h:310}:{x:0,y:340,w:500,h:320},G2=n?{x:0,y:680,w:480,h:320}:{x:500,y:340,w:500,h:320};
+  if(n)[370,680].forEach(y=>line(c,[[0,y],[480,y]],CL.line,1));else{line(c,[[0,340],[1000,340]],CL.line,1);line(c,[[500,340],[500,660]],CL.line,1)}
+  clip(A,B=>draw1(c,B,SIM));clip(G1,B=>drawVT(c,B,SIM));clip(G2,B=>drawBars1(c,B,SIM));return}
+ const A=n?{x:0,y:0,w:480,h:440}:{x:0,y:0,w:590,h:660},G1=n?{x:0,y:440,w:480,h:270}:{x:590,y:0,w:410,h:330},G2=n?{x:0,y:710,w:480,h:290}:{x:590,y:330,w:410,h:330};
+ if(n)[440,710].forEach(y=>line(c,[[0,y],[480,y]],CL.line,1));else{line(c,[[590,0],[590,660]],CL.line,1);line(c,[[590,330],[1000,330]],CL.line,1)}
+ clip(A,B=>draw2(c,B,SIM));
+ if(st.q==="s4"){clip(G1,B=>drawCol(c,B,SIM));clip(G2,B=>drawBars4(c,B,SIM))}else{clip(G1,B=>drawT(c,B,SIM));clip(G2,B=>drawEV(c,B,SIM))}}
+
+/* ================= live equations ================= */
+const r=String.raw;
+function eqs0(){const q=st.q,T=SIM||{};if(!S)return{title:"",list:[]};const t=tNow();
+ if(T.p===1){const s=T.at(t),{m,M,v0,V,d,F}=T,KA=0.5*m*s.vA**2,KB=0.5*M*s.vB**2,Q=Math.max(0,T.E0-KA-KB),dep=Math.max(0,s.xA-s.xB),dEf=M*(m+M)*V*V/(2*m);
+  if(q==="s1")return{title:"設問(1)　運動量保存則（A と B，右向き正）",list:[
+   {t:TK("pA","acc","mv_0")+"="+TK("pAB","fic","(m+M)V")+r`\quad\Rightarrow\quad v_0=\frac{m+M}{m}V`,n:`${f(m,1)} × ${f(v0,1)} = ${NS(f(m*v0),"acc")}，　${f(m+M,1)} × ${f(V)} = ${NS(f((m+M)*V),"fic")} kg·m/s　→　V = ${f(V)} m/s`},
+   {t:r`m`+TK("vA","acc","v_A")+"+M"+TK("vB","fic","v_B")+r`=mv_0\ (\text{いつも一定})`,n:`いま：${f(m,1)} × ${NS(f(s.vA),"acc")} ＋ ${f(M,1)} × ${NS(f(s.vB),"fic")} = ${f(m*s.vA+M*s.vB)} kg·m/s`}]};
+  if(q==="s2")return{title:"設問(2)　失われた力学的エネルギー",list:[
+   {t:TK("Q","frc",r`\Delta E`)+"="+TK("KA0","acc",r`\frac12mv_0^{2}`)+"-"+TK("KAB","fic",r`\frac12(m+M)V^2`)+r`=\frac{M(m+M)}{2m}V^2`,n:`${f(T.E0,1)} − ${f(0.5*(m+M)*V*V,1)} = ${NS(f(T.dE,1),"frc")} J，　M(m+M)V²/(2m) = ${f(dEf,1)} J`},
+   {t:r`\text{いままでに失われた分}=\frac12mv_0^{2}-\Bigl(\frac12m`+TK("vA","acc","v_A")+r`^{2}+\frac12M`+TK("vB","fic","v_B")+r`^{2}\Bigr)`,n:`${f(T.E0,1)} − (${NS(f(KA,1),"acc")} ＋ ${NS(f(KB,1),"fic")}) = ${NS(f(Q,1),"frc")} J`}]};
+  return{title:"設問(3)　力 F がした仕事 ＝ 失われたエネルギー",list:[
+   {t:TK("F","frc","F")+r`\times`+TK("d","fr","d")+"="+TK("Q","frc",r`\frac{M(m+M)}{2m}V^2`)+r`\quad\Rightarrow\quad F=\frac{M(m+M)V^2}{2md}`,n:`F = ${f(T.dE,1)} ÷ ${f(d)} = ${NS(f(F,1),"frc")} N，　いま F × (深さ ${NS(f(dep,3),"fr")} m) = ${NS(f(F*dep,1),"frc")} J`},
+   {t:r`\text{A：}\ \frac12mV^2-\frac12mv_0^{2}=-F`+TK("xA","acc","x_A")+r`,\quad \text{B：}\ \frac12MV^2=F`+TK("xB","fic","x_B")+r`,\quad `+TK("xA","acc","x_A")+"-"+TK("xB","fic","x_B")+"="+TK("d","fr","d"),n:`いま x_A = ${NS(f(s.xA>0?s.xA:0,3),"acc")} m，x_B = ${NS(f(s.xB,3),"fic")} m，差 = ${NS(f(dep,3),"fr")} m`}]}}
+ const s=T.at(t),{m,L,V,u,w,e}=T,PI=Math.PI;
+ if(q==="s4")return{title:"設問(4)　運動量保存則 ＋ はねかえり係数の式（右向き正）",list:[
+   {t:TK("pA4","acc","4mV")+"="+TK("w","acc","4mw")+"+"+TK("u","fr","2mu")+r`,\quad `+TK("rel","fr","u-w")+r`=e\,(V-0)`,n:`4mV = ${f(4*m*V)}，　4mw ＋ 2mu = ${NS(f(4*m*w),"acc")} ＋ ${NS(f(2*m*u),"fr")} = ${f(4*m*w+2*m*u)} kg·m/s，　u − w = ${f(u-w)} = ${f(e)} × ${f(V)}`},
+   {t:TK("u","fr","u")+r`=\frac{2+2e}{3}V,\quad `+TK("w","acc","w")+r`=\frac{2-e}{3}V\quad\Rightarrow\quad e=0.5\text{ のとき }u=V,\ w=\frac12V`,n:`e = ${f(e)}：u = ${NS(f(u),"fr")} m/s（${f(u/V,3)} V），w = ${NS(f(w),"acc")} m/s（${f(w/V,3)} V）`}]};
+ const v2=s.vx*s.vx+s.vy*s.vy,gc=2*m*G*Math.cos(s.th),thp=s.md?"—":f(Math.abs(s.th)/PI,2)+"π";
+ if(q==="s5")return{title:"設問(5)　円運動の運動方程式（中心向き正）と力学的エネルギー保存",list:[
+   {t:r`2m\frac{`+TK("v","acc","v")+r`^{2}}{L}=`+TK("T","frc","T")+"-"+TK("gc","grav",r`2mg\cos\theta`),n:s.md?"糸がたるんでいる（T = 0）ので、この式は使えません":`θ = ${thp}：2mv²/L = ${NS(f(2*m*v2/L,1),"acc")} N，　T − 2mg cosθ = ${NS(f(s.T,1),"frc")} − (${NS(f(gc,1),"grav")}) = ${f(s.T-gc,1)} N`},
+   {t:r`\frac12\cdot2m`+TK("v","acc","v")+r`^{2}+2mg`+TK("h","grav",r`L(1-\cos\theta)`)+r`%%=\frac12\cdot2m`+TK("V0","acc","V")+r`^{2}`,n:`${NS(f(m*v2,1),"acc")} ＋ ${NS(f(2*m*G*s.y,1),"grav")} = ${f(m*v2+2*m*G*s.y,1)} J，　½·2m·V² = ${f(m*u*u,1)} J`},
+   {t:TK("T","frc","T")+r`=\frac{2mV^2}{L}+2mg(3\cos\theta-2)`,n:s.md?"T = 0（たるんでいる）":`式の値 ${f(T.Tth(s.th),1)} N　／　シミュレーションの値 ${NS(f(s.T,1),"frc")} N`}]};
+ const a=Math.sqrt(2*G*L),b=Math.sqrt(5*G*L);
+ if(q==="s6")return{title:"設問(6)　θ = π/2 で止まるか、π/2 ＜ θ ＜ π で T = 0 になるか",list:[
+   {t:TK("th90","acc",r`v^2\big|_{\theta=\pi/2}`)+r`=V^2-2gL\le0\quad\Rightarrow\quad V\le`+TK("za","grav",r`\sqrt{2gL}`),n:`V² − 2gL = ${f(V*V-2*G*L)} m²/s²，　√(2gL) = ${NS(f(a),"grav")} m/s　→　${V<=a?"π/2 をこえない（振動）":"π/2 をこえる"}`},
+   {t:TK("thpi","frc",r`T\big|_{\theta=\pi}`)+r`=\frac{2mV^2}{L}-10mg\lt0\quad\Rightarrow\quad V\lt`+TK("zb","acc",r`\sqrt{5gL}`),n:`2mV²/L − 10mg = ${f(T.Tth(PI),1)} N，　√(5gL) = ${NS(f(b),"acc")} m/s　→　${V<b?(V>a?"途中で T = 0（たるむ）":"そこまで上がらない"):"最高点でも T ≧ 0（1 回転）"}`},
+   {t:r`T=0\ \text{となる角：}\ \cos\theta=\frac{2gL-V^2}{3gL}`,n:T.thS!=null?`cosθ = ${f((2*G*L-V*V)/(3*G*L),3)}　→　θ = ${NS(f(T.thS/PI,3)+"π","frc")}（${f(T.thS*180/PI,1)}°）でたるむ`:V<=a?`折り返す角 θ = ${f(T.thMax/PI,3)}π のほうが手前（T ＞ 0 のまま折り返す）`:"−1 より小さくなるので、T = 0 になる角はない"}]};
+ return{title:"設問(7)　θ = 2π/3 で T = 0 → 放物運動の最高点",list:[
+   {t:r`2m\frac{`+TK("v","acc","v")+r`^{2}}{L}=0-2mg\cos\frac{2\pi}{3}=mg\quad\Rightarrow\quad v=\sqrt{\frac{gL}{2}}`,n:`たるむ瞬間の速さ v = ${f(T.vS)} m/s，　√(gL/2) = ${f(Math.sqrt(G*L/2))} m/s（V = √(7gL/2) = ${f(V)} m/s）`},
+   {t:TK("H","fr","H")+r`=\frac{\bigl(`+TK("vy","fr",r`v\sin\frac{2\pi}{3}`)+r`\bigr)^2}{2g}=\frac{3}{16}L`,n:`v sin(2π/3) = ${NS(f(T.vS*Math.sin(T.thS)),"fr")} m/s，　H = ${NS(f(T.top.y-1.5*L,4),"fr")} m，　3L/16 = ${f(3*L/16,4)} m`},
+   {t:TK("hh","acc","h")+"="+TK("h0","grav",r`\frac32L`)+"+"+TK("H","fr","H")+r`=\frac{27}{16}L`,n:`最高点 h = ${NS(f(T.top.y,4),"acc")} m（27L/16 = ${f(27*L/16,4)} m），　いまの高さ ${f(s.y,3)} m`}]}}
+function eqs(){const E=eqs0();E.list.forEach(e=>{e.t=e.t.replace(/%%/g,cv.narrow?"\\\\":"")});if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\");if(e.t.includes("\\\\"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+
+/* ================= UI ================= */
+function marks(){const q=st.q;if(q==="s5"||q==="s6"){const L=st.L;return{V:[[Math.sqrt(2*G*L),"√(2gL)","grav"],[Math.sqrt(3.5*G*L),"2π/3","frc"],[Math.sqrt(5*G*L),"√(5gL)","acc"]]}}return{}}
+function updMarks(){const M=marks();SL.forEach(([k,,,,mn,mx])=>{const row=$("#row_"+k);if(!row)return;let d=row.querySelector(".slm");const L=M[k]||[];
+ if(!L.length){if(d)d.remove();return}
+ if(!d){d=document.createElement("div");d.className="slm";row.querySelector(".sl").appendChild(d)}
+ const html=L.filter(([v])=>v>=mn&&v<=mx).map(([v,l,c])=>{const fr=(v-mn)/(mx-mn);return`<i style="left:calc(8px + (100% - 7em - 26px)*${fr.toFixed(4)});border-color:var(--${c})"></i><b style="left:calc(8px + (100% - 7em - 26px)*${fr.toFixed(4)});color:var(--${c})">${mhtml(l)}</b>`}).join("");
+ if(d.innerHTML!==html)d.innerHTML=html})}
+function note(){updMarks();const q=st.q;$("#row_view").hidden=!(isP1()||q==="s4");$("#vw1").innerHTML=mhtml(isP1()?"‹B› から":"‹A›′ から");[0,1,2].forEach(j=>$("#vw"+j).setAttribute("aria-pressed",String(st.view===j)));
+ if(isP1())return"‹A› が ‹B› に食いこむ時間はとても短い（数十ミリ秒）ので、スロー再生にしています。「通し再生」をオンにすると、衝突と一体になる瞬間で止まらずに再生します。";
+ if(q==="s4")return"問題のはねかえり係数は 0.5 です。e を動かすと、衝突後の速度と失われるエネルギーがどう変わるかを確かめられます（設問(5) 以降は e = 0.5 で u = V）。";
+ if(q==="s7")return`V は θ = 2π/3 でちょうど糸がたるむ値 √(7gL/2) = ${f(Vc())} m/s に自動で合わせています。L や m を変えても、h ÷ L = 27/16 は変わりません。`;
+ return"V のスライダーの目印は、場合分けの境目 √(2gL)・√(5gL) と、θ = 2π/3 でたるむ速さ √(7gL/2) です。糸がたるんだあとは、糸がふたたび張るところまでを表示します。"}
+function readout(){const q=st.q,T=SIM,t=tNow(),PI=Math.PI;if(!T)return[];
+ if(T.p===1){const s=T.at(t),{m,M,v0,V,F,d}=T,base=[["‹A› の速度 ／ ‹B› の速度",f(s.vA)+" ／ "+f(s.vB)+" m/s",s.ph===0?"衝突前":s.ph===1?"食いこんでいる途中":"一体になった（A′）"],["時刻 t（衝突の瞬間が 0）",f(t*1000,1)+" ms","食いこむ時間 2d/v₀ = "+f(T.tau*1000,1)+" ms"]];
+  if(q==="s1")return[["一体になった後の速さ V = mv₀/(m+M)",f(V)+" m/s"],["v₀ ÷ V（＝ (m+M)/m）",f(v0/V,2)],["重心の速度（いつも一定）",f(V)+" m/s"],...base];
+  if(q==="s2")return[["失われるエネルギー M(m+M)V²/(2m)",f(T.dE,1)+" J","はじめの ½mv₀² = "+f(T.E0,1)+" J の "+f(100*M/(m+M),0)+" %（＝ M/(m+M)）"],["残るエネルギー ½(m+M)V²",f(0.5*(m+M)*V*V,1)+" J"],...base];
+  return[["力の大きさ F = M(m+M)V²/(2md)",f(F,1)+" N"],["‹A› の移動距離 x_A ／ ‹B› の移動距離 x_B",f(Math.max(0,Math.min(s.xA,T.xa)),3)+" ／ "+f(Math.min(s.xB,T.xb),3)+" m","一体になるまで：x_A = "+f(T.xa,3)+" m，x_B = "+f(T.xb,3)+" m，差 d = "+f(d)+" m"],["F が ‹A› にした仕事 ／ ‹B› にした仕事",f(-F*T.xa,1)+" ／ +"+f(F*T.xb,1)+" J","和 = −Fd = "+f(-F*d,1)+" J"],...base]}
+ const s=T.at(t),{m,L,V,u,w,e}=T,a=Math.sqrt(2*G*L),b=Math.sqrt(5*G*L),v=Math.hypot(s.vx,s.vy);
+ if(q==="s4")return[["衝突後の ‹C› の速さ u",f(u)+" m/s",e===0.5?"＝ V":""],["衝突後の ‹A›′ の速さ w",f(w)+" m/s",e===0.5?"＝ V/2":""],["失われる運動エネルギー",f(2*m*V*V-2*m*w*w-m*u*u,2)+" J","⅔m(1 − e²)V² = "+f(2/3*m*(1-e*e)*V*V,2)+" J"],["重心の速度 2V/3",f(2*V/3)+" m/s"],["時刻 t（衝突の瞬間が 0）",f(t,2)+" s",t<0?"衝突前":"衝突後"]];
+ const kind=T.end==="swing"?"π/2 をこえずに振動":T.end==="loop"?"たるまずに 1 回転":"途中で糸がたるむ",base=[["角度 θ",s.md?"—（たるんでいる）":f(s.th/PI,3)+"π rad",s.md?"":f(s.th*180/PI,1)+"°"],["‹C› の速さ v",f(v)+" m/s"],["張力 T",f(s.T,1)+" N",s.md?"糸がたるんでいる":""],["高さ（最下点から）",f(s.y,3)+" m"]];
+ if(q==="s5")return[...base,["最下点での張力 2mV²/L + 2mg",f(T.Tth(0),1)+" N"],["この V では",kind]];
+ if(q==="s6")return[["この V では",kind,"V = "+f(V)+" m/s"],["あ：√(2gL)",f(a)+" m/s"],["い：√(5gL)",f(b)+" m/s"],["糸がたるむ角",T.thS!=null?f(T.thS/PI,3)+"π rad":"—",T.thS!=null?"最高点の高さ "+f(T.top.y,3)+" m（"+f(T.top.y/L,3)+" L）":""],...base];
+ return[["最高点の高さ h",f(T.top.y,4)+" m","27L/16 = "+f(27*L/16,4)+" m"],["たるむ点の高さ 3L/2",f(1.5*L,3)+" m"],["たるんでから上がる高さ H = 3L/16",f(T.top.y-1.5*L,4)+" m"],["たるむ瞬間の速さ √(gL/2)",f(T.vS)+" m/s","鉛直成分 "+f(T.vS*Math.sin(T.thS))+" m/s，水平成分 "+f(T.vS*Math.cos(T.thS))+" m/s"],...base]}
+[0,1,2].forEach(j=>$("#vw"+j).addEventListener("click",()=>{st.view=j;syncUI()}));
+initUI("s1");
+
+}
+</script>
+</body>
+</html>
