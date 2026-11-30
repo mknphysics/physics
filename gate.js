@@ -1,6 +1,6 @@
 // =============================================
 //  パスワード画面（ふだんは触らなくてOK）
-//  パスワードは「管理」ページで変えられます（Apps Script に保存）。
+//  パスワードとパスワード画面の一言は「管理」ページで変えられます（Apps Script に保存）。
 //  Apps Script に届かないときは、前に読んだもの → config.js の passwordHash の順で使います。
 //  どれも空なら何もしません。
 //  ※ GitHub Pages ではファイルが公開されるので、これは「目隠し」程度の守りです。
@@ -14,6 +14,11 @@
   var isHash = function (h) { return /^[0-9a-f]{64}$/.test(h); };
   var HASH = get(HASH_KEY) || CFG_HASH; // いま分かっている最新のパスワード
 
+  // パスワード画面の一言：管理ページで書いたもの（Apps Script）→ 前に読んだもの → config.js の gateWord
+  var WORD_KEY = "physics-hp-gateword";
+  var gateWord = { word: String(cfg.gateWord || ""), wordEn: String(cfg.gateWordEn || "") };
+  try { var saved = JSON.parse(get(WORD_KEY) || "null"); if (saved && typeof saved.word === "string") gateWord = saved; } catch (e) {}
+
   // Apps Script から最新の設定（パスワード・今日の一言）を読む。app.js もこれを使い回します
   var url = String(cfg.questionUrl || "").trim();
   var info = url && window.fetch
@@ -24,23 +29,33 @@
   // 管理ページでパスワードを変えた人は、そのまま見られるようにする
   window.SiteGate = {
     remember: function (h) { HASH = h; put(HASH_KEY, h); put(KEY, h); },
+    word: function () { return { word: gateWord.word, wordEn: gateWord.wordEn }; },
+    setWord: setGateWord,
+    preview: preview,
   };
 
+  // 見た目。S は「どの箱に当てるか」（本物の画面は #pw-gate、管理ページのプレビューは別の箱）
+  function gateCss(S) {
+    return (S + "{display:flex;padding:16px;background:#0a0f1f;font-family:'Noto Sans JP','Hiragino Sans',Meiryo,sans-serif;color:#e9edf7}" +
+      "S .col{width:min(360px,100%);margin:auto;display:grid;gap:14px}" +
+      "S .gate-word{margin:0;padding:12px 16px;border-radius:14px;background:rgba(79,124,255,.12);border:1px solid rgba(79,124,255,.35);" +
+      "font-size:.95rem;line-height:1.7;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;color:#e9edf7}" +
+      "S .gate-word[hidden]{display:none}" +
+      "S form{background:#131a2e;border:1px solid #232c45;border-radius:18px;padding:28px;display:grid;gap:14px;box-shadow:0 30px 80px rgba(0,0,0,.5)}" +
+      "S .mark{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:20px;background:linear-gradient(135deg,#4f7cff,#9b5cff);color:#fff}" +
+      "S h1{margin:0;font-size:1.2rem;color:#e9edf7}S p{margin:0;color:#9aa5bf;font-size:.9rem}" +
+      "S input{font:inherit;font-size:1rem;color:#e9edf7;background:#0b1020;border:1px solid #232c45;border-radius:12px;padding:12px 14px;width:auto;min-height:0}" +
+      "S input:focus{outline:2px solid #4f7cff;outline-offset:-1px}" +
+      "S button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:12px;cursor:pointer;color:#fff;background:linear-gradient(135deg,#4f7cff,#9b5cff)}" +
+      "S .err{color:#ff8a9a;font-size:.85rem;min-height:1.2em}" +
+      "S .top{display:flex;justify-content:space-between;align-items:center}" +
+      "S button.lang{font-size:.78rem;padding:5px 12px;background:transparent;border:1px solid #33405f;color:#e9edf7}").replace(/S /g, S + " ");
+  }
   var hide = document.createElement("style"), box = null;
   hide.textContent =
     "html{visibility:hidden!important}" +
     "#pw-gate,#pw-gate *{visibility:visible!important}" +
-    "#pw-gate{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:16px;" +
-    "background:#0a0f1f;font-family:'Noto Sans JP','Hiragino Sans',Meiryo,sans-serif;color:#e9edf7}" +
-    "#pw-gate form{width:min(360px,100%);background:#131a2e;border:1px solid #232c45;border-radius:18px;padding:28px;display:grid;gap:14px;box-shadow:0 30px 80px rgba(0,0,0,.5)}" +
-    "#pw-gate .mark{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:20px;background:linear-gradient(135deg,#4f7cff,#9b5cff);color:#fff}" +
-    "#pw-gate h1{margin:0;font-size:1.2rem}#pw-gate p{margin:0;color:#9aa5bf;font-size:.9rem}" +
-    "#pw-gate input{font:inherit;font-size:1rem;color:#e9edf7;background:#0b1020;border:1px solid #232c45;border-radius:12px;padding:12px 14px}" +
-    "#pw-gate input:focus{outline:2px solid #4f7cff;outline-offset:-1px}" +
-    "#pw-gate button{font:inherit;font-weight:700;border:0;border-radius:999px;padding:12px;cursor:pointer;color:#fff;background:linear-gradient(135deg,#4f7cff,#9b5cff)}" +
-    "#pw-gate .err{color:#ff8a9a;font-size:.85rem;min-height:1.2em}" +
-    "#pw-gate .top{display:flex;justify-content:space-between;align-items:center}" +
-    "#pw-gate button.lang{font-size:.78rem;padding:5px 12px;background:transparent;border:1px solid #33405f;color:#e9edf7}";
+    "#pw-gate{position:fixed;inset:0;z-index:2147483647;overflow:auto}" + gateCss("#pw-gate");
   // 言語（サイトの「EN」ボタンと同じ設定を使う）
   var LANG_KEY = "physics-hp-lang", lang = "ja";
   try { if (localStorage.getItem(LANG_KEY) === "en") lang = "en"; } catch (e) {}
@@ -55,25 +70,62 @@
     });
   }
 
+  var MARKUP =
+    '<div class="col"><p class="gate-word" hidden></p>' +
+    '<form autocomplete="on"><div class="top"><div class="mark">Φ</div><button type="button" class="lang"></button></div><h1></h1><p></p>' +
+    '<input type="password" name="password" autocomplete="current-password" required>' +
+    '<div class="err" aria-live="polite"></div><button type="submit" class="go"></button></form></div>';
+  // 画面の文字を言語に合わせて入れる（本物の画面とプレビューで共通）
+  function paintBox(el, lg, w) {
+    var t = TEXT[lg], err = el.querySelector(".err");
+    var text = String((lg === "en" && w.wordEn) || w.word || "").trim();
+    var wEl = el.querySelector(".gate-word");
+    wEl.textContent = text;
+    wEl.hidden = !text;
+    el.querySelector("h1").textContent = t.title;
+    el.querySelector("form > p").textContent = t.text;
+    el.querySelector("input").setAttribute("aria-label", t.label);
+    el.querySelector(".go").textContent = t.open;
+    el.querySelector(".lang").textContent = t.lang;
+    if (err.textContent) err.textContent = t.wrong;
+  }
+  function setGateWord(w) {
+    gateWord = { word: String((w && w.word) || ""), wordEn: String((w && w.wordEn) || "") };
+    put(WORD_KEY, JSON.stringify(gateWord));
+    if (box) paintBox(box, lang, gateWord);
+  }
+
+  // 管理ページ用：パスワード画面の見本を el の中に出す。戻り値の update(一言) で書きかえ
+  var previewCss = false;
+  function preview(el, w) {
+    if (!previewCss) {
+      var st = document.createElement("style");
+      st.textContent = ".gate-preview{border-radius:14px;min-height:420px;padding:24px 16px}" + gateCss(".gate-preview");
+      document.head.appendChild(st);
+      previewCss = true;
+    }
+    var lg = lang, cur = w || gateWord;
+    el.classList.add("gate-preview");
+    el.innerHTML = MARKUP;
+    var input = el.querySelector("input");
+    input.required = false; input.tabIndex = -1; input.placeholder = "••••";
+    el.querySelector("form").addEventListener("submit", function (e) { e.preventDefault(); });
+    el.querySelector(".go").type = "button";
+    el.querySelector(".lang").addEventListener("click", function () { lg = lg === "en" ? "ja" : "en"; paintBox(el, lg, cur); });
+    paintBox(el, lg, cur);
+    return { update: function (nw) { cur = nw; paintBox(el, lg, cur); } };
+  }
+
   function show() {
     if (box || !lockedNow) return;
     box = document.createElement("div");
     box.id = "pw-gate";
-    box.innerHTML =
-      '<form autocomplete="on"><div class="top"><div class="mark">Φ</div><button type="button" class="lang"></button></div><h1></h1><p></p>' +
-      '<input type="password" name="password" autocomplete="current-password" required>' +
-      '<div class="err" aria-live="polite"></div><button type="submit" class="go"></button></form>';
+    box.innerHTML = MARKUP;
     document.body.appendChild(box);
     var form = box.querySelector("form"), input = box.querySelector("input"), err = box.querySelector(".err");
     function paint() {
-      var t = TEXT[lang];
       document.documentElement.lang = lang;
-      box.querySelector("h1").textContent = t.title;
-      box.querySelector("p").textContent = t.text;
-      input.setAttribute("aria-label", t.label);
-      box.querySelector(".go").textContent = t.open;
-      box.querySelector(".lang").textContent = t.lang;
-      if (err.textContent) err.textContent = t.wrong;
+      paintBox(box, lang, gateWord);
     }
     paint();
     box.querySelector(".lang").addEventListener("click", function () {
@@ -120,6 +172,8 @@
   // 最新のパスワードが届いたら、変わっていればもう一度パスワードを聞く
   info.then(function (j) {
     if (!j || typeof j !== "object") return; // 読めなかった → いまのまま
+    // パスワード画面の一言（まだ一度も書いていなければ config.js のまま）
+    if (typeof j.gateWord === "string") setGateWord({ word: j.gateWord, wordEn: j.gateWordEn || "" });
     var remote = String(j.siteHash || "").toLowerCase();
     if (!isHash(remote)) remote = "";
     put(HASH_KEY, remote);

@@ -1069,7 +1069,7 @@ function openPhotos(ids, i) {
   document.body.style.overflow = "hidden";
 }
 
-// ---------- 管理（今日の一言・日記・サイトのパスワード） ----------
+// ---------- 管理（今日の一言・パスワード画面の一言・日記・サイトのパスワード） ----------
 // 管理パスワードは Apps Script 側で確かめます（このファイルには書きません）
 async function adminCall(params) {
   const body = new URLSearchParams(params);
@@ -1151,9 +1151,13 @@ function bindAdmin() {
 
   function editor(r) {
     const cw = typeof r.word === "string" ? r : currentWord();
+    // パスワード画面の一言：Apps Script から → なければ gate.js が覚えているもの（config.js の gateWord）
+    const gw = typeof r.gateWord === "string" ? { word: r.gateWord, wordEn: r.gateWordEn || "" }
+      : window.SiteGate && window.SiteGate.word ? window.SiteGate.word() : { word: CONFIG.gateWord || "", wordEn: CONFIG.gateWordEn || "" };
     box.innerHTML = `
       <nav class="admin-jump">
         <a href="#ad-word-sec" data-jump>${L("今日の一言", "Today's note")}</a>
+        <a href="#ad-gate-sec" data-jump>${L("パスワード画面の一言", "Password screen note")}</a>
         <a href="#ad-diary-sec" data-jump>${L("日記", "Diary")}</a>
         <a href="#ad-sim-sec" data-jump>${L("類題", "Similar problems")}</a>
         <a href="#ad-pass-sec" data-jump>${L("サイトのパスワード", "Site password")}</a>
@@ -1167,6 +1171,19 @@ function bindAdmin() {
           <input id="ad-word-en" maxlength="200" value="${esc(cw.wordEn || "")}"></div>
         <div id="ad-result"></div>
         <div class="admin-btns"><button class="btn" id="ad-save" type="button">${L("保存する", "Save")}</button></div>
+      </div>
+      <div class="form admin-box admin-sec" id="ad-gate-sec">
+        <h2 class="admin-h">${L("パスワード画面の一言", "Note on the password screen")}</h2>
+        <p class="admin-note">${L("サイトを開いたときのパスワード画面で、入力欄の上に出る一言です。パスワードを入れる前に見えるので、だれに見られてもいいことだけを書いてください。",
+          "Shown above the box on the password screen. Anyone can see it before logging in, so write nothing private.")}</p>
+        <div class="field"><label for="ad-gate">${L("一言", "Note")}<span class="opt">${L("空にすると表示しません・改行もそのまま出ます", "Leave empty to hide")}</span></label>
+          <textarea id="ad-gate" maxlength="200" style="min-height:90px">${esc(gw.word || "")}</textarea></div>
+        <div class="field"><label for="ad-gate-en">${L("英語表示のときの一言", "Note in English")}<span class="opt">${L("空なら日本語のまま", "Optional")}</span></label>
+          <input id="ad-gate-en" maxlength="200" value="${esc(gw.wordEn || "")}"></div>
+        <p class="admin-sub">${L("プレビュー（右上のボタンで English 表示も見られます）", "Preview (use the button at the top right to switch language)")}</p>
+        <div id="ad-gate-preview"></div>
+        <div id="ad-gate-result"></div>
+        <div class="admin-btns"><button class="btn" id="ad-gate-save" type="button">${L("保存する", "Save")}</button></div>
       </div>
       <div class="form admin-box admin-sec" id="ad-diary-sec">
         <h2 class="admin-h">${L("日記", "Diary")}</h2>
@@ -1202,6 +1219,20 @@ function bindAdmin() {
         setTodayWord({ word, wordEn });
         show("ad-result", true, `${L("保存しました。トップページに反映されています。", "Saved. It now shows on the top page.")} <a href="#home">${L("トップを見る →", "View top page →")}</a>`);
       } else failed("ad-result", res);
+    };
+
+    // パスワード画面の一言（入力するたびにプレビューも変わる）
+    const gateNow = () => ({ word: $("ad-gate").value.trim(), wordEn: $("ad-gate-en").value.trim() });
+    const pv = window.SiteGate && window.SiteGate.preview ? window.SiteGate.preview($("ad-gate-preview"), gateNow()) : null;
+    if (pv) $("ad-gate").oninput = $("ad-gate-en").oninput = () => pv.update(gateNow());
+    $("ad-gate-save").onclick = async () => {
+      const w = gateNow();
+      const res = await busy($("ad-gate-save"), L("保存中…", "Saving…"), () => adminCall({ _action: "setGateWord", _password: pw, _word: w.word, _wordEn: w.wordEn }));
+      if (res.ok) {
+        if (window.SiteGate && window.SiteGate.setWord) window.SiteGate.setWord(w);
+        show("ad-gate-result", true, w.word ? L("保存しました。次にパスワード画面が出たときに、この一言が表示されます。", "Saved. It will show on the password screen.")
+          : L("保存しました。パスワード画面に一言は出なくなります。", "Saved. No note will show on the password screen."));
+      } else failed("ad-gate-result", res);
     };
 
     // サイトのパスワード
