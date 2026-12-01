@@ -152,6 +152,10 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .ex{margin:0;font-family:Inter,"Noto Sans JP",sans-serif;font-size:1.04rem;font-weight:500;line-height:1.55}
 .ex b{color:var(--accent);font-weight:800;background:linear-gradient(transparent 62%,rgba(79,124,255,.2) 62%)}
 .ety{margin:0;font-size:.9rem;line-height:1.65}
+.kyo{margin:12px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:.92rem;font-weight:700;line-height:1.5}
+.kyo small{display:block;font-weight:500;color:var(--sub);font-size:.8rem}
+.kt{display:inline-block;font-size:.7rem;font-weight:800;color:#fff;background:#7c3aed;border-radius:6px;padding:1px 7px;white-space:nowrap;line-height:1.6;font-family:"Noto Sans JP",sans-serif}
+.rlist .kt{margin-left:6px;vertical-align:1px}
 .exja{margin:4px 0 0;font-size:.9rem;color:var(--sub);line-height:1.6}
 .say{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .others{margin-top:12px;font-size:.84rem;color:var(--sub)}
@@ -194,6 +198,7 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 
 <script src="eiken-pre1-garden.js"></script>
 <script src="eiken-pre1-data.js"></script>
+<script src="eiken-pre1-kyotsu.js"></script>
 <script>
 (function () {
 "use strict";
@@ -225,6 +230,17 @@ var store = { w: {}, opt: {} };
 try { var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if (raw && raw.w) store = raw; } catch (e) {}
 var opt = store.opt = Object.assign({ voice: "file", auto: true, sfx: true, cat: true, num: 10 }, store.opt || {});
 var byWord = {}; entries.forEach(function (e) { byWord[e.w] = e; });
+// 共通テスト（英語リーディング）に出たかどうか（eiken-pre1-kyotsu.js：eiken-pre1-src/kyotsu.py が作る）
+var K = window.EIKEN_PRE1_KYOTSU || { years: [], words: {} };
+function kyoYears(w) { return (K.words[w] || []).map(function (k) { return k[0]; }); }
+function kyoTag(w) { var y = kyoYears(w); return y.length ? '<span class="kt">' + T("共テ ", "CT ") + y.join(T("・", ", ")) + "</span>" : ""; }
+function kyoLine(w) {
+  var k = K.words[w]; if (!k) return "";
+  var forms = []; k.forEach(function (x) { x[2].forEach(function (f) { if (forms.indexOf(f) < 0) forms.push(f); }); });
+  return k.map(function (x) { return T(x[0] + "年 " + x[1].map(function (q) { return "第" + q + "問"; }).join("・"), x[0] + " (" + x[1].map(function (q) { return "Q" + q; }).join(", ") + ")"); }).join(T("／", " / ")) +
+    (forms.length ? '<small lang="en">' + T("出てきた形：", "Form in the test: ") + esc(forms.join(", ")) + "</small>" : "");
+}
+
 function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
 // rec = [s 連続正解, k 苦手ポイント（0 で苦手リストから出る）, n 出題回数, t 最後に出た時刻]
 function rec(e) { return store.w[e.w] || [0, 0, 0, 0]; }
@@ -512,6 +528,7 @@ function question() {
       }).join("") + "</div></div>" +
       '<div class="face back" aria-hidden="true"><div class="ans" id="ans">' +
         '<div class="res"><i id="resi"></i><span id="rest"></span><span class="grow" id="grow"></span><span class="yours" id="yours"></span></div>' +
+        (K.words[e.w] ? '<p class="kyo"><span class="kt">' + T("共通テストに出題", "In the Common Test") + "</span><span>" + kyoLine(e.w) + "</span></p>" : "") +
         '<div class="lab">' + T("意味（よく使う順）", "MEANINGS (MOST COMMON FIRST)") + '</div><ol class="means">' + e.means.map(function (m) { return "<li><span>" + esc(m) + "</span></li>"; }).join("") + "</ol>" +
         '<div class="lab">' + T("例文", "EXAMPLE") + '</div><p class="ex" lang="en">' + exHtml + '</p><p class="exja">' + esc(e.ja) + "</p>" +
         '<div class="say"><button type="button" class="spk" id="sayw2">' + SPK + T("単語", "Word") + '</button><button type="button" class="spk" id="saye">' + SPK + T("例文", "Sentence") + '</button><button type="button" class="spk" id="says">' + SPK + T("例文（ゆっくり）", "Sentence (slow)") + "</button></div>" +
@@ -587,7 +604,7 @@ function result() {
   app.innerHTML = '<div class="card result' + (perfect ? " perfect" : "") + '">' + crown + '<div class="big">' + r + " <small>/ " + n + "</small></div><p>" + msg + "</p>" +
       '<div class="gsum">' + G.icon("acknowledge", round.bloom ? 3 : round.bud ? 2 : 1) + "<span>" + (round.bloom ? T("この回で " + round.bloom + " 本の花がさきました", round.bloom + " new flower" + (round.bloom > 1 ? "s" : "") + " this round") : round.bud ? T("この回で " + round.bud + " 本がつぼみになりました（次も正解すると花）", round.bud + " bud" + (round.bud > 1 ? "s" : "") + " this round (one more correct answer makes a flower)") : T("花畑を育てよう", "Keep growing your garden")) + "<small>" + T("花畑 " + flowers + " / " + D.words.length + " 本", "Garden: " + flowers + " / " + D.words.length + " flowers") + "</small></span></div></div>" +
     '<ul class="rlist">' + round.log.map(function (x) {
-      return '<li><span class="mk ' + (x.ok ? "o" : "x") + '">' + (x.ok ? "○" : "×") + '</span><b lang="en">' + gIcon(x.e) + esc(x.e.w) + "</b><span>" + esc(label(x.e)) + "</span></li>";
+      return '<li><span class="mk ' + (x.ok ? "o" : "x") + '">' + (x.ok ? "○" : "×") + '</span><b lang="en">' + gIcon(x.e) + esc(x.e.w) + "</b><span>" + esc(label(x.e)) + kyoTag(x.e.w) + "</span></li>";
     }).join("") + "</ul>" +
     '<div class="go"><button type="button" class="btn primary" id="again">' + T("もう1回", "Play again") + '</button><button type="button" class="btn" id="home">' + T("ホームにもどる", "Back to home") + "</button></div>";
   round.answered = true; round.flipped = false;

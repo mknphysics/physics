@@ -55,6 +55,9 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
 .cols b{font-family:Inter,"Noto Sans JP",sans-serif;font-weight:600;font-size:.92rem}
 .cols span{color:var(--sub);font-size:.82rem}
 .more .ety{margin:2px 0 10px;font-size:.88rem;line-height:1.65}
+.more .kyo{margin:2px 0 10px;font-size:.9rem;font-weight:700;line-height:1.6}
+.more .kyo small{display:block;font-weight:500;color:var(--sub);font-size:.8rem}
+.kt{font-size:.68rem;font-weight:800;color:#fff;background:#7c3aed;border-radius:5px;padding:0 6px;margin-left:6px;vertical-align:middle;white-space:nowrap;font-family:"Noto Sans JP",sans-serif}
 .more .ja{margin:2px 0 0;font-size:.86rem;color:var(--sub)}
 .spk{border:1px solid var(--line);background:var(--bg);border-radius:999px;width:38px;height:38px;display:grid;place-items:center;flex:none;padding:0}
 .spk svg{width:18px;height:18px}
@@ -78,6 +81,7 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
 <main class="wrap" id="app"></main>
 <script src="eiken-pre1-garden.js"></script>
 <script src="eiken-pre1-data.js"></script>
+<script src="eiken-pre1-kyotsu.js"></script>
 <script>
 (function () {
 "use strict";
@@ -134,12 +138,23 @@ function say(e, kind) {
   if (p && p.catch) p.catch(function (err) { if (!err || err.name !== "AbortError") fallback(); });
 }
 var byWord = {}; entries.forEach(function (e) { byWord[e.w] = e; });
+// 共通テスト（英語リーディング）に出たかどうか（eiken-pre1-kyotsu.js：eiken-pre1-src/kyotsu.py が作る）
+var K = window.EIKEN_PRE1_KYOTSU || { years: [], words: {} };
+function kyoYears(w) { return (K.words[w] || []).map(function (k) { return k[0]; }); }
+function kyoTag(w) { var y = kyoYears(w); return y.length ? '<span class="kt">' + T("共テ ", "CT ") + y.join(T("・", ", ")) + "</span>" : ""; }
+function kyoLine(w) {
+  var k = K.words[w]; if (!k) return "";
+  var forms = []; k.forEach(function (x) { x[2].forEach(function (f) { if (forms.indexOf(f) < 0) forms.push(f); }); });
+  return k.map(function (x) { return T(x[0] + "年 " + x[1].map(function (q) { return "第" + q + "問"; }).join("・"), x[0] + " (" + x[1].map(function (q) { return "Q" + q; }).join(", ") + ")"); }).join(T("／", " / ")) +
+    (forms.length ? '<small lang="en">' + T("出てきた形：", "Form in the test: ") + esc(forms.join(", ")) + "</small>" : "");
+}
+
 var SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 
 var app = document.getElementById("app"), q = "", filter = "all";
 function frame() {
   app.innerHTML = "<h1>" + T("英検準1級 <span>単語リスト</span>", "Eiken Grade Pre-1 <span>Word List</span>") + '</h1><p class="lead">' +
-    T("単語を押すと、意味（よく使う順）・例文・よく使う組み合わせ・語源が開きます。スピーカーのボタンで単語と例文の発音が聞けます。", "Tap a word to open its meanings (most common first), an example sentence, common collocations, and the word origin. Use the speaker buttons to hear the word and the sentence.") + "</p>" +
+    T("単語を押すと、意味（よく使う順）・例文・よく使う組み合わせ・語源が開きます。スピーカーのボタンで単語と例文の発音が聞けます。", "Tap a word to open its meanings (most common first), an example sentence, common collocations, and the word origin. Use the speaker buttons to hear the word and the sentence.") + (K.years.length ? T("共通テスト（英語リーディング " + K.years.join("・") + "年）に出た単語には「共テ」の印がついています。", " Words that appeared in the Common Test (English Reading, " + K.years.join(", ") + ") are marked \u201cCT\u201d.") : "") + "</p>" +
     '<div class="tools"><input class="search" id="q" type="search" autocomplete="off" placeholder="' + T("単語・意味でさがす", "Search words or meanings") + '" aria-label="' + T("単語・意味でさがす", "Search words or meanings") + '">' +
     '<div class="filters" id="filters"></div></div><p class="count" id="count"></p><div class="list" id="list"></div>' +
     (rest.length ? '<details class="rest"><summary>' + T("これから追加する単語（" + rest.length + " 語）", "Words to be added (" + rest.length + ")") + "</summary><p>" +
@@ -151,7 +166,7 @@ function frame() {
   filters(); draw();
 }
 function filters() {
-  var items = [["all", T("すべて", "All")], ["weak", T("苦手", "Weak")], ["ok", T("覚えた", "Learned")]].concat(setIds.map(function (s) { return ["s" + s, T("セット", "Set ") + (s + 1)]; }));
+  var items = [["all", T("すべて", "All")], ["weak", T("苦手", "Weak")], ["ok", T("覚えた", "Learned")]].concat(K.years.length ? [["kyo", T("共通テストに出た", "In the Common Test")]] : []).concat(setIds.map(function (s) { return ["s" + s, T("セット", "Set ") + (s + 1)]; }));
   document.getElementById("filters").innerHTML = items.map(function (it) { return '<button type="button" class="f" data-f="' + it[0] + '" aria-pressed="' + (filter === it[0]) + '">' + it[1] + "</button>"; }).join("");
 }
 function draw() {
@@ -160,6 +175,7 @@ function draw() {
     var r = rec(e);
     if (filter === "weak" && !(r[1] > 0)) return false;
     if (filter === "ok" && !(r[0] >= 2 && r[1] === 0)) return false;
+    if (filter === "kyo" && !K.words[e.w]) return false;
     if (filter[0] === "s" && filter !== "all" && e.set !== +filter.slice(1)) return false;
     return !k || e.w.toLowerCase().indexOf(k) >= 0 || e.means.join("；").indexOf(k) >= 0 || e.cols.some(function (c) { return c[0].toLowerCase().indexOf(k) >= 0 || c[1].indexOf(k) >= 0; });
   });
@@ -167,10 +183,11 @@ function draw() {
   document.getElementById("list").innerHTML = list.length ? list.map(function (e) {
     var r = rec(e), st = r[1] > 0 ? '<span class="st weak">' + T("苦手", "Weak") + "</span>" : r[0] >= 2 ? '<span class="st ok">' + T("覚えた", "Learned") + "</span>" : "";
     return '<details class="row"><summary>' + '<button type="button" class="spk" data-say="w" data-w="' + esc(e.w) + '" aria-label="' + T("発音を聞く", "Hear it") + '">' + SPK + "</button>" +
-      '<span class="w" lang="en">' + window.EikenGarden.icon(e.w, window.EikenGarden.stage(store.w[e.w]), "gi") + esc(e.w) + "<small>" + e.pos.map(function (p) { return (POS[p] || [p, p])[lang === "en" ? 1 : 0]; }).join("・") + "</small>" + st + '</span><span class="m">' + esc(e.means[0]) + "</span></summary>" +
+      '<span class="w" lang="en">' + window.EikenGarden.icon(e.w, window.EikenGarden.stage(store.w[e.w]), "gi") + esc(e.w) + "<small>" + e.pos.map(function (p) { return (POS[p] || [p, p])[lang === "en" ? 1 : 0]; }).join("・") + "</small>" + st + kyoTag(e.w) + '</span><span class="m">' + esc(e.means[0]) + "</span></summary>" +
       '<div class="more"><p class="lab">' + T("意味（よく使う順）", "Meanings (most common first)") + "</p><ol>" + e.means.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + '</ol><p class="ex" lang="en">' + esc(e.ex).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="ja">' + esc(e.ja) + "</p>" +
       (e.cols.length ? '<p class="lab">' + T("よく使う組み合わせ", "Common collocations") + '</p><ul class="cols">' + e.cols.map(function (c) { return '<li><b lang="en">' + esc(c[0]) + "</b><span>" + esc(c[1]) + "</span></li>"; }).join("") + "</ul>" : "") +
       (e.ety ? '<p class="lab">' + T("語源", "Word origin") + '</p><p class="ety">' + esc(e.ety) + "</p>" : "") +
+      (K.words[e.w] ? '<p class="lab">' + T("共通テストに出題", "In the Common Test") + '</p><p class="kyo">' + kyoLine(e.w) + "</p>" : "") +
       '<button type="button" class="spk wide" data-say="s" data-w="' + esc(e.w) + '">' + SPK + T("例文を聞く", "Hear the sentence") + "</button></div></details>";
   }).join("") : '<p class="empty">' + T("あてはまる単語がありません。", "No matching words.") + "</p>";
 }
