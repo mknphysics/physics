@@ -17,6 +17,7 @@ WORD_SAY = {
     "alternate": "[[ ˈɔːltɚnˌeɪt ]]", "elaborate": "[[ ᵻlˈæbɚɹət ]]", "gratuity": "[[ ɡɹətˈuːᵻɾi ]]",
     "attribute": "[[ ɐtɹˈɪbjuːt ]]", "interrupt": "[[ ˌɪntɚɹˈʌpt ]]", "recall": "[[ ɹᵻkˈɔːl ]]", "insult": "[[ ɪnsˈʌlt ]]",
     "recollect": "[[ ɹˌɛkəlˈɛkt ]]", "medieval": "[[ mˌɛdɪʲˈiːvəl ]]", "articulate": "[[ ɑːɹtˈɪkjʊlət ]]", "excerpt": "[[ ˈɛksɜːpt ]]", "patent": "[[ pˈæthənt ]]", "brochure": "[[ bɹoʊʃˈʊɹ ]]", "exile": "[[ ˈɛksaɪl ]]", "frustrated": "[[ fɹˈʌstɹeɪɾᵻd ]]", "upbringing": "[[ ˈʌpbɹˌɪŋɪŋ ]]",
+    "console": "[[ kənsˈoʊl ]]", "dislocate": "[[ dˈɪsloʊkˌeɪt ]]", "premature": "[[ pɹˌiːmətʃˈʊɹ ]]",
 }
 # 例文の中の読みかえ（全体）と、単語ごとの読みかえ
 SENT_SUB_ALL = [("Yoshida", "Yo-sheeda")]
@@ -33,6 +34,9 @@ SENT_SUB = {
     "attribute": [("attributes", "[[ ɐtɹˈɪbjuːts ]]")],
     "frustrated": [("frustrated", "[[ fɹˈʌstɹeɪɾᵻd ]]")],
     "upbringing": [("upbringing", "[[ ˈʌpbɹˌɪŋɪŋ ]]")],
+    "immeasurable": [("all-you-can-eat buffet", "all you can eat [[ bəfˈeɪ ]]")],
+    "dislocate": [("dislocated", "[[ dˈɪsloʊkˌeɪɾᵻd ]]")],
+    "premature": [("premature", "[[ pɹˌiːmətʃˈʊɹ ]]")],
 }
 
 def entries():
