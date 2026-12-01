@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # まちがえたときの動画（グリーンバックの素材）を、サイト用の小さい mp4 にするスクリプト
-#   使い方： python3 make_clips.py 元の動画が入ったフォルダ
+#   使い方： python3 make_clips.py 元の動画が入ったフォルダ [作り直す動画の名前 ...]
+#   （名前を書かなければ全部作り直します。例： python3 make_clips.py 元のフォルダ marmot）
 #   元の動画は kitten.mp4 / angry.mp4 / marmot.mp4 / dislike.mp4 / banana.mp4 という名前で置きます
 #   やること：動物のまわりだけ切り出す → 背景をきれいな緑(0,255,0)にそろえる → 256px に縮める → 音の大きさをそろえる
 #   緑をすかす処理は、ページ側（eiken-pre1-quiz.html の drawCat）で1コマずつやっています
@@ -10,6 +11,7 @@ import numpy as np
 CLIPS = ["kitten", "angry", "marmot", "dislike", "banana"]
 BOX = 256        # 縦・横の大きいほうをこの px 数にする（画面では約100pxで出すので、その2.5倍）
 LUFS = -16.0     # 音の大きさ（そろえる目標）
+CUT = {"marmot": 2.3}   # はじめを切る秒数（マーモットは叫ぶまでのだまっている時間が長いので、叫ぶ0.6秒前から始める）
 src, here = sys.argv[1], os.path.dirname(os.path.abspath(__file__))
 
 def probe(f):
@@ -24,8 +26,11 @@ def frames(f, W, H):
 def greenness(f): return f[:, :, 1] - np.maximum(f[:, :, 0], f[:, :, 2])
 
 for name in CLIPS:
+    if sys.argv[2:] and name not in sys.argv[2:]: continue
     f = os.path.join(src, name + ".mp4")
     W, H, fps = probe(f)
+    cut = CUT.get(name, 0)
+    skip = int(round(cut * eval(fps)))   # はじめに飛ばすコマ数
     # 1回目：背景の緑の色と、動物が写っている範囲を調べる
     bg, x0, y0, x1, y1 = None, W, H, 0, 0
     for fr in frames(f, W, H):
@@ -42,13 +47,14 @@ for name in CLIPS:
     gain = LUFS - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", log)[-1])
     # 2回目：背景をきれいな緑にそろえて書き出す
     out = os.path.join(here, name + ".mp4")
-    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (cw, ch), "-r", fps, "-i", "-", "-i", f,
+    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (cw, ch), "-r", fps, "-i", "-", "-ss", "%.3f" % cut, "-i", f,
         "-map", "0:v", "-map", "1:a", "-vf", "scale=%d:%d:flags=area:out_color_matrix=bt709:out_range=tv,format=yuv420p" % (ow, oh),
         "-c:v", "libx264", "-profile:v", "main", "-preset", "veryslow", "-crf", "24", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
         "-af", "volume=%.2fdB,alimiter=limit=0.84:level=false" % gain, "-c:a", "aac", "-b:a", "72k", "-ac", "2", "-movflags", "+faststart", "-shortest", out], stdin=subprocess.PIPE)
     lo, hi = 0.3 * d0, 0.8 * d0
     n = 0
-    for fr in frames(f, W, H):
+    for i, fr in enumerate(frames(f, W, H)):
+        if i < skip: continue
         c = fr[y0:y1, x0:x1].copy()
         a = np.clip((hi - greenness(c)) / (hi - lo), 0, 1)[:, :, None]      # 1 = 動物、0 = 背景
         c[:, :, 1] = np.minimum(c[:, :, 1], np.maximum(c[:, :, 0], c[:, :, 2]))   # 動物にうつった緑をとる
