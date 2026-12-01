@@ -3,6 +3,7 @@
 #   NN.txt（1行 = 単語|品詞|意味；意味…|例文（見出し語を *…* ではさむ）|日本語訳）を全部読んで
 #   ../eiken-pre1-data.js を書き出します。使い方： python3 build.py
 #   col-NN.txt（1行 = 単語|よく使う組み合わせ=訳；組み合わせ=訳…）も読んで、各単語の6番目の項目に入れます。
+#   ety-NN.txt（1行 = 単語|語源の説明）も読んで、各単語の7番目の項目に入れます（まだ無い単語は空）。
 #   意味は「よく使う順」に ； で区切って書きます（1番目が一番よく使う意味）。
 import json, re, glob, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
@@ -48,11 +49,28 @@ for f in sorted(glob.glob(os.path.join(here, "col-*.txt"))):
 for w in entries:
     if w not in cols: errors.append("よく使う組み合わせがない単語: " + w)
     else: entries[w].append(cols[w])
+etys = {}
+for f in sorted(glob.glob(os.path.join(here, "ety-*.txt"))):
+    for n, line in enumerate(open(f, encoding="utf8"), 1):
+        line = line.rstrip("\n")
+        if not line.strip() or line.startswith("#"): continue
+        where = "%s:%d" % (os.path.basename(f), n)
+        parts = line.split("|")
+        if len(parts) != 2 or not parts[1].strip(): errors.append(where + " 項目が2つではありません: " + line[:40]); continue
+        w, t = parts[0].strip(), parts[1].strip()
+        if w not in entries: errors.append(where + " 単語データにない単語: " + w)
+        if w in etys: errors.append(where + " 2回出てくる単語: " + w)
+        if len(t) > 90: errors.append(where + " 語源が長すぎます（90字まで）: " + w)
+        etys[w] = t
+noety = [w for w in order if w in entries and w not in etys]
+for w in entries:
+    entries[w].append(etys.get(w, ""))
 if errors:
     print("\n".join(errors)); sys.exit(1)
 done = [entries[w] for w in order if w in entries]
 out = "// 英検準1級 単語データ（english/eiken-pre1-src/build.py が自動で作るファイル。直接書きかえないでください）\n"
-out += "// WORDS：見出し語（学習する順）。DATA：[単語, 品詞, 意味（よく使う順、；区切り）, 例文（*…* が見出し語）, 日本語訳, よく使う組み合わせ（英語=訳、；区切り）]\n"
+out += "// WORDS：見出し語（学習する順）。DATA：[単語, 品詞, 意味（よく使う順、；区切り）, 例文（*…* が見出し語）, 日本語訳, よく使う組み合わせ（英語=訳、；区切り）, 語源]\n"
 out += "window.EIKEN_PRE1 = " + json.dumps({"words": order, "data": done}, ensure_ascii=False, separators=(",", ":")) + ";\n"
 open(os.path.join(here, "..", "eiken-pre1-data.js"), "w", encoding="utf8").write(out)
 print("OK: %d / %d 語" % (len(done), len(order)))
+print("語源: %d 語（まだ: %d 語）" % (len(etys), len(noety)))
