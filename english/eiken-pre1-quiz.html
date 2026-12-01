@@ -91,6 +91,11 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 /* まちがえたときの猫（sfx/cat.webp：24コマを横にならべた画像。1コマ 158×240） */
 .cat{position:absolute;right:2px;bottom:2px;width:66px;height:100px;background:url(sfx/cat.webp) 0 0/1584px 100px no-repeat;pointer-events:none;z-index:2;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent);animation:catplay 1.6s steps(24,jump-none) forwards,catin .22s ease-out,catout .4s ease-in 1.8s forwards}
 @keyframes catplay{from{background-position:0 0}to{background-position:-1518px 0}}
+/* 正解したときのフクロウ（sfx/owl.svg：このサイトのオリジナルキャラ） */
+.owl{position:absolute;left:4px;bottom:4px;width:72px;height:81px;background:url(sfx/owl.svg) center/contain no-repeat;pointer-events:none;z-index:2;transform-origin:50% 100%;animation:owlhop 1.5s ease-out forwards}
+@keyframes owlhop{0%{transform:translateY(30px) scale(.4);opacity:0}14%{transform:translateY(-14px) scale(1.04,.96);opacity:1}24%{transform:translateY(0) scale(1.08,.9)}34%{transform:translateY(-16px) rotate(-6deg) scale(1)}46%{transform:translateY(0) scale(1.06,.92)}54%{transform:none}84%{transform:none;opacity:1}100%{transform:translateY(8px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.owl{animation:catout .4s ease-in 1.1s forwards}}
+@media (max-width:420px){.owl{width:58px;height:65px}}
 @keyframes catin{from{transform:translateY(24px) scale(.6);opacity:0}to{transform:none;opacity:1}}
 @keyframes catout{to{transform:translateY(10px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.cat{animation:catout .4s ease-in 1.8s forwards;background-position:-924px 0}}
@@ -228,7 +233,7 @@ var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) s
 // ---------- 記録 ----------
 var store = { w: {}, opt: {} };
 try { var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if (raw && raw.w) store = raw; } catch (e) {}
-var opt = store.opt = Object.assign({ voice: "file", auto: true, sfx: true, cat: true, num: 10 }, store.opt || {});
+var opt = store.opt = Object.assign({ voice: "file", auto: true, sfx: true, cat: true, owl: true, num: 10 }, store.opt || {});
 var byWord = {}; entries.forEach(function (e) { byWord[e.w] = e; });
 // 共通テスト（英語リーディング）に出たかどうか（eiken-pre1-kyotsu.js：eiken-pre1-src/kyotsu.py が作る）
 var K = window.EIKEN_PRE1_KYOTSU || { years: [], words: {} };
@@ -459,6 +464,7 @@ function home() {
       '<div class="opt"><span>' + T("発音の声", "Voice") + "</span>" + seg("voice", [["file", T("録音の声", "Recorded")]].concat(synth ? [["en-US", T("端末の声（米）", "Device (US)")], ["en-GB", T("端末の声（英）", "Device (UK)")]] : [])) + "</div>" +
       '<div class="opt"><span>' + T("答えたら自動で単語を発音", "Say the word after each answer") + "</span>" + seg("auto", [[true, "ON"], [false, "OFF"]]) + "</div>" +
       '<div class="opt"><span>' + T("効果音（正解・不正解）", "Sound effects") + "</span>" + seg("sfx", [[true, "ON"], [false, "OFF"]]) + "</div>" +
+      '<div class="opt"><span>' + T("正解したときにフクロウを出す", "Show the owl when you are right") + "</span>" + seg("owl", [[true, "ON"], [false, "OFF"]]) + "</div>" +
       '<div class="opt"><span>' + T("まちがえたときに猫を出す", "Show the cat when you miss") + "</span>" + seg("cat", [[true, "ON"], [false, "OFF"]]) + "</div>" +
       '<div class="opt"><span>' + T("おまかせの問題数", "Questions per round") + "</span>" + seg("num", [[10, "10"], [20, "20"]]) + "</div>" +
       '<p class="note">' + T("「録音の声」は、あらかじめ作っておいた音声ファイルを鳴らします（おすすめ）。「端末の声」は、スマホやパソコンの読み上げ機能を使います（iPhone ではマナーモードだと鳴りません）。録音の声は Piper TTS（LibriTTS-R、CC BY 4.0）で作った合成音声です。", "\"Recorded\" plays audio files prepared in advance (recommended). \"Device\" uses your phone or computer's speech function (on iPhone it is silent in silent mode). The recorded voice is synthetic speech made with Piper TTS (LibriTTS-R, CC BY 4.0).") + "</p>" +
@@ -569,6 +575,7 @@ function answer(i) {
   document.getElementById("resi").textContent = ok ? "○" : "×";
   document.getElementById("rest").textContent = ok ? T("正解！", "Correct!") : T("ざんねん…", "Not quite…");
   if (!ok && opt.cat) showCat();
+  if (ok && opt.owl) showPop("owl", 1600);
   var gr = document.getElementById("grow");
   if (gr && s1 !== s0) gr.innerHTML = gIcon(e, s1) + (s1 === 3 ? T("花がさいた！", "It bloomed!") : s1 > s0 ? T(G.name(s1) + "に育った", "Grew into a " + G.name(s1, true).toLowerCase()) : T(G.name(s1) + "にもどった", "Back to a " + G.name(s1, true).toLowerCase()));
   if (!ok) document.getElementById("yours").textContent = T("選んだ答え：", "Your answer: ") + label(pick) + "（" + pick.w + "）";
@@ -613,14 +620,16 @@ function result() {
 }
 
 // ---------- まちがえたときの猫（音は効果音 sfx/wrong.mp3 だけ。画像は音なし） ----------
-function showCat() {
+// 正解したときはフクロウ（sfx/owl.svg）を単語の左に、まちがえたときは猫を右に出す
+function showPop(cls, ms) {
   var box = app.querySelector(".word"); if (!box) return;
-  var old = box.querySelector(".cat"); if (old) old.parentNode.removeChild(old);
-  var c = document.createElement("div"); c.className = "cat"; c.setAttribute("aria-hidden", "true");
+  var old = box.querySelector("." + cls); if (old) old.parentNode.removeChild(old);
+  var c = document.createElement("div"); c.className = cls; c.setAttribute("aria-hidden", "true");
   box.appendChild(c);
-  setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 2400);
+  setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, ms);
 }
-window.addEventListener("load", function () { setTimeout(function () { try { new Image().src = "sfx/cat.webp"; } catch (e) {} }, 800); });
+function showCat() { showPop("cat", 2400); }
+window.addEventListener("load", function () { setTimeout(function () { try { new Image().src = "sfx/cat.webp"; new Image().src = "sfx/owl.svg"; } catch (e) {} }, 800); });
 
 // ---------- 全問正解のお祝い（花びらが舞う＋効果音） ----------
 function celebrate() {
