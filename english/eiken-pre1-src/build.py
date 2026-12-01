@@ -63,6 +63,7 @@ for f in sorted(glob.glob(os.path.join(here, "ety-*.txt"))):
         if len(t) > 90: errors.append(where + " 語源が長すぎます（90字まで）: " + w)
         etys[w] = t
 noety = [w for w in order if w in entries and w not in etys]
+for w in noety: errors.append("語源がない単語: " + w)
 for w in entries:
     entries[w].append(etys.get(w, ""))
 if errors:
