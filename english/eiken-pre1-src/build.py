@@ -25,7 +25,7 @@ for f in sorted(glob.glob(os.path.join(here, "[0-9]*.txt"))):
         m = re.search(r"\*([^*]+)\*", ex)
         if m and m.group(1).lower()[:3] != w.lower()[:3] and w not in ("overthrow",): errors.append(where + " *…* が見出し語とちがうかも: " + w + " / " + m.group(1))
         if not mean or not ja: errors.append(where + " 意味か訳が空: " + w)
-        if re.search(r"[A-Za-z]{3,}", ja.replace("GPS", "")) and w not in (): errors.append(where + " 訳に英語が残っている: " + w)
+        if re.search(r"[A-Za-z]{3,}", re.sub(r"GPS|UFO|DNA", "", ja)) and w not in (): errors.append(where + " 訳に英語が残っている: " + w)
         entries[w] = [w, pos, mean, ex, ja]
 if errors:
     print("\n".join(errors)); sys.exit(1)
