@@ -66,11 +66,13 @@ noety = [w for w in order if w in entries and w not in etys]
 for w in noety: errors.append("語源がない単語: " + w)
 for w in entries:
     entries[w].append(etys.get(w, ""))
+    # 8番目：イメージ画像（english/img/pre1/単語.svg）があれば 1、なければ 0（draw_img.py で作る）
+    entries[w].append(1 if os.path.exists(os.path.join(here, "..", "img", "pre1", w + ".svg")) else 0)
 if errors:
     print("\n".join(errors)); sys.exit(1)
 done = [entries[w] for w in order if w in entries]
 out = "// 英検準1級 単語データ（english/eiken-pre1-src/build.py が自動で作るファイル。直接書きかえないでください）\n"
-out += "// WORDS：見出し語（学習する順）。DATA：[単語, 品詞, 意味（よく使う順、；区切り）, 例文（*…* が見出し語）, 日本語訳, よく使う組み合わせ（英語=訳、；区切り）, 語源]\n"
+out += "// WORDS：見出し語（学習する順）。DATA：[単語, 品詞, 意味（よく使う順、；区切り）, 例文（*…* が見出し語）, 日本語訳, よく使う組み合わせ（英語=訳、；区切り）, 語源, イメージ画像あり=1]\n"
 out += "window.EIKEN_PRE1 = " + json.dumps({"words": order, "data": done}, ensure_ascii=False, separators=(",", ":")) + ";\n"
 open(os.path.join(here, "..", "eiken-pre1-data.js"), "w", encoding="utf8").write(out)
 print("OK: %d / %d 語" % (len(done), len(order)))

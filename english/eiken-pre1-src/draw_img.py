@@ -1,0 +1,506 @@
+#!/usr/bin/env python3
+# 英検準1級 単語のイメージ画像（絵にしやすい単語だけ）を作るスクリプト
+#   使い方： python3 draw_img.py        → ../img/pre1/<単語>.svg を書き出します
+#   絵は「部品」（人・太陽・お金・家など）を組み合わせて、単語ごとの関数 SCENES[...] でかきます。
+#   すべてこのサイトのオリジナルの絵です。240×240 の正方形（角丸）。
+import os, math, re, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "..", "img", "pre1")
+
+INK = "#1d1a33"; SKIN = "#ffd9b8"; SKIN2 = "#e8b48d"; HAIR = "#3a2a1f"; WHITE = "#fff"
+BLUE = "#4f7cff"; ORANGE = "#ff8a3d"; GREEN = "#2fb36b"; RED = "#e5484d"; YELLOW = "#ffc83d"; PURPLE = "#8b6cff"; GRAY = "#94a3b8"; PINK = "#ff6fa3"; TEAL = "#2bb5a8"; BROWN = "#a8734a"
+
+def f(v): return ("%.1f" % v).rstrip("0").rstrip(".")
+
+# ---------- 全体のわく ----------
+def frame(name, bg, body, ground=None, gy=200):
+    g = '<rect x="0" y="%s" width="240" height="%s" fill="%s"/>' % (gy, 240 - gy, ground) if ground else ""
+    return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240"><clipPath id="c_%s"><rect width="240" height="240" rx="36"/></clipPath>'
+            '<g clip-path="url(#c_%s)"><rect width="240" height="240" fill="%s"/>%s%s</g></svg>') % (name, name, bg, g, body)
+
+# ---------- 人 ----------
+FACES = {}
+def face(x, y, s, kind):
+    k = 'stroke="%s" stroke-width="%s" fill="none" stroke-linecap="round"' % (INK, f(3 * s))
+    ex, ey, my = 8 * s, -2 * s, 10 * s
+    L, R = x - ex, x + ex
+    out = ""
+    if kind in ("smile", "happy", "neutral", "surprised", "worried", "sad", "angry", "smirk", "scared", "think", "love", "proud", "shock"):
+        if kind in ("happy", "proud"):
+            out += '<path d="M%s %s q%s %s %s 0 M%s %s q%s %s %s 0" %s/>' % (f(L - 4 * s), f(y + ey + 1 * s), f(4 * s), f(-5 * s), f(8 * s), f(R - 4 * s), f(y + ey + 1 * s), f(4 * s), f(-5 * s), f(8 * s), k)
+        elif kind == "love":
+            for cx in (L, R):
+                out += '<path d="M%s %s c-5 -4 -5 -9 -1 -9 c1 0 1 1 1 2 c0 -1 0 -2 1 -2 c4 0 4 5 -1 9z" fill="%s" transform="translate(%s %s) scale(%s) translate(%s %s)"/>' % (0, 0, RED, f(cx), f(y + ey + 3 * s), f(s * 1.1), 0, 0)
+        elif kind == "smirk":
+            out += '<path d="M%s %s h%s M%s %s h%s" %s/>' % (f(L - 5 * s), f(y + ey), f(10 * s), f(R - 5 * s), f(y + ey), f(10 * s), k)
+            out += '<circle cx="%s" cy="%s" r="%s" fill="%s"/><circle cx="%s" cy="%s" r="%s" fill="%s"/>' % (f(L + 2 * s), f(y + ey + 3 * s), f(2.6 * s), INK, f(R + 2 * s), f(y + ey + 3 * s), f(2.6 * s), INK)
+        else:
+            r = {"surprised": 3.6, "shock": 2.2, "scared": 2.2}.get(kind, 3) * s
+            dy = {"think": -3 * s, "sad": 2 * s}.get(kind, 0)
+            dx = {"think": 2 * s}.get(kind, 0)
+            out += '<circle cx="%s" cy="%s" r="%s" fill="%s"/><circle cx="%s" cy="%s" r="%s" fill="%s"/>' % (f(L + dx), f(y + ey + dy), f(r), INK, f(R + dx), f(y + ey + dy), f(r), INK)
+        if kind in ("worried", "sad", "scared"):
+            out += '<path d="M%s %s l%s %s M%s %s l%s %s" %s/>' % (f(L - 5 * s), f(y - 8 * s), f(9 * s), f(-4 * s), f(R + 5 * s), f(y - 8 * s), f(-9 * s), f(-4 * s), k)
+        if kind == "angry":
+            out += '<path d="M%s %s l%s %s M%s %s l%s %s" %s/>' % (f(L - 5 * s), f(y - 12 * s), f(9 * s), f(4 * s), f(R + 5 * s), f(y - 12 * s), f(-9 * s), f(4 * s), k)
+        if kind == "think":
+            out += '<path d="M%s %s q%s %s %s 0" %s/>' % (f(R - 5 * s), f(y - 11 * s), f(5 * s), f(-4 * s), f(10 * s), k)
+        # 口
+        if kind in ("smile", "happy", "love", "proud"):
+            out += '<path d="M%s %s q%s %s %s 0" %s/>' % (f(x - 7 * s), f(y + my - 1 * s), f(7 * s), f(7 * s), f(14 * s), k)
+        elif kind in ("surprised", "shock", "scared"):
+            out += '<ellipse cx="%s" cy="%s" rx="%s" ry="%s" fill="%s"/>' % (f(x), f(y + my + 1 * s), f(3.5 * s), f(5 * s), INK)
+        elif kind in ("sad", "worried", "angry"):
+            out += '<path d="M%s %s q%s %s %s 0" %s/>' % (f(x - 6 * s), f(y + my + 3 * s), f(6 * s), f(-5 * s), f(12 * s), k)
+        elif kind == "smirk":
+            out += '<path d="M%s %s q%s %s %s %s" %s/>' % (f(x - 6 * s), f(y + my + 1 * s), f(9 * s), f(5 * s), f(13 * s), f(-4 * s), k)
+        else:
+            out += '<path d="M%s %s h%s" %s/>' % (f(x - 5 * s), f(y + my), f(10 * s), k)
+    elif kind in ("sleep", "tired", "calm"):
+        out += '<path d="M%s %s q%s %s %s 0 M%s %s q%s %s %s 0" %s/>' % (f(L - 5 * s), f(y + ey), f(5 * s), f(4 * s), f(10 * s), f(R - 5 * s), f(y + ey), f(5 * s), f(4 * s), f(10 * s), k)
+        if kind == "tired":
+            out += '<path d="M%s %s q%s %s %s 0" %s/>' % (f(x - 6 * s), f(y + my + 3 * s), f(6 * s), f(-4 * s), f(12 * s), k)
+        elif kind == "calm":
+            out += '<path d="M%s %s q%s %s %s 0" %s/>' % (f(x - 5 * s), f(y + my - 1 * s), f(5 * s), f(4 * s), f(10 * s), k)
+        else:
+            out += '<ellipse cx="%s" cy="%s" rx="%s" ry="%s" fill="%s"/>' % (f(x), f(y + my + 1 * s), f(2.5 * s), f(3 * s), INK)
+    elif kind == "dizzy":
+        for cx in (L, R):
+            out += '<path d="M%s %s l%s %s M%s %s l%s %s" %s/>' % (f(cx - 4 * s), f(y + ey - 4 * s), f(8 * s), f(8 * s), f(cx + 4 * s), f(y + ey - 4 * s), f(-8 * s), f(8 * s), k)
+        out += '<path d="M%s %s q%s %s %s 0 t%s 0" %s/>' % (f(x - 8 * s), f(y + my + 1 * s), f(4 * s), f(-4 * s), f(8 * s), f(8 * s), k)
+    return out
+
+def person(x, base, s=1.0, shirt=BLUE, face_kind="smile", hair=HAIR, skin=SKIN, arms=(), legs=False, hairstyle="short", body_h=60, pants=None):
+    """base = 足もとの y。arms = [("L"/"R", 角度(度, 0=右, 90=下), 長さ)]"""
+    hx, hy, hr = x, base - (body_h + 30) * s, 22 * s
+    w = 30 * s
+    out = ""
+    # 腕（からだの後ろにかくので先にかく）
+    hands = {}
+    for side, ang, ln in arms:
+        sx = x + (-1 if side == "L" else 1) * 22 * s; sy = base - (body_h - 8) * s
+        a = math.radians(ang); ex_, ey_ = sx + math.cos(a) * ln * s, sy + math.sin(a) * ln * s
+        out += '<path d="M%s %s L%s %s" stroke="%s" stroke-width="%s" stroke-linecap="round"/>' % (f(sx), f(sy), f(ex_), f(ey_), shirt, f(12 * s))
+        out += '<circle cx="%s" cy="%s" r="%s" fill="%s"/>' % (f(ex_), f(ey_), f(6.5 * s), skin)
+        hands[side] = (ex_, ey_)
+    if legs:
+        pc = pants or "#3b4a7a"
+        out += '<path d="M%s %s V%s M%s %s V%s" stroke="%s" stroke-width="%s" stroke-linecap="round"/>' % (f(x - 10 * s), f(base - 20 * s), f(base), f(x + 10 * s), f(base - 20 * s), f(base), pc, f(11 * s))
+        bb = base - 20 * s
+    else:
+        bb = base
+    out += '<path d="M%s %s C%s %s %s %s %s %s C%s %s %s %s %s %s Z" fill="%s"/>' % (
+        f(x - w), f(bb), f(x - w), f(base - (body_h - 16) * s), f(x - w * 0.6), f(base - body_h * s), f(x), f(base - body_h * s),
+        f(x + w * 0.6), f(base - body_h * s), f(x + w), f(base - (body_h - 16) * s), f(x + w), f(bb), shirt)
+    out += '<circle cx="%s" cy="%s" r="%s" fill="%s"/>' % (f(hx), f(hy), f(hr), skin)
+    if hairstyle == "short":
+        out += '<path d="M%s %s C%s %s %s %s %s %s C%s %s %s %s %s %s Z" fill="%s"/>' % (f(hx - hr), f(hy - 2 * s), f(hx - hr), f(hy - hr * 1.3), f(hx + hr), f(hy - hr * 1.3), f(hx + hr), f(hy - 2 * s), f(hx + hr * 0.6), f(hy - hr * 0.55), f(hx - hr * 0.6), f(hy - hr * 0.55), f(hx - hr), f(hy - 2 * s), hair)
+    elif hairstyle == "long":
+        out += '<path d="M%s %s C%s %s %s %s %s %s V%s H%s V%s C%s %s %s %s %s %s V%s H%s Z" fill="%s"/>' % (
+            f(hx - hr - 2 * s), f(hy + hr * 0.9), f(hx - hr - 2 * s), f(hy - hr * 1.4), f(hx + hr + 2 * s), f(hy - hr * 1.4), f(hx + hr + 2 * s), f(hy + hr * 0.9),
+            f(hy + hr * 0.9), f(hx + hr - 4 * s), f(hy - 2 * s), f(hx + hr * 0.5), f(hy - hr * 0.6), f(hx - hr * 0.5), f(hy - hr * 0.6), f(hx - hr + 4 * s), f(hy - 2 * s), f(hy + hr * 0.9), f(hx - hr - 2 * s), hair)
+    elif hairstyle == "bald":
+        pass
+    out += face(hx, hy, s, face_kind)
+    return out, hands, (hx, hy, hr)
+
+def P(*a, **k): return person(*a, **k)[0]
+
+# ---------- 小物 ----------
+def sun(x, y, r=20):
+    rays = "".join('<path d="M%s %s L%s %s"/>' % (f(x + math.cos(math.radians(a)) * (r + 7)), f(y + math.sin(math.radians(a)) * (r + 7)), f(x + math.cos(math.radians(a)) * (r + 16)), f(y + math.sin(math.radians(a)) * (r + 16))) for a in range(0, 360, 45))
+    return '<g stroke="#ffb300" stroke-width="6" stroke-linecap="round">%s</g><circle cx="%s" cy="%s" r="%s" fill="%s"/>' % (rays, x, y, r, YELLOW)
+def cloud(x, y, s=1, c=WHITE):
+    return '<g transform="translate(%s %s) scale(%s)" fill="%s"><circle cx="-18" cy="4" r="14"/><circle cx="2" cy="-6" r="18"/><circle cx="22" cy="4" r="13"/><rect x="-30" y="4" width="62" height="14" rx="7"/></g>' % (x, y, s, c)
+def heart(x, y, s=1, c=RED, broken=False):
+    h = '<path d="M0 14 C-16 4 -14 -10 -6 -10 C-2 -10 0 -7 0 -4 C0 -7 2 -10 6 -10 C14 -10 16 4 0 14Z" fill="%s"/>' % c
+    if broken: h += '<path d="M0 -4 L-3 2 L2 5 L-1 12" stroke="#fff" stroke-width="2.5" fill="none" stroke-linejoin="round"/>'
+    return '<g transform="translate(%s %s) scale(%s)">%s</g>' % (x, y, s, h)
+def coin(x, y, s=1):
+    return '<g transform="translate(%s %s) scale(%s)"><ellipse cx="0" cy="6" rx="20" ry="7" fill="#d99a00"/><rect x="-20" y="0" width="40" height="6" fill="#d99a00"/><ellipse cx="0" cy="0" rx="20" ry="7" fill="%s"/><ellipse cx="0" cy="0" rx="13" ry="4" fill="none" stroke="#e0a100" stroke-width="1.6"/></g>' % (x, y, s, YELLOW)
+def bill(x, y, s=1, rot=0):
+    return '<g transform="translate(%s %s) rotate(%s) scale(%s)"><rect x="-22" y="-12" width="44" height="24" rx="3" fill="#7fd99a" stroke="#2f9e57" stroke-width="2"/><circle cx="0" cy="0" r="7" fill="none" stroke="#2f9e57" stroke-width="2"/><text x="0" y="4.5" font-family="Arial,sans-serif" font-weight="900" font-size="11" text-anchor="middle" fill="#2f9e57">$</text></g>' % (x, y, rot, s)
+def arrow(x1, y1, x2, y2, c=ORANGE, w=7):
+    a = math.atan2(y2 - y1, x2 - x1); h = 14
+    p1 = (x2 - h * math.cos(a - 0.5), y2 - h * math.sin(a - 0.5)); p2 = (x2 - h * math.cos(a + 0.5), y2 - h * math.sin(a + 0.5))
+    return '<path d="M%s %s L%s %s M%s %s L%s %s L%s %s" stroke="%s" stroke-width="%s" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' % (f(x1), f(y1), f(x2), f(y2), f(p1[0]), f(p1[1]), f(x2), f(y2), f(p2[0]), f(p2[1]), c, w)
+def check(x, y, s=1, c=GREEN):
+    return '<g transform="translate(%s %s) scale(%s)"><circle r="16" fill="%s"/><path d="M-8 0 L-2 6 L9 -6" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>' % (x, y, s, c)
+def cross(x, y, s=1, c=RED):
+    return '<g transform="translate(%s %s) scale(%s)"><circle r="16" fill="%s"/><path d="M-7 -7 L7 7 M7 -7 L-7 7" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/></g>' % (x, y, s, c)
+def tree(x, base, s=1, c=GREEN):
+    return '<g transform="translate(%s %s) scale(%s)"><rect x="-5" y="-40" width="10" height="40" fill="%s"/><circle cx="0" cy="-58" r="28" fill="%s"/><circle cx="-14" cy="-46" r="16" fill="%s"/><circle cx="16" cy="-46" r="16" fill="%s"/></g>' % (x, base, s, BROWN, c, c, c)
+def sprout(x, base, s=1):
+    return '<g transform="translate(%s %s) scale(%s)"><path d="M0 0 V-26" stroke="#2f9e57" stroke-width="5" stroke-linecap="round"/><path d="M0 -20 C0 -34 -14 -40 -24 -38 C-24 -26 -14 -20 0 -20Z M0 -24 C0 -38 12 -44 24 -42 C24 -30 14 -24 0 -24Z" fill="#43c46b"/></g>' % (x, base, s)
+def book(x, y, s=1, c=BLUE, rot=0):
+    return '<g transform="translate(%s %s) rotate(%s) scale(%s)"><rect x="-20" y="-26" width="40" height="52" rx="4" fill="%s"/><rect x="-14" y="-26" width="4" height="52" fill="#000" opacity=".15"/><rect x="-6" y="-14" width="20" height="6" rx="2" fill="#fff" opacity=".8"/></g>' % (x, y, rot, s, c)
+def box(x, y, w, h, c="#d6a56f", label=None):
+    out = '<rect x="%s" y="%s" width="%s" height="%s" rx="4" fill="%s"/><path d="M%s %s h%s" stroke="#a8734a" stroke-width="3"/>' % (f(x), f(y), f(w), f(h), c, f(x), f(y + 12), f(w))
+    if label: out += '<text x="%s" y="%s" font-family="Arial,sans-serif" font-weight="900" font-size="12" text-anchor="middle" fill="#a8734a">%s</text>' % (f(x + w / 2), f(y + h / 2 + 10), label)
+    return out
+def car(x, y, s=1, c=RED, flip=False):
+    t = 'translate(%s %s) scale(%s %s)' % (x, y, -s if flip else s, s)
+    return '<g transform="%s"><path d="M-34 8 V-4 L-24 -20 H18 L30 -4 H36 V8 Z" fill="%s"/><path d="M-20 -16 H-4 V-6 H-27 Z M0 -16 H16 L24 -6 H0 Z" fill="#dbeafe"/><circle cx="-20" cy="10" r="8" fill="%s"/><circle cx="20" cy="10" r="8" fill="%s"/><circle cx="-20" cy="10" r="3" fill="#94a3b8"/><circle cx="20" cy="10" r="3" fill="#94a3b8"/></g>' % (t, c, INK, INK)
+def bubble(x, y, w, h, text="", tail="L", fs=14, c=WHITE, tc=INK):
+    tx = x + 14 if tail == "L" else x + w - 14
+    out = '<rect x="%s" y="%s" width="%s" height="%s" rx="12" fill="%s" stroke="#c7cbe0" stroke-width="2"/><path d="M%s %s l%s 12 l%s -12" fill="%s" stroke="#c7cbe0" stroke-width="2"/><rect x="%s" y="%s" width="18" height="4" fill="%s"/>' % (f(x), f(y), f(w), f(h), c, f(tx - 6), f(y + h - 1), 4, 8, c, f(tx - 8), f(y + h - 3), c)
+    if text: out += '<text x="%s" y="%s" font-family="Arial,sans-serif" font-weight="800" font-size="%s" text-anchor="middle" fill="%s">%s</text>' % (f(x + w / 2), f(y + h / 2 + fs * 0.36), fs, tc, text)
+    return out
+def zzz(x, y, c=PURPLE):
+    return '<g font-family="Arial,sans-serif" font-weight="900" fill="%s"><text x="%s" y="%s" font-size="20">Z</text><text x="%s" y="%s" font-size="14">z</text><text x="%s" y="%s" font-size="10">z</text></g>' % (c, x, y, x + 16, y - 14, x + 28, y - 26)
+def sweat(x, y, s=1):
+    return '<path d="M%s %s q-6 10 0 13 q6 -3 0 -13z" fill="#7cc4ff" transform="translate(0 0)"/>' % (x, y) if s == 1 else ""
+def motion(x, y, n=3, c=GRAY, dx=-18, gap=10):
+    return "".join('<path d="M%s %s h%s" stroke="%s" stroke-width="4" stroke-linecap="round"/>' % (x, y + i * gap, dx, c) for i in range(n))
+def flame(x, y, s=1):
+    return '<g transform="translate(%s %s) scale(%s)"><path d="M0 0 C-22 0 -26 -22 -16 -36 C-14 -26 -8 -24 -6 -26 C-10 -40 -2 -56 10 -62 C8 -48 26 -40 22 -18 C20 -6 12 0 0 0Z" fill="#ff7a1a"/><path d="M0 -2 C-10 -2 -12 -12 -6 -20 C-4 -14 0 -14 0 -18 C0 -26 4 -30 8 -32 C8 -22 16 -18 12 -8 C10 -4 6 -2 0 -2Z" fill="#ffd23f"/></g>' % (x, y, s)
+def text(x, y, t, fs=16, c=INK, w=800, anchor="middle"):
+    return '<text x="%s" y="%s" font-family="Arial,sans-serif" font-weight="%s" font-size="%s" text-anchor="%s" fill="%s">%s</text>' % (f(x), f(y), w, fs, anchor, c, t)
+def sign(x, y, w, h, t, bg=YELLOW, tc=INK, fs=14, pole=True):
+    out = ('<rect x="%s" y="%s" width="6" height="%s" fill="#64748b"/>' % (f(x + w / 2 - 3), f(y + h), 200 - y - h)) if pole else ""
+    return out + '<rect x="%s" y="%s" width="%s" height="%s" rx="6" fill="%s" stroke="#fff" stroke-width="3"/>' % (f(x), f(y), f(w), f(h), bg) + text(x + w / 2, y + h / 2 + fs * 0.36, t, fs, tc)
+def plate(x, y, s=1):
+    return '<ellipse cx="%s" cy="%s" rx="%s" ry="%s" fill="#fff" stroke="#c7cbe0" stroke-width="2"/>' % (x, y, 40 * s, 12 * s)
+def calendar(x, y, s=1, mark=True):
+    out = '<g transform="translate(%s %s) scale(%s)"><rect x="-26" y="-24" width="52" height="50" rx="6" fill="#fff" stroke="#c7cbe0" stroke-width="2"/><rect x="-26" y="-24" width="52" height="14" rx="6" fill="%s"/><path d="M-14 -30 V-18 M14 -30 V-18" stroke="%s" stroke-width="4" stroke-linecap="round"/>' % (x, y, s, RED, INK)
+    for r in range(3):
+        for c in range(4):
+            out += '<rect x="%s" y="%s" width="8" height="7" rx="1.5" fill="#e2e8f0"/>' % (-20 + c * 11, -4 + r * 10)
+    if mark: out += '<path d="M2 12 l8 8 M10 12 l-8 8" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % RED
+    return out + "</g>"
+def house(x, base, s=1, c="#fff", roof=RED):
+    return '<g transform="translate(%s %s) scale(%s)"><path d="M-40 0 V-50 L0 -84 L40 -50 V0 Z" fill="%s"/><path d="M-48 -46 L0 -90 L48 -46" stroke="%s" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="-10" y="-30" width="20" height="30" fill="%s"/><rect x="16" y="-40" width="14" height="14" fill="#9fd3ff"/><rect x="-30" y="-40" width="14" height="14" fill="#9fd3ff"/></g>' % (x, base, s, c, roof, BROWN)
+def chair(x, base, s=1, c=BROWN):
+    return '<g transform="translate(%s %s) scale(%s)"><rect x="-20" y="-80" width="8" height="80" fill="%s"/><rect x="-20" y="-40" width="44" height="8" fill="%s"/><rect x="16" y="-40" width="8" height="40" fill="%s"/><rect x="-20" y="-80" width="8" height="44" fill="%s"/></g>' % (x, base, s, c, c, c, c)
+def magnifier(x, y, s=1):
+    return '<g transform="translate(%s %s) scale(%s)"><circle r="14" fill="#dff3ff" stroke="%s" stroke-width="5"/><path d="M10 10 L24 24" stroke="%s" stroke-width="7" stroke-linecap="round"/></g>' % (x, y, s, INK, INK)
+
+# ---------- 単語ごとの絵 ----------
+S = {}
+def scene(word):
+    def deco(fn): S[word] = fn; return fn
+    return deco
+
+@scene("blaze")
+def _():
+    return frame("blaze", "#2b2140", house(120, 204, 1.05, "#cfc6e6", "#7a5c9e") + flame(92, 130, 1.0) + flame(140, 118, 1.25) + flame(118, 96, 0.8) +
+                 '<g fill="#6b6380" opacity=".7"><circle cx="150" cy="46" r="16"/><circle cx="170" cy="30" r="12"/><circle cx="130" cy="34" r="10"/></g>', "#3b3155")
+
+@scene("bystander")
+def _():
+    # 奥：風で飛んだ帽子を追いかける人（小さく）／手前：それを見ているだけの人（スマホで撮影）
+    run, rh, _ = person(70, 176, 0.55, BLUE, "shock", arms=[("L", 200, 24), ("R", -30, 22)], legs=True)
+    hat = '<g transform="translate(40 58) rotate(-20)"><ellipse cx="0" cy="6" rx="18" ry="5" fill="%s"/><rect x="-10" y="-8" width="20" height="14" rx="5" fill="%s"/></g>' % (YELLOW, YELLOW)
+    wind = '<path d="M70 50 q14 -8 28 0 M78 66 q12 -6 24 0" stroke="#9fb3d9" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    by, h, _ = person(178, 214, 0.9, PURPLE, "smile", arms=[("L", 205, 36)])
+    px, py = h["L"]
+    phone = '<rect x="%s" y="%s" width="16" height="26" rx="3" fill="%s"/><rect x="%s" y="%s" width="12" height="18" rx="1.5" fill="#bfdbfe"/><circle cx="%s" cy="%s" r="2.5" fill="%s"/>' % (f(px - 8), f(py - 22), INK, f(px - 6), f(py - 19), f(px + 13), f(py - 16), RED)
+    view = '<path d="M%s %s L96 120 M%s %s L96 176" stroke="#9fb3d9" stroke-width="2" stroke-dasharray="4 5"/>' % (f(px - 8), f(py - 12), f(px - 8), f(py - 6))
+    return frame("bystander", "#e9eefc", wind + hat + run + view + by + phone, "#cfd8f2", 214)
+
+@scene("clumsy")
+def _():
+    p, h, _ = person(110, 205, 0.95, ORANGE, "shock", arms=[("L", 220, 30), ("R", -40, 30)])
+    cups = '<g transform="translate(60 70) rotate(-25)"><rect x="-10" y="-12" width="20" height="24" rx="3" fill="#fff" stroke="#c7cbe0" stroke-width="2"/></g><g transform="translate(176 56) rotate(30)"><rect x="-10" y="-12" width="20" height="24" rx="3" fill="#fff" stroke="#c7cbe0" stroke-width="2"/></g><g transform="translate(150 28) rotate(-60)"><rect x="-10" y="-12" width="20" height="24" rx="3" fill="#fff" stroke="#c7cbe0" stroke-width="2"/></g>'
+    splash = '<g fill="#7cc4ff"><circle cx="72" cy="92" r="4"/><circle cx="84" cy="80" r="3"/><circle cx="168" cy="78" r="4"/></g>'
+    peel = '<path d="M150 204 q10 -14 24 -4 q-8 -2 -12 6 q-6 -6 -12 -2z" fill="#ffd23f"/>'
+    return frame("clumsy", "#fff3dc", '<g transform="rotate(-12 110 200)">' + p + "</g>" + cups + splash + peel, "#f2d9ab", 204)
+
+@scene("congestion")
+def _():
+    cars = ""
+    cols = [RED, BLUE, YELLOW, GREEN, PURPLE, ORANGE, TEAL, PINK]
+    for row, y in enumerate((120, 168)):
+        for i in range(4):
+            cars += car(36 + i * 58 + (row * 20), y, 0.72, cols[(i + row * 3) % 8])
+    return frame("congestion", "#dfe6f2", '<rect x="0" y="92" width="240" height="108" fill="#5b6478"/><path d="M0 146 H240" stroke="#fff" stroke-width="4" stroke-dasharray="16 12"/>' + cars +
+                 text(48, 60, "!!", 26, RED) + '<g fill="%s"><text x="176" y="64" font-family="Arial" font-weight="900" font-size="22">…</text></g>' % GRAY, "#9aa5bf", 200)
+
+@scene("cultivate")
+def _():
+    p, h, _ = person(70, 196, 0.85, GREEN, "happy", arms=[("R", 40, 34)])
+    hoe = '<path d="M%s %s L150 196" stroke="%s" stroke-width="6" stroke-linecap="round"/><path d="M144 190 l16 6 l-4 8" fill="%s"/>' % (f(h["R"][0]), f(h["R"][1]), BROWN, GRAY)
+    rows = "".join('<path d="M%s 214 q20 -10 40 0" stroke="#8a5a34" stroke-width="5" fill="none"/>' % x for x in (20, 80, 140, 200))
+    return frame("cultivate", "#e6f6ff", sun(200, 48, 18) + p + hoe + rows + sprout(110, 214, 0.7) + sprout(170, 214, 0.8) + sprout(220, 214, 0.6), "#b98657", 200)
+
+@scene("discard")
+def _():
+    p, h, _ = person(78, 204, 0.9, BLUE, "neutral", arms=[("R", -30, 34)])
+    can = '<path d="M150 204 L156 130 H212 L218 204 Z" fill="#94a3b8"/><rect x="146" y="120" width="76" height="12" rx="4" fill="#64748b"/><path d="M172 142 V194 M196 142 V194" stroke="#cbd5e1" stroke-width="4"/>'
+    paper = '<g transform="translate(160 70)"><path d="M-12 -10 l10 -4 l12 6 l2 12 l-10 8 l-12 -4z" fill="#fff" stroke="#c7cbe0" stroke-width="2"/></g>'
+    traj = '<path d="M110 100 Q138 50 168 96" stroke="%s" stroke-width="3" fill="none" stroke-dasharray="4 6"/>' % GRAY
+    return frame("discard", "#eef5ff", can + traj + paper + p + arrow(184, 92, 184, 116, GRAY, 5), "#d5e1f2", 204)
+
+@scene("edible")
+def _():
+    mush = '<g transform="translate(90 150)"><rect x="-10" y="-10" width="20" height="40" rx="8" fill="#fff4e0"/><path d="M-40 -6 C-40 -40 40 -40 40 -6 Z" fill="#d6874a"/><circle cx="-16" cy="-22" r="5" fill="#fff" opacity=".7"/><circle cx="10" cy="-28" r="4" fill="#fff" opacity=".7"/></g>'
+    fork = '<g transform="translate(176 120) rotate(20)"><rect x="-3" y="-10" width="6" height="70" rx="3" fill="%s"/><path d="M-12 -40 V-14 Q0 -2 12 -14 V-40 M-4 -40 V-18 M4 -40 V-18" stroke="%s" stroke-width="5" fill="none" stroke-linecap="round"/></g>' % (GRAY, GRAY)
+    return frame("edible", "#effae9", plate(100, 186, 1.2) + mush + fork + check(196, 46, 1.2), "#d8efcf", 204)
+
+@scene("eliminate")
+def _():
+    out = ""
+    for i, (y, c) in enumerate(((60, BLUE), (110, ORANGE), (160, GREEN))):
+        out += '<circle cx="70" cy="%s" r="16" fill="%s"/>' % (y, c) + '<rect x="96" y="%s" width="90" height="12" rx="6" fill="#cbd5e1"/>' % (y - 6)
+    out += '<path d="M50 110 H200" stroke="%s" stroke-width="8" stroke-linecap="round"/>' % RED + cross(212, 110, 0.9)
+    return frame("eliminate", "#fff6f0", '<rect x="34" y="28" width="172" height="176" rx="12" fill="#fff" stroke="#f1d5c4" stroke-width="3"/>' + out)
+
+@scene("heed")
+def _():
+    p, h, (hx, hy, hr) = person(80, 206, 0.95, TEAL, "worried", arms=[("R", -60, 26)])
+    ear = '<path d="M%s %s c10 -2 12 14 2 16" stroke="%s" stroke-width="4" fill="%s"/>' % (f(hx + hr - 4), f(hy - 8), SKIN2, SKIN)
+    tri = '<g transform="translate(176 100)"><path d="M0 -44 L42 30 H-42 Z" fill="%s" stroke="#fff" stroke-width="5" stroke-linejoin="round"/><path d="M0 -14 V10" stroke="%s" stroke-width="8" stroke-linecap="round"/><circle cx="0" cy="22" r="5" fill="%s"/></g>' % (YELLOW, INK, INK)
+    waves = '<path d="M128 70 q8 8 0 16 M138 64 q14 14 0 28" stroke="%s" stroke-width="4" fill="none" stroke-linecap="round"/>' % ORANGE
+    return frame("heed", "#fff8e6", tri + waves + p + ear, "#f0e1b8", 206)
+
+@scene("overdue")
+def _():
+    return frame("overdue", "#f3efff", book(80, 120, 1.6, PURPLE, -8) + calendar(170, 104, 1.3) + '<g transform="translate(170 178)"><circle r="22" fill="#fff" stroke="%s" stroke-width="4"/><path d="M0 -12 V0 L9 6" stroke="%s" stroke-width="4" fill="none" stroke-linecap="round"/></g>' % (RED, RED) + text(80, 212, "!!", 22, RED), None)
+
+@scene("vulnerable")
+def _():
+    chick = '<g transform="translate(110 176)"><ellipse cx="0" cy="0" rx="26" ry="22" fill="#ffe066"/><circle cx="0" cy="-26" r="16" fill="#ffe066"/><circle cx="-6" cy="-28" r="2.6" fill="%s"/><circle cx="6" cy="-28" r="2.6" fill="%s"/><path d="M-4 -22 L4 -22 L0 -16Z" fill="%s"/><path d="M-30 6 L-20 -4 M30 6 L20 -4" stroke="#ffd23f" stroke-width="4"/></g>' % (INK, INK, ORANGE)
+    shell = '<path d="M76 190 L86 176 L96 188 L108 174 L120 188 L132 174 L144 188 V206 H76Z" fill="#fff" stroke="#e2e8f0" stroke-width="2"/>'
+    hawk = '<g transform="translate(176 56)"><path d="M-46 0 Q-24 -18 0 0 Q24 -18 46 0 Q24 -6 0 10 Q-24 -6 -46 0Z" fill="#475569"/><circle cx="0" cy="2" r="7" fill="#475569"/></g>'
+    return frame("vulnerable", "#e7f3ff", hawk + chick + shell + '<path d="M140 132 l6 -8 M150 140 l8 -4" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % INK, "#cfe3f7", 206)
+
+@scene("enforce")
+def _():
+    p, h, _ = person(80, 206, 1.0, "#2c4a8a", "angry", arms=[("R", -20, 30)])
+    cap = '<path d="M56 98 Q80 76 104 98 Z" fill="#1e3366"/><rect x="54" y="96" width="54" height="6" rx="3" fill="#1e3366"/><circle cx="80" cy="88" r="4" fill="%s"/>' % YELLOW
+    whistle = '<g transform="translate(%s %s)"><rect x="0" y="-8" width="22" height="14" rx="6" fill="%s"/></g>' % (f(h["R"][0]), f(h["R"][1]), GRAY)
+    rule = sign(150, 60, 76, 52, "RULE", "#fff", RED, 16)
+    return frame("enforce", "#eaf0ff", rule + p + cap + whistle + '<path d="M128 94 l10 -6 M130 104 l12 0" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % ORANGE, "#cdd8f5", 206)
+
+@scene("evaluate")
+def _():
+    sheet = '<rect x="56" y="34" width="128" height="164" rx="8" fill="#fff" stroke="#c7cbe0" stroke-width="3"/>'
+    lines = "".join('<rect x="72" y="%s" width="64" height="8" rx="4" fill="#e2e8f0"/>' % y for y in (90, 112, 134, 156))
+    stars = "".join('<path d="M%s 64 l4 9 l10 1 l-7.5 6.5 l2.3 9.5 l-8.8 -5 l-8.8 5 l2.3 -9.5 l-7.5 -6.5 l10 -1z" fill="%s"/>' % (x, YELLOW if i < 3 else "#e2e8f0") for i, x in enumerate((84, 108, 132, 156)))
+    return frame("evaluate", "#fff7e0", sheet + stars + lines + '<circle cx="160" cy="146" r="22" fill="none" stroke="%s" stroke-width="5"/>' % RED + text(160, 153, "B+", 18, RED) + '<g transform="translate(196 196) rotate(-40)"><rect x="-5" y="-40" width="10" height="44" rx="2" fill="%s"/><path d="M-5 4 L0 14 L5 4Z" fill="%s"/></g>' % (YELLOW, "#f5d0a9"))
+
+@scene("fragile")
+def _():
+    b = box(50, 100, 140, 100, "#d6a56f")
+    lab = '<rect x="70" y="128" width="100" height="44" rx="4" fill="#fff"/>' + text(120, 158, "FRAGILE", 18, RED)
+    glass = '<g transform="translate(120 60)"><path d="M-22 -36 H22 L16 10 Q0 22 -16 10Z" fill="#dff3ff" stroke="#7cc4ff" stroke-width="3"/><path d="M0 22 V36 M-14 38 H14" stroke="#7cc4ff" stroke-width="4" stroke-linecap="round"/><path d="M-6 -30 L2 -16 L-4 -6 L4 4" stroke="#7cc4ff" stroke-width="2.5" fill="none"/></g>'
+    return frame("fragile", "#fff1f1", glass + b + lab + '<path d="M44 96 l-8 -6 M196 96 l8 -6" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % GRAY, "#f3d4d4", 200)
+
+@scene("reluctant")
+def _():
+    a, h1, _ = person(62, 204, 0.85, BLUE, "sad", arms=[("R", -10, 40)], legs=True)
+    b, h2, _ = person(176, 204, 0.85, ORANGE, "happy", arms=[("L", 190, 40)], legs=True)
+    rope = '<path d="M%s %s L%s %s" stroke="%s" stroke-width="5"/>' % (f(h1["R"][0]), f(h1["R"][1]), f(h2["L"][0]), f(h2["L"][1]), BROWN)
+    return frame("reluctant", "#eef6ff", '<g transform="rotate(-14 62 204)">' + a + "</g>" + b + rope + arrow(150, 60, 196, 60, ORANGE, 6) + '<path d="M30 204 l-12 0 M36 196 l-14 0" stroke="%s" stroke-width="4" stroke-linecap="round"/>' % GRAY + text(56, 70, "…", 24, GRAY), "#d6e5f5", 204)
+
+@scene("resume")
+def _():
+    screen = '<rect x="40" y="50" width="160" height="110" rx="12" fill="%s"/>' % INK
+    play = '<path d="M104 80 L144 105 L104 130Z" fill="#fff"/>'
+    bar = '<rect x="56" y="140" width="128" height="6" rx="3" fill="#475569"/><rect x="56" y="140" width="64" height="6" rx="3" fill="%s"/><circle cx="120" cy="143" r="7" fill="%s"/>' % (RED, RED)
+    pause = '<g opacity=".35"><rect x="52" y="174" width="10" height="26" rx="2" fill="%s"/><rect x="68" y="174" width="10" height="26" rx="2" fill="%s"/></g>' % (INK, INK)
+    return frame("resume", "#eafaf3", screen + play + bar + pause + arrow(92, 188, 150, 188, GREEN, 6) + '<path d="M160 176 L180 188 L160 200Z" fill="%s"/>' % GREEN)
+
+@scene("tranquil")
+def _():
+    lake = '<rect x="0" y="130" width="240" height="110" fill="#8fd0ef"/><path d="M30 160 h40 M140 180 h50 M80 206 h36" stroke="#d9f1fb" stroke-width="4" stroke-linecap="round"/>'
+    hills = '<path d="M0 132 Q60 70 120 132 Q170 90 240 132Z" fill="#9fd8a8"/>'
+    moon = '<circle cx="182" cy="56" r="18" fill="#fff6c9"/>'
+    boat = '<path d="M90 146 H150 L140 158 H100Z" fill="%s"/><path d="M120 146 V112 L140 140Z" fill="#fff"/>' % BROWN
+    return frame("tranquil", "#dff2ff", moon + hills + lake + boat)
+
+@scene("weary")
+def _():
+    p, h, _ = person(110, 206, 1.0, PURPLE, "tired", arms=[("L", 110, 34), ("R", 70, 34)], legs=True)
+    return frame("weary", "#eeeaf7", '<g transform="rotate(8 110 206)">' + p + "</g>" + '<path d="M150 70 q6 10 0 14 q-6 -4 0 -14z" fill="#7cc4ff"/>' + '<g transform="translate(182 120)"><rect x="-18" y="-10" width="36" height="20" rx="4" fill="#fff" stroke="%s" stroke-width="3"/><rect x="18" y="-4" width="4" height="8" fill="%s"/><rect x="-14" y="-6" width="6" height="12" fill="%s"/></g>' % (INK, INK, RED) + '<path d="M60 70 q10 -6 20 0" stroke="%s" stroke-width="3" fill="none"/>' % GRAY, "#d8d0ea", 206)
+
+@scene("accelerate")
+def _():
+    gauge = '<g transform="translate(120 150)"><path d="M-80 0 A80 80 0 0 1 80 0" stroke="#e2e8f0" stroke-width="16" fill="none"/><path d="M-80 0 A80 80 0 0 1 56.6 -56.6" stroke="url(#g_acc)" stroke-width="16" fill="none"/><path d="M0 0 L52 -46" stroke="%s" stroke-width="6" stroke-linecap="round"/><circle r="10" fill="%s"/></g>' % (INK, INK)
+    defs = '<defs><linearGradient id="g_acc"><stop offset="0" stop-color="%s"/><stop offset="1" stop-color="%s"/></linearGradient></defs>' % (GREEN, RED)
+    return frame("accelerate", "#fff4ec", defs + gauge + car(120, 196, 0.8, RED) + motion(76, 186, 3, GRAY, -26, 8) + arrow(160, 40, 210, 40, RED, 7))
+
+@scene("compartment")
+def _():
+    out = '<rect x="40" y="40" width="160" height="160" rx="10" fill="%s"/>' % BROWN
+    for r in range(3):
+        for c in range(3):
+            out += '<rect x="%s" y="%s" width="46" height="46" rx="6" fill="#f5e1c8"/>' % (48 + c * 50, 48 + r * 50)
+    out += coin(73, 76, 0.5) + heart(123, 74, 0.9) + book(173, 72, 0.5, BLUE) + '<circle cx="73" cy="124" r="12" fill="%s"/>' % ORANGE + '<rect x="110" y="112" width="26" height="22" rx="3" fill="#6b3b1f"/>' + '<path d="M162 128 l10 -12 l10 12z" fill="%s"/>' % GREEN + '<rect x="58" y="164" width="30" height="18" rx="3" fill="#fff"/>' + '<circle cx="123" cy="174" r="10" fill="%s"/>' % PINK + '<rect x="160" y="160" width="26" height="26" rx="13" fill="%s"/>' % PURPLE
+    return frame("compartment", "#f6efe6", out)
+
+@scene("decay")
+def _():
+    apple1 = '<g transform="translate(64 140)"><circle r="26" fill="%s"/><path d="M0 -26 q4 -10 10 -12" stroke="%s" stroke-width="4" fill="none"/></g>' % (RED, BROWN)
+    apple2 = '<g transform="translate(176 146)"><path d="M-22 -10 C-26 14 -10 26 0 24 C12 26 24 12 20 -10 C14 -22 -14 -24 -22 -10Z" fill="#8a6b3a"/><circle cx="-6" cy="2" r="6" fill="#5b4422"/><circle cx="8" cy="10" r="4" fill="#5b4422"/><path d="M0 -20 q2 -8 6 -10" stroke="%s" stroke-width="3" fill="none"/></g>' % BROWN
+    fly = '<g fill="%s"><circle cx="196" cy="98" r="3"/><circle cx="170" cy="92" r="3"/></g><path d="M192 98 q-4 -6 0 -8 M200 98 q4 -6 0 -8" stroke="%s" stroke-width="1.5" fill="none"/>' % (INK, GRAY)
+    stink = '<path d="M160 116 q-6 -8 0 -14 q6 -6 0 -14 M184 114 q-6 -8 0 -14" stroke="#8bbf5a" stroke-width="3" fill="none"/>'
+    return frame("decay", "#f4f1e8", apple1 + arrow(100, 140, 140, 140, GRAY, 5) + apple2 + fly + stink, "#e1dccb", 176)
+
+@scene("descendant")
+def _():
+    def mini(x, y, c, k="smile", hs="short", hair=HAIR, s=0.45):
+        return P(x, y, s, c, k, hair=hair, hairstyle=hs)
+    lines = '<path d="M120 76 V96 M70 96 H170 M70 96 V112 M170 96 V112 M70 140 V156 M40 156 H100 M40 156 V170 M100 156 V170" stroke="%s" stroke-width="3" fill="none"/>' % GRAY
+    out = lines + mini(120, 80, GRAY, "smile", "short", "#e2e8f0", 0.5) + mini(70, 144, BLUE, "smile") + mini(170, 144, ORANGE, "smile", "long") + mini(40, 204, GREEN, "happy") + mini(100, 204, PINK, "happy", "long")
+    return frame("descendant", "#f0f7ef", out + arrow(212, 60, 212, 196, GREEN, 6), "#dceedc", 206)
+
+@scene("disguise")
+def _():
+    p, h, (hx, hy, hr) = person(120, 210, 1.2, "#5b6478", "neutral")
+    glasses = '<g stroke="%s" stroke-width="4" fill="#22223a"><circle cx="%s" cy="%s" r="9"/><circle cx="%s" cy="%s" r="9"/></g><path d="M%s %s h6" stroke="%s" stroke-width="4"/>' % (INK, f(hx - 10), f(hy - 2), f(hx + 10), f(hy - 2), f(hx - 3), f(hy - 2), INK)
+    must = '<path d="M%s %s q-10 -2 -16 6 q8 -2 16 -1 q8 -1 16 1 q-6 -8 -16 -6z" fill="%s"/>' % (f(hx), f(hy + 8), HAIR)
+    hat = '<path d="M%s %s h68 l-8 -6 h-52z" fill="%s"/><rect x="%s" y="%s" width="40" height="22" rx="4" fill="%s"/>' % (f(hx - 34), f(hy - 18), INK, f(hx - 20), f(hy - 40), INK)
+    collar = '<path d="M90 126 L120 150 L150 126 V140 L120 164 L90 140Z" fill="#475569"/>'
+    return frame("disguise", "#ece8f7", p + collar + glasses + must + hat + text(198, 58, "?", 30, PURPLE), "#d7d0ec", 210)
+
+@scene("petition")
+def _():
+    sheet = '<rect x="50" y="30" width="120" height="176" rx="8" fill="#fff" stroke="#c7cbe0" stroke-width="3"/>' + text(110, 56, "PLEASE!", 16, BLUE)
+    sigs = "".join('<path d="M66 %s q8 -8 14 0 t14 0 t14 -4" stroke="%s" stroke-width="2.5" fill="none" stroke-linecap="round"/><rect x="122" y="%s" width="34" height="4" rx="2" fill="#e2e8f0"/>' % (y, c, y - 4) for y, c in ((84, INK), (108, BLUE), (132, RED), (156, GREEN), (180, PURPLE)))
+    pen = '<g transform="translate(190 150) rotate(30)"><rect x="-5" y="-50" width="10" height="56" rx="3" fill="%s"/><path d="M-5 6 L0 16 L5 6Z" fill="%s"/></g>' % (BLUE, INK)
+    return frame("petition", "#eef3ff", sheet + sigs + pen + P(200, 104, 0.4, ORANGE, "happy", hairstyle="long") + P(214, 120, 0.4, GREEN, "happy"))
+
+@scene("surplus")
+def _():
+    basket = '<path d="M40 150 H200 L184 206 H56Z" fill="%s"/><path d="M50 166 H190 M56 184 H184" stroke="#8a5a34" stroke-width="3"/>' % BROWN
+    fruit = ""
+    import random
+    rnd = random.Random(3)
+    cols = [RED, ORANGE, YELLOW, GREEN, PURPLE]
+    pts = [(60, 140), (84, 136), (108, 132), (132, 132), (156, 136), (180, 140), (72, 116), (96, 110), (120, 106), (144, 110), (168, 116), (86, 88), (110, 82), (134, 86), (156, 92), (120, 60)]
+    for i, (x, y) in enumerate(pts): fruit += '<circle cx="%s" cy="%s" r="13" fill="%s"/>' % (x, y, cols[i % 5])
+    fall = '<circle cx="28" cy="196" r="12" fill="%s"/><circle cx="212" cy="200" r="12" fill="%s"/><circle cx="206" cy="176" r="10" fill="%s"/>' % (RED, YELLOW, ORANGE)
+    return frame("surplus", "#fff8e8", fruit + basket + fall + text(196, 52, "+", 34, GREEN), "#f3e3bf", 206)
+
+@scene("thrive")
+def _():
+    pot = '<path d="M86 160 H154 L146 206 H94Z" fill="#c8693a"/><rect x="80" y="152" width="80" height="12" rx="4" fill="#d97a48"/>'
+    plant = '<path d="M120 152 V60" stroke="#2f9e57" stroke-width="6"/>' + "".join('<path d="M120 %s C%s %s %s %s %s %s C%s %s %s %s 120 %s Z" fill="#43c46b"/>' % (y, 120 + d * 10, y - 10, 120 + d * 40, y - 20, 120 + d * 46, y - 14, 120 + d * 36, y + 2, 120 + d * 14, y + 4, y) for y, d in ((140, -1), (124, 1), (106, -1), (90, 1), (74, -1)))
+    flower = '<g transform="translate(120 52)"><g fill="%s"><circle cx="0" cy="-12" r="9"/><circle cx="11" cy="-4" r="9"/><circle cx="7" cy="10" r="9"/><circle cx="-7" cy="10" r="9"/><circle cx="-11" cy="-4" r="9"/></g><circle r="7" fill="%s"/></g>' % (PINK, YELLOW)
+    return frame("thrive", "#eafbe9", sun(196, 46, 16) + pot + plant + flower + arrow(40, 180, 40, 70, GREEN, 7), "#cfeccc", 206)
+
+@scene("vacant")
+def _():
+    seats = chair(60, 196, 0.8, "#94a3b8") + chair(190, 196, 0.8, "#94a3b8")
+    p1 = P(60, 196, 0.6, BLUE, "smile") ; p2 = P(190, 196, 0.6, ORANGE, "smile", hairstyle="long")
+    mid = chair(124, 196, 0.95, GREEN) + sign(96, 40, 56, 30, "FREE", "#fff", GREEN, 13, pole=False) + '<path d="M124 70 V100" stroke="%s" stroke-width="3" stroke-dasharray="4 4"/>' % GRAY
+    return frame("vacant", "#eef7f1", seats + p1 + p2 + mid, "#d4eadb", 196)
+
+@scene("bribe")
+def _():
+    table = '<rect x="20" y="120" width="200" height="14" rx="4" fill="%s"/><rect x="34" y="134" width="10" height="70" fill="%s"/><rect x="196" y="134" width="10" height="70" fill="%s"/>' % (BROWN, BROWN, BROWN)
+    a, h1, _ = person(50, 206, 0.8, "#475569", "smirk", arms=[("R", 30, 42)])
+    b, h2, _ = person(190, 206, 0.8, "#2c4a8a", "smirk", arms=[("L", 150, 42)])
+    money = bill(120, 160, 1.1, -8)
+    return frame("bribe", "#efece6", a + b + table + money + text(120, 60, "shh…", 18, GRAY), "#dcd6ca", 206)
+
+@scene("contemplate")
+def _():
+    p, h, (hx, hy, hr) = person(80, 206, 1.0, TEAL, "think", arms=[("R", -80, 30)])
+    dots = '<circle cx="130" cy="92" r="5" fill="#fff"/><circle cx="144" cy="74" r="7" fill="#fff"/>'
+    cl = cloud(180, 52, 1.25)
+    ideas = text(180, 64, "?", 26, PURPLE)
+    return frame("contemplate", "#e7f6f5", p + dots + cl + ideas, "#cbe9e6", 206)
+
+@scene("faint")
+def _():
+    nose = P(64, 206, 0.95, ORANGE, "calm")
+    bowl = '<path d="M150 170 h70 a35 30 0 0 1 -70 0z" fill="#fff" stroke="#c7cbe0" stroke-width="2"/><ellipse cx="185" cy="170" rx="35" ry="8" fill="#c98a2c"/><ellipse cx="172" cy="168" rx="9" ry="4" fill="#fff"/>'
+    smell = ''.join('<path d="M%s 156 q-10 -14 0 -28 t0 -28" stroke="#c98a2c" stroke-width="4" fill="none" stroke-linecap="round" opacity="%s" stroke-dasharray="2 8"/>' % (x, o) for x, o in ((172, .35), (190, .25), (206, .18)))
+    drift = '<path d="M150 96 q-12 -8 -24 0 t-24 0" stroke="#c98a2c" stroke-width="3" fill="none" stroke-linecap="round" opacity=".22" stroke-dasharray="2 8"/>'
+    return frame("faint", "#fbf6ee", smell + drift + bowl + nose, "#efe4d3", 206)
+
+@scene("itinerary")
+def _():
+    paper = '<rect x="28" y="28" width="184" height="184" rx="10" fill="#fff8e6" stroke="#e8d6a8" stroke-width="3"/>'
+    route = '<path d="M60 176 C80 120 120 160 140 110 C156 72 186 96 186 60" stroke="%s" stroke-width="5" fill="none" stroke-dasharray="10 8" stroke-linecap="round"/>' % RED
+    pins = "".join('<g transform="translate(%s %s)"><path d="M0 0 C0 0 -12 -12 -12 -20 A12 12 0 0 1 12 -20 C12 -12 0 0 0 0Z" fill="%s"/><circle cx="0" cy="-20" r="4.5" fill="#fff"/></g>' % (x, y, c) for x, y, c in ((60, 180, BLUE), (140, 114, ORANGE), (186, 64, GREEN)))
+    plane = '<g transform="translate(100 74) rotate(-20)"><path d="M-20 4 L20 -6 L16 0 L20 8 L12 6 L6 14 L6 4 L-8 6 Z" fill="%s"/></g>' % BLUE
+    return frame("itinerary", "#eef6ff", paper + route + pins + plane + '<rect x="44" y="40" width="70" height="8" rx="4" fill="#e8d6a8"/>')
+
+@scene("segment")
+def _():
+    out = ""
+    for i in range(8):
+        a0 = math.radians(i * 45 + 4); a1 = math.radians(i * 45 + 41)
+        r = 70; cx, cy = 120, 120
+        off = 12 if i == 1 else 0
+        mx, my = math.cos((a0 + a1) / 2) * off, math.sin((a0 + a1) / 2) * off
+        out += '<path d="M%s %s L%s %s A%s %s 0 0 1 %s %s Z" fill="#ffa63d" stroke="#fff3dc" stroke-width="3"/>' % (f(cx + mx), f(cy + my), f(cx + mx + r * math.cos(a0)), f(cy + my + r * math.sin(a0)), r, r, f(cx + mx + r * math.cos(a1)), f(cy + my + r * math.sin(a1)))
+    return frame("segment", "#fff6e6", '<circle cx="120" cy="120" r="80" fill="#ff8a1f"/>' + out + '<circle cx="120" cy="120" r="8" fill="#fff3dc"/>')
+
+@scene("swell")
+def _():
+    def bal(x, y, r, c): return '<ellipse cx="%s" cy="%s" rx="%s" ry="%s" fill="%s"/><path d="M%s %s q-4 10 2 20" stroke="%s" stroke-width="2" fill="none"/>' % (x, y, r, r * 1.15, c, x, y + r * 1.15, GRAY)
+    return frame("swell", "#f3f0ff", bal(46, 150, 14, PINK) + arrow(66, 150, 86, 150, GRAY, 4) + bal(118, 136, 26, PINK) + arrow(150, 136, 168, 136, GRAY, 4) + bal(200, 112, 40, PINK) + '<path d="M176 92 q4 -8 12 -10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>' + '<path d="M196 60 l4 -10 M214 64 l8 -8 M180 62 l-4 -10" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % ORANGE)
+
+@scene("uphold")
+def _():
+    p, h, _ = person(120, 206, 1.0, BLUE, "proud", arms=[("L", -120, 46), ("R", -60, 46)], legs=True)
+    beam = '<rect x="40" y="%s" width="160" height="16" rx="4" fill="%s"/>' % (f(h["L"][1] - 18), GRAY)
+    scale_ = '<g transform="translate(120 %s)"><path d="M0 -6 V-40 M-36 -36 H36" stroke="%s" stroke-width="4"/><path d="M-36 -36 l-12 22 h24z M36 -36 l-12 22 h24z" fill="%s"/></g>' % (f(h["L"][1] - 18), YELLOW, YELLOW)
+    return frame("uphold", "#eaf1ff", p + beam + scale_, "#d2def5", 206)
+
+@scene("barricade")
+def _():
+    bar = ""
+    for x in (30, 130):
+        bar += '<rect x="%s" y="120" width="84" height="22" fill="#fff"/>' % x + "".join('<path d="M%s 120 l16 0 l-16 22 l-16 0z" fill="%s"/>' % (x + 8 + i * 28, ORANGE) for i in range(3))
+        bar += '<rect x="%s" y="142" width="8" height="62" fill="%s"/><rect x="%s" y="142" width="8" height="62" fill="%s"/>' % (x + 8, GRAY, x + 68, GRAY)
+    cones = "".join('<path d="M%s 204 l12 -36 l12 36z" fill="%s"/><rect x="%s" y="184" width="16" height="5" fill="#fff"/>' % (x, ORANGE, x + 4) for x in (8, 108, 208))
+    stop = cross(120, 64, 1.3)
+    return frame("barricade", "#f1f5f9", stop + bar + cones, "#d5dde7", 204)
+
+@scene("bulky")
+def _():
+    p, h, _ = person(64, 206, 0.8, ORANGE, "worried", arms=[("R", -10, 34)], legs=True)
+    big = box(86, 64, 136, 140, "#d6a56f") + '<path d="M86 76 L154 64 L222 76" stroke="#a8734a" stroke-width="3" fill="none"/>'
+    return frame("bulky", "#fff4e6", big + p + '<path d="M40 100 q-6 10 0 13 q6 -3 0 -13z" fill="#7cc4ff"/>' + '<path d="M70 218 h20 M66 226 h28" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % GRAY, "#f0dfc4", 206)
+
+@scene("concede")
+def _():
+    p, h, _ = person(110, 206, 1.0, "#64748b", "sad", arms=[("R", -70, 40)])
+    flag = '<path d="M%s %s V%s" stroke="%s" stroke-width="4"/><path d="M%s %s h44 q-8 12 0 24 h-44z" fill="#fff" stroke="#c7cbe0" stroke-width="2"/>' % (f(h["R"][0]), f(h["R"][1] + 6), f(h["R"][1] - 70), BROWN, f(h["R"][0]), f(h["R"][1] - 70))
+    king = '<g transform="translate(0 0)"><path d="M-12 24 h24 l-4 -30 a10 10 0 1 0 -16 0z" fill="#e2e8f0" stroke="%s" stroke-width="2"/><path d="M-8 -24 l4 -8 l4 6 l4 -6 l4 8z" fill="%s"/></g>' % (GRAY, YELLOW)
+    return frame("concede", "#eef1f6", p + flag + '<g transform="translate(40 194) rotate(-90) scale(.8)">' + king + "</g>", "#d7dde8", 206)
+
+@scene("reconcile")
+def _():
+    a, h1, _ = person(64, 206, 0.9, BLUE, "happy", arms=[("R", 10, 34)])
+    b, h2, _ = person(176, 206, 0.9, ORANGE, "happy", hairstyle="long", arms=[("L", 170, 34)])
+    hs = '<circle cx="120" cy="%s" r="10" fill="%s"/>' % (f((h1["R"][1] + h2["L"][1]) / 2), SKIN)
+    return frame("reconcile", "#fff0f5", a + b + hs + heart(120, 66, 1.4, PINK) + '<path d="M30 60 l10 10 M40 60 l-10 10 M200 60 l10 10 M210 60 l-10 10" stroke="#c7cbe0" stroke-width="3" stroke-linecap="round" opacity=".7"/>', "#f6d6e2", 206)
+
+@scene("reconstruct")
+def _():
+    h = house(120, 204, 1.2, "#fff", RED)
+    scaff = '<g stroke="%s" stroke-width="4"><path d="M54 204 V60 M186 204 V60 M54 100 H186 M54 150 H186 M54 100 L186 150"/></g>' % YELLOW
+    crane = '<path d="M210 204 V30 H120 M210 30 L190 50 M150 30 V60" stroke="%s" stroke-width="5" fill="none"/>' % ORANGE + '<rect x="140" y="60" width="20" height="14" fill="%s"/>' % BROWN
+    return frame("reconstruct", "#eef5ff", h + scaff + crane + '<g transform="translate(40 200)"><rect x="-14" y="-16" width="28" height="16" rx="2" fill="%s"/></g>' % "#c8693a", "#d5e1f2", 204)
+
+@scene("shrug")
+def _():
+    p, h, _ = person(120, 210, 1.15, BLUE, "neutral", arms=[("L", 200, 40), ("R", -20, 40)])
+    palms = '<path d="M%s %s v-10 M%s %s v-10" stroke="%s" stroke-width="8" stroke-linecap="round"/>' % (f(h["L"][0]), f(h["L"][1]), f(h["R"][0]), f(h["R"][1]), SKIN)
+    return frame("shrug", "#eef3ff", p + palms + text(60, 60, "?", 28, GRAY) + text(184, 60, "?", 22, GRAY) + '<path d="M84 128 l-6 -8 M156 128 l6 -8" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % GRAY, "#d6e0f5", 210)
+
+@scene("stroll")
+def _():
+    p, h, _ = person(96, 206, 0.9, GREEN, "calm", arms=[("R", 40, 30)], legs=True)
+    dog = '<g transform="translate(176 196)"><ellipse cx="0" cy="-10" rx="22" ry="12" fill="%s"/><circle cx="20" cy="-22" r="10" fill="%s"/><path d="M-16 0 v10 M-4 0 v10 M8 0 v10 M16 0 v10" stroke="%s" stroke-width="4"/><circle cx="23" cy="-24" r="2" fill="%s"/><path d="M-22 -14 q-8 -8 -4 -14" stroke="%s" stroke-width="4" fill="none"/></g>' % (BROWN, BROWN, BROWN, INK, BROWN)
+    leash = '<path d="M%s %s Q150 200 186 176" stroke="%s" stroke-width="2.5" fill="none"/>' % (f(h["R"][0]), f(h["R"][1]), RED)
+    return frame("stroll", "#e8f7ff", sun(40, 46, 14) + tree(206, 140, 0.7) + cloud(130, 50, 0.8) + p + dog + leash + '<path d="M40 214 q8 -6 16 0" stroke="#7ac27a" stroke-width="3" fill="none"/>', "#bfe5bf", 206)
+
+# ---------- 書き出し ----------
+def clean(svg):
+    return re.sub(r">\s+<", "><", svg).strip()
+
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    only = sys.argv[1:]
+    for w, fn in S.items():
+        if only and w not in only: continue
+        open(os.path.join(OUT, w + ".svg"), "w", encoding="utf8").write(clean(fn()))
+    print("画像:", len(S), "語")
