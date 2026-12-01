@@ -142,10 +142,30 @@ for w in words:
         fs = sorted({x for s in qs.values() for x in s if x != w})
         ys.append([int(y), sorted(qs), fs])
     out[w] = ys
+# 実際に出た文（kyotsu-ex.txt：単語|年度|大問|英文（*…*）|和訳）
+ex, errors = {}, []
+for n, line in enumerate(open(os.path.join(here, "kyotsu-ex.txt"), encoding="utf8"), 1):
+    line = line.rstrip("\n")
+    if not line.strip() or line.startswith("#"): continue
+    parts = line.split("|")
+    where = "kyotsu-ex.txt:%d " % n
+    if len(parts) != 5: errors.append(where + "項目が5つではありません"); continue
+    w, y, q, en, ja = [x.strip() for x in parts]
+    hit = [e for e in out.get(w, []) if str(e[0]) == y and int(q) in e[1]]
+    if not hit: errors.append(where + "出題データにない単語・年度・大問: " + w); continue
+    m = re.findall(r"\*([^*]+)\*", en)
+    if len(m) != 1 or m[0].lower() not in ({w} | set(hit[0][2])): errors.append(where + "*…* がおかしい: " + w)
+    if any(x[0] == int(y) for x in ex.get(w, [])): errors.append(where + "同じ年度が2回: " + w)
+    ex.setdefault(w, []).append([int(y), int(q), en, ja])
+for w, v in out.items():
+    for e in v:
+        if not any(x[0] == e[0] for x in ex.get(w, [])): errors.append("出た文がない: %s %d" % (w, e[0]))
+if errors:
+    print("\n".join(errors)); sys.exit(1)
 years = sorted({int(re.search(r"(\d{4})", os.path.basename(p)).group(1)) for p in files})
 js = "// 共通テスト（英語リーディング）に出た英検準1級の単語（english/eiken-pre1-src/kyotsu.py が自動で作るファイル。直接書きかえないでください）\n"
-js += "// years：調べた年度。words：{単語: [[年度, [大問], [出てきた変化形]], …]}\n"
-js += "window.EIKEN_PRE1_KYOTSU = " + json.dumps({"years": years, "words": out}, ensure_ascii=False, separators=(",", ":")) + ";\n"
+js += "// years：調べた年度。words：{単語: [[年度, [大問], [出てきた変化形]], …]}。ex：{単語: [[年度, 大問, 出てきた文（*…*）, 和訳], …]}（短い引用・和訳は自作）\n"
+js += "window.EIKEN_PRE1_KYOTSU = " + json.dumps({"years": years, "words": out, "ex": ex}, ensure_ascii=False, separators=(",", ":")) + ";\n"
 open(os.path.join(here, "..", "eiken-pre1-kyotsu.js"), "w", encoding="utf8").write(js)
 print("調べた年度:", years, " 出題された単語: %d / %d 語" % (len(out), len(words)))
 for y in years:
