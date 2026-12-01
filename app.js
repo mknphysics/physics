@@ -82,6 +82,9 @@ const CATEGORY_EN = { "力学": "Mechanics", "電磁気学": "Electromagnetism",
   "英語": "English", "数学": "Mathematics", "化学": "Chemistry", "国語": "Japanese", "現代文": "Modern Japanese", "古文": "Classical Japanese", "漢文": "Classical Chinese",
   "生物": "Biology", "地学": "Earth Science", "情報": "Informatics", "日本史": "Japanese History", "世界史": "World History", "地理": "Geography",
   "公民": "Civics", "倫理": "Ethics", "政治・経済": "Politics & Economics", "政治経済": "Politics & Economics" };
+// 「その他」の教科の中のタブ（config.js の otherTabs）の英語名。最初のページ表示で使うので、ここ（上のほう）に置く
+const TAB_EN = { "共通テスト": "Common Test", "2次・私大": "Second-stage & private univ. exams", "単語": "Vocabulary", "熟語": "Idioms", "英検": "Eiken", "その他": "Other",
+  "文法": "Grammar", "長文": "Reading", "リスニング": "Listening", "英作文": "Writing" };
 const GRADE_EN = { "中1": "Junior high 1", "中2": "Junior high 2", "中3": "Junior high 3", "高1": "High school 1", "高2": "High school 2", "高3": "High school 3", "浪人": "Gap year (rōnin)", "社会人": "Working adult", "その他": "Other" };
 
 // 表示用の名前（データやURLは日本語のまま）
@@ -577,7 +580,7 @@ function animeCategoryPage(arg) {
 // ---------- その他（物理以外の教科のストック） ----------
 // 教科は config.js の otherSubjects の順。シートの「分野」に教科名を書いた行がここに入ります
 // （otherSubjects にない教科は、「種類」に「他教科」と書くと自動でタイルが増えます）
-const subjectOf = (i) => i.category || "その他";
+function subjectOf(i) { return i.category || "その他"; }
 function otherSubjects() {
   const items = data.items.filter((i) => i.isOther);
   const names = [...(CONFIG.otherSubjects || [])];
@@ -602,23 +605,46 @@ function otherPage() {
 }
 
 // #other/教科 / #other/教科/タグ
+// タブのある教科（config.js の otherTabs）は #other/教科/タブ / #other/教科/タブ/タグ
+// どのタブに入るかは、シートの「タグ」にタブ名を書いて決めます（どのタブ名も書いていない行は「その他」）
+// 全角・半角や「・」のちがいを気にせずくらべる（「２次・私大」「2次私大」「二次・私大」はどれも同じ）
+function tabKey(t) { return String(t).normalize("NFKC").replace(/[\s・･\/／]/g, "").replace(/二次/g, "2次"); }
+function tabName(t) { return en() ? TAB_EN[t.normalize("NFKC")] || tagName(t) : t; }
 function otherSubjectPage(arg) {
-  const [name, selTag = ""] = arg.split("/");
+  const parts = arg.split("/");
+  const name = parts[0];
   const subs = otherSubjects();
   const c = subs.find((x) => x.name === name) || { name, color: "#64748b", icon: ICONS.other, items: [] };
   const others = subs.filter((x) => x.name !== name);
-  const tags = [...new Set(c.items.flatMap((i) => i.tagList))];
-  const tag = tags.includes(selTag) ? selTag : "";
-  const list = c.items.filter((i) => !tag || i.tagList.includes(tag));
   const base = "#other/" + encodeURIComponent(c.name);
-  const chips = tags.length ? `<div class="tag-filter">${["", ...tags].map((t) =>
-    `<button class="subtab" aria-pressed="${t === tag}" data-href="${t ? base + "/" + encodeURIComponent(t) : base}">${esc(t ? tagName(t) : L("すべて", "All"))}<span class="count">${t ? c.items.filter((i) => i.tagList.includes(t)).length : c.items.length}</span></button>`
+  // タブ
+  const tabs = (CONFIG.otherTabs || {})[c.name] || [];
+  const rest = tabs.find((t) => t === "その他") || "";
+  // タグがタブ名と同じ、またはタブ名を「・」で分けた片方と同じ（「２次・私大」のタブには、タグ「私大」だけでも入る）
+  const tabHas = (t, tag) => tabKey(tag) === tabKey(t) || String(t).split(/[・･]/).some((x) => tabKey(x) === tabKey(tag));
+  const isTabTag = (tag) => tabs.some((t) => tabHas(t, tag));
+  const tabsOf = (i) => { const hit = tabs.filter((t) => i.tagList.some((tag) => tabHas(t, tag))); return hit.length ? hit : rest ? [rest] : []; };
+  const tab = tabs.length ? tabs.find((t) => t === parts[1]) || "" : "";
+  const inTab = c.items.filter((i) => !tab || tabsOf(i).includes(tab));
+  const tabBase = tab ? base + "/" + encodeURIComponent(tab) : base;
+  const tabBar = tabs.length ? `<div class="tabs" role="tablist">${["", ...tabs].map((t) =>
+    `<button class="tab" role="tab" aria-selected="${t === tab}" data-href="${t ? base + "/" + encodeURIComponent(t) : base}">${esc(t ? tabName(t) : L("すべて", "All"))}<span class="count">${t ? c.items.filter((i) => tabsOf(i).includes(t)).length : c.items.length}</span></button>`
   ).join("")}</div>` : "";
+  // タグでしぼりこむ（タブ名と同じタグは、タブがあるのでここには出さない）
+  const selTag = (tabs.length ? parts.slice(tab ? 2 : 1) : parts.slice(1)).join("/");
+  const tags = [...new Set(inTab.flatMap((i) => i.tagList))].filter((t) => !isTabTag(t));
+  const tag = tags.includes(selTag) ? selTag : "";
+  const list = inTab.filter((i) => !tag || i.tagList.includes(tag));
+  // タブのある教科で「すべて」を選んでいるときにタグを選ぶと、タブ名と区別できないので、タグのボタンはタブを選んだときだけ出す
+  const chips = tags.length && (!tabs.length || tab) ? `<div class="tag-filter">${["", ...tags].map((t) =>
+    `<button class="subtab" aria-pressed="${t === tag}" data-href="${t ? tabBase + "/" + encodeURIComponent(t) : tabBase}">${esc(t ? tagName(t) : L("すべて", "All"))}<span class="count">${t ? inTab.filter((i) => i.tagList.includes(t)).length : inTab.length}</span></button>`
+  ).join("")}</div>` : "";
+  const where = tab ? tabName(tab) : catName(c.name);
   return pageHead("Other Subjects", catName(c.name), "", { href: "#other", label: L(...NAV_TEXT.other) }) + `
   <section class="section"><div class="wrap">
-    ${loadingOr(c.items.length
+    ${loadingOr(`${tabBar}${inTab.length
       ? `${chips}<div class="grid">${list.map((i) => card(i)).join("")}</div>`
-      : `<p class="empty">${L(`「${esc(c.name)}」にはまだ何もありません。`, `Nothing in ${esc(catName(c.name))} yet.`)}</p>`)}
+      : `<p class="empty">${L(`「${esc(tab || c.name)}」にはまだ何もありません。`, `Nothing in ${esc(where)} yet.`)}</p>`}`)}
     ${others.length ? `<div class="section-title" style="margin-top:56px"><h2>${L("ほかの教科", "Other subjects")}</h2></div>
     <div class="cats">${others.map((x) => catTile(x, true, "#other")).join("")}</div>` : ""}
   </div></section>`;
