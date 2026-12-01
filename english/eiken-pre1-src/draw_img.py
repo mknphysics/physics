@@ -1697,6 +1697,289 @@ def _():
     photo = '<g transform="translate(176 100) rotate(8)"><rect x="-34" y="-30" width="68" height="60" rx="4" fill="#fff" stroke="#c7cbe0" stroke-width="2"/><rect x="-28" y="-24" width="56" height="40" fill="#ffe2b8"/><path d="M-20 8 h40 l-4 -16 h-32z" fill="%s"/><path d="M-6 -12 q-3 -6 0 -10 M4 -12 q-3 -6 0 -10" stroke="%s" stroke-width="2" fill="none"/></g>' % (RED, GRAY)
     return frame("sentimental", "#fff2f7", p + tears + photo + heart(196, 40, 0.8, PINK), "#f8d6e5", 214)
 
+# ---------- 301〜360語目 ----------
+def chips(x, y, s=1, c=RED):
+    return '<g transform="translate(%s %s) scale(%s)"><path d="M-22 -34 h44 l-4 8 l4 8 v40 l-4 8 h-36 l-4 -8 v-40 l4 -8z" fill="%s"/><ellipse cx="0" cy="4" rx="12" ry="9" fill="%s"/></g>' % (x, y, s, c, YELLOW)
+def pigeon(x, base, s=1, flip=False):
+    t = 'translate(%s %s) scale(%s %s)' % (x, base, -s if flip else s, s)
+    return '<g transform="%s"><ellipse cx="0" cy="-16" rx="18" ry="12" fill="#9aa3b5"/><circle cx="14" cy="-30" r="9" fill="#9aa3b5"/><path d="M22 -30 l7 2 l-7 3z" fill="%s"/><circle cx="16" cy="-32" r="2" fill="%s"/><path d="M6 -22 q6 4 10 -2" stroke="#7fd0b8" stroke-width="3" fill="none"/><path d="M-2 -4 v4 M6 -4 v4" stroke="%s" stroke-width="2.5"/></g>' % (t, ORANGE, INK, ORANGE)
+def podium(x, base, w=70, h=60, c=BROWN):
+    return '<path d="M%s %s h%s l-8 %s h-%s z" fill="%s"/>' % (f(x - w / 2), f(base - h), w, h, w - 16, c)
+
+@scene("consolidate")
+def _():
+    small = chips(36, 90, 0.6, RED) + chips(36, 150, 0.6, BLUE) + chips(80, 120, 0.6, GREEN)
+    big = chips(176, 130, 1.4, PURPLE)
+    return frame("consolidate", "#fff8ee", small + arrow(104, 120, 132, 120, GRAY, 6) + big + star(206, 50, 8), "#f2e2cf", 210)
+
+@scene("courtesy")
+def _():
+    p, h, _ = person(80, 214, 0.95, BLUE, "calm")
+    bow = '<g transform="rotate(28 80 200)">' + p + "</g>"
+    q = P(184, 214, 0.85, ORANGE, "happy")
+    return frame("courtesy", "#f3f7ff", bow + q + heart(140, 60, 0.8, PINK) + text(60, 50, "Excuse me", 14, BLUE, 800), "#d9e1f2", 214)
+
+@scene("crooked")
+def _():
+    frames = ('<g transform="rotate(-12 70 80)"><rect x="40" y="50" width="60" height="50" fill="#fff" stroke="%s" stroke-width="5"/><path d="M50 90 l14 -18 l10 10 l10 -14 l10 22z" fill="%s"/></g>' % (BROWN, GREEN) +
+              '<g transform="rotate(10 170 80)"><rect x="140" y="50" width="60" height="50" fill="#fff" stroke="%s" stroke-width="5"/><circle cx="170" cy="75" r="12" fill="%s"/></g>' % (BROWN, YELLOW))
+    tie = '<g transform="rotate(16 120 120)"><path d="M112 110 h16 l-4 12 l10 60 l-14 14 l-14 -14 l10 -60z" fill="%s"/></g>' % RED
+    return frame("crooked", "#f7f2ea", frames + '<path d="M70 40 v10 M170 40 v10" stroke="%s" stroke-width="3"/>' % GRAY + tie, "#e7dccb", 210)
+
+@scene("famine")
+def _():
+    ground = '<path d="M20 214 l30 -8 l20 12 l40 -10 l30 10 l30 -6 l40 8" stroke="#b08a5a" stroke-width="3" fill="none"/>'
+    bowl = '<path d="M130 160 h80 a40 30 0 0 1 -80 0z" fill="#fff" stroke="#c7cbe0" stroke-width="3"/><ellipse cx="170" cy="160" rx="40" ry="8" fill="#f1ede4"/>'
+    p = P(70, 206, 0.9, GRAY, "sad", arms=[("R", 10, 30)])
+    return frame("famine", "#fbefdc", sun(200, 46, 18) + ground + bowl + p + text(170, 120, "…", 24, GRAY, 900), "#d9b98a", 206)
+
+@scene("foe")
+def _():
+    p = P(56, 214, 0.9, BLUE, "angry")
+    printer = '<g transform="translate(176 176)"><rect x="-44" y="-36" width="88" height="56" rx="8" fill="#9aa3b5"/><rect x="-30" y="-52" width="60" height="18" fill="#fff" stroke="#c7cbe0" stroke-width="2"/><rect x="-30" y="10" width="60" height="22" fill="#fff" stroke="#c7cbe0" stroke-width="2"/><path d="M-20 -20 l10 6 M20 -20 l-10 6" stroke="%s" stroke-width="4" stroke-linecap="round"/><circle cx="-14" cy="-10" r="3" fill="%s"/><circle cx="14" cy="-10" r="3" fill="%s"/></g>' % (INK, INK, INK)
+    bolt = '<path d="M112 90 l12 14 l-10 6 l14 16" stroke="%s" stroke-width="5" fill="none" stroke-linejoin="round"/>' % RED
+    return frame("foe", "#fff1ee", p + printer + bolt + '<path d="M96 70 l40 0" stroke="%s" stroke-width="4" stroke-dasharray="4 6"/>' % RED, "#f3d4d0", 214)
+
+@scene("foresight")
+def _():
+    p, h, _ = person(60, 214, 0.9, TEAL, "smile", arms=[("R", -20, 26)])
+    scope = '<g transform="translate(%s %s) rotate(-20)"><rect x="0" y="-8" width="56" height="16" rx="4" fill="%s"/><rect x="50" y="-11" width="16" height="22" rx="3" fill="%s"/></g>' % (f(h["R"][0] - 6), f(h["R"][1] - 4), BROWN, "#7a4f2f")
+    future = '<path d="M140 60 h80 v60 h-80z" fill="#fff" stroke="#c7cbe0" stroke-width="2" stroke-dasharray="6 5"/>' + cloud(180, 84, 0.6, "#9aa5b8") + '<path d="M170 100 l-4 10 M186 100 l-4 10" stroke="#7cc4ff" stroke-width="3"/>'
+    umb = '<path d="M60 64 a30 22 0 0 1 60 0z" fill="%s"/><path d="M90 64 v20" stroke="%s" stroke-width="3"/>' % (RED, INK)
+    return frame("foresight", "#eef7f6", future + p + scope + '<path d="M120 100 L140 90" stroke="%s" stroke-width="2" stroke-dasharray="4 4"/>' % GRAY + umb, "#cbe9e4", 214)
+
+@scene("indifferent")
+def _():
+    p, h, _ = person(60, 214, 0.9, BLUE, "happy", arms=[("R", -40, 30)])
+    c = '<g transform="translate(176 206) scale(-1 1)">' + cat(0, 0, 1.3, "#f2a65a", eyes="half") + "</g>"
+    return frame("indifferent", "#f2f5fb", p + bubble(70, 28, 100, 40, "F = ma!", "L", 16) + c + text(206, 120, "…", 22, GRAY, 900), "#d9dfec", 206)
+
+@scene("refrain")
+def _():
+    ck = '<circle cx="120" cy="110" r="38" fill="#d99a52"/><circle cx="108" cy="98" r="5" fill="#7a4f2f"/><circle cx="132" cy="104" r="5" fill="#7a4f2f"/><circle cx="118" cy="126" r="5" fill="#7a4f2f"/>'
+    no = '<circle cx="120" cy="110" r="64" fill="none" stroke="%s" stroke-width="12"/><path d="M75 65 L165 155" stroke="%s" stroke-width="12"/>' % (RED, RED)
+    return frame("refrain", "#fff6f0", ck + no + text(120, 210, "PLEASE DON'T", 16, RED, 900))
+
+@scene("archive")
+def _():
+    shelf = '<rect x="20" y="30" width="200" height="176" rx="4" fill="#e9dcc4"/>' + "".join('<rect x="20" y="%s" width="200" height="8" fill="%s"/>' % (y, BROWN) for y in (86, 142, 198))
+    boxes = "".join('<rect x="%s" y="%s" width="40" height="44" rx="3" fill="%s"/><rect x="%s" y="%s" width="20" height="8" rx="2" fill="#fff"/>' % (28 + c * 48, 42 + r * 56, ("#d6a56f", "#c99a62")[(r + c) % 2], 38 + c * 48, 56 + r * 56) for r in range(3) for c in range(4))
+    return frame("archive", "#f6f2ea", shelf + boxes)
+
+@scene("ascent")
+def _():
+    stairs = "".join('<rect x="%s" y="%s" width="40" height="%s" fill="#dfe6f0"/>' % (20 + i * 40, 206 - (i + 1) * 30, (i + 1) * 30) for i in range(5))
+    p = P(108, 146, 0.55, ORANGE, "tired", legs=True)
+    return frame("ascent", "#f2f6ff", stairs + p + arrow(40, 150, 200, 40, GREEN, 6) + '<path d="M130 70 q-4 8 0 10 q4 -2 0 -10z" fill="#7cc4ff"/>', "#dfe6f0", 206)
+
+@scene("axis")
+def _():
+    globe = '<circle cx="120" cy="120" r="70" fill="#6fb8e8"/><path d="M80 80 C100 70 110 90 100 110 C90 130 70 120 70 100Z M130 130 C150 120 170 140 160 160 C140 176 120 160 130 130Z M140 66 C160 62 176 80 166 96 C154 100 140 90 140 66Z" fill="#7cc47c"/>'
+    ax = '<g transform="rotate(23 120 120)"><path d="M120 24 V216" stroke="%s" stroke-width="5" stroke-dasharray="10 6"/></g>' % RED
+    spin = '<path d="M60 40 a70 18 0 0 1 120 0" stroke="%s" stroke-width="4" fill="none"/>' % ORANGE + arrow(170, 34, 182, 42, ORANGE, 4)
+    return frame("axis", "#eef2fb", globe + ax + spin)
+
+@scene("botanical")
+def _():
+    gh = '<path d="M30 206 V110 a90 70 0 0 1 180 0 V206Z" fill="#e6f6ff" stroke="#9fd3ff" stroke-width="5"/><path d="M120 40 V206 M30 140 H210 M60 72 V206 M180 72 V206" stroke="#9fd3ff" stroke-width="3"/>'
+    plants = tree(70, 206, 0.7, GREEN) + flower_(120, 206, 1.0, PINK) + flower_(140, 206, 0.8, YELLOW) + tree(180, 206, 0.6, "#2a8f5a") + sprout(100, 206, 0.8)
+    return frame("botanical", "#effaf1", gh + plants, "#cfeccf", 206)
+
+@scene("dispense")
+def _():
+    vm = '<rect x="60" y="20" width="120" height="190" rx="10" fill="%s"/><rect x="74" y="36" width="92" height="70" rx="4" fill="#bfe3ff"/><rect x="74" y="140" width="92" height="56" rx="6" fill="#2c3157"/>' % RED + "".join('<circle cx="%s" cy="124" r="5" fill="#fff"/>' % x for x in (90, 110, 130, 150))
+    cup = '<path d="M104 152 h32 l-4 36 h-24z" fill="#fff"/><path d="M110 148 q-3 -6 0 -10 M126 148 q-3 -6 0 -10" stroke="#fff" stroke-width="2" fill="none"/>'
+    return frame("dispense", "#f6f2ff", vm + cup + '<path d="M120 106 V140" stroke="#7a4f2f" stroke-width="4" stroke-dasharray="4 4"/>' + arrow(200, 120, 200, 170, GRAY, 4), "#e2dbf7", 210)
+
+@scene("eloquent")
+def _():
+    p, h, _ = person(70, 190, 0.9, PURPLE, "happy", arms=[("R", -30, 32)])
+    pod = podium(70, 214, 76, 64, BROWN)
+    words = '<path d="M120 90 C150 70 170 110 200 90 M126 120 C156 100 176 140 214 116" stroke="%s" stroke-width="5" fill="none" stroke-linecap="round"/>' % YELLOW
+    return frame("eloquent", "#f6f2ff", p + pod + words + star(196, 60, 9) + star(214, 150, 7, PINK) + text(170, 180, "♪", 22, PURPLE), "#e2dbf7", 214)
+
+@scene("inscription")
+def _():
+    stone = '<path d="M50 206 V80 a70 50 0 0 1 140 0 V206Z" fill="#b7bfcc"/><path d="M60 206 V84 a60 42 0 0 1 120 0 V206Z" fill="#c7ccd9"/>'
+    letters = "".join('<path d="M78 %s h84" stroke="#8a94a8" stroke-width="5" stroke-linecap="round" stroke-dasharray="%s"/>' % (y, d) for y, d in ((96, "12 6"), (118, "8 6 16 6"), (140, "14 6"), (162, "10 6 6 6")))
+    chisel = '<g transform="translate(190 60) rotate(40)"><rect x="-4" y="-30" width="8" height="40" fill="%s"/><path d="M-4 10 h8 l-4 10z" fill="%s"/></g>' % (BROWN, GRAY)
+    return frame("inscription", "#eef3ec", stone + letters + chisel, "#bfd8b5", 206)
+
+@scene("mediocre")
+def _():
+    stars = "".join(star(48 + i * 36, 70, 16, YELLOW if i < 3 else "#dde3ee") for i in range(5))
+    plate_ = plate(120, 176, 1.4) + '<ellipse cx="120" cy="168" rx="30" ry="12" fill="#e8d6a8"/>'
+    p = P(206, 214, 0.5, GRAY, "neutral")
+    return frame("mediocre", "#f6f6f6", stars + plate_ + text(120, 130, "so-so", 18, GRAY, 900) + p, "#e3e3e3", 200)
+
+@scene("minute")
+def _():
+    big = '<circle cx="120" cy="120" r="70" fill="#dff3ff" stroke="%s" stroke-width="8"/><path d="M170 170 L214 214" stroke="%s" stroke-width="14" stroke-linecap="round"/>' % (INK, INK)
+    dot = '<circle cx="120" cy="120" r="5" fill="%s"/>' % RED + arrow(150, 80, 128, 112, RED, 3)
+    return frame("minute", "#f4f6fb", big + dot + '<circle cx="40" cy="200" r="1.5" fill="%s"/>' % RED + text(56, 50, "tiny!", 16, RED, 900))
+
+@scene("vandalize")
+def _():
+    poster = '<rect x="50" y="40" width="140" height="160" rx="6" fill="#fff" stroke="#c7cbe0" stroke-width="2"/>'
+    face_ = '<circle cx="120" cy="124" r="36" fill="%s"/><path d="M84 120 C84 80 156 80 156 120 C146 100 94 100 84 120z" fill="%s"/>' % (SKIN, HAIR) + face(120, 128, 1.4, "smile")
+    graffiti = '<path d="M98 76 l8 -18 l10 12 l10 -14 l10 14 l10 -12 l8 18z" fill="none" stroke="%s" stroke-width="4" stroke-linejoin="round"/><path d="M100 148 q8 8 16 0 q8 8 16 0 q8 8 16 0" stroke="%s" stroke-width="3" fill="none"/>' % (YELLOW, INK)
+    can = '<g transform="translate(206 160) rotate(20)"><rect x="-10" y="-24" width="20" height="44" rx="4" fill="%s"/><rect x="-5" y="-32" width="10" height="9" fill="%s"/></g>' % (RED, GRAY)
+    return frame("vandalize", "#eef0f4", poster + face_ + graffiti + can + '<g fill="%s" opacity=".7"><circle cx="190" cy="120" r="2"/><circle cx="184" cy="112" r="2"/><circle cx="194" cy="108" r="2"/></g>' % RED)
+
+@scene("bewilder")
+def _():
+    m = '<rect x="120" y="40" width="90" height="166" rx="8" fill="#5b8ad6"/><rect x="132" y="56" width="66" height="44" rx="4" fill="#bfe3ff"/>' + "".join('<rect x="%s" y="%s" width="14" height="12" rx="2" fill="#fff"/>' % (134 + c * 22, 112 + r * 18) for c in range(3) for r in range(3))
+    tickets = "".join('<rect x="%s" y="%s" width="26" height="14" rx="2" fill="#fff4d6" stroke="#e8c96a" stroke-width="2" transform="rotate(%s %s %s)"/>' % (x, y, r, x + 13, y + 7) for x, y, r in ((96, 150, -20), (80, 120, 15), (110, 96, -35), (90, 180, 25), (60, 90, 10)))
+    p = P(50, 214, 0.75, ORANGE, "dizzy")
+    return frame("bewilder", "#eef3ff", m + tickets + p + text(40, 60, "?", 24, PURPLE, 900) + text(80, 50, "?", 18, PURPLE, 900), "#d6def3", 206)
+
+@scene("hinder")
+def _():
+    snow = '<path d="M0 206 C40 150 100 140 130 170 C160 130 220 150 240 180 V240 H0Z" fill="#fff"/>'
+    c = car(170, 170, 1.0, BLUE)
+    flakes = "".join('<circle cx="%s" cy="%s" r="3" fill="#fff"/>' % (x, y) for x, y in ((30, 40), (70, 70), (110, 30), (150, 60), (200, 40), (220, 90), (50, 110), (130, 100)))
+    p = P(60, 186, 0.6, RED, "worried")
+    drift = '<ellipse cx="170" cy="190" rx="60" ry="22" fill="#fff"/><ellipse cx="200" cy="150" rx="26" ry="10" fill="#fff"/>'
+    return frame("hinder", "#c9d8ea", flakes + snow + car(170, 160, 1.1, BLUE) + drift + p)
+
+@scene("insistent")
+def _():
+    c = cat(100, 206, 1.5, "#f2a65a")
+    clk = clock(196, 60, 22, (0, -0.6), (0.55, 0.3))
+    mouth = '<ellipse cx="127" cy="146" rx="4" ry="5" fill="%s"/>' % INK
+    return frame("insistent", "#2c3157", clk + text(196, 104, "4:00", 14, YELLOW, 900) + c + bubble(130, 120, 92, 36, "MEOW!!", "L", 16, WHITE, RED) + '<circle cx="40" cy="40" r="14" fill="#ffe9a8"/><circle cx="46" cy="34" r="12" fill="#2c3157"/>', "#3b416b", 206)
+
+@scene("outgoing")
+def _():
+    p, h, _ = person(120, 214, 1.0, ORANGE, "happy", arms=[("L", 210, 34), ("R", -30, 34)])
+    others = P(30, 214, 0.5, BLUE, "happy") + P(210, 214, 0.5, GREEN, "happy") + P(60, 120, 0.4, PINK, "happy") + P(184, 116, 0.4, PURPLE, "happy")
+    return frame("outgoing", "#fff6e8", others + p + bubble(80, 20, 80, 34, "Hi all!", "R", 15) + star(30, 50, 8) + star(214, 40, 8), "#f2dfc4", 214)
+
+@scene("outsmart")
+def _():
+    crow = '<g transform="translate(170 70)"><ellipse cx="0" cy="0" rx="24" ry="14" fill="%s"/><circle cx="20" cy="-10" r="12" fill="%s"/><path d="M30 -10 l14 4 l-14 4z" fill="%s"/><circle cx="23" cy="-12" r="2.5" fill="#fff"/><path d="M-6 -4 C-20 -40 -40 -30 -30 -6z" fill="%s"/></g>' % (INK, INK, GRAY, "#3b3f55")
+    sand = '<g transform="translate(212 78) rotate(10)"><path d="M-16 8 L0 -16 L16 8Z" fill="#fff6d0" stroke="#e8c96a" stroke-width="2"/><path d="M-12 4 h24" stroke="%s" stroke-width="3"/></g>' % GREEN
+    p = P(70, 214, 0.9, BLUE, "shock", arms=[("R", -50, 30)])
+    return frame("outsmart", "#eaf4ff", crow + sand + p + text(120, 150, "?!", 22, RED, 900) + motion(140, 60, 3, GRAY, -24, 10), "#cfe3c7", 214)
+
+@scene("plunge")
+def _():
+    pool = '<rect x="0" y="150" width="240" height="90" fill="#6fb8e8"/><path d="M0 150 H240" stroke="#fff" stroke-width="4"/>'
+    board = '<rect x="0" y="80" width="90" height="10" rx="3" fill="#fff"/><rect x="10" y="90" width="12" height="60" fill="#c7cbe0"/>'
+    p = '<g transform="rotate(130 140 110)">' + P(140, 150, 0.7, ORANGE, "happy", arms=[("L", 270, 30), ("R", 270, 30)]) + "</g>"
+    splash = '<path d="M120 150 q10 -20 20 0 q10 -20 20 0" stroke="#fff" stroke-width="4" fill="none"/>'
+    return frame("plunge", "#e8f4ff", pool + board + '<path d="M90 80 C110 40 150 50 150 120" stroke="%s" stroke-width="3" fill="none" stroke-dasharray="5 6"/>' % GRAY + p + splash)
+
+@scene("stern")
+def _():
+    p, h, _ = person(120, 214, 1.1, "#3b3f55", "angry", arms=[("L", 20, 26), ("R", 160, 26)])
+    glasses = '<g transform="translate(120 112)"><rect x="-26" y="-8" width="20" height="14" rx="3" fill="none" stroke="%s" stroke-width="3"/><rect x="6" y="-8" width="20" height="14" rx="3" fill="none" stroke="%s" stroke-width="3"/><path d="M-6 -2 h12" stroke="%s" stroke-width="3"/></g>' % (INK, INK, INK)
+    return frame("stern", "#eef0f4", p + glasses + '<path d="M40 60 l14 10 M200 60 l-14 10" stroke="%s" stroke-width="4" stroke-linecap="round"/>' % RED, "#d6dae3", 214)
+
+@scene("autograph")
+def _():
+    nap = '<rect x="40" y="60" width="140" height="120" rx="4" fill="#fff" stroke="#e2e8f0" stroke-width="2" transform="rotate(-6 110 120)"/>'
+    sig = '<path d="M60 130 C70 90 90 150 100 110 C108 84 116 140 130 116 C140 100 150 130 170 112" stroke="%s" stroke-width="4" fill="none" stroke-linecap="round"/>' % BLUE
+    pen = '<g transform="translate(184 100) rotate(40)"><rect x="-6" y="-44" width="12" height="54" rx="3" fill="%s"/><path d="M-6 10 l6 12 l6 -12z" fill="%s"/></g>' % (INK, GRAY)
+    return frame("autograph", "#fff8ee", nap + sig + pen + star(60, 40, 9) + star(200, 190, 8))
+
+@scene("elaborate")
+def _():
+    cake = ('<rect x="50" y="160" width="140" height="40" rx="6" fill="#ffd1e0"/><rect x="70" y="120" width="100" height="40" rx="6" fill="#ffe2b8"/><rect x="90" y="84" width="60" height="36" rx="6" fill="#d6c8ff"/>'
+            + "".join('<circle cx="%s" cy="160" r="5" fill="#fff"/>' % x for x in range(58, 190, 14)) + "".join('<circle cx="%s" cy="120" r="4.5" fill="#fff"/>' % x for x in range(76, 170, 12))
+            + "".join('<path d="M%s 200 q7 -10 14 0" stroke="%s" stroke-width="3" fill="none"/>' % (x, PINK) for x in range(52, 186, 14)) + star(120, 66, 14))
+    return frame("elaborate", "#fff8f0", cake + star(40, 60, 7, PINK) + star(200, 70, 8) + heart(100, 140, 0.4, RED) + heart(140, 140, 0.4, RED), "#f2e2cf", 200)
+
+@scene("envelop")
+def _():
+    school = '<rect x="60" y="100" width="120" height="100" fill="#f3e0c8"/><path d="M50 104 L120 66 L190 104" fill="%s"/><rect x="110" y="160" width="20" height="40" fill="%s"/>' % (RED, BROWN) + clock(120, 120, 12)
+    fog = "".join('<ellipse cx="%s" cy="%s" rx="%s" ry="22" fill="#fff" opacity=".75"/>' % (x, y, r) for x, y, r in ((40, 160, 70), (180, 150, 80), (110, 190, 90), (60, 110, 50), (200, 100, 50), (120, 80, 60)))
+    return frame("envelop", "#c9d3e2", school + fog, "#b0bbd0", 210)
+
+@scene("gratuity")
+def _():
+    tray = '<ellipse cx="120" cy="170" rx="90" ry="22" fill="#cfd6e3"/><ellipse cx="120" cy="164" rx="80" ry="18" fill="#e2e8f0"/>'
+    receipt = '<rect x="70" y="120" width="50" height="50" rx="3" fill="#fff" stroke="#c7cbe0" stroke-width="2" transform="rotate(-8 95 145)"/>' + '<path d="M80 134 h28 M80 146 h22" stroke="#dde3ee" stroke-width="3" transform="rotate(-8 95 145)"/>'
+    return frame("gratuity", "#f6f3ee", tray + receipt + coin(150, 160, 0.8) + coin(160, 150, 0.8) + coin(166, 140, 0.8) + heart(190, 80, 0.9, PINK) + text(150, 110, "Thanks!", 14, PINK, 900))
+
+@scene("phobia")
+def _():
+    p, h, _ = person(70, 214, 0.95, BLUE, "scared", arms=[("L", 220, 26), ("R", -40, 26)])
+    back = '<g transform="rotate(-10 70 214)">' + p + "</g>"
+    return frame("phobia", "#f2f5fb", back + pigeon(180, 206, 1.4, flip=True) + text(120, 60, "!!", 26, RED, 900) + '<path d="M196 214 q6 -4 12 0 M218 214 q6 -4 12 0" stroke="%s" stroke-width="2" fill="none"/>' % GRAY + motion(230, 180, 2, GRAY, 0, 10), "#d9dfec", 206)
+
+@scene("resolute")
+def _():
+    p, h, (hx, hy, hr) = person(120, 214, 1.0, RED, "angry", arms=[("R", -70, 34)])
+    band = '<rect x="%s" y="%s" width="%s" height="8" fill="#fff"/><path d="M%s %s l18 -6 l-4 12z" fill="#fff"/>' % (f(hx - hr), f(hy - 14), f(hr * 2), f(hx + hr - 2), f(hy - 12))
+    fist = '<rect x="%s" y="%s" width="18" height="16" rx="5" fill="%s"/>' % (f(h["R"][0] - 9), f(h["R"][1] - 10), SKIN)
+    return frame("resolute", "#fff1ee", sun(200, 50, 18) + p + band + fist + star(46, 70, 9) + '<path d="M40 120 l-14 -4 M40 140 h-16" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % ORANGE, "#f3d4d0", 214)
+
+@scene("sibling")
+def _():
+    a = P(44, 214, 0.75, BLUE, "think")
+    b = P(196, 214, 0.75, PINK, "think", hairstyle="long")
+    cake = '<path d="M80 180 h80 v-30 h-80z" fill="#ffe2b8"/><path d="M80 150 h80" stroke="#fff" stroke-width="6"/><circle cx="120" cy="142" r="6" fill="%s"/>' % RED
+    ruler = '<rect x="114" y="110" width="12" height="90" fill="%s" opacity=".9"/>' % YELLOW + "".join('<path d="M114 %s h6" stroke="%s" stroke-width="2"/>' % (y, INK) for y in range(116, 200, 10))
+    return frame("sibling", "#fff6ea", a + b + cake + ruler + text(120, 70, "50 : 50", 18, ORANGE, 900), "#f2dfc4", 214)
+
+@scene("stagger")
+def _():
+    p = P(120, 214, 1.0, GREEN, "dizzy", arms=[("L", 200, 30), ("R", -20, 30)])
+    wob = '<g transform="rotate(-12 120 214)">' + p + "</g>"
+    spiral = '<path d="M120 40 a10 10 0 1 1 10 10 a16 16 0 1 1 -18 -16" stroke="%s" stroke-width="3" fill="none"/>' % PURPLE
+    return frame("stagger", "#effaf3", wob + spiral + '<path d="M40 150 q-10 10 0 20 M200 150 q10 10 0 20" stroke="%s" stroke-width="3" fill="none"/>' % GRAY + star(80, 50, 7) + star(170, 44, 7), "#cfeed9", 214)
+
+@scene("startle")
+def _():
+    p = '<g transform="translate(0 -24)">' + P(120, 214, 0.95, ORANGE, "shock", arms=[("L", 220, 30), ("R", -40, 30)]) + "</g>"
+    burst = "".join('<path d="M%s %s L%s %s" stroke="%s" stroke-width="5" stroke-linecap="round"/>' % (f(120 + 72 * math.cos(math.radians(a))), f(100 + 72 * math.sin(math.radians(a))), f(120 + 92 * math.cos(math.radians(a))), f(100 + 92 * math.sin(math.radians(a))), YELLOW) for a in range(-160, 0, 30))
+    return frame("startle", "#fff8e8", burst + p + text(120, 40, "!!", 24, RED, 900) + '<path d="M90 206 h60" stroke="%s" stroke-width="4" stroke-linecap="round" opacity=".5"/>' % GRAY + bubble(170, 150, 60, 30, "ACHOO", "L", 11), "#f2e2c4", 206)
+
+@scene("buzz")
+def _():
+    bee = ('<g transform="translate(120 110)"><ellipse cx="-12" cy="-26" rx="16" ry="12" fill="#dff3ff" opacity=".9"/><ellipse cx="12" cy="-26" rx="16" ry="12" fill="#dff3ff" opacity=".9"/><ellipse cx="0" cy="0" rx="34" ry="24" fill="%s"/>'
+           '<path d="M-14 -22 v44 M4 -24 v48" stroke="%s" stroke-width="8"/><circle cx="34" cy="-4" r="14" fill="%s"/><circle cx="38" cy="-8" r="2.5" fill="#fff"/><path d="M-34 0 l-12 4 l12 4z" fill="%s"/></g>') % (YELLOW, INK, INK, INK)
+    lines = '<path d="M50 70 q-10 10 0 20 M40 60 q-16 20 0 40 M190 140 q10 10 0 20 M200 130 q16 20 0 40" stroke="%s" stroke-width="3" fill="none"/>' % GRAY
+    return frame("buzz", "#fffbea", bee + lines + text(160, 50, "bzzz", 20, ORANGE, 900) + '<path d="M60 160 C90 190 140 150 180 180" stroke="%s" stroke-width="2.5" fill="none" stroke-dasharray="4 5"/>' % GRAY)
+
+@scene("chatter")
+def _():
+    ppl = P(50, 214, 0.6, BLUE, "happy") + P(120, 214, 0.6, ORANGE, "happy", hairstyle="long") + P(190, 214, 0.6, GREEN, "happy")
+    bubbles = bubble(16, 40, 50, 26, "blah", "R", 11) + bubble(90, 24, 60, 26, "haha", "L", 11) + bubble(160, 44, 60, 26, "and…", "L", 11) + bubble(60, 86, 40, 24, "!", "L", 12) + bubble(150, 90, 40, 24, "?", "L", 12)
+    return frame("chatter", "#fff6ea", bubbles + ppl, "#f2dfc4", 214)
+
+@scene("compression")
+def _():
+    case = '<rect x="50" y="110" width="140" height="70" rx="8" fill="%s"/><rect x="50" y="104" width="140" height="14" rx="5" fill="#7a4f2f"/>' % BROWN
+    clothes = "".join('<path d="M%s 110 q8 -18 16 0" fill="%s"/>' % (56 + i * 16, c) for i, c in enumerate((RED, BLUE, GREEN, YELLOW, PINK, PURPLE, ORANGE, TEAL)))
+    press = '<rect x="40" y="40" width="160" height="16" rx="4" fill="%s"/>' % GRAY + arrow(80, 60, 80, 96, RED, 6) + arrow(160, 60, 160, 96, RED, 6)
+    return frame("compression", "#f4f6fb", clothes + case + press + '<path d="M36 140 l-10 -6 M36 156 l-10 6 M204 140 l10 -6 M204 156 l10 6" stroke="%s" stroke-width="3" stroke-linecap="round"/>' % GRAY, "#dde3ee", 190)
+
+@scene("contagious")
+def _():
+    ppl = P(40, 214, 0.6, BLUE, "happy") + P(120, 214, 0.6, ORANGE, "happy") + P(200, 214, 0.6, GREEN, "happy")
+    ha = text(40, 100, "HA!", 16, BLUE, 900) + text(120, 90, "HA HA!", 16, ORANGE, 900) + text(200, 100, "HA!", 16, GREEN, 900)
+    return frame("contagious", "#fff8ea", ppl + ha + arrow(60, 60, 100, 60, GRAY, 4) + arrow(140, 60, 180, 60, GRAY, 4), "#f2e2c4", 214)
+
+@scene("dodge")
+def _():
+    p = '<g transform="rotate(-24 100 214)">' + P(100, 214, 0.95, TEAL, "surprised", arms=[("L", 200, 30), ("R", 20, 26)], legs=True) + "</g>"
+    ball = '<circle cx="170" cy="80" r="16" fill="%s"/><path d="M156 74 q14 6 28 0 M160 92 q10 -6 20 0" stroke="#fff" stroke-width="2" fill="none"/>' % RED
+    return frame("dodge", "#eef7f6", p + ball + motion(214, 72, 3, GRAY, 22, 10) + '<path d="M150 82 C110 84 80 76 40 70" stroke="%s" stroke-width="2.5" stroke-dasharray="4 6" fill="none"/>' % GRAY, "#cbe9e4", 214)
+
+@scene("dread")
+def _():
+    scale = '<rect x="120" y="180" width="90" height="20" rx="6" fill="#e2e8f0"/><rect x="146" y="184" width="38" height="12" rx="2" fill="#fff"/>' + text(165, 194, "??", 10, RED, 900)
+    p = P(70, 214, 0.95, BLUE, "scared", arms=[("L", 120, 22), ("R", 60, 22)])
+    return frame("dread", "#eef0f6", scale + p + cloud(70, 40, 0.8, "#9aa3b5") + '<path d="M100 96 q-4 8 0 10 q4 -2 0 -10z" fill="#7cc4ff"/>' + text(165, 160, "!", 22, RED, 900), "#d6dae6", 206)
+
+@scene("tickle")
+def _():
+    p, h, (hx, hy, hr) = person(100, 214, 1.05, ORANGE, "happy")
+    feather = '<g transform="translate(%s %s) rotate(-30)"><path d="M0 0 C10 -30 40 -40 60 -40 C50 -20 30 0 0 0Z" fill="#fff" stroke="#c7cbe0" stroke-width="2"/><path d="M0 0 L54 -36" stroke="%s" stroke-width="2"/></g>' % (f(hx + 16), f(hy + 8), GRAY)
+    return frame("tickle", "#fff6ea", p + feather + text(40, 60, "hee", 16, ORANGE, 900) + text(56, 84, "hee", 13, ORANGE, 900) + '<path d="M%s %s l6 4 M%s %s l6 -2" stroke="%s" stroke-width="2"/>' % (f(hx + 6), f(hy + 2), f(hx + 6), f(hy + 8), INK), "#f2dfc4", 214)
+
 # ---------- 書き出し ----------
 def clean(svg):
     return re.sub(r">\s+<", "><", svg).strip()
