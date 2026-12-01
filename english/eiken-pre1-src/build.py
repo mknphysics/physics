@@ -68,12 +68,32 @@ for w in entries:
     entries[w].append(etys.get(w, ""))
     # 8番目：イメージ画像（english/img/pre1/単語.svg）があれば 1、なければ 0（draw_img.py で作る）
     entries[w].append(1 if os.path.exists(os.path.join(here, "..", "img", "pre1", w + ".svg")) else 0)
+# 9・10番目：2つ目の例文（ex2-NN.txt の 1行 = 単語|英文（見出し語を *…* ではさむ）|日本語訳）。音声なし。まだ無い単語は空
+ex2 = {}
+for f in sorted(glob.glob(os.path.join(here, "ex2-*.txt"))):
+    for n, line in enumerate(open(f, encoding="utf8"), 1):
+        line = line.rstrip("\n")
+        if not line.strip() or line.startswith("#"): continue
+        where = "%s:%d" % (os.path.basename(f), n)
+        parts = line.split("|")
+        if len(parts) != 3 or not parts[1].strip() or not parts[2].strip(): errors.append(where + " 項目が3つではありません: " + line[:40]); continue
+        w, en, ja = [x.strip() for x in parts]
+        if w not in entries: errors.append(where + " 単語データにない単語: " + w)
+        if w in ex2: errors.append(where + " 2回出てくる単語: " + w)
+        if len(re.findall(r"\*[^*]+\*", en)) != 1: errors.append(where + " 例文2の *…* が1か所ではありません: " + w)
+        m2 = re.search(r"\*([^*]+)\*", en)
+        if m2 and m2.group(1).lower()[:3] != w.lower()[:3] and w not in ("overthrow",): errors.append(where + " 例文2の *…* が見出し語とちがうかも: " + w + " / " + m2.group(1))
+        if re.search(r"[A-Za-z]{3,}", re.sub(r"GPS|UFO|DNA|SNS|CEO|WiFi|Wi-Fi|kcal", "", ja)): errors.append(where + " 例文2の訳に英語が残っている: " + w)
+        ex2[w] = [en, ja]
+for w in entries:
+    entries[w] += ex2.get(w, ["", ""])
 if errors:
     print("\n".join(errors)); sys.exit(1)
 done = [entries[w] for w in order if w in entries]
 out = "// 英検準1級 単語データ（english/eiken-pre1-src/build.py が自動で作るファイル。直接書きかえないでください）\n"
-out += "// WORDS：見出し語（学習する順）。DATA：[単語, 品詞, 意味（よく使う順、；区切り）, 例文（*…* が見出し語）, 日本語訳, よく使う組み合わせ（英語=訳、；区切り）, 語源, イメージ画像あり=1]\n"
+out += "// WORDS：見出し語（学習する順）。DATA：[単語, 品詞, 意味（よく使う順、；区切り）, 例文（*…* が見出し語）, 日本語訳, よく使う組み合わせ（英語=訳、；区切り）, 語源, イメージ画像あり=1, 例文2, 例文2の訳]\n"
 out += "window.EIKEN_PRE1 = " + json.dumps({"words": order, "data": done}, ensure_ascii=False, separators=(",", ":")) + ";\n"
 open(os.path.join(here, "..", "eiken-pre1-data.js"), "w", encoding="utf8").write(out)
 print("OK: %d / %d 語" % (len(done), len(order)))
 print("語源: %d 語（まだ: %d 語）" % (len(etys), len(noety)))
+print("例文2: %d 語" % len(ex2))
