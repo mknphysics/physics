@@ -23,7 +23,7 @@ WORD_SAY = {
     "overestimate": "[[ ˌoʊvɚɹˈɛstᵻmˌeɪt ]]", "implement": "[[ ˈɪmplɪmˌɛnt ]]", "returnee": "[[ ɹᵻtˌɜːnˈiː ]]", "multiple": "[[ mˈʌltɪpəl ]]",
 }
 # 例文の中の読みかえ（全体）と、単語ごとの読みかえ
-SENT_SUB_ALL = [("Yoshida", "Yo-sheeda")]
+SENT_SUB_ALL = []
 SENT_SUB = {
     "minute": [("minute", "my-noot")],
     "transplant": [("heart transplant", "heart [[ tɹˈænsplænt ]]")],

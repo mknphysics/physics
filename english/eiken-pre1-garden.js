@@ -1,0 +1,33 @@
+// 英検準1級 単語の花畑（ゲームと単語リストで使う共通の部品）
+//  ・1語 = 1マス。答えるたびに 種 → 芽 → つぼみ → 花 と育ちます（まちがえると芽にもどる）
+//  ・段階は記録 rec = [連続正解, 苦手ポイント, 出題回数, 時刻] から決めます（新しい記録は増やしていません）
+//  ・アイコンは CSS の背景（SVG）なので、<i class="g g3 c1"></i> のように書くだけで表示できます
+(function () {
+  "use strict";
+  var LEAF = "#43b866", STEM = "#3a9d57";
+  var PETAL = ["#ff6fa3", "#ffad33", "#9b7bff", "#4fa3ff", "#ff6262"];   // 花の色（単語ごとに決まる）
+  function svg(body) { return 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">' + body + "</svg>") + '")'; }
+  var leaves = '<path d="M10 14c0-3.6-3-5.2-5.8-4.8 0 3 2.4 4.9 5.8 4.8z" fill="' + LEAF + '"/><path d="M10 12.6c0-3.2 2.8-4.7 5.6-4.3 0 2.8-2.3 4.5-5.6 4.3z" fill="' + LEAF + '"/>';
+  var ICON = {
+    g0: '<ellipse cx="10" cy="13.6" rx="3.4" ry="2.5" fill="#a8734a"/><path d="M8.4 12.8q1.4-.9 3 0" stroke="#d6a77d" stroke-width=".9" fill="none" stroke-linecap="round"/>',
+    g1: '<path d="M10 18v-7" stroke="' + STEM + '" stroke-width="1.8" stroke-linecap="round"/><path d="M10 11.5C10 7.6 6.6 5.9 3.8 6.4c0 3.2 2.6 5.3 6.2 5.1z" fill="' + LEAF + '"/><path d="M10 10.6c0-3.6 3.1-5.3 6.2-4.8 0 3.1-2.6 5-6.2 4.8z" fill="' + LEAF + '"/>',
+    g2: '<path d="M10 18V7.5" stroke="' + STEM + '" stroke-width="1.6" stroke-linecap="round"/>' + leaves + '<ellipse cx="10" cy="5.6" rx="2.9" ry="3.8" fill="#ff8fb4"/><path d="M7 7.2q3 2.6 6 0l-.4 1.6q-2.6 1.6-5.2 0z" fill="' + LEAF + '"/>',
+  };
+  function flower(c) {
+    var p = "", i, a;
+    for (i = 0; i < 5; i++) { a = (i * 72 - 90) * Math.PI / 180; p += '<circle cx="' + (10 + 3.5 * Math.cos(a)).toFixed(2) + '" cy="' + (7 + 3.5 * Math.sin(a)).toFixed(2) + '" r="3.1" fill="' + c + '"/>'; }
+    return '<path d="M10 18v-8" stroke="' + STEM + '" stroke-width="1.6" stroke-linecap="round"/>' + leaves + p + '<circle cx="10" cy="7" r="2.1" fill="#ffd54a"/>';
+  }
+  var css = ".g{display:inline-block;width:1.25em;height:1.25em;background:no-repeat center/contain;vertical-align:-.25em;font-style:normal;flex:none}" +
+    ".g0{background-image:" + svg(ICON.g0) + "}.g1{background-image:" + svg(ICON.g1) + "}.g2{background-image:" + svg(ICON.g2) + "}";
+  PETAL.forEach(function (c, i) { css += ".g3.c" + i + "{background-image:" + svg(flower(c)) + "}"; });
+  var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
+
+  // 単語ごとに花の色を決める（いつも同じ色になる）
+  function color(w) { var h = 0; for (var i = 0; i < w.length; i++) h = (h * 31 + w.charCodeAt(i)) >>> 0; return h % PETAL.length; }
+  // 0 = 種（まだ出ていない）、1 = 芽、2 = つぼみ（1回正解）、3 = 花（2回続けて正解＝覚えた）
+  function stage(r) { if (!r || !r[2]) return 0; if (r[0] >= 2 && r[1] === 0) return 3; return r[0] >= 1 ? 2 : 1; }
+  var NAME = [["種", "Seed"], ["芽", "Sprout"], ["つぼみ", "Bud"], ["花", "Flower"]];
+  function icon(w, s, extra) { return '<i class="g g' + s + (s === 3 ? " c" + color(w) : "") + (extra ? " " + extra : "") + '" aria-hidden="true"></i>'; }
+  window.EikenGarden = { stage: stage, icon: icon, color: color, name: function (s, en) { return NAME[s][en ? 1 : 0]; }, PETAL: PETAL };
+})();
