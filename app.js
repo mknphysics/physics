@@ -38,8 +38,13 @@ const ICONS = {
   "波動": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 24c4-12 8-12 12 0s8 12 12 0 8-12 12 0 6 8 6 8"/><path d="M3 36c4-6 8-6 12 0s8 6 12 0 8-6 12 0" opacity=".4"/></svg>`,
   "原子": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5"><ellipse cx="24" cy="24" rx="20" ry="8"/><ellipse cx="24" cy="24" rx="20" ry="8" transform="rotate(60 24 24)"/><ellipse cx="24" cy="24" rx="20" ry="8" transform="rotate(-60 24 24)"/><circle cx="24" cy="24" r="4" fill="currentColor"/></svg>`,
   "other": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3"><circle cx="24" cy="24" r="16"/><path d="M24 14v20M14 24h20" stroke-linecap="round"/></svg>`,
+  // 「その他」（物理以外の教科）
+  "英語": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h36v27H23l-10 8v-8H6z" fill="currentColor" fill-opacity=".12"/><path d="M17 29l7-16 7 16M19.6 23.5h8.8"/></svg>`,
+  "数学": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M8 14h12M14 8v12M28 14h12M9.5 29.5l9 9M18.5 29.5l-9 9M28 34h12"/><circle cx="34" cy="28.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="34" cy="39.5" r="1.6" fill="currentColor" stroke="none"/></svg>`,
+  "化学": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h12M20.5 6v13L9.5 38.5A3.5 3.5 0 0 0 12.6 43.5h22.8a3.5 3.5 0 0 0 3.1-5L27.5 19V6"/><path d="M14.5 30h19L38.5 38.5a3.5 3.5 0 0 1-3.1 5H12.6a3.5 3.5 0 0 1-3.1-5z" fill="currentColor" fill-opacity=".18" stroke="none"/><path d="M15 30h18"/></svg>`,
 };
-const COLORS = { "力学": "#3b82f6", "電磁気学": "#8b5cf6", "熱力学": "#f97316", "波動": "#14b8a6", "原子": "#ec4899" };
+const COLORS = { "力学": "#3b82f6", "電磁気学": "#8b5cf6", "熱力学": "#f97316", "波動": "#14b8a6", "原子": "#ec4899",
+  "英語": "#0ea5e9", "数学": "#eab308", "化学": "#22c55e" };
 const EXTRA_COLORS = ["#0ea5e9", "#84cc16", "#eab308", "#f43f5e", "#6366f1"];
 
 const ENTRY_ICONS = {
@@ -71,9 +76,12 @@ const L = (ja, english) => (en() ? english : ja); // 日本語と英語のどち
 const NAV_TEXT = {
   exams: ["過去問研究", "Past Exams"], anime: ["アニメーション集", "Animations"],
   ask: ["質問箱", "Q&A"], updates: ["更新内容", "Updates"], links: ["リンク集", "Links"], diary: ["日記", "Diary"],
-  admin: ["管理", "Admin"],
+  other: ["その他", "Other"], admin: ["管理", "Admin"],
 };
-const CATEGORY_EN = { "力学": "Mechanics", "電磁気学": "Electromagnetism", "熱力学": "Thermodynamics", "波動": "Waves", "原子": "Atomic Physics", "その他": "Other" };
+const CATEGORY_EN = { "力学": "Mechanics", "電磁気学": "Electromagnetism", "熱力学": "Thermodynamics", "波動": "Waves", "原子": "Atomic Physics", "その他": "Other",
+  "英語": "English", "数学": "Mathematics", "化学": "Chemistry", "国語": "Japanese", "現代文": "Modern Japanese", "古文": "Classical Japanese", "漢文": "Classical Chinese",
+  "生物": "Biology", "地学": "Earth Science", "情報": "Informatics", "日本史": "Japanese History", "世界史": "World History", "地理": "Geography",
+  "公民": "Civics", "倫理": "Ethics", "政治・経済": "Politics & Economics", "政治経済": "Politics & Economics" };
 const GRADE_EN = { "中1": "Junior high 1", "中2": "Junior high 2", "中3": "Junior high 3", "高1": "High school 1", "高2": "High school 2", "高3": "High school 3", "浪人": "Gap year (rōnin)", "社会人": "Working adult", "その他": "Other" };
 
 // 表示用の名前（データやURLは日本語のまま）
@@ -95,7 +103,7 @@ function tagName(tag) {
 }
 const yearName = (y) => (y === "年なし" ? L(y, "No year") : /^\d+$/.test(y) ? L(`${y}年`, y) : y);
 const tx = (item, key) => (en() && item.en[key]) || item[key]; // 記事の文字：英語列があれば英語
-const TYPE_EN = { "入試問題": "Entrance exam", "過去問": "Past exam", "解説": "Explanation", "動画": "Video", "演習": "Practice" };
+const TYPE_EN = { "他教科": "Other subject", "入試問題": "Entrance exam", "過去問": "Past exam", "解説": "Explanation", "動画": "Video", "演習": "Practice" };
 const typeName = (item) => (en() && (item.en.type || TYPE_EN[item.type])) || item.type;
 
 function setLang(next) {
@@ -190,6 +198,9 @@ function toItems(rows) {
       item.isExam = !!item.university || /入試|過去問/.test(item.type);
       // 種類が「アニメーション」なら、大学名があってもアニメーション集にも出す
       item.isAnime = /アニメ/.test(item.type) || !item.isExam;
+      // 物理以外の教科（config.js の otherSubjects にある分野、または種類に「他教科」）→ メニューの「その他」だけに出す
+      item.isOther = /他教科/.test(item.type) || (CONFIG.otherSubjects || []).includes(item.category);
+      if (item.isOther) item.isExam = item.isAnime = false;
       item.linkList = parseLinks(item.links);
       // 「タグ」列：「中２、理科１」のように区切って書く（分野と同じタグは省く）
       // 英語のタグ（タグ_en）は日本語のタグと同じ順番で書く（英語はカンマ区切り）
@@ -261,7 +272,7 @@ function imageUrl(url) {
 }
 
 // ---------- ページの切りかえ ----------
-// #home / #exams / #exams/大学名 / #anime / #anime/分野 / #ask
+// #home / #exams / #exams/大学名 / #anime / #anime/分野 / #ask / #other / #other/教科
 function route() {
   const [page, ...rest] = decodeURIComponent(location.hash.slice(1)).split("/");
   const arg = rest.join("/");
@@ -274,6 +285,7 @@ function route() {
   else if (page === "ask") { view.innerHTML = askPage(); bindAsk(); }
   else if (page === "updates") view.innerHTML = updatesPage();
   else if (page === "links") view.innerHTML = linksPage();
+  else if (page === "other") view.innerHTML = arg ? otherSubjectPage(arg) : otherPage();
   else if (page === "diary") { view.innerHTML = diaryPage(); loadDiary(); }
   else if (page === "admin") { view.innerHTML = adminPage(); bindAdmin(); }
   else view.innerHTML = homePage();
@@ -306,7 +318,7 @@ function homePage() {
   const animes = data.items.filter((i) => i.isAnime);
   const exams = data.items.filter((i) => i.isExam);
   // 新着：更新日時があれば新しい順、なければシートの下の行から
-  const latest = [...data.items].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0) || b.order - a.order).slice(0, 6);
+  const latest = data.items.filter((i) => !i.isOther).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0) || b.order - a.order).slice(0, 6);
   const unis = new Set(exams.map((i) => i.university).filter(Boolean));
   // *…* ではさんだところに色をつける（なければ最初の「物理」/ physics）
   const grad = (t, word) => t.includes("*") ? t.replace(/\*([^*]+)\*/g, '<span class="grad">$1</span>').replace(/\*/g, "")
@@ -523,11 +535,11 @@ function animeCategories() {
   }));
 }
 
-function catTile(c, small) {
-  return `<a class="cat${small ? " small" : ""}" style="--c:${c.color}" href="#anime/${encodeURIComponent(c.name)}">
+function catTile(c, small, base = "#anime", unit = "本") {
+  return `<a class="cat${small ? " small" : ""}" style="--c:${c.color}" href="${base}/${encodeURIComponent(c.name)}">
     <span class="cat-icon">${c.icon}</span>
     <h3>${esc(catName(c.name))}</h3>
-    ${small ? "" : `<span class="num">${data.loaded ? L(`${c.items.length} 本`, `${c.items.length} item${c.items.length === 1 ? "" : "s"}`) : ""}</span>`}
+    ${small ? "" : `<span class="num">${data.loaded ? L(`${c.items.length} ${unit}`, `${c.items.length} item${c.items.length === 1 ? "" : "s"}`) : ""}</span>`}
   </a>`;
 }
 
@@ -559,6 +571,56 @@ function animeCategoryPage(arg) {
       : `<p class="empty">${L(`「${esc(c.name)}」のアニメーションはまだありません。`, `No animations in ${esc(catName(c.name))} yet.`)}</p>`)}
     <div class="section-title" style="margin-top:56px"><h2>${L("ほかの分野", "Other fields")}</h2></div>
     <div class="cats">${others.map((x) => catTile(x, true)).join("")}</div>
+  </div></section>`;
+}
+
+// ---------- その他（物理以外の教科のストック） ----------
+// 教科は config.js の otherSubjects の順。シートの「分野」に教科名を書いた行がここに入ります
+// （otherSubjects にない教科は、「種類」に「他教科」と書くと自動でタイルが増えます）
+const subjectOf = (i) => i.category || "その他";
+function otherSubjects() {
+  const items = data.items.filter((i) => i.isOther);
+  const names = [...(CONFIG.otherSubjects || [])];
+  for (const i of items) if (!names.includes(subjectOf(i))) names.push(subjectOf(i));
+  return names.map((name, n) => ({
+    name,
+    color: COLORS[name] || EXTRA_COLORS[n % EXTRA_COLORS.length],
+    icon: ICONS[name] || ICONS.other,
+    items: items.filter((i) => subjectOf(i) === name),
+  }));
+}
+
+function otherPage() {
+  const subs = otherSubjects();
+  return pageHead("Other Subjects", L(...NAV_TEXT.other), L("物理以外の教科で、これまでに勉強してきたものを置いています。教科を選ぶと一覧で見られます。",
+    "Things I have studied in subjects other than physics. Choose a subject to see the list.")) + `
+  <section class="section"><div class="wrap">
+    ${data.error ? errorHtml() : ""}
+    ${subs.length ? `<div class="cats">${subs.map((c) => catTile(c, false, "#other", "件")).join("")}</div>`
+      : `<p class="empty">${L("まだ教科がありません。", "No subjects yet.")}</p>`}
+  </div></section>`;
+}
+
+// #other/教科 / #other/教科/タグ
+function otherSubjectPage(arg) {
+  const [name, selTag = ""] = arg.split("/");
+  const subs = otherSubjects();
+  const c = subs.find((x) => x.name === name) || { name, color: "#64748b", icon: ICONS.other, items: [] };
+  const others = subs.filter((x) => x.name !== name);
+  const tags = [...new Set(c.items.flatMap((i) => i.tagList))];
+  const tag = tags.includes(selTag) ? selTag : "";
+  const list = c.items.filter((i) => !tag || i.tagList.includes(tag));
+  const base = "#other/" + encodeURIComponent(c.name);
+  const chips = tags.length ? `<div class="tag-filter">${["", ...tags].map((t) =>
+    `<button class="subtab" aria-pressed="${t === tag}" data-href="${t ? base + "/" + encodeURIComponent(t) : base}">${esc(t ? tagName(t) : L("すべて", "All"))}<span class="count">${t ? c.items.filter((i) => i.tagList.includes(t)).length : c.items.length}</span></button>`
+  ).join("")}</div>` : "";
+  return pageHead("Other Subjects", catName(c.name), "", { href: "#other", label: L(...NAV_TEXT.other) }) + `
+  <section class="section"><div class="wrap">
+    ${loadingOr(c.items.length
+      ? `${chips}<div class="grid">${list.map((i) => card(i)).join("")}</div>`
+      : `<p class="empty">${L(`「${esc(c.name)}」にはまだ何もありません。`, `Nothing in ${esc(catName(c.name))} yet.`)}</p>`)}
+    ${others.length ? `<div class="section-title" style="margin-top:56px"><h2>${L("ほかの教科", "Other subjects")}</h2></div>
+    <div class="cats">${others.map((x) => catTile(x, true, "#other")).join("")}</div>` : ""}
   </div></section>`;
 }
 
@@ -648,6 +710,7 @@ function bindAsk() {
 
 // ---------- カード ----------
 function colorOf(item) {
+  if (item.isOther && !COLORS[item.category]) { const s = otherSubjects().find((x) => x.name === subjectOf(item)); if (s) return s.color; }
   return COLORS[item.category] || "#64748b";
 }
 
@@ -655,7 +718,7 @@ function tagsHtml(item, hideUni) {
   const t = [];
   if (item.category) t.push(`<span class="tag">${esc(catName(item.category))}</span>`);
   item.tagList.forEach((tag, k) => t.push(`<span class="tag grade">${esc((en() && item.en.tagList[k]) || tag)}</span>`));
-  if (item.type && !/アニメ/.test(item.type)) t.push(`<span class="tag plain">${esc(typeName(item))}</span>`);
+  if (item.type && !/アニメ|他教科/.test(item.type)) t.push(`<span class="tag plain">${esc(typeName(item))}</span>`);
   if (item.isExam) {
     if (item.university && !hideUni && !item.tagList.includes(item.university)) t.push(`<span class="tag exam">${esc(tx(item, "university"))}</span>`);
     if (item.year && !item.tagList.includes(item.year + "年") && !item.tagList.includes(item.year)) t.push(`<span class="tag exam">${esc(yearName(item.year))}</span>`);
@@ -751,7 +814,7 @@ function openModal(item, from) {
   $("modal").dataset.title = item.title;
   $("modal-desc").textContent = tx(item, "description") + (item.updatedAt ? `\n\n${updatedText(item.updatedAt)}` : "");
   const links = [];
-  if (item.pdf) links.push(`<a class="btn" href="${esc(item.pdf)}" target="_blank" rel="noopener">${L("問題・解答（PDF）を開く", "Open problem & solution (PDF)")}</a>`);
+  if (item.pdf) links.push(`<a class="btn" href="${esc(item.pdf)}" target="_blank" rel="noopener">${item.isOther ? L("PDFを開く", "Open PDF") : L("問題・解答（PDF）を開く", "Open problem & solution (PDF)")}</a>`);
   if (item.image && item.videoId) links.push(`<a class="btn ghost" href="${esc(item.image)}" target="_blank" rel="noopener">${L("画像を開く", "Open image")}</a>`);
   if (item.videoId) links.push(`<a class="btn ghost" href="https://www.youtube.com/watch?v=${item.videoId}" target="_blank" rel="noopener">${L("YouTubeで見る", "Watch on YouTube")}</a>`);
   $("modal-links").innerHTML = links.join("");
@@ -861,8 +924,8 @@ function updateEntries() {
   // 更新履歴に書かれていない記事は、更新日時から自動で載せる
   for (const i of data.items) {
     if (!i.updatedAt || list.some((e) => e.text.includes(i.title))) continue;
-    const where = i.isAnime ? i.category || "アニメーション集" : "過去問研究";
-    const whereEn = i.isAnime ? (i.category ? catName(i.category) : "Animations") : "Past Exams";
+    const where = i.isOther ? `その他（${subjectOf(i)}）` : i.isAnime ? i.category || "アニメーション集" : "過去問研究";
+    const whereEn = i.isOther ? `Other (${CATEGORY_EN[subjectOf(i)] || i.en.category || subjectOf(i)})` : i.isAnime ? (i.category ? catName(i.category) : "Animations") : "Past Exams";
     list.push({ date: i.updatedAt, text: `${where}の「${i.title}」を追加・更新しました。`,
       textEn: `Added or updated "${i.en.title || i.title}" in ${whereEn}.`, item: i.order, kind: "item" });
   }
@@ -1438,8 +1501,8 @@ function bindAdmin() {
   // 選んでいる問題（タイトル）と、チェック中の類題（タイトルの並び）
   const sim = { target: "", picks: [], mutual: true, q: "", uni: "", cat: "", q1: "", uni1: "", cat1: "" };
   function simFilterHtml(k) {
-    const unis = [...new Set(data.items.map((i) => i.university).filter(Boolean))];
-    const cats = [...new Set(data.items.map((i) => i.category).filter(Boolean))];
+    const unis = [...new Set(data.items.filter((i) => !i.isOther).map((i) => i.university).filter(Boolean))];
+    const cats = [...new Set(data.items.filter((i) => !i.isOther).map((i) => i.category).filter(Boolean))];
     const q = sim["q" + k], u = sim["uni" + k], c = sim["cat" + k];
     return `<div class="sim-filter">
       <input type="search" data-sf="q${k}" value="${esc(q)}" placeholder="${L("タイトル・大学・年・タグで探す", "Search title, university, year, tags")}" aria-label="${L("さがす", "Search")}">
@@ -1469,7 +1532,7 @@ function bindAdmin() {
     const target = findByTitle(sim.target);
     if (!target) {
       // ① 問題を選ぶ
-      const list = data.items.filter((i) => simMatch(i, "1"));
+      const list = data.items.filter((i) => !i.isOther && simMatch(i, "1"));
       el.innerHTML = `<p class="admin-mode">${L("① 類題を決めたい問題を選んでください", "1) Choose a problem")}</p>
         ${simFilterHtml("1")}
         <ul class="sim-pick">${list.map((i) => { const n = similarOf(i).length;
@@ -1478,7 +1541,7 @@ function bindAdmin() {
           || `<li class="admin-note">${L("当てはまる問題がありません。", "No matching problems.")}</li>`}</ul>`;
     } else {
       // ② 類題にチェック
-      const list = data.items.filter((i) => i !== target && simMatch(i, ""));
+      const list = data.items.filter((i) => !i.isOther && i !== target && simMatch(i, ""));
       const picked = sim.picks.map(findByTitle).filter(Boolean);
       el.innerHTML = `<div class="sim-target" style="--c:${colorOf(target)}">
           <span class="admin-mode">${L("この問題の類題を選んでいます", "Choosing similar problems for")}</span>
