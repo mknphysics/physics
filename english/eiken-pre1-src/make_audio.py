@@ -15,7 +15,8 @@ SPEAKER, LEN_WORD, LEN_SENT, VERSION = 6, 1.2, 1.25, "v1"
 WORD_SAY = {
     "minute": "[[ maɪnˈuːt ]]", "escort": "[[ ɛskˈɔːɹt ]]", "transplant": "[[ tɹˈænsplænt ]]",
     "alternate": "[[ ˈɔːltɚnˌeɪt ]]", "elaborate": "[[ ᵻlˈæbɚɹət ]]", "gratuity": "[[ ɡɹətˈuːᵻɾi ]]",
-    "attribute": "[[ ɐtɹˈɪbjuːt ]]", "articulate": "[[ ɑːɹtˈɪkjʊlət ]]", "excerpt": "[[ ˈɛksɜːpt ]]", "patent": "[[ pˈæthənt ]]", "brochure": "[[ bɹoʊʃˈʊɹ ]]", "exile": "[[ ˈɛksaɪl ]]", "frustrated": "[[ fɹˈʌstɹeɪɾᵻd ]]", "upbringing": "[[ ˈʌpbɹˌɪŋɪŋ ]]",
+    "attribute": "[[ ɐtɹˈɪbjuːt ]]", "interrupt": "[[ ˌɪntɚɹˈʌpt ]]", "recall": "[[ ɹᵻkˈɔːl ]]", "insult": "[[ ɪnsˈʌlt ]]",
+    "recollect": "[[ ɹˌɛkəlˈɛkt ]]", "medieval": "[[ mˌɛdɪʲˈiːvəl ]]", "articulate": "[[ ɑːɹtˈɪkjʊlət ]]", "excerpt": "[[ ˈɛksɜːpt ]]", "patent": "[[ pˈæthənt ]]", "brochure": "[[ bɹoʊʃˈʊɹ ]]", "exile": "[[ ˈɛksaɪl ]]", "frustrated": "[[ fɹˈʌstɹeɪɾᵻd ]]", "upbringing": "[[ ˈʌpbɹˌɪŋɪŋ ]]",
 }
 # 例文の中の読みかえ（全体）と、単語ごとの読みかえ
 SENT_SUB_ALL = [("Yoshida", "Yo-sheeda")]
@@ -24,6 +25,9 @@ SENT_SUB = {
     "transplant": [("heart transplant", "heart [[ tɹˈænsplænt ]]")],
     "articulate": [("articulate", "[[ ɑːɹtˈɪkjʊlət ]]")],
     "excerpt": [("excerpt", "[[ ˈɛksɜːpt ]]")],
+    "interrupt": [("interrupted", "[[ ˌɪntɚɹˈʌptᵻd ]]")],
+    "recollect": [("recollect", "[[ ɹˌɛkəlˈɛkt ]]")],
+    "medieval": [("medieval", "[[ mˌɛdɪʲˈiːvəl ]]")],
     "abridged": [("Duo read", "Duo [[ ɹˈɛd ]]")],
     "brochure": [("only read", "only [[ ɹˈɛd ]]")],
     "attribute": [("attributes", "[[ ɐtɹˈɪbjuːts ]]")],
