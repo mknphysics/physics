@@ -14,7 +14,7 @@ order = [w for w, _ in heads["main"]]
 POS = {"v", "n", "adj", "adv", "prep", "conj"}
 # 場面の例文：訳に残ってよい略語と、見出し語と形がちがってもよい活用形（(見出し語, 例文の中の形)）
 SX_ABBR = r"GPS|UFO|DNA|SNS|CEO|NASA|WHO|GDP|PDF|ATM|NGO|NPO|HIV|USB|FBI|BBC|PCR|IOC|IMF|WTO|OECD|NATO|PTSD|LED|DVD|URL|WiFi|Wi-Fi|kcal"
-SX_FORMS = set()
+SX_FORMS = {("sue", "suing")}
 entries, errors = {}, []
 for f in sorted(glob.glob(os.path.join(here, "[0-9]*.txt"))):
     for n, line in enumerate(open(f, encoding="utf8"), 1):
