@@ -71,7 +71,7 @@ const COMMENT_NAME_KEY = "physics-hp-comment-name"; // この端末で前に書�
 const COMMENT_SENT_KEY = "physics-hp-comment-sent"; // この端末で最後にコメントを送った時刻
 const COMMENT_NAME_MAX = 20, COMMENT_TEXT_MAX = 500; // 文字数の上限（Apps Script 側でも同じ数で切ります）
 const COMMENT_WAIT_SEC = 20; // 続けて送るときに待つ秒数
-const commentDraft = {}; // 書きかけのコメント { 日記のID: { open, name, text, done } }
+const commentDraft = {}; // 書きかけのコメントと返信 { 日記のID（返信は「日記のID::コメントのID」）: { open, name, text, done } }
 
 // ---------- 言語（日本語 / English） ----------
 const LANG_KEY = "physics-hp-lang";
@@ -1123,8 +1123,10 @@ function diaryEntryHtml(d) {
 }
 
 // ---------- 日記のコメント ----------
-// 書くのはだれでも（名前とコメント）。消すのは「管理」から。中身は Apps Script（「日記コメント」シート）に保存
-// { 日記のID: [{ id, name, text, time }, …] }。Apps Script がまだ古いときは null（コメント欄を出さない）
+// 書くのはだれでも（名前とコメント）。コメントには返信もつけられる（名前と返信）。消すのは「管理」から。
+// 中身は Apps Script（「日記コメント」シート）に保存
+// { 日記のID: [{ id, name, text, time, parent }, …] }。parent は返信のときだけ、もとのコメントのID
+// Apps Script がまだ古いときは null（コメント欄を出さない）
 function diaryComments() {
   if (data.diaryComments !== undefined) return data.diaryComments;
   try { const c = JSON.parse(localStorage.getItem(COMMENTS_KEY) || "null"); if (c && typeof c === "object" && !Array.isArray(c)) return c; } catch (e) {}
@@ -1148,57 +1150,78 @@ function commentTime(t) {
   if (en()) return `${new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" })}, ${+m[4]}:${m[5]}`;
   return `${+m[1]}年${+m[2]}月${+m[3]}日 ${+m[4]}:${m[5]}`;
 }
-function commentsHtml(d) {
-  if (!diaryComments()) return "";
-  const list = commentsOf(d.id), dr = commentDraft[d.id] || {}, uid = esc(d.id);
+// 書きかけを覚えておく場所の名前（コメントは日記のID、返信は「日記のID::コメントのID」）
+function draftKey(id, parent) { return parent ? `${id}::${parent}` : String(id); }
+function commentMetaHtml(c) {
+  return `<div class="dc-meta"><span class="dc-name">${esc(c.name || L("名前なし", "No name"))}</span><time class="dc-time">${esc(commentTime(c.time))}</time></div>
+        <p class="dc-text">${esc(c.text)}</p>`;
+}
+// 書く欄（parent が空ならコメント、あれば そのコメントへの返信）
+function commentFormHtml(id, parent, dr) {
+  const uid = esc(parent ? `${id}-${parent}` : id), text = dr.text || "";
   let name = dr.name;
   if (name == null) { try { name = localStorage.getItem(COMMENT_NAME_KEY) || ""; } catch (e) { name = ""; } }
-  const text = dr.text || "";
-  return `<section class="diary-comments" data-comments="${uid}">
-      <h3 class="dc-head">${L("コメント", "Comments")}${list.length ? `<span class="dc-count">${list.length}</span>` : ""}</h3>
-      ${list.length ? `<ul class="dc-list">${list.map((c) => `<li class="dc-item">
-        <div class="dc-meta"><span class="dc-name">${esc(c.name || L("名前なし", "No name"))}</span><time class="dc-time">${esc(commentTime(c.time))}</time></div>
-        <p class="dc-text">${esc(c.text)}</p></li>`).join("")}</ul>` : ""}
-      ${dr.done ? `<p class="notice ok dc-done">${L("コメントを送りました。ありがとうございます。", "Your comment was posted. Thank you!")}</p>` : ""}
-      ${dr.open ? `<form class="dc-form" data-comment-form novalidate>
+  return `<form class="dc-form${parent ? " reply" : ""}" data-comment-form data-parent="${esc(parent)}" novalidate>
         <div class="field"><label for="dc-name-${uid}">${L("名前", "Name")}<span class="opt">${L(`ニックネームでもOK・${COMMENT_NAME_MAX}文字まで`, `A nickname is fine. Up to ${COMMENT_NAME_MAX} characters`)}</span></label>
           <input id="dc-name-${uid}" name="name" maxlength="${COMMENT_NAME_MAX}" autocomplete="nickname" value="${esc(name)}"></div>
-        <div class="field"><label for="dc-text-${uid}">${L("コメント", "Comment")}<span class="opt dc-left">${[...text].length} / ${COMMENT_TEXT_MAX}</span></label>
+        <div class="field"><label for="dc-text-${uid}">${parent ? L("返信", "Reply") : L("コメント", "Comment")}<span class="opt dc-left">${[...text].length} / ${COMMENT_TEXT_MAX}</span></label>
           <textarea id="dc-text-${uid}" name="comment" maxlength="${COMMENT_TEXT_MAX}">${esc(text)}</textarea></div>
         <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <p class="dc-note">${L("名前とコメントは、このサイトを見られる人みんなに見えます。連絡先など、知られたくないことは書かないでください。",
-          "Your name and comment are visible to everyone who can view this site. Do not write anything private.")}</p>
+        <p class="dc-note">${parent ? L("名前と返信は、このサイトを見られる人みんなに見えます。", "Your name and reply are visible to everyone who can view this site.")
+          : L("名前とコメントは、このサイトを見られる人みんなに見えます。連絡先など、知られたくないことは書かないでください。",
+            "Your name and comment are visible to everyone who can view this site. Do not write anything private.")}</p>
         <div class="dc-result" aria-live="polite"></div>
-        <div class="dc-btns"><button class="btn small" type="submit">${L("コメントを送る", "Post comment")}</button>
+        <div class="dc-btns"><button class="btn small" type="submit">${parent ? L("返信を送る", "Post reply") : L("コメントを送る", "Post comment")}</button>
           <button class="btn ghost small" type="button" data-comment-cancel>${L("やめる", "Cancel")}</button></div>
-      </form>` : `<button class="btn ghost small dc-open" type="button" data-comment-open>${list.length || dr.done ? L("コメントを書く", "Write a comment") : L("最初のコメントを書く", "Be the first to comment")}</button>`}
+      </form>`;
+}
+function commentsHtml(d) {
+  if (!diaryComments()) return "";
+  const list = commentsOf(d.id), dr = commentDraft[draftKey(d.id)] || {};
+  const tops = list.filter((c) => !c.parent), topIds = tops.map((c) => String(c.id));
+  // もとのコメントが見つからない返信は、ふつうのコメントとして出す
+  list.forEach((c) => { if (c.parent && !topIds.includes(String(c.parent))) tops.push(c); });
+  return `<section class="diary-comments" data-comments="${esc(d.id)}">
+      <h3 class="dc-head">${L("コメント", "Comments")}${list.length ? `<span class="dc-count">${list.length}</span>` : ""}</h3>
+      ${tops.length ? `<ul class="dc-list">${tops.map((c) => {
+        const replies = list.filter((x) => x.parent && String(x.parent) === String(c.id) && topIds.includes(String(c.id)));
+        const rd = commentDraft[draftKey(d.id, c.id)] || {};
+        return `<li class="dc-item" data-cid="${esc(c.id)}">
+        ${commentMetaHtml(c)}
+        ${replies.length ? `<ul class="dc-replies">${replies.map((x) => `<li class="dc-reply">${commentMetaHtml(x)}</li>`).join("")}</ul>` : ""}
+        ${rd.done ? `<p class="notice ok dc-done">${L("返信を送りました。", "Your reply was posted.")}</p>` : ""}
+        ${rd.open ? commentFormHtml(d.id, String(c.id), rd) : `<button class="dc-reply-btn" type="button" data-reply-open>${L("返信する", "Reply")}</button>`}</li>`;
+      }).join("")}</ul>` : ""}
+      ${dr.done ? `<p class="notice ok dc-done">${L("コメントを送りました。ありがとうございます。", "Your comment was posted. Thank you!")}</p>` : ""}
+      ${dr.open ? commentFormHtml(d.id, "", dr) : `<button class="btn ghost small dc-open" type="button" data-comment-open>${list.length || dr.done ? L("コメントを書く", "Write a comment") : L("最初のコメントを書く", "Be the first to comment")}</button>`}
     </section>`;
 }
-// コメント欄だけを描き直す
+// 日記1つぶんのコメント欄だけを描き直す（focus：カーソルを置く欄。コメントなら ""、返信ならコメントのID）
 function renderComments(id, focus) {
-  const sec = document.querySelector(`#view [data-comments="${CSS.escape(id)}"]`);
+  const sel = `#view [data-comments="${CSS.escape(id)}"]`, sec = document.querySelector(sel);
   const d = (diaryEntries() || []).find((x) => String(x.id) === String(id));
   if (!sec || !d) return;
   sec.outerHTML = commentsHtml(d);
-  if (focus) {
-    const form = document.querySelector(`#view [data-comments="${CSS.escape(id)}"] .dc-form`);
+  if (focus != null) {
+    const form = document.querySelector(`${sel} .dc-form[data-parent="${CSS.escape(focus)}"]`);
     if (form) (form.elements.name.value ? form.elements.comment : form.elements.name).focus();
   }
 }
 function commentError(r) {
   return r.error === "empty" ? L("名前とコメントを書いてください。", "Please write your name and a comment.")
+    : r.error === "noparent" ? L("返信先のコメントが見つかりませんでした（消されたのかもしれません）。ページを読みこみ直してください。", "The comment you are replying to was not found. Please reload the page.")
     : r.error === "nodiary" ? L("この日記が見つかりませんでした。ページを読みこみ直してから、もう一度お試しください。", "This entry was not found. Please reload the page and try again.")
     : r.error === "full" ? L("この日記のコメントはいっぱいになりました。", "This entry cannot take any more comments.")
     : r.error === "busy" ? L("いまコメントが集中しています。少し時間をおいてから、もう一度お試しください。", "Too many comments right now. Please try again in a little while.")
     : L("送れませんでした。時間をおいてもう一度お試しください。", "Could not post. Please try again later.");
 }
 async function sendComment(form) {
-  const id = form.closest("[data-comments]").dataset.comments, btn = form.querySelector('[type="submit"]');
+  const id = form.closest("[data-comments]").dataset.comments, parent = form.dataset.parent || "", btn = form.querySelector('[type="submit"]');
   const name = form.elements.name.value.trim(), text = form.elements.comment.value.trim();
   const say = (msg) => { form.querySelector(".dc-result").innerHTML = msg ? `<p class="notice ng">${msg}</p>` : ""; };
   if (btn.disabled) return;
   if (!name) { say(L("名前を書いてください。", "Please write your name.")); return form.elements.name.focus(); }
-  if (!text) { say(L("コメントを書いてください。", "Please write a comment.")); return form.elements.comment.focus(); }
+  if (!text) { say(parent ? L("返信を書いてください。", "Please write a reply.") : L("コメントを書いてください。", "Please write a comment.")); return form.elements.comment.focus(); }
   let last = 0;
   try { last = +localStorage.getItem(COMMENT_SENT_KEY) || 0; } catch (e) {}
   const wait = Math.ceil((last + COMMENT_WAIT_SEC * 1000 - Date.now()) / 1000);
@@ -1207,30 +1230,33 @@ async function sendComment(form) {
   const old = btn.textContent;
   btn.disabled = true; btn.textContent = L("送信中…", "Posting…");
   let res;
-  try { res = await adminCall({ _action: "commentAdd", _diary: id, _name: name, _comment: text, website: form.elements.website.value }); }
+  try { res = await adminCall({ _action: "commentAdd", _diary: id, _parent: parent, _name: name, _comment: text, website: form.elements.website.value }); }
   catch (e) { res = { ok: false }; }
   if (res.ok) {
     try { localStorage.setItem(COMMENT_NAME_KEY, name); localStorage.setItem(COMMENT_SENT_KEY, String(Date.now())); } catch (e) {}
     if (res.comments) setComments(res.comments);
-    commentDraft[id] = { done: true };
+    commentDraft[draftKey(id, parent)] = { done: true };
     renderComments(id);
   } else {
     btn.disabled = false; btn.textContent = old;
     say(commentError(res));
+    if (res.error === "noparent" && res.comments) setComments(res.comments);
   }
 }
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-comment-open],[data-comment-cancel]");
+  const t = e.target.closest("[data-comment-open],[data-reply-open],[data-comment-cancel]");
   if (!t || !t.closest("#view")) return;
   const id = t.closest("[data-comments]").dataset.comments;
-  if (t.dataset.commentOpen != null) { commentDraft[id] = { ...commentDraft[id], open: true, done: false }; renderComments(id, true); }
-  else { commentDraft[id] = {}; renderComments(id); }
+  if (t.dataset.commentCancel != null) { commentDraft[draftKey(id, t.closest(".dc-form").dataset.parent)] = {}; return renderComments(id); }
+  const parent = t.dataset.replyOpen != null ? t.closest("[data-cid]").dataset.cid : "", key = draftKey(id, parent);
+  commentDraft[key] = { ...commentDraft[key], open: true, done: false };
+  renderComments(id, parent);
 });
 document.addEventListener("input", (e) => {
   const form = e.target.closest && e.target.closest(".dc-form");
   if (!form) return;
   const id = form.closest("[data-comments]").dataset.comments;
-  commentDraft[id] = { open: true, name: form.elements.name.value, text: form.elements.comment.value };
+  commentDraft[draftKey(id, form.dataset.parent)] = { open: true, name: form.elements.name.value, text: form.elements.comment.value };
   form.querySelector(".dc-left").textContent = `${[...form.elements.comment.value].length} / ${COMMENT_TEXT_MAX}`;
 });
 document.addEventListener("submit", (e) => {
@@ -1284,11 +1310,11 @@ function renderDiary(scroll) {
   const cal = $("diary-cal"), box = $("diary-list");
   // コメントを書いている途中なら、描き直したあとも同じ欄にカーソルをもどす
   const a = document.activeElement, f = a && a.closest && a.closest(".dc-form");
-  const keep = f && a.name ? { id: f.closest("[data-comments]").dataset.comments, name: a.name, s: a.selectionStart, e: a.selectionEnd } : null;
+  const keep = f && a.name ? { id: f.closest("[data-comments]").dataset.comments, parent: f.dataset.parent || "", name: a.name, s: a.selectionStart, e: a.selectionEnd } : null;
   if (cal) cal.innerHTML = diaryCalHtml();
   if (box) box.innerHTML = diaryListHtml();
   if (keep && box) {
-    const el = box.querySelector(`[data-comments="${CSS.escape(keep.id)}"] [name="${keep.name}"]`);
+    const el = box.querySelector(`[data-comments="${CSS.escape(keep.id)}"] .dc-form[data-parent="${CSS.escape(keep.parent)}"] [name="${keep.name}"]`);
     if (el) { el.focus({ preventScroll: true }); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} }
   }
   if (scroll && box && window.innerWidth < 860) box.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1656,7 +1682,7 @@ function bindAdmin() {
       });
       gotComments();
     }
-    // 日記についたコメント（新しい順）。消すのはここからだけ
+    // 日記についたコメントと返信（新しい順）。消すのはここからだけ。コメントを消すと、その返信も消える
     function gotComments() {
       const el = $("ad-comment-list");
       if (!el) return;
@@ -1667,8 +1693,15 @@ function bindAdmin() {
       const all = [];
       entries.forEach((d) => commentsOf(d.id).forEach((c, i) => all.push({ c, d, i })));
       all.sort((x, y) => (x.c.time < y.c.time ? 1 : x.c.time > y.c.time ? -1 : y.i - x.i));
-      el.innerHTML = `<h3 class="admin-sub">${L("コメント", "Comments")}（${all.length}）</h3>` + (all.length ? `<ul class="admin-diary admin-comments">${all.map(({ c, d }) => `
-        <li data-id="${esc(c.id)}"><span class="ad-d-info"><span class="ad-d-date">${esc(commentTime(c.time))}・${esc(diaryDate(d.date))}${L("の日記", "")}${d.title ? `「${esc(d.title)}」` : ""}</span>
+      // 返信なら、もとのコメント。コメントなら、ついている返信の数
+      const topOf = (c, d) => (c.parent ? commentsOf(d.id).find((x) => !x.parent && String(x.id) === String(c.parent)) : null);
+      const repliesOf = (c, d) => (c.parent ? 0 : commentsOf(d.id).filter((x) => String(x.parent || "") === String(c.id)).length);
+      el.innerHTML = `<h3 class="admin-sub">${L("コメントと返信", "Comments and replies")}（${all.length}）</h3>
+        <p class="admin-note">${L("コメントを消すと、そのコメントへの返信も一緒に消えます。返信の「消す」は、その返信だけを消します。", "Deleting a comment also deletes its replies. Deleting a reply removes only that reply.")}</p>` + (all.length ? `<ul class="admin-diary admin-comments">${all.map(({ c, d }) => `
+        <li data-id="${esc(c.id)}" data-replies="${repliesOf(c, d)}"${topOf(c, d) ? ` class="is-reply"` : ""}><span class="ad-d-info"><span class="ad-d-date">${esc(commentTime(c.time))}・${esc(diaryDate(d.date))}${L("の日記", "")}${d.title ? `「${esc(d.title)}」` : ""}</span>
+          ${topOf(c, d) ? `<span class="ad-c-to">↳ ${L(`${esc(topOf(c, d).name || "名前なし")} さんのコメント「${esc([...topOf(c, d).text].slice(0, 24).join(""))}${[...topOf(c, d).text].length > 24 ? "…" : ""}」への返信`,
+            `Reply to ${esc(topOf(c, d).name || "No name")}: “${esc([...topOf(c, d).text].slice(0, 24).join(""))}${[...topOf(c, d).text].length > 24 ? "…" : ""}”`)}</span>`
+            : repliesOf(c, d) ? `<span class="ad-c-to">${L(`返信${repliesOf(c, d)}件`, `${repliesOf(c, d)} repl${repliesOf(c, d) > 1 ? "ies" : "y"}`)}</span>` : ""}
           <span class="ad-c-name">${esc(c.name || L("名前なし", "No name"))}</span>
           <span class="ad-c-text">${esc(c.text)}</span></span>
           <span class="ad-d-btns"><button class="btn ghost small danger" data-del type="button">${L("消す", "Delete")}</button></span></li>`).join("")}</ul>`
@@ -1677,9 +1710,10 @@ function bindAdmin() {
         const del = li.querySelector("[data-del]");
         del.onclick = async () => {
           // 1回目は確認、2回目で本当に消す
-          if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = L("本当に消す？", "Really delete?"); setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = L("消す", "Delete"); } }, 4000); return; }
+          const n = +li.dataset.replies || 0, isReply = li.classList.contains("is-reply");
+          if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = n ? L(`返信${n}件も消えます。本当に消す？`, `Delete with ${n} repl${n > 1 ? "ies" : "y"}?`) : L("本当に消す？", "Really delete?"); setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = L("消す", "Delete"); } }, 4000); return; }
           const res = await busy(del, L("削除中…", "Deleting…"), () => adminCall({ _action: "commentDelete", _password: pw, _id: li.dataset.id }));
-          if (res.ok && res.comments) { setComments(res.comments); show("ad-comment-result", true, L("コメントを消しました。", "Comment deleted.")); gotList(); }
+          if (res.ok && res.comments) { setComments(res.comments); show("ad-comment-result", true, isReply ? L("返信を消しました。", "Reply deleted.") : n ? L(`コメントと返信${n}件を消しました。`, "Comment and its replies deleted.") : L("コメントを消しました。", "Comment deleted.")); gotList(); }
           else failed("ad-comment-result", res);
         };
       });
