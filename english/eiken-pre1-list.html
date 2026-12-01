@@ -86,27 +86,45 @@ var rest = D.words.filter(function (w) { return !have[w]; });
 var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) setIds.push(e.set); });
 var store = { w: {}, opt: {} };
 try { var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if (raw && raw.w) store = raw; } catch (e) {}
-var accent = (store.opt && store.opt.accent) || "en-US";
 function rec(e) { return store.w[e.w] || [0, 0, 0, 0]; }
 
-var synth = window.speechSynthesis || null, voices = [], keep = null;
+// 発音：ふつうは音声ファイル（audio/pre1/…）。読めないときや「端末の声」の設定のときは読み上げ機能
+var voiceOpt = (store.opt && store.opt.voice) || "file";
+var synth = window.speechSynthesis || null, voices = [], keep = null, sayToken = 0;
 function loadVoices() { try { voices = synth ? synth.getVoices() : []; } catch (e) { voices = []; } }
 if (synth) { loadVoices(); if (synth.addEventListener) synth.addEventListener("voiceschanged", loadVoices); else synth.onvoiceschanged = loadVoices; }
-function speak(text, rate) {
+function tts(text, rate) {
   if (!synth) return;
+  var accent = voiceOpt === "en-GB" ? "en-GB" : "en-US";
   function go() {
     try {
       var u = new SpeechSynthesisUtterance(String(text).replace(/\*/g, "")); u.lang = accent;
       var c = voices.filter(function (v) { return String(v.lang).replace("_", "-") === accent; });
       if (!c.length) c = voices.filter(function (v) { return /^en/i.test(v.lang); });
-      var pref = /Samantha|Google|Natural|Aria|Jenny|Ava|Daniel|Kate|Serena|Sonia|Libby|Enhanced|Premium/i, v = null;
-      for (var i = 0; i < c.length; i++) if (pref.test(c[i].name)) { v = c[i]; break; }
+      var pref = /Samantha|Ava|Allison|Aria|Jenny|Daniel|Kate|Serena|Sonia|Libby/i, v = null, i;
+      for (i = 0; i < c.length && !v; i++) if (pref.test(c[i].name)) v = c[i];
+      for (i = 0; i < c.length && !v; i++) if (c[i].localService) v = c[i];
       v = v || c[0]; if (v) u.voice = v;
-      u.rate = rate || 0.95; keep = u; synth.speak(u);
+      u.rate = rate || 0.95; keep = u; if (synth.paused) synth.resume(); synth.speak(u);
     } catch (e) {}
   }
   if (synth.speaking || synth.pending) { try { synth.cancel(); } catch (e) {} setTimeout(go, 80); } else go();
 }
+var voiceEl = null;
+try { voiceEl = new Audio(); voiceEl.preload = "auto"; } catch (e) {}
+function say(e, kind) {
+  if (!e) return;
+  var token = ++sayToken, text = kind === "w" ? e.w : e.ex, rate = kind === "w" ? 0.9 : 0.95, fell = false;
+  if (voiceEl) try { voiceEl.onerror = null; voiceEl.pause(); } catch (x) {}
+  if (synth && (synth.speaking || synth.pending)) try { synth.cancel(); } catch (x) {}
+  if (voiceOpt !== "file" || !voiceEl) return tts(text, rate);
+  function fallback() { if (fell || token !== sayToken) return; fell = true; tts(text, rate); }
+  voiceEl.onerror = fallback;
+  voiceEl.src = "audio/pre1/" + kind + "/" + encodeURIComponent(e.w) + ".mp3";
+  var p = voiceEl.play();
+  if (p && p.catch) p.catch(function (err) { if (!err || err.name !== "AbortError") fallback(); });
+}
+var byWord = {}; entries.forEach(function (e) { byWord[e.w] = e; });
 var SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
 
 var app = document.getElementById("app"), q = "", filter = "all";
@@ -139,14 +157,14 @@ function draw() {
   document.getElementById("count").textContent = T(list.length + " 語", list.length + " words");
   document.getElementById("list").innerHTML = list.length ? list.map(function (e) {
     var r = rec(e), st = r[1] > 0 ? '<span class="st weak">' + T("苦手", "Weak") + "</span>" : r[0] >= 2 ? '<span class="st ok">' + T("覚えた", "Learned") + "</span>" : "";
-    return '<details class="row"><summary>' + (synth ? '<button type="button" class="spk" data-say="' + esc(e.w) + '" aria-label="' + T("発音を聞く", "Hear it") + '">' + SPK + "</button>" : "<span></span>") +
+    return '<details class="row"><summary>' + '<button type="button" class="spk" data-say="w" data-w="' + esc(e.w) + '" aria-label="' + T("発音を聞く", "Hear it") + '">' + SPK + "</button>" +
       '<span class="w" lang="en">' + esc(e.w) + "<small>" + e.pos.map(function (p) { return (POS[p] || [p, p])[lang === "en" ? 1 : 0]; }).join("・") + "</small>" + st + '</span><span class="m">' + esc(e.means[0]) + "</span></summary>" +
       '<div class="more"><ol>' + e.means.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + '</ol><p class="ex" lang="en">' + esc(e.ex).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="ja">' + esc(e.ja) + "</p>" +
-      (synth ? '<button type="button" class="spk wide" data-say="' + esc(e.ex) + '">' + SPK + T("例文を聞く", "Hear the sentence") + "</button>" : "") + "</div></details>";
+      '<button type="button" class="spk wide" data-say="s" data-w="' + esc(e.w) + '">' + SPK + T("例文を聞く", "Hear the sentence") + "</button></div></details>";
   }).join("") : '<p class="empty">' + T("あてはまる単語がありません。", "No matching words.") + "</p>";
 }
 app.addEventListener("click", function (ev) {
-  var b = ev.target.closest("[data-say]"); if (b) { ev.preventDefault(); ev.stopPropagation(); speak(b.dataset.say, 0.9); return; }
+  var b = ev.target.closest("[data-say]"); if (b) { ev.preventDefault(); ev.stopPropagation(); say(byWord[b.dataset.w], b.dataset.say); return; }
   var f = ev.target.closest("[data-f]"); if (f) { filter = f.dataset.f; filters(); draw(); }
 });
 function applyLang() {
