@@ -5,12 +5,16 @@
 #   col-NN.txt（1行 = 単語|よく使う組み合わせ=訳；組み合わせ=訳…）も読んで、各単語の6番目の項目に入れます。
 #   ety-NN.txt（1行 = 単語|語源の説明）も読んで、各単語の7番目の項目に入れます（まだ無い単語は空）。
 #   use-NN.txt（1行 = 単語|かたさ1〜5|◎○△×4|ひとこと）も読んで、11番目の項目に入れます（まだ無い単語は空）。
+#   sx-NN.txt（1行 = 単語|場面 会・日・新・論|英文|日本語訳）も読んで、12番目の項目（場面に合わせた例文）に入れます（まだ無い単語は空）。
 #   意味は「よく使う順」に ； で区切って書きます（1番目が一番よく使う意味）。
 import json, re, glob, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 heads = json.load(open(os.path.join(here, "heads.json"), encoding="utf8"))
 order = [w for w, _ in heads["main"]]
 POS = {"v", "n", "adj", "adv", "prep", "conj"}
+# 場面の例文：訳に残ってよい略語と、見出し語と形がちがってもよい活用形（(見出し語, 例文の中の形)）
+SX_ABBR = r"GPS|UFO|DNA|SNS|CEO|NASA|WHO|GDP|PDF|ATM|NGO|NPO|HIV|USB|FBI|BBC|PCR|IOC|IMF|WTO|OECD|NATO|PTSD|LED|DVD|URL|WiFi|Wi-Fi|kcal"
+SX_FORMS = set()
 entries, errors = {}, []
 for f in sorted(glob.glob(os.path.join(here, "[0-9]*.txt"))):
     for n, line in enumerate(open(f, encoding="utf8"), 1):
@@ -105,14 +109,41 @@ for f in sorted(glob.glob(os.path.join(here, "use-*.txt"))):
         uses[w] = [int(fm) if fm.isdigit() else 3, lv, note]
 for w in entries:
     entries[w].append(uses.get(w, ""))
+# 12番目：場面に合わせた例文（sx-NN.txt の 1行 = 単語|場面（会・日・新・論 のどれか1字）|英文（見出し語を *…* ではさむ）|日本語訳）。1語に3つくらい。音声なし。まだ無い単語は空
+#   デュオとヨッシーは出さない、ふつうの例文。会話のやりとりは「A: … / B: …」のように ／ で区切る（訳も「A：… / B：…」）。その単語をよく見る場面（◎か○）で書く
+sxs, SCENE = {}, "会日新論"
+for f in sorted(glob.glob(os.path.join(here, "sx-*.txt"))):
+    for n, line in enumerate(open(f, encoding="utf8"), 1):
+        line = line.rstrip("\n")
+        if not line.strip() or line.startswith("#"): continue
+        where = "%s:%d" % (os.path.basename(f), n)
+        parts = [x.strip() for x in line.split("|")]
+        if len(parts) != 4 or not all(parts): errors.append(where + " 項目が4つではありません: " + line[:40]); continue
+        w, sc, en, ja = parts
+        if w not in entries: errors.append(where + " 単語データにない単語: " + w); continue
+        if len(sc) != 1 or sc not in SCENE: errors.append(where + " 場面は 会・日・新・論 のどれか: " + w); continue
+        lv = uses[w][1] if w in uses else ""
+        if lv and lv != "△△△△" and lv[SCENE.index(sc)] == "△": errors.append(where + " あまり見ない場面（△）の例文になっています: " + w + " / " + sc)
+        if len(re.findall(r"\*[^*]+\*", en)) != 1: errors.append(where + " 場面の例文の *…* が1か所ではありません: " + w)
+        m3 = re.search(r"\*([^*]+)\*", en)
+        if m3 and m3.group(1).lower()[:3] != w.lower()[:3] and (w, m3.group(1).lower()) not in SX_FORMS: errors.append(where + " 場面の例文の *…* が見出し語とちがうかも: " + w + " / " + m3.group(1))
+        if re.search(r"[A-Za-z]{3,}", re.sub(SX_ABBR, "", ja)): errors.append(where + " 場面の例文の訳に英語が残っている: " + w)
+        if re.search(r"Duo|Yoshi|デュオ|ヨッシー", en + ja): errors.append(where + " デュオ・ヨッシーは出さない: " + w)
+        if en.count(" / ") != ja.count(" / "): errors.append(where + " 会話の区切り（ / ）の数が英文と訳でちがう: " + w)
+        sxs.setdefault(w, []).append([SCENE.index(sc), en, ja])
+for w in sxs:
+    if not 2 <= len(sxs[w]) <= 4: errors.append("場面の例文は1語に2〜4つ: %s（%d）" % (w, len(sxs[w])))
+for w in entries:
+    entries[w].append(sxs.get(w, ""))
 if errors:
     print("\n".join(errors)); sys.exit(1)
 done = [entries[w] for w in order if w in entries]
 out = "// 英検準1級 単語データ（english/eiken-pre1-src/build.py が自動で作るファイル。直接書きかえないでください）\n"
-out += "// WORDS：見出し語（学習する順）。DATA：[単語, 品詞, 意味（よく使う順、；区切り）, 例文（*…* が見出し語）, 日本語訳, よく使う組み合わせ（英語=訳、；区切り）, 語源, イメージ画像あり=1, 例文2, 例文2の訳, 使われる場面（[かたさ1〜5, 会話・日常・ニュース・論文の◎○△, ひとこと] か 空）]\n"
+out += "// WORDS：見出し語（学習する順）。DATA：[単語, 品詞, 意味（よく使う順、；区切り）, 例文（*…* が見出し語）, 日本語訳, よく使う組み合わせ（英語=訳、；区切り）, 語源, イメージ画像あり=1, 例文2, 例文2の訳, 使われる場面（[かたさ1〜5, 会話・日常・ニュース・論文の◎○△, ひとこと] か 空）, 場面に合わせた例文（[[場面0〜3, 英文, 訳], …] か 空）]\n"
 out += "window.EIKEN_PRE1 = " + json.dumps({"words": order, "data": done}, ensure_ascii=False, separators=(",", ":")) + ";\n"
 open(os.path.join(here, "..", "eiken-pre1-data.js"), "w", encoding="utf8").write(out)
 print("OK: %d / %d 語" % (len(done), len(order)))
 print("語源: %d 語（まだ: %d 語）" % (len(etys), len(noety)))
 print("例文2: %d 語" % len(ex2))
 print("使われる場面: %d 語" % len(uses))
+print("場面の例文: %d 語（%d 文）" % (len(sxs), sum(len(v) for v in sxs.values())))
