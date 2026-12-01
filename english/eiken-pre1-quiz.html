@@ -100,6 +100,13 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 @keyframes catout{to{transform:translateY(10px);opacity:0}}
 @media (prefers-reduced-motion:reduce){.cat{animation:catout .4s ease-in 1.8s forwards;background-position:-924px 0}}
 @media (max-width:420px){.cat{width:53px;height:80px;background-size:1272px 80px}@keyframes catplay{from{background-position:0 0}to{background-position:-1219px 0}}}
+/* まちがえたときの動画（sfx/cat/名前.mp4 の緑をすかして、この canvas にかく。.catv は音と映像のもとになる見えない動画） */
+.catv{position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none}
+.catclip{--cat:104px;position:absolute;right:2px;bottom:2px;z-index:2;height:auto;opacity:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.catclip.fade{-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
+.catclip.on{opacity:1;animation:catin .22s ease-out}
+.catclip.out{animation:catout .3s ease-in forwards}
+@media (max-width:420px){.catclip{--cat:84px}}
 .word .w{font-family:Inter,sans-serif;font-weight:800;font-size:clamp(2.1rem,10vw,3.4rem);line-height:1.15;letter-spacing:-.01em;overflow-wrap:anywhere}
 .word .meta{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:8px;min-height:40px}
 .pos{font-size:.74rem;font-weight:700;color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:1px 7px;background:var(--surface)}
@@ -237,6 +244,7 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 //  英検準1級 単語ゲーム
 //  ・単語のデータ：eiken-pre1-data.js（english/eiken-pre1-src/ の NN.txt から build.py で作る）
 //  ・効果音：english/sfx/correct.mp3（正解）、english/sfx/wrong.mp3（不正解）、english/sfx/perfect.mp3（全問正解・オリジナル）。同じ名前のファイルに置きかえれば音が変わります
+//  ・まちがえたときの動画：english/sfx/cat/ の mp4（映像と音）。下の CAT_CLIPS からランダムに1本出ます（作り方は sfx/cat/make_clips.py）
 //  ・記録（覚えた単語・苦手リスト・設定）は、この端末のブラウザーに保存されます（localStorage）
 // =====================================================================
 var D = window.EIKEN_PRE1 || { words: [], data: [] };
@@ -482,7 +490,7 @@ function seg(name, items) {
 }
 
 function home() {
-  round = null; stopVoice();
+  round = null; stopVoice(); stopCat();
   [].forEach.call(document.querySelectorAll(".petals"), function (c) { c.parentNode.removeChild(c); });
   var c = counts(entries), total = D.words.length;
   var weak = entries.filter(isWeak);
@@ -513,7 +521,7 @@ function home() {
       '<div class="opt"><span>' + T("答えたら自動で単語を発音", "Say the word after each answer") + "</span>" + seg("auto", [[true, "ON"], [false, "OFF"]]) + "</div>" +
       '<div class="opt"><span>' + T("効果音（正解・不正解）", "Sound effects") + "</span>" + seg("sfx", [[true, "ON"], [false, "OFF"]]) + "</div>" +
       '<div class="opt"><span>' + T("正解したときにフクロウを出す", "Show the owl when you are right") + "</span>" + seg("owl", [[true, "ON"], [false, "OFF"]]) + "</div>" +
-      '<div class="opt"><span>' + T("まちがえたときに猫を出す", "Show the cat when you miss") + "</span>" + seg("cat", [[true, "ON"], [false, "OFF"]]) + "</div>" +
+      '<div class="opt"><span>' + T("まちがえたときに猫ミームを出す", "Show a cat meme when you miss") + "</span>" + seg("cat", [[true, "ON"], [false, "OFF"]]) + "</div>" +
       '<div class="opt"><span>' + T("おまかせの問題数", "Questions per round") + "</span>" + seg("num", [[10, "10"], [20, "20"]]) + "</div>" +
       '<p class="note">' + T("「録音の声」は、あらかじめ作っておいた音声ファイルを鳴らします（おすすめ）。「端末の声」は、スマホやパソコンの読み上げ機能を使います（iPhone ではマナーモードだと鳴りません）。録音の声は Piper TTS（LibriTTS-R、CC BY 4.0）で作った合成音声です。", "\"Recorded\" plays audio files prepared in advance (recommended). \"Device\" uses your phone or computer's speech function (on iPhone it is silent in silent mode). The recorded voice is synthetic speech made with Piper TTS (LibriTTS-R, CC BY 4.0).") + "</p>" +
     "</div>" +
@@ -547,6 +555,10 @@ app.addEventListener("click", function (ev) {
   if (t.id === "saye") return say(round.cur, "s");
   if (t.id === "says") return say(round.cur, "s", true);
 });
+// まちがえたときの動画が出ている間にボタンなど（動画そのものも）を押したら、動画を止める
+document.addEventListener("click", function (ev) {
+  if (catNow && ev.target && ev.target.closest && ev.target.closest("button,a,summary,.catclip")) stopCat();
+}, true);
 document.addEventListener("keydown", function (ev) {
   if (!round || ev.metaKey || ev.ctrlKey || ev.altKey) return;
   if (!round.answered && /^[1-4]$/.test(ev.key)) answer(+ev.key - 1);
@@ -556,6 +568,7 @@ document.addEventListener("keydown", function (ev) {
 function start(list) {
   if (!list.length) return;
   perfectSound.stop();
+  catPrepare();
   round = { base: list.slice(), queue: list.slice(), pos: 0, total: list.length, log: [], again: {}, streak: 0, best: 0, right: 0, bloom: 0, bud: 0, kind: list.length === opt.num && !list.every(function (e) { return e.set === list[0].set; }) ? "auto" : "fixed" };
   question();
 }
@@ -626,7 +639,9 @@ function answer(i) {
   var ans = document.getElementById("ans"); ans.classList.add(ok ? "ok" : "ng");
   document.getElementById("resi").textContent = ok ? "○" : "×";
   document.getElementById("rest").textContent = ok ? T("正解！", "Correct!") : T("ざんねん…", "Not quite…");
-  if (!ok && opt.cat) showCat();
+  // まちがえたとき：動画（音つき）を出す。動画が出せないときは、今までの猫の絵と効果音にする
+  var clip = !ok && opt.cat && playCat(opt.sfx);
+  if (!ok && opt.cat && !clip) showCat();
   if (ok && opt.owl) showPop("owl", 1600);
   var gr = document.getElementById("grow");
   if (gr && s1 !== s0) gr.innerHTML = gIcon(e, s1) + (s1 === 3 ? T("花がさいた！", "It bloomed!") : s1 > s0 ? T(G.name(s1) + "に育った", "Grew into a " + G.name(s1, true).toLowerCase()) : T(G.name(s1) + "にもどった", "Back to a " + G.name(s1, true).toLowerCase()));
@@ -634,8 +649,9 @@ function answer(i) {
   document.getElementById("ask").textContent = e.w + " = " + label(e);
   var nx = document.getElementById("next"); if (nx) nx.innerHTML = (round.pos + 1 < round.queue.length ? T("次へ", "Next") : T("結果を見る", "See results")) + " →";
   var wait = 0;
-  if (opt.sfx) { (ok ? okSound : ngSound).play(); wait = Math.round((ok ? okSound : ngSound).len() * 1000) + 120; }
-  if (opt.auto) say(e, "w", false, wait);
+  if (opt.sfx && clip) wait = 1500;   // 動画の音が鳴るので、効果音は鳴らさない
+  else if (opt.sfx) { (ok ? okSound : ngSound).play(); wait = Math.round((ok ? okSound : ngSound).len() * 1000) + 120; }
+  if (opt.auto) { say(e, "w", false, wait); if (clip && opt.sfx) catQuiet(wait, 1500); }
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   setTimeout(function () {
     if (!round || round.cur !== e) return;
@@ -647,7 +663,7 @@ function answer(i) {
 
 function next() {
   if (!round || !round.flipped) return;
-  stopVoice();
+  stopVoice(); stopCat();
   okSound.stop(); ngSound.stop();
   round.pos++;
   if (round.pos < round.queue.length) question(); else result();
@@ -681,6 +697,110 @@ function showPop(cls, ms) {
   setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, ms);
 }
 function showCat() { showPop("cat", 2400); }
+
+// ---------- まちがえたときの動画（映像＋音。最後まで流す。ボタンなどを押すと止まる） ----------
+// [ファイル名（sfx/cat/名前.mp4）, 幅, 高さ, 下をぼかす = 1（体が画面の下で切れている動画）]。ここに足すと、出る動画がふえます
+var CAT_CLIPS = [["kitten", 202, 256, 1], ["angry", 136, 256, 0], ["marmot", 156, 256, 1], ["dislike", 256, 250, 0], ["banana", 256, 218, 0]];
+var catBag = [], catLast = "", catNext = null, catNow = null;
+// 次に出す動画を1本えらんで、先に読みこんでおく（全部が1回ずつ出るまで同じ動画は出ない）
+function catPrepare() {
+  if (catNext || !opt.cat) return;
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (!catBag.length) { catBag = shuffle(CAT_CLIPS); if (catBag.length > 1 && catBag[catBag.length - 1][0] === catLast) catBag.unshift(catBag.pop()); }
+  var c = catBag.pop(), v;
+  try {
+    v = document.createElement("video");
+    if (!v.play || !v.canPlayType || !v.canPlayType("video/mp4")) return;
+    v.className = "catv"; v.preload = "auto"; v.playsInline = true;
+    v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", ""); v.setAttribute("aria-hidden", "true"); v.tabIndex = -1;
+    var it = catNext = { c: c, v: v, bad: false };
+    v.addEventListener("error", function () { it.bad = true; if (catNext === it) { catNext = null; catDrop(v); } });
+    v.src = "sfx/cat/" + c[0] + ".mp4";
+    document.body.appendChild(v);
+  } catch (e) { catNext = null; }
+}
+function catDrop(v) {
+  try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {}
+  if (v.parentNode) v.parentNode.removeChild(v);
+}
+// 動画の1コマを canvas にかいて、背景の緑をすかす（緑が強いほど透明に。ふちの緑の色も取りのぞく）
+function drawCat(ctx, v, w, h) {
+  ctx.clearRect(0, 0, w, h);
+  ctx.drawImage(v, 0, 0, w, h);
+  var im = ctx.getImageData(0, 0, w, h), p = im.data, LO = 36, HI = 190, i, r, g, b, m, d, a;
+  for (i = 0; i < p.length; i += 4) {
+    r = p[i]; g = p[i + 1]; b = p[i + 2]; m = r > b ? r : b; d = g - m;
+    if (d <= 0) continue;
+    if (d >= HI) { p[i + 3] = 0; continue; }
+    if (d <= LO) { p[i + 1] = m; continue; }
+    a = (HI - d) / (HI - LO);
+    r = Math.min(255, r / a); b = Math.min(255, b / a); m = r > b ? r : b;
+    g = (g - (1 - a) * 255) / a;
+    p[i] = r; p[i + 1] = g < 0 ? 0 : g > m ? m : g; p[i + 2] = b; p[i + 3] = a * 255;
+  }
+  ctx.putImageData(im, 0, 0);
+}
+// 動画を出す（sound = 音も鳴らす）。出せたら true。動画は最後まで流れて、終わったら消える
+function playCat(sound) {
+  var box = app.querySelector(".word"); if (!box) return false;
+  stopCat();
+  catPrepare();
+  var it = catNext; catNext = null;
+  if (!it || it.bad) return false;
+  var c = it.c, v = it.v, w = c[1], h = c[2], cv = document.createElement("canvas"), ctx = null;
+  try { ctx = cv.getContext("2d", { willReadFrequently: true }); } catch (e) {}
+  if (!ctx) { catDrop(v); return false; }
+  cv.width = w; cv.height = h; cv.className = "catclip" + (c[3] ? " fade" : ""); cv.setAttribute("aria-hidden", "true");
+  cv.style.width = "calc(var(--cat) * " + (w / Math.max(w, h)).toFixed(3) + ")";
+  box.appendChild(cv);
+  var st = catNow = { v: v, cv: cv, done: false, raf: 0, timers: [], last: -1 };
+  catLast = c[0];
+  function fail() {   // 動画が再生できなかったとき：今までの猫の絵と効果音にする
+    if (st.done) return;
+    stopCat(); showCat(); if (sound) ngSound.play();
+  }
+  function draw() {
+    if (st.done) return;
+    if (v.readyState >= 2 && v.currentTime !== st.last) {
+      try { drawCat(ctx, v, w, h); } catch (e) { return fail(); }
+      st.last = v.currentTime;
+      if (v.currentTime > 0) cv.classList.add("on");
+    }
+    st.raf = requestAnimationFrame(draw);
+  }
+  v.addEventListener("ended", function () { if (catNow === st) stopCat(true); });
+  v.addEventListener("error", fail);
+  st.timers.push(setTimeout(function () { if (!cv.classList.contains("on")) fail(); }, 5000));   // 5秒たっても始まらないとき
+  try {
+    v.muted = !sound; v.currentTime = 0;
+    var p = v.play();
+    if (p && p.catch) p.catch(function () {
+      if (st.done) return;
+      if (v.muted) return fail();
+      v.muted = true;   // 音つきで始められない端末では、音なしで流す
+      var q = v.play(); if (q && q.catch) q.catch(fail);
+    });
+  } catch (e) { fail(); return false; }
+  st.raf = requestAnimationFrame(draw);
+  return true;
+}
+// 動画を止めて消す（slow = ふわっと消す）。音も止まる
+function stopCat(slow) {
+  var st = catNow; if (!st) return;
+  catNow = null; st.done = true;
+  cancelAnimationFrame(st.raf); st.timers.forEach(clearTimeout);
+  catDrop(st.v);
+  var cv = st.cv;
+  if (slow && cv.parentNode) { cv.classList.add("out"); setTimeout(function () { if (cv.parentNode) cv.parentNode.removeChild(cv); }, 320); }
+  else if (cv.parentNode) cv.parentNode.removeChild(cv);
+  setTimeout(catPrepare, 200);
+}
+// 単語の発音が流れる間だけ、動画の音を小さくする（after ミリ秒後から ms ミリ秒の間）
+function catQuiet(after, ms) {
+  var st = catNow; if (!st) return;
+  st.timers.push(setTimeout(function () { try { st.v.volume = 0.25; } catch (e) {} }, after));
+  st.timers.push(setTimeout(function () { try { st.v.volume = 1; } catch (e) {} }, after + ms));
+}
 window.addEventListener("load", function () { setTimeout(function () { try { new Image().src = "sfx/cat.webp"; new Image().src = "sfx/owl.svg"; } catch (e) {} }, 800); });
 
 // ---------- 全問正解のお祝い（花びらが舞う＋効果音） ----------
