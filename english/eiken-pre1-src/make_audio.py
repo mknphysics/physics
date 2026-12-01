@@ -20,6 +20,7 @@ WORD_SAY = {
     "console": "[[ kənsˈoʊl ]]", "dislocate": "[[ dˈɪsloʊkˌeɪt ]]", "premature": "[[ pɹˌiːmətʃˈʊɹ ]]",
     "update": "[[ ʌpdˈeɪt ]]", "upgrade": "[[ ˌʌpɡɹˈeɪd ]]", "refund": "[[ ɹˈiːfʌnd ]]", "extract": "[[ ɛkstɹˈækt ]]", "reproduce": "[[ ɹˌiːpɹədˈuːs ]]",
     "bow": "[[ bˈaʊ ]]", "exploit": "[[ ɛksplˈɔɪt ]]", "predate": "[[ pɹˌiːdˈeɪt ]]", "torment": "[[ tɔːɹmˈɛnt ]]", "relocate": "[[ ɹˌiːlˈoʊkeɪt ]]",
+    "overestimate": "[[ ˌoʊvɚɹˈɛstᵻmˌeɪt ]]", "implement": "[[ ˈɪmplɪmˌɛnt ]]", "returnee": "[[ ɹᵻtˌɜːnˈiː ]]", "multiple": "[[ mˈʌltɪpəl ]]",
 }
 # 例文の中の読みかえ（全体）と、単語ごとの読みかえ
 SENT_SUB_ALL = [("Yoshida", "Yo-sheeda")]
@@ -40,6 +41,8 @@ SENT_SUB = {
     "reproduce": [("reproduce", "[[ ɹˌiːpɹədˈuːs ]]")],
     "predate": [("predates", "[[ pɹˌiːdˈeɪts ]]")],
     "relocate": [("relocated", "[[ ɹˌiːlˈoʊkeɪɾᵻd ]]")],
+    "returnee": [("returnee", "[[ ɹᵻtˌɜːnˈiː ]]")],
+    "multiple": [("multiple", "[[ mˈʌltɪpəl ]]")],
     "dislocate": [("dislocated", "[[ dˈɪsloʊkˌeɪɾᵻd ]]")],
     "premature": [("premature", "[[ pɹˌiːmətʃˈʊɹ ]]")],
 }
