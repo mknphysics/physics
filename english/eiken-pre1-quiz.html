@@ -157,6 +157,19 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .ex{margin:0;font-family:Inter,"Noto Sans JP",sans-serif;font-size:1.04rem;font-weight:500;line-height:1.55}
 .ex b{color:var(--accent);font-weight:800;background:linear-gradient(transparent 62%,rgba(79,124,255,.2) 62%)}
 .ety{margin:0;font-size:.9rem;line-height:1.65}
+.use{margin:4px 0 10px}
+.use .fm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:.78rem;color:var(--sub)}
+.use .fm b{color:var(--text,inherit);font-size:.86rem}
+.use .bar{display:inline-flex;gap:3px}
+.use .bar i{width:22px;height:8px;border-radius:4px;background:rgba(127,127,127,.22)}
+.use .bar i.on{background:var(--accent)}
+.use .sc{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}
+.use .sc li{border:1px solid rgba(127,127,127,.28);border-radius:8px;padding:5px 8px;display:flex;flex-direction:column;gap:1px;font-size:.8rem;color:var(--sub)}
+.use .sc li b{font-size:.9rem;color:inherit}
+.use .sc li.l3{border-color:var(--accent);background:rgba(79,124,255,.10)}
+.use .sc li.l3 b{color:var(--accent)}
+.use .sc li.l1{opacity:.62}
+.use .un{margin:8px 0 0;font-size:.86rem;line-height:1.6}
 .kyo{margin:12px 0 0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;font-size:.92rem;font-weight:700;line-height:1.5}
 .kyo small{display:block;font-weight:500;color:var(--sub);font-size:.8rem}
 .kt{display:inline-block;font-size:.7rem;font-weight:800;color:#fff;background:#7c3aed;border-radius:6px;padding:1px 7px;white-space:nowrap;line-height:1.6;font-family:"Noto Sans JP",sans-serif}
@@ -234,12 +247,24 @@ try { if (localStorage.getItem(LANG_KEY) === "en") lang = "en"; } catch (e) {}
 function T(ja, en) { return lang === "en" ? en : ja; }
 var POS = { v: ["動", "verb"], n: ["名", "noun"], adj: ["形", "adj."], adv: ["副", "adv."], prep: ["前", "prep."], conj: ["接", "conj."] };
 function posText(e) { return e.pos.map(function (p) { return (POS[p] || [p, p])[lang === "en" ? 1 : 0]; }).join(" / "); }
+function useHtml(e, tag) {
+  if (!e.use) return "";
+  var FM = [["くだけた", "Very casual"], ["ややくだけた", "Casual"], ["ふつう", "Neutral"], ["ややかたい", "Formal"], ["かたい", "Very formal"]];
+  var SC = [["会話", "Conversation"], ["日常の文章", "Everyday writing"], ["新聞・ニュース", "News"], ["論文・専門書", "Academic"]];
+  var LV = { "◎": ["よく見る", "Common", 3], "○": ["ときどき", "Sometimes", 2], "△": ["あまり見ない", "Rare", 1] };
+  var n = e.use[0], bar = "";
+  for (var k = 1; k <= 5; k++) bar += '<i class="' + (k === n ? "on" : "") + '"></i>';
+  return "<" + tag + ' class="lab">' + T("使われる場面", "Where it is used") + "</" + tag + ">" +
+    '<div class="use"><div class="fm"><span class="end">' + T("くだけた", "Casual") + '</span><span class="bar" aria-hidden="true">' + bar + '</span><span class="end">' + T("かたい", "Formal") + "</span><b>" + T(FM[n - 1][0], FM[n - 1][1]) + "</b></div>" +
+    '<ul class="sc">' + SC.map(function (s, i) { var l = LV[e.use[1].charAt(i)]; return '<li class="l' + l[2] + '"><span>' + T(s[0], s[1]) + "</span><b>" + e.use[1].charAt(i) + " " + T(l[0], l[1]) + "</b></li>"; }).join("") + "</ul>" +
+    (e.use[2] ? '<p class="un">' + esc(e.use[2]) + "</p>" : "") + "</div>";
+}
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
 var order = {};
 D.words.forEach(function (w, i) { order[w] = i; });
 var entries = D.data.map(function (d) {
-  return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", i: order[d[0]], set: Math.floor(order[d[0]] / SET) };
+  return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", i: order[d[0]], set: Math.floor(order[d[0]] / SET) };
 }).sort(function (a, b) { return a.i - b.i; });
 var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) setIds.push(e.set); });
 
@@ -565,6 +590,7 @@ function question() {
         (e.ex2 ? '<div class="lab">' + T("例文2", "EXAMPLE 2") + '</div><p class="ex" lang="en">' + esc(e.ex2).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="exja">' + esc(e.ex2ja) + "</p>" : "") +
         (e.cols.length ? '<div class="lab">' + T("よく使う組み合わせ", "COMMON COLLOCATIONS") + '</div><ul class="cols">' + e.cols.map(function (c) { return '<li><b lang="en">' + esc(c[0]) + "</b><span>" + esc(c[1]) + "</span></li>"; }).join("") + "</ul>" : "") +
         (e.ety ? '<div class="lab">' + T("語源", "WORD ORIGIN") + '</div><p class="ety">' + esc(e.ety) + "</p>" : "") +
+        useHtml(e, "div") +
         ((K.ex || {})[e.w] ? '<div class="lab">' + T("共通テストで出た文", "FROM THE COMMON TEST") + "</div>" + kyoEx(e.w) : "") +
         '<details class="others"' + (round.opts.some(function (o) { return o !== e && K.words[o.w]; }) ? " open" : "") + "><summary>" + T("ほかの選択肢の単語", "Words for the other choices") + "</summary><ul>" + round.opts.filter(function (o) { return o !== e; }).map(function (o) { return "<li>" + esc(label(o)) + " … <b lang=\"en\">" + esc(o.w) + "</b>" + kyoTag(o.w) + "</li>"; }).join("") + "</ul></details>" +
         '<div class="next"><button type="button" class="btn primary" id="next">' + (round.pos + 1 < round.queue.length ? T("次へ", "Next") + " →" : T("結果を見る", "See results") + " →") + "</button></div>" +

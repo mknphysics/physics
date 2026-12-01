@@ -4,6 +4,7 @@
 #   ../eiken-pre1-data.js を書き出します。使い方： python3 build.py
 #   col-NN.txt（1行 = 単語|よく使う組み合わせ=訳；組み合わせ=訳…）も読んで、各単語の6番目の項目に入れます。
 #   ety-NN.txt（1行 = 単語|語源の説明）も読んで、各単語の7番目の項目に入れます（まだ無い単語は空）。
+#   use-NN.txt（1行 = 単語|かたさ1〜5|◎○△×4|ひとこと）も読んで、11番目の項目に入れます（まだ無い単語は空）。
 #   意味は「よく使う順」に ； で区切って書きます（1番目が一番よく使う意味）。
 import json, re, glob, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
@@ -87,13 +88,31 @@ for f in sorted(glob.glob(os.path.join(here, "ex2-*.txt"))):
         ex2[w] = [en, ja]
 for w in entries:
     entries[w] += ex2.get(w, ["", ""])
+# 11番目：使われる場面（use-NN.txt の 1行 = 単語|かたさ 1〜5|会話・日常の文章・新聞ニュース・論文専門書の ◎○△ 4つ|ひとこと）。まだ無い単語は空
+uses = {}
+for f in sorted(glob.glob(os.path.join(here, "use-*.txt"))):
+    for n, line in enumerate(open(f, encoding="utf8"), 1):
+        line = line.rstrip("\n")
+        if not line.strip() or line.startswith("#"): continue
+        where = "%s:%d" % (os.path.basename(f), n)
+        parts = [x.strip() for x in line.split("|")]
+        if len(parts) != 4: errors.append(where + " 項目が4つではありません: " + line[:40]); continue
+        w, fm, lv, note = parts
+        if w not in entries: errors.append(where + " 単語データにない単語: " + w)
+        if w in uses: errors.append(where + " 2回出てくる単語: " + w)
+        if fm not in "12345" or len(fm) != 1: errors.append(where + " かたさは 1〜5: " + w)
+        if not re.fullmatch(r"[◎○△]{4}", lv): errors.append(where + " 場面は ◎○△ を4つ: " + w)
+        uses[w] = [int(fm) if fm.isdigit() else 3, lv, note]
+for w in entries:
+    entries[w].append(uses.get(w, ""))
 if errors:
     print("\n".join(errors)); sys.exit(1)
 done = [entries[w] for w in order if w in entries]
 out = "// 英検準1級 単語データ（english/eiken-pre1-src/build.py が自動で作るファイル。直接書きかえないでください）\n"
-out += "// WORDS：見出し語（学習する順）。DATA：[単語, 品詞, 意味（よく使う順、；区切り）, 例文（*…* が見出し語）, 日本語訳, よく使う組み合わせ（英語=訳、；区切り）, 語源, イメージ画像あり=1, 例文2, 例文2の訳]\n"
+out += "// WORDS：見出し語（学習する順）。DATA：[単語, 品詞, 意味（よく使う順、；区切り）, 例文（*…* が見出し語）, 日本語訳, よく使う組み合わせ（英語=訳、；区切り）, 語源, イメージ画像あり=1, 例文2, 例文2の訳, 使われる場面（[かたさ1〜5, 会話・日常・ニュース・論文の◎○△, ひとこと] か 空）]\n"
 out += "window.EIKEN_PRE1 = " + json.dumps({"words": order, "data": done}, ensure_ascii=False, separators=(",", ":")) + ";\n"
 open(os.path.join(here, "..", "eiken-pre1-data.js"), "w", encoding="utf8").write(out)
 print("OK: %d / %d 語" % (len(done), len(order)))
 print("語源: %d 語（まだ: %d 語）" % (len(etys), len(noety)))
 print("例文2: %d 語" % len(ex2))
+print("使われる場面: %d 語" % len(uses))
