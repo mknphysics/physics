@@ -19,7 +19,7 @@ WORD_SAY = {
     "recollect": "[[ ɹˌɛkəlˈɛkt ]]", "medieval": "[[ mˌɛdɪʲˈiːvəl ]]", "articulate": "[[ ɑːɹtˈɪkjʊlət ]]", "excerpt": "[[ ˈɛksɜːpt ]]", "patent": "[[ pˈæthənt ]]", "brochure": "[[ bɹoʊʃˈʊɹ ]]", "exile": "[[ ˈɛksaɪl ]]", "frustrated": "[[ fɹˈʌstɹeɪɾᵻd ]]", "upbringing": "[[ ˈʌpbɹˌɪŋɪŋ ]]",
     "console": "[[ kənsˈoʊl ]]", "dislocate": "[[ dˈɪsloʊkˌeɪt ]]", "premature": "[[ pɹˌiːmətʃˈʊɹ ]]",
     "update": "[[ ʌpdˈeɪt ]]", "upgrade": "[[ ˌʌpɡɹˈeɪd ]]", "refund": "[[ ɹˈiːfʌnd ]]", "extract": "[[ ɛkstɹˈækt ]]", "reproduce": "[[ ɹˌiːpɹədˈuːs ]]",
-    "bow": "[[ bˈaʊ ]]", "exploit": "[[ ɛksplˈɔɪt ]]", "predate": "[[ pɹˌiːdˈeɪt ]]", "torment": "[[ tɔːɹmˈɛnt ]]",
+    "bow": "[[ bˈaʊ ]]", "exploit": "[[ ɛksplˈɔɪt ]]", "predate": "[[ pɹˌiːdˈeɪt ]]", "torment": "[[ tɔːɹmˈɛnt ]]", "relocate": "[[ ɹˌiːlˈoʊkeɪt ]]",
 }
 # 例文の中の読みかえ（全体）と、単語ごとの読みかえ
 SENT_SUB_ALL = [("Yoshida", "Yo-sheeda")]
@@ -39,6 +39,7 @@ SENT_SUB = {
     "immeasurable": [("all-you-can-eat buffet", "all you can eat [[ bəfˈeɪ ]]")],
     "reproduce": [("reproduce", "[[ ɹˌiːpɹədˈuːs ]]")],
     "predate": [("predates", "[[ pɹˌiːdˈeɪts ]]")],
+    "relocate": [("relocated", "[[ ɹˌiːlˈoʊkeɪɾᵻd ]]")],
     "dislocate": [("dislocated", "[[ dˈɪsloʊkˌeɪɾᵻd ]]")],
     "premature": [("premature", "[[ pɹˌiːmətʃˈʊɹ ]]")],
 }
