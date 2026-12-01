@@ -7,6 +7,7 @@
 #   変化形（-s, -ed, -ing, 比較級, 形容詞の -ly, 不規則動詞の過去形など）も見出し語として数える。
 import json, re, glob, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
+DRAFT = os.environ.get("KYOTSU_DRAFT")  # 出題データだけを書き出す（kyotsu-ex.txt を作るとき用）
 files = sys.argv[1:] or sorted(glob.glob("/mnt/project-files/英語/共通テスト/共通テスト*_本文.txt"))
 if not files: sys.exit("本文ファイルが見つかりません")
 
@@ -47,6 +48,7 @@ EXCLUDE = {
     "numb": {"number"}, "grind": {"ground"}, "accord": {"according"},
     "minute": {"minute", "minutes"},   # 見出し語は「微小な（マイニュート）」。「〜分」は数えない
     "mine": {"mine"},                  # 代名詞の mine（私のもの）が多いので、mining などだけ数える
+    "multiple": {"multiply"},          # multiply（増える）は別の単語
 }
 
 def is_cvc(w):
@@ -142,6 +144,8 @@ for w in words:
         fs = sorted({x for s in qs.values() for x in s if x != w})
         ys.append([int(y), sorted(qs), fs])
     out[w] = ys
+if DRAFT:
+    json.dump(out, open(DRAFT, "w"), ensure_ascii=False); sys.exit("下書き用の出題データを書き出しました: " + DRAFT)
 # 実際に出た文（kyotsu-ex.txt：単語|年度|大問|英文（*…*）|和訳）
 ex, errors = {}, []
 for n, line in enumerate(open(os.path.join(here, "kyotsu-ex.txt"), encoding="utf8"), 1):
@@ -154,7 +158,7 @@ for n, line in enumerate(open(os.path.join(here, "kyotsu-ex.txt"), encoding="utf
     hit = [e for e in out.get(w, []) if str(e[0]) == y and int(q) in e[1]]
     if not hit: errors.append(where + "出題データにない単語・年度・大問: " + w); continue
     m = re.findall(r"\*([^*]+)\*", en)
-    if len(m) != 1 or m[0].lower() not in ({w} | set(hit[0][2])): errors.append(where + "*…* がおかしい: " + w)
+    if len(m) != 1 or m[0].lower().replace("-", "") not in {x.replace("-", "") for x in {w} | set(hit[0][2])}: errors.append(where + "*…* がおかしい: " + w)
     if any(x[0] == int(y) for x in ex.get(w, [])): errors.append(where + "同じ年度が2回: " + w)
     ex.setdefault(w, []).append([int(y), int(q), en, ja])
 for w, v in out.items():
