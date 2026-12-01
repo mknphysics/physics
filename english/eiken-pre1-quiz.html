@@ -131,6 +131,10 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .means li::before{content:counter(m);counter-increment:m;font-family:Inter,sans-serif;font-size:.72rem;font-weight:800;color:var(--accent);border:1px solid var(--accent);border-radius:6px;width:20px;height:20px;display:grid;place-items:center;flex:none;margin-top:4px}
 .means{counter-reset:m}
 .means li:not(:first-child){font-weight:500;font-size:.95rem}
+.cols{margin:0;padding:0;list-style:none;display:grid;gap:3px}
+.cols li{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;line-height:1.5}
+.cols b{font-family:Inter,"Noto Sans JP",sans-serif;font-weight:600;font-size:.95rem}
+.cols span{color:var(--sub);font-size:.84rem}
 .ex{margin:0;font-family:Inter,"Noto Sans JP",sans-serif;font-size:1.04rem;font-weight:500;line-height:1.55}
 .ex b{color:var(--accent);font-weight:800;background:linear-gradient(transparent 62%,rgba(79,124,255,.2) 62%)}
 .exja{margin:4px 0 0;font-size:.9rem;color:var(--sub);line-height:1.6}
@@ -185,7 +189,7 @@ function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&
 var order = {};
 D.words.forEach(function (w, i) { order[w] = i; });
 var entries = D.data.map(function (d) {
-  return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], i: order[d[0]], set: Math.floor(order[d[0]] / SET) };
+  return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), i: order[d[0]], set: Math.floor(order[d[0]] / SET) };
 }).sort(function (a, b) { return a.i - b.i; });
 var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) setIds.push(e.set); });
 
@@ -380,7 +384,7 @@ function home() {
   }).join("");
   app.innerHTML =
     '<div class="head"><h1>' + T("英検準1級 <span>単語ゲーム</span>", "Eiken Grade Pre-1 <span>Word Game</span>") + "</h1><p>" +
-      T("英単語の意味を4択で答えます。答えるとカードが裏返って、よく使う意味と例文が出ます。", "Choose the meaning of each English word. After you answer, the cards flip to show common meanings and an example sentence.") + "</p></div>" +
+      T("英単語の意味を4択で答えます。答えるとカードが裏返って、意味（よく使う順）・例文・よく使う組み合わせが出ます。", "Choose the meaning of each English word. After you answer, the cards flip to show the meanings (most common first), an example sentence, and common collocations.") + "</p></div>" +
     '<div class="card stats"><div class="stat-row">' +
       '<div class="stat m"><b>' + c.m + "</b><span>" + T("覚えた", "Learned") + "</span></div>" +
       '<div class="stat"><b>' + c.l + "</b><span>" + T("練習中", "In progress") + "</span></div>" +
@@ -463,9 +467,10 @@ function question() {
       }).join("") + "</div></div>" +
       '<div class="face back" aria-hidden="true"><div class="ans" id="ans">' +
         '<div class="res"><i id="resi"></i><span id="rest"></span><span class="yours" id="yours"></span></div>' +
-        '<div class="lab">' + T("よく使う意味", "COMMON MEANINGS") + '</div><ol class="means">' + e.means.map(function (m) { return "<li><span>" + esc(m) + "</span></li>"; }).join("") + "</ol>" +
+        '<div class="lab">' + T("意味（よく使う順）", "MEANINGS (MOST COMMON FIRST)") + '</div><ol class="means">' + e.means.map(function (m) { return "<li><span>" + esc(m) + "</span></li>"; }).join("") + "</ol>" +
         '<div class="lab">' + T("例文", "EXAMPLE") + '</div><p class="ex" lang="en">' + exHtml + '</p><p class="exja">' + esc(e.ja) + "</p>" +
         '<div class="say"><button type="button" class="spk" id="sayw2">' + SPK + T("単語", "Word") + '</button><button type="button" class="spk" id="saye">' + SPK + T("例文", "Sentence") + '</button><button type="button" class="spk" id="says">' + SPK + T("例文（ゆっくり）", "Sentence (slow)") + "</button></div>" +
+        (e.cols.length ? '<div class="lab">' + T("よく使う組み合わせ", "COMMON COLLOCATIONS") + '</div><ul class="cols">' + e.cols.map(function (c) { return '<li><b lang="en">' + esc(c[0]) + "</b><span>" + esc(c[1]) + "</span></li>"; }).join("") + "</ul>" : "") +
         '<details class="others"><summary>' + T("ほかの選択肢の単語", "Words for the other choices") + "</summary><ul>" + round.opts.filter(function (o) { return o !== e; }).map(function (o) { return "<li>" + esc(label(o)) + " … <b lang=\"en\">" + esc(o.w) + "</b></li>"; }).join("") + "</ul></details>" +
         '<div class="next"><button type="button" class="btn primary" id="next">' + (round.pos + 1 < round.queue.length ? T("次へ", "Next") + " →" : T("結果を見る", "See results") + " →") + "</button></div>" +
       "</div></div></div></div>";

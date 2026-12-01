@@ -47,6 +47,12 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
 .more ol{margin:10px 0 0;padding-left:1.3em;font-size:.92rem}
 .more .ex{margin:10px 0 0;font-family:Inter,"Noto Sans JP",sans-serif;font-weight:500;font-size:1rem;line-height:1.55}
 .more .ex b{color:var(--accent);font-weight:800}
+.more .lab{margin:10px 0 0;font-size:.72rem;font-weight:700;color:var(--sub);letter-spacing:.04em}
+.more .lab+ol{margin-top:2px}
+.cols{margin:2px 0 10px;padding:0;list-style:none;display:grid;gap:2px}
+.cols li{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;line-height:1.5}
+.cols b{font-family:Inter,"Noto Sans JP",sans-serif;font-weight:600;font-size:.92rem}
+.cols span{color:var(--sub);font-size:.82rem}
 .more .ja{margin:2px 0 0;font-size:.86rem;color:var(--sub)}
 .spk{border:1px solid var(--line);background:var(--bg);border-radius:999px;width:38px;height:38px;display:grid;place-items:center;flex:none;padding:0}
 .spk svg{width:18px;height:18px}
@@ -80,7 +86,7 @@ function T(ja, en) { return lang === "en" ? en : ja; }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 var POS = { v: ["動", "v."], n: ["名", "n."], adj: ["形", "adj."], adv: ["副", "adv."] };
 var order = {}; D.words.forEach(function (w, i) { order[w] = i; });
-var entries = D.data.map(function (d) { return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], i: order[d[0]], set: Math.floor(order[d[0]] / SET) }; }).sort(function (a, b) { return a.i - b.i; });
+var entries = D.data.map(function (d) { return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), i: order[d[0]], set: Math.floor(order[d[0]] / SET) }; }).sort(function (a, b) { return a.i - b.i; });
 var have = {}; entries.forEach(function (e) { have[e.w] = 1; });
 var rest = D.words.filter(function (w) { return !have[w]; });
 var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) setIds.push(e.set); });
@@ -130,7 +136,7 @@ var SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 var app = document.getElementById("app"), q = "", filter = "all";
 function frame() {
   app.innerHTML = "<h1>" + T("英検準1級 <span>単語リスト</span>", "Eiken Grade Pre-1 <span>Word List</span>") + '</h1><p class="lead">' +
-    T("単語を押すと、ほかの意味と例文が開きます。スピーカーのボタンで発音が聞けます。", "Tap a word to open its other meanings and an example sentence. Use the speaker button to hear it.") + "</p>" +
+    T("単語を押すと、意味（よく使う順）・例文・よく使う組み合わせが開きます。スピーカーのボタンで発音が聞けます。", "Tap a word to open its meanings (most common first), an example sentence, and common collocations. Use the speaker button to hear it.") + "</p>" +
     '<div class="tools"><input class="search" id="q" type="search" autocomplete="off" placeholder="' + T("単語・意味でさがす", "Search words or meanings") + '" aria-label="' + T("単語・意味でさがす", "Search words or meanings") + '">' +
     '<div class="filters" id="filters"></div></div><p class="count" id="count"></p><div class="list" id="list"></div>' +
     (rest.length ? '<details class="rest"><summary>' + T("これから追加する単語（" + rest.length + " 語）", "Words to be added (" + rest.length + ")") + "</summary><p>" +
@@ -152,14 +158,15 @@ function draw() {
     if (filter === "weak" && !(r[1] > 0)) return false;
     if (filter === "ok" && !(r[0] >= 2 && r[1] === 0)) return false;
     if (filter[0] === "s" && filter !== "all" && e.set !== +filter.slice(1)) return false;
-    return !k || e.w.toLowerCase().indexOf(k) >= 0 || e.means.join("；").indexOf(k) >= 0;
+    return !k || e.w.toLowerCase().indexOf(k) >= 0 || e.means.join("；").indexOf(k) >= 0 || e.cols.some(function (c) { return c[0].toLowerCase().indexOf(k) >= 0 || c[1].indexOf(k) >= 0; });
   });
   document.getElementById("count").textContent = T(list.length + " 語", list.length + " words");
   document.getElementById("list").innerHTML = list.length ? list.map(function (e) {
     var r = rec(e), st = r[1] > 0 ? '<span class="st weak">' + T("苦手", "Weak") + "</span>" : r[0] >= 2 ? '<span class="st ok">' + T("覚えた", "Learned") + "</span>" : "";
     return '<details class="row"><summary>' + '<button type="button" class="spk" data-say="w" data-w="' + esc(e.w) + '" aria-label="' + T("発音を聞く", "Hear it") + '">' + SPK + "</button>" +
       '<span class="w" lang="en">' + esc(e.w) + "<small>" + e.pos.map(function (p) { return (POS[p] || [p, p])[lang === "en" ? 1 : 0]; }).join("・") + "</small>" + st + '</span><span class="m">' + esc(e.means[0]) + "</span></summary>" +
-      '<div class="more"><ol>' + e.means.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + '</ol><p class="ex" lang="en">' + esc(e.ex).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="ja">' + esc(e.ja) + "</p>" +
+      '<div class="more"><p class="lab">' + T("意味（よく使う順）", "Meanings (most common first)") + "</p><ol>" + e.means.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + '</ol><p class="ex" lang="en">' + esc(e.ex).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="ja">' + esc(e.ja) + "</p>" +
+      (e.cols.length ? '<p class="lab">' + T("よく使う組み合わせ", "Common collocations") + '</p><ul class="cols">' + e.cols.map(function (c) { return '<li><b lang="en">' + esc(c[0]) + "</b><span>" + esc(c[1]) + "</span></li>"; }).join("") + "</ul>" : "") +
       '<button type="button" class="spk wide" data-say="s" data-w="' + esc(e.w) + '">' + SPK + T("例文を聞く", "Hear the sentence") + "</button></div></details>";
   }).join("") : '<p class="empty">' + T("あてはまる単語がありません。", "No matching words.") + "</p>";
 }
