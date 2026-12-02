@@ -794,6 +794,17 @@ function sfxPooSynth() {
   tone(196, t + 1.26, 1.2, "sawtooth", 0.07, 180);
 }
 var pooSound = makeSfx("sfx/poo.mp3", sfxPooSynth, 5.4);
+// 4問連続でまちがえたあと、一言が出ているあいだの不穏なうなり：sfx/tense.mp3（オリジナル。sfx/make_tense.py で作りました）
+function sfxTenseSynth() {
+  var c = audioCtx(); if (!c) return; var t = c.currentTime + 0.01;
+  [65.4, 69.6, 92.5].forEach(function (f) {
+    var o = c.createOscillator(), g = c.createGain(); o.type = "sawtooth"; o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.005, t); g.gain.exponentialRampToValueAtTime(0.09, t + 2.8); g.gain.linearRampToValueAtTime(0.0001, t + 2.9);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + 2.95);
+  });
+  tone(220, t + 0.6, 2.25, "sine", 0.1, 880);
+}
+var tenseSound = makeSfx("sfx/tense.mp3", sfxTenseSynth, 2.9);
 // どっきり問題が出たときの音：sfx/dokkiri.mp3（オリジナル。sfx/make_dokkiri.py で作りました）
 function sfxDokkiriSynth() {
   var c = audioCtx(); if (!c) return; var t = c.currentTime + 0.01;
@@ -1127,7 +1138,7 @@ document.addEventListener("keydown", function (ev) {
 function start(list, kind) {
   if (!list.length) return;
   rsOpen = false;   // 花畑のリセットの箱は、ゲームからもどったら閉じておく
-  perfectSound.stop(); allClearSound.stop(); pooSound.stop(); var fin0 = document.querySelector(".fin"); if (fin0) fin0.parentNode.removeChild(fin0);
+  perfectSound.stop(); allClearSound.stop(); pooSound.stop(); tenseSound.stop(); var fin0 = document.querySelector(".fin"); if (fin0) fin0.parentNode.removeChild(fin0);
   catPrepare();
   if (opt.alt && opt.sfx) dkBgmLoad();
   round = { base: list.slice(), queue: list.slice(), pos: 0, total: list.length, log: [], again: {}, streak: 0, best: 0, right: 0, bloom: 0, bud: 0, kind: kind || "fixed", cz: isCz() };
@@ -1284,6 +1295,7 @@ function answer(i) {
   var wait = 0;
   if (boom) {   // サイト全体がうんちまみれになる（poo.js）。一言 → うんちが一気に降る。花畑を1つ完成させると元にもどる
     try { pooSound.prime(); } catch (e) {}
+    if (opt.sfx) tenseSound.play();   // 一言が出ているあいだは、不穏なうなり
     pooStrike(function () { if (opt.sfx) { try { pooSound.stop(); } catch (e) {} pooSound.play(); } }); wait = 3600;
   }
   else if (opt.sfx && clip) wait = 1500;   // 動画の音が鳴るので、効果音は鳴らさない
@@ -1342,7 +1354,7 @@ function result() {
     '<ul class="rlist">' + round.log.map(function (x) {
       return '<li><span class="mk ' + (x.ok ? "o" : "x") + '">' + (x.ok ? "○" : "×") + '</span><b lang="en">' + gIcon(x.e) + esc(x.e.w) + "</b><span>" + esc(label(x.e, x.mi)) + kyoTag(x.e.w) + (x.timeUp ? '<small class="pk">' + T("時間切れ", "Time's up") + "</small>" : "") + (!x.ok && x.pick ? '<small class="pk">' + T("選んだ答え：", "You chose: ") + '<b lang="en">' + esc(x.pick.w) + "</b>" + kyoTag(x.pick.w) + "</small>" : "") + "</span>" + favHtml(x.e.w, true) + "</li>";
     }).join("") + "</ul>" +
-    (restN ? "" : '<p class="note">' + (cur.kind === "auto" ? T("ぜんぶの単語が花になりました。もう一度練習したいときは、ホームの「花畑のリセット」を使ってください。", "Every word is a flower now. To practice again, use \"Reset the garden\" on the home screen.") : T("この回の単語はぜんぶ花になったので、「もう1回」はありません（花になった単語は出題されません）。", "Every word in this round is a flower now, so there is no \"Play again\" (flowers are not asked again).")) + "</p>") +
+    (restN || cur.kind !== "auto" ? "" : '<p class="note">' + T("ぜんぶの単語が花になりました。もう一度練習したいときは、ホームの「花畑のリセット」を使ってください。", "Every word is a flower now. To practice again, use \"Reset the garden\" on the home screen.") + "</p>") +
     '<div class="go">' + (restN ? '<button type="button" class="btn primary" id="again">' + T("もう1回", "Play again") + (cur.kind === "auto" ? "" : " <small>" + T("（残り " + restN + " 語）", "(" + restN + " left)") + "</small>") + "</button>" : "") + '<button type="button" class="btn' + (restN ? "" : " primary") + '" id="home">' + T("ホームにもどる", "Back to home") + "</button></div>";
   round.answered = true; round.flipped = false;
   window.scrollTo(0, 0);
