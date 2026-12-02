@@ -5,6 +5,29 @@
 //  どれも空なら何もしません。
 //  ※ GitHub Pages ではファイルが公開されるので、これは「目隠し」程度の守りです。
 // =============================================
+// サイト全体の「うんちまみれ」（かくし要素）：この端末に印があるときだけ poo.js を読みこむ。くわしくは poo.js
+(function () {
+  var K = "physics-hp-poo", src = ((document.currentScript && document.currentScript.src) || "").replace(/gate\.js.*$/, "poo.js?v=1");
+  function has() { try { return !!localStorage.getItem(K); } catch (e) { return false; } }
+  function load() {
+    if (window.PooCurse) return window.PooCurse.sync();
+    if (!/poo\.js/.test(src) || document.getElementById("poo-js")) return;
+    var s = document.createElement("script"); s.id = "poo-js"; s.src = src; (document.head || document.documentElement).appendChild(s);
+  }
+  window.pooCurse = {
+    on: has,
+    // 印をつけて、一言 → うんちが一気に降る演出を出す（cb は降りはじめるときに呼ばれる）
+    strike: function (cb) {
+      try { localStorage.setItem(K, String(Date.now())); } catch (e) {}
+      if (window.PooCurse) return window.PooCurse.strike(cb);
+      window.__pooStrike = cb || true; load();
+    },
+    clear: function () { try { localStorage.removeItem(K); } catch (e) {} if (window.PooCurse) window.PooCurse.sync(); }
+  };
+  if (has()) load();
+  window.addEventListener("storage", function (ev) { if (ev.key === K) { if (has()) load(); else if (window.PooCurse) window.PooCurse.sync(); } });
+})();
+
 (function () {
   var cfg = typeof CONFIG !== "undefined" ? CONFIG : {};
   var CFG_HASH = String(cfg.passwordHash || "").trim().toLowerCase();

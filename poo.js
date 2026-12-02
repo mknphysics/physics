@@ -1,0 +1,140 @@
+// =============================================
+//  サイト全体の「うんちまみれ」（かくし要素。サイトにも更新内容にも説明は書かない）
+//  英検の単語ゲームで4問続けてまちがえると、この端末の記録（localStorage）に印がつき、
+//  どのページを開いても画面がうんちまみれになる。花畑を1つ完成させると印が消えて元にもどる。
+//  ・印をつける／消すのは単語ゲーム（english/eiken-pre1-quiz.html）。読みこむのは gate.js。
+//  ・うんちの層は pointer-events:none なので、下のボタンやリンクはそのまま押せる。
+// =============================================
+(function () {
+  if (window.PooCurse) return;
+  var KEY = "physics-hp-poo", ID = "poo-curse";
+  var SVG = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">' +
+    '<path d="M4.2 17.4c-1.6 0-2.2-1.9-.8-2.7-.9-1.5.4-3 1.9-2.6-.3-1.6 1.1-2.6 2.5-2.2.1-1.3 1.2-2.3 2.6-2.8.6-.2.7.6.4 1-.4.5-.2 1 .4 1.1 1.6.2 2.6 1.3 2.5 2.6 1.5-.2 2.6 1 2.2 2.4 1.4.6 1.2 3.2-.9 3.2z" fill="#8a5a2b"/>' +
+    '<path d="M5 14.6q5 1.3 10 0M5.8 12.2q4.2 1 8.4 0" stroke="#6b4220" stroke-width=".7" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="7.9" cy="14.9" r="1.05" fill="#fff"/><circle cx="12.1" cy="14.9" r="1.05" fill="#fff"/><circle cx="8.1" cy="15.05" r=".55" fill="#2a1a0c"/><circle cx="12.3" cy="15.05" r=".55" fill="#2a1a0c"/>' +
+    '<path d="M9.1 16.4q.9.7 1.8 0" stroke="#2a1a0c" stroke-width=".6" fill="none" stroke-linecap="round"/><ellipse cx="7.6" cy="11.3" rx="1" ry=".45" fill="#b07a45" opacity=".8"/></svg>');
+  var CSS =
+    "#" + ID + "{position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;contain:strict;box-shadow:inset 0 0 70px rgba(122,82,34,.42),inset 0 -40px 60px rgba(122,82,34,.3)}" +
+    "#" + ID + " *{pointer-events:none}" +
+    "#" + ID + " i{position:absolute;display:block;background:url(\"" + SVG + "\") center/contain no-repeat;font-style:normal}" +
+    "#" + ID + " .f{top:-70px;opacity:.92}" +
+    "#" + ID + " .f b{position:absolute;inset:0;background:inherit}" +
+    "#" + ID + " .p{bottom:-6px;transform-origin:50% 100%}" +
+    "#" + ID + " .t{top:-8px;transform:rotate(180deg)}" +
+    "#" + ID + " .l{left:-8px;transform:rotate(90deg)}" +
+    "#" + ID + " .r{right:-8px;transform:rotate(-90deg)}" +
+    "#" + ID + " .s{opacity:.5}" +
+    "#" + ID + " .s u{position:absolute;left:50%;top:-6px;text-decoration:none;font:700 13px/1 sans-serif;color:#7a5222;opacity:0}" +
+    "#" + ID + " .s u:nth-child(2){left:22%}#" + ID + " .s u:nth-child(3){left:76%}" +
+    "#" + ID + " .roll{bottom:26px;left:-90px;width:64px;height:64px}" +
+    "#" + ID + ".out{transition:opacity .9s ease,transform .9s ease;opacity:0;transform:translateY(-6%)}" +
+    "@media (prefers-reduced-motion:no-preference){" +
+      "#" + ID + " .f{animation:pcfall linear infinite}" +
+      "#" + ID + " .f b{animation:pcspin 2.4s ease-in-out infinite alternate}" +
+      "#" + ID + " .p{animation:pcsquish 1.5s ease-in-out infinite}" +
+      "#" + ID + " .t{animation:pcdangle 2.2s ease-in-out infinite}" +
+      "#" + ID + " .l{animation:pcpeekl 2.6s ease-in-out infinite}" +
+      "#" + ID + " .r{animation:pcpeekr 2.6s ease-in-out infinite}" +
+      "#" + ID + " .s{animation:pcpulse 3.2s ease-in-out infinite}" +
+      "#" + ID + " .s u{animation:pcstink 2.4s ease-out infinite}" +
+      "#" + ID + " .s u:nth-child(2){animation-delay:.8s}#" + ID + " .s u:nth-child(3){animation-delay:1.6s}" +
+      "#" + ID + " .roll{animation:pcroll 13s linear infinite}" +
+      "#" + ID + ".in .p,#" + ID + ".in .t,#" + ID + ".in .l,#" + ID + ".in .r,#" + ID + ".in .s{animation-name:pcpop;animation-duration:.6s;animation-iteration-count:1;animation-timing-function:cubic-bezier(.3,1.7,.5,1);animation-fill-mode:both}" +
+    "}" +
+    "@keyframes pcfall{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--dx,0),calc(100vh + 140px),0)}}" +
+    "@keyframes pcspin{from{transform:rotate(-22deg) scale(.96)}to{transform:rotate(22deg) scale(1.06)}}" +
+    "@keyframes pcsquish{0%,100%{transform:scale(1,1)}40%{transform:scale(1.1,.86)}70%{transform:scale(.94,1.1) translateY(-5px)}}" +
+    "@keyframes pcdangle{0%,100%{transform:rotate(180deg) translateY(0)}50%{transform:rotate(180deg) translateY(-9px) scale(1.05,.95)}}" +
+    "@keyframes pcpeekl{0%,100%{transform:rotate(90deg) translateY(0)}50%{transform:rotate(90deg) translateY(-10px)}}" +
+    "@keyframes pcpeekr{0%,100%{transform:rotate(-90deg) translateY(0)}50%{transform:rotate(-90deg) translateY(-10px)}}" +
+    "@keyframes pcpulse{0%,100%{transform:scale(1) rotate(-6deg)}50%{transform:scale(1.14) rotate(7deg)}}" +
+    "@keyframes pcstink{0%{opacity:0;transform:translateY(0) scaleY(.6)}25%{opacity:.75}100%{opacity:0;transform:translateY(-26px) scaleY(1.2)}}" +
+    "@keyframes pcroll{0%{transform:translateX(0) rotate(0)}45%,100%{transform:translateX(calc(100vw + 180px)) rotate(1080deg)}}" +
+    "@keyframes pcpop{from{opacity:0;scale:.2}to{scale:1}}" +
+    "#" + ID + " .d{top:-110px;animation:pcdump cubic-bezier(.5,0,.9,.6) both}" +
+    "@keyframes pcdump{from{transform:translate3d(0,0,0) rotate(0)}to{transform:translate3d(var(--dx,0),calc(100vh + 220px),0) rotate(var(--rt,90deg))}}" +
+    "#" + ID + "-msg{position:fixed;inset:0;z-index:2147483001;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at center,rgba(20,4,4,.9),rgba(0,0,0,.97));opacity:0;transition:opacity .35s ease}" +
+    "#" + ID + "-msg.on{opacity:1}" +
+    "#" + ID + "-msg p{margin:0;max-width:16em;text-align:center;font:900 clamp(1.5rem,7.4vw,3rem)/1.6 'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif;letter-spacing:.08em;color:#fff3e6;text-shadow:0 0 18px rgba(255,60,30,.85),0 0 46px rgba(255,40,20,.6);opacity:0;transform:scale(1.25);transition:opacity .5s ease .25s,transform 1.6s cubic-bezier(.2,.8,.2,1) .25s}" +
+    "#" + ID + "-msg.on p{opacity:1;transform:scale(1)}" +
+    "#" + ID + "-msg.shake p{animation:pcshake .5s linear 2}" +
+    "@keyframes pcshake{0%,100%{translate:0 0}20%{translate:-5px 3px}40%{translate:5px -3px}60%{translate:-4px -2px}80%{translate:4px 2px}}";
+
+  function has() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } }
+  function rnd(a, b) { return a + Math.random() * (b - a); }
+  function el(cls, w, css) { var i = document.createElement("i"); i.className = cls; i.style.cssText = "width:" + w + "px;height:" + w + "px;" + css; return i; }
+
+  function css() { if (!document.getElementById(ID + "-css")) { var st = document.createElement("style"); st.id = ID + "-css"; st.textContent = CSS; (document.head || document.documentElement).appendChild(st); } }
+  function build(burst) {
+    if (document.getElementById(ID)) return;
+    css();
+    var W = window.innerWidth || 400, H = window.innerHeight || 700, small = W < 700;
+    var box = document.createElement("div"); box.id = ID; box.className = "in"; box.setAttribute("aria-hidden", "true");
+    var i, n, w, x;
+    // 下に積もる（2段）
+    for (x = -10; x < W; x += w * 0.62) { w = rnd(34, 58); box.appendChild(el("p", w, "left:" + x + "px;animation-delay:" + rnd(-1.5, 0).toFixed(2) + "s")); }
+    for (x = -24; x < W; x += w * 0.8) { w = rnd(26, 40); box.appendChild(el("p", w, "left:" + x + "px;bottom:" + rnd(14, 26).toFixed(0) + "px;opacity:.9;animation-delay:" + rnd(-1.5, 0).toFixed(2) + "s")); }
+    // 上からぶら下がる・左右からのぞく
+    for (x = rnd(0, 30); x < W; x += rnd(46, 90)) { w = rnd(26, 42); box.appendChild(el("t", w, "left:" + x + "px;animation-delay:" + rnd(-2.2, 0).toFixed(2) + "s")); }
+    for (x = rnd(40, 90); x < H - 80; x += rnd(70, 130)) {
+      w = rnd(28, 44); box.appendChild(el("l", w, "top:" + x + "px;animation-delay:" + rnd(-2.6, 0).toFixed(2) + "s"));
+      w = rnd(28, 44); box.appendChild(el("r", w, "top:" + (x + rnd(-30, 30)) + "px;animation-delay:" + rnd(-2.6, 0).toFixed(2) + "s"));
+    }
+    // 画面にくっついている（うすく。におい線つき）
+    n = small ? 9 : 16;
+    for (i = 0; i < n; i++) {
+      w = rnd(38, 74);
+      var s = el("s", w, "left:" + rnd(2, 88).toFixed(1) + "%;top:" + rnd(6, 80).toFixed(1) + "%;animation-delay:" + rnd(-3, 0).toFixed(2) + "s");
+      s.innerHTML = "<u>〰</u><u>〰</u><u>〰</u>"; box.appendChild(s);
+    }
+    // 降りつづける
+    n = small ? 30 : 54;
+    for (i = 0; i < n; i++) {
+      w = rnd(20, 50); var d = rnd(4.5, 10.5);
+      var f = el("f", w, "left:" + rnd(-4, 98).toFixed(1) + "%;--dx:" + rnd(-60, 60).toFixed(0) + "px;animation-duration:" + d.toFixed(2) + "s;animation-delay:-" + rnd(0, d).toFixed(2) + "s");
+      f.innerHTML = "<b></b>"; f.style.background = "none"; f.firstChild.style.background = "url(\"" + SVG + "\") center/contain no-repeat";
+      box.appendChild(f);
+    }
+    box.appendChild(el("roll", 64, ""));   // ときどき大きいのが転がっていく
+    if (burst && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)) {   // どばばばばー：はじめに大量にまとめて降ってくる
+      n = small ? 110 : 190;
+      var dump = [];
+      for (i = 0; i < n; i++) {
+        w = rnd(30, 92);
+        var dd = el("d", w, "left:" + rnd(-8, 98).toFixed(1) + "%;--dx:" + rnd(-90, 90).toFixed(0) + "px;--rt:" + rnd(-260, 260).toFixed(0) + "deg;animation-duration:" + rnd(0.7, 1.5).toFixed(2) + "s;animation-delay:" + (Math.pow(Math.random(), 1.6) * 2.4).toFixed(2) + "s");
+        box.appendChild(dd); dump.push(dd);
+      }
+      setTimeout(function () { dump.forEach(function (x) { if (x.parentNode) x.parentNode.removeChild(x); }); }, 4300);
+    }
+    document.documentElement.appendChild(box);
+    setTimeout(function () { box.classList.remove("in"); }, 900);
+  }
+  function remove() {
+    var box = document.getElementById(ID); if (!box) return;
+    box.classList.add("out");
+    setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 1000);
+  }
+  // 4問連続でまちがえたとき：まず一言を出してから、うんちが一気に降ってくる。cb はうんちが降りはじめるときに呼ぶ（効果音用）
+  function strike(cb) {
+    css();
+    var old = document.getElementById(ID); if (old) old.parentNode.removeChild(old);
+    var en = false; try { en = localStorage.getItem("physics-hp-lang") === "en"; } catch (e) {}
+    var m = document.createElement("div"); m.id = ID + "-msg"; m.setAttribute("role", "alert");
+    m.innerHTML = "<p>" + (en ? "None who defile this beautiful site<br>shall be forgiven." : "美しきこのサイトを<br>汚す者は<br>何人たりとも許さない") + "</p>";
+    document.documentElement.appendChild(m);
+    void m.offsetWidth; m.classList.add("on");
+    setTimeout(function () { m.classList.add("shake"); }, 1900);
+    setTimeout(function () {
+      build(true); if (typeof cb === "function") { try { cb(); } catch (e) {} }
+      m.classList.remove("on");
+      setTimeout(function () { if (m.parentNode) m.parentNode.removeChild(m); }, 450);
+    }, 2900);
+  }
+  var timer;
+  function sync() { if (has()) build(); else remove(); }
+  window.PooCurse = { sync: sync, strike: strike };
+  window.addEventListener("resize", function () {   // 画面の大きさが変わったら作りなおす
+    clearTimeout(timer); timer = setTimeout(function () { var box = document.getElementById(ID); if (box && has()) { box.parentNode.removeChild(box); build(); } }, 400);
+  });
+  if (window.__pooStrike) { var cb0 = window.__pooStrike; window.__pooStrike = null; strike(cb0); } else sync();
+})();
