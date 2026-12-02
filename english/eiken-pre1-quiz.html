@@ -278,9 +278,20 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .res .grow .g{width:18px;height:18px}
 .res .yours{flex-basis:100%;font-size:.8rem;font-weight:500;color:var(--sub)}
 .res .yours:empty{display:none}
+.favrow{margin:6px 0 2px}
 /* カードの右上にある小さい「次へ」（下までスクロールしなくても進めるように。下の大きいボタンと同じはたらき） */
 .ans{position:relative}
 .res{padding-right:92px;min-height:30px}
+.fav{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--surface);color:var(--sub);border-radius:999px;padding:3px 12px 3px 9px;font-size:.78rem;font-weight:700;min-height:32px;cursor:pointer;font-family:inherit}
+.fav span{font-size:1.05rem;line-height:1;color:#b8bfcc}
+.fav[aria-pressed=true]{border-color:#f5b800;background:#fff7d6;color:#8a5a00}
+.fav[aria-pressed=true] span{color:#f5b800}
+.fav.sm{padding:0;width:34px;height:34px;justify-content:center;min-height:0}
+.fav.sm span{font-size:1.25rem}
+.rlist li .fav span{color:#b8bfcc;font-size:1.25rem;font-weight:400}.rlist li .fav[aria-pressed=true] span{color:#f5b800}
+@media (prefers-color-scheme:dark){.fav[aria-pressed=true]{background:#3b2f0a;color:#ffe08a}}
+@media (prefers-reduced-motion:no-preference){.fav[aria-pressed=true] span{animation:favpop .35s cubic-bezier(.2,1.8,.4,1)}}
+@keyframes favpop{0%{transform:scale(.4)}100%{transform:none}}
 .res .yours{flex-basis:calc(100% + 92px);margin-right:-92px}
 .nx2{position:absolute;top:10px;right:12px;min-height:36px;padding:6px 14px;border:0;border-radius:999px;font-weight:700;font-size:.84rem;white-space:nowrap;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 4px 12px rgba(79,124,255,.25)}
 .lab{font-size:.72rem;font-weight:700;color:var(--sub);letter-spacing:.06em;margin:14px 0 4px}
@@ -367,7 +378,7 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .result .big small{font-size:1.2rem;color:var(--sub);font-weight:700}
 .result p{margin:6px 0 0;color:var(--sub)}
 .rlist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}
-.rlist li{display:grid;grid-template-columns:18px minmax(0,auto) 1fr;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:.9rem}
+.rlist li{display:grid;grid-template-columns:18px minmax(0,auto) 1fr auto;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:.9rem}
 .rlist .mk{font-weight:900}.rlist .mk.o{color:var(--ok)}.rlist .mk.x{color:var(--ng)}
 .rlist b{font-family:Inter,sans-serif;display:inline-flex;align-items:center;gap:5px}.rlist b .g{width:18px;height:18px}
 .result .gsum{margin:14px auto 0;display:inline-flex;align-items:center;gap:8px;font-size:.86rem;font-weight:700;background:var(--soil);border-radius:14px;padding:6px 14px 6px 10px;color:var(--text);text-align:left;line-height:1.5}
@@ -489,7 +500,33 @@ function kyoLine(w) {
     (forms.length ? '<small lang="en">' + T("出てきた形：", "Form in the test: ") + esc(forms.join(", ")) + "</small>" : "");
 }
 
-function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+// お気に入り（☆）：store.fav = { 単語: つけた時刻 }。単語リストと共通（同じ記録）。
+// 単語リストを別のタブで開いていても消し合わないように、☆はいつも端末の記録から読みなおしてから書く
+function lsFav() { try { var r = JSON.parse(localStorage.getItem(KEY) || "null"); return r && r.fav ? r.fav : null; } catch (e) { return null; } }
+function save() { var f = lsFav(); if (f) store.fav = f; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+function isFav(w) { var f = store.fav; return !!(f && f[w]); }
+function toggleFav(w) {
+  store.fav = lsFav() || store.fav || {};
+  if (store.fav[w]) delete store.fav[w]; else store.fav[w] = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
+  [].forEach.call(document.querySelectorAll('[data-fav="' + w.replace(/"/g, "") + '"]'), favBtn);
+  return !!store.fav[w];
+}
+window.addEventListener("storage", function (ev) { if (ev.key === KEY) { store.fav = lsFav() || {}; [].forEach.call(document.querySelectorAll("[data-fav]"), favBtn); } });
+function favCount() { var f = lsFav() || store.fav || {}; return Object.keys(f).filter(function (w) { return byWord[w]; }).length; }
+function favParts(w, sm) {
+  var on = isFav(w);
+  return { on: on, label: on ? T(w + " をお気に入りから外す", "Remove " + w + " from favorites") : T(w + " をお気に入りに入れる", "Add " + w + " to favorites"),
+    inner: '<span aria-hidden="true">' + (on ? "★" : "☆") + "</span>" + (sm ? "" : on ? T("お気に入り（単語リストで見られます）", "Favorite (see it in the word list)") : T("お気に入りに入れる", "Add to favorites")) };
+}
+function favHtml(w, sm) {
+  var f = favParts(w, sm);
+  return '<button type="button" class="fav' + (sm ? " sm" : "") + '" data-fav="' + esc(w) + '" aria-pressed="' + f.on + '" aria-label="' + esc(f.label) + '" title="' + esc(f.label) + '">' + f.inner + "</button>";
+}
+function favBtn(b) {
+  var f = favParts(b.dataset.fav, b.classList.contains("sm"));
+  b.setAttribute("aria-pressed", String(f.on)); b.setAttribute("aria-label", f.label); b.title = f.label; b.innerHTML = f.inner;
+}
 // rec = [s 連続正解, k 苦手ポイント（0 で苦手リストから出る）, n 出題回数, t 最後に出た時刻]
 // 花畑の記録は問題の形ごとに別：「意味を選ぶ」は store.w、空所テストは store.wc
 function wKey() { return opt.mode === "cloze" ? "wc" : "w"; }
@@ -780,7 +817,7 @@ function home() {
       '<div class="opt"><span>' + T("おまかせの問題数", "Questions per round") + "</span>" + seg("num", [[10, "10"], [20, "20"]]) + "</div>" +
       '<p class="note">' + T("「録音の声」は、あらかじめ作っておいた音声ファイルを鳴らします（おすすめ）。「端末の声」は、スマホやパソコンの読み上げ機能を使います（iPhone ではマナーモードだと鳴りません）。録音の声は Piper TTS（アメリカ英語：LibriTTS-R、CC BY 4.0／イギリス英語：en_GB-cori、パブリックドメイン）で作った合成音声です。発音記号の「米」「英」をおすと、それぞれの発音が聞けます。", "\"Recorded\" plays audio files prepared in advance (recommended). \"Device\" uses your phone or computer's speech function (on iPhone it is silent in silent mode). The recorded voice is synthetic speech made with Piper TTS (LibriTTS-R, CC BY 4.0).") + "</p>" +
     "</div>" +
-    '<div class="linkrow"><a class="btn" href="eiken-pre1-list.html">' + T("単語リストを見る", "See the word list") + " →</a></div>" +
+    '<div class="linkrow"><a class="btn" href="eiken-pre1-list.html">' + T("単語リストを見る", "See the word list") + " →</a>" + (favCount() ? '<a class="btn" href="eiken-pre1-list.html#fav">★ ' + T("お気に入り " + favCount() + " 語を見る", "See " + favCount() + " favorite" + (favCount() > 1 ? "s" : "")) + " →</a>" : "") + "</div>" +
     "";
   window.scrollTo(0, 0);
 }
@@ -848,6 +885,7 @@ function askReset(kind, id) {
 
 app.addEventListener("click", function (ev) {
   var t = ev.target.closest("button,a"); if (!t) return;
+  if (t.dataset.fav) { toggleFav(t.dataset.fav); return; }
   if (t.dataset.opt) {
     var v = t.dataset.val; opt[t.dataset.opt] = v === "true" ? true : v === "false" ? false : /^\d+$/.test(v) ? +v : v; save();
     if (t.dataset.opt === "voice") say(entries[0], "w");
@@ -937,6 +975,7 @@ function question() {
       }).join("") + "</div></div>" +
       '<div class="face back" aria-hidden="true"><div class="ans" id="ans">' +
         '<div class="res"><i id="resi"></i><span id="rest"></span><span class="grow" id="grow"></span><span class="yours" id="yours"></span></div>' +
+        '<div class="favrow">' + favHtml(e.w) + "</div>" +
         '<button type="button" class="nx2" id="next2">' + (round.pos + 1 < round.queue.length ? T("次へ", "Next") + " →" : T("結果を見る", "See results") + " →") + "</button>" +
         (cz ? czHtml(e, cz) : "") +
         (K.words[e.w] ? '<p class="kyo"><span class="kt">' + T("共通テストに出題", "In the Common Test") + "</span><span>" + kyoLine(e.w) + "</span></p>" : "") +
@@ -1043,7 +1082,7 @@ function result() {
   app.innerHTML = '<div class="card result' + (perfect ? " perfect" : "") + '">' + cmp + crown + '<div class="big">' + r + " <small>/ " + n + "</small></div><p>" + msg + "</p>" +
       '<div class="gsum">' + G.icon("acknowledge", round.bloom ? 3 : round.bud ? 2 : 1) + "<span>" + (round.bloom ? T("この回で " + round.bloom + " 本の花がさきました", round.bloom + " new flower" + (round.bloom > 1 ? "s" : "") + " this round") : round.bud ? T("この回で " + round.bud + " 本がつぼみになりました（次も正解すると花）", round.bud + " bud" + (round.bud > 1 ? "s" : "") + " this round (one more correct answer makes a flower)") : T("花畑を育てよう", "Keep growing your garden")) + "<small>" + T("花畑 " + flowers + " / " + D.words.length + " 本", "Garden: " + flowers + " / " + D.words.length + " flowers") + "</small></span></div></div>" +
     '<ul class="rlist">' + round.log.map(function (x) {
-      return '<li><span class="mk ' + (x.ok ? "o" : "x") + '">' + (x.ok ? "○" : "×") + '</span><b lang="en">' + gIcon(x.e) + esc(x.e.w) + "</b><span>" + esc(label(x.e)) + kyoTag(x.e.w) + (!x.ok && x.pick ? '<small class="pk">' + T("選んだ答え：", "You chose: ") + '<b lang="en">' + esc(x.pick.w) + "</b>" + kyoTag(x.pick.w) + "</small>" : "") + "</span></li>";
+      return '<li><span class="mk ' + (x.ok ? "o" : "x") + '">' + (x.ok ? "○" : "×") + '</span><b lang="en">' + gIcon(x.e) + esc(x.e.w) + "</b><span>" + esc(label(x.e)) + kyoTag(x.e.w) + (!x.ok && x.pick ? '<small class="pk">' + T("選んだ答え：", "You chose: ") + '<b lang="en">' + esc(x.pick.w) + "</b>" + kyoTag(x.pick.w) + "</small>" : "") + "</span>" + favHtml(x.e.w, true) + "</li>";
     }).join("") + "</ul>" +
     (restN ? "" : '<p class="note">' + (cur.kind === "auto" ? T("ぜんぶの単語が花になりました。もう一度練習したいときは、ホームの「花畑のリセット」を使ってください。", "Every word is a flower now. To practice again, use \"Reset the garden\" on the home screen.") : T("この回の単語はぜんぶ花になったので、「もう1回」はありません（花になった単語は出題されません）。", "Every word in this round is a flower now, so there is no \"Play again\" (flowers are not asked again).")) + "</p>") +
     '<div class="go">' + (restN ? '<button type="button" class="btn primary" id="again">' + T("もう1回", "Play again") + (cur.kind === "auto" ? "" : " <small>" + T("（残り " + restN + " 語）", "(" + restN + " left)") + "</small>") + "</button>" : "") + '<button type="button" class="btn' + (restN ? "" : " primary") + '" id="home">' + T("ホームにもどる", "Back to home") + "</button></div>";

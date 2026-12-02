@@ -36,9 +36,15 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
 .count{font-size:.8rem;color:var(--sub);margin:2px 0 8px}
 .list{display:grid;gap:8px}
 .row{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
-.row summary{list-style:none;display:grid;grid-template-columns:auto minmax(0,9.5em) minmax(0,1fr);gap:10px;align-items:center;padding:8px 12px;cursor:pointer}
+.row summary{list-style:none;display:grid;grid-template-columns:auto minmax(0,9.5em) minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;cursor:pointer}
 .row summary::-webkit-details-marker{display:none}
-@media(max-width:560px){.row summary{grid-template-columns:auto minmax(0,1fr)}.row .m{grid-column:2}}
+@media(max-width:560px){.row summary{grid-template-columns:auto minmax(0,1fr) auto}.row .m{grid-column:2}.row .fav{grid-column:3;grid-row:1}}
+.fav{border:0;background:transparent;width:40px;height:40px;display:grid;place-items:center;padding:0;cursor:pointer;border-radius:50%}
+.fav span{font-size:1.45rem;line-height:1;color:#b8bfcc}
+.fav[aria-pressed=true] span{color:#f5b800;text-shadow:0 0 6px rgba(245,184,0,.45)}
+.fav:hover{background:var(--bg)}
+@media (prefers-reduced-motion:no-preference){.fav[aria-pressed=true] span{animation:favpop .35s cubic-bezier(.2,1.8,.4,1)}}
+@keyframes favpop{0%{transform:scale(.4)}100%{transform:none}}
 .row .w .gi{margin-right:5px;width:1.15em;height:1.15em;vertical-align:-.2em}
 .row .w{font-family:Inter,sans-serif;font-weight:800;font-size:1.05rem;overflow-wrap:anywhere}
 .row .w small{font-family:"Noto Sans JP",sans-serif;font-weight:700;font-size:.68rem;color:var(--sub);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-left:6px;vertical-align:middle;white-space:nowrap}
@@ -182,6 +188,18 @@ var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) s
 var store = { w: {}, opt: {} };
 try { var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if (raw && raw.w) store = raw; } catch (e) {}
 function rec(e) { return store.w[e.w] || [0, 0, 0, 0]; }
+// お気に入り（☆）：ゲームと同じ記録 store.fav = { 単語: つけた時刻 }。書くときは端末の記録を読みなおしてから（ゲームの記録を消さないため）
+function reload() { try { var r = JSON.parse(localStorage.getItem(KEY) || "null"); if (r && r.w) store = r; } catch (e) {} }
+function isFav(w) { return !!(store.fav && store.fav[w]); }
+function toggleFav(w) {
+  reload(); store.fav = store.fav || {};
+  if (store.fav[w]) delete store.fav[w]; else store.fav[w] = Date.now();
+  try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {}
+}
+function favHtml(w) {
+  var on = isFav(w), label = on ? T(w + " をお気に入りから外す", "Remove " + w + " from favorites") : T(w + " をお気に入りに入れる", "Add " + w + " to favorites");
+  return '<button type="button" class="fav" data-fav="' + esc(w) + '" aria-pressed="' + on + '" aria-label="' + esc(label) + '" title="' + esc(label) + '"><span aria-hidden="true">' + (on ? "★" : "☆") + "</span></button>";
+}
 
 // 発音：ふつうは音声ファイル（audio/pre1/…）。読めないときや「端末の声」の設定のときは読み上げ機能
 var voiceOpt = (store.opt && store.opt.voice) || "file";
@@ -260,7 +278,7 @@ function frame() {
   filters(); draw();
 }
 function filters() {
-  var items = [["all", T("すべて", "All")]].concat(K.years.length ? [["kyo", T("共テ", "CT")]] : [], [["weak", T("苦手", "Weak")], ["ok", T("覚えた", "Learned")]]).concat(setIds.map(function (s) { return ["s" + s, T("セット", "Set ") + (s + 1)]; }));
+  var items = [["all", T("すべて", "All")]].concat(K.years.length ? [["kyo", T("共テ", "CT")]] : [], [["fav", "★ " + T("お気に入り", "Favorites")], ["weak", T("苦手", "Weak")], ["ok", T("覚えた", "Learned")]]).concat(setIds.map(function (s) { return ["s" + s, T("セット", "Set ") + (s + 1)]; }));
   document.getElementById("filters").innerHTML = items.map(function (it) { return '<button type="button" class="f" data-f="' + it[0] + '" aria-pressed="' + (filter === it[0]) + '">' + it[1] + "</button>"; }).join("");
 }
 function draw() {
@@ -270,6 +288,7 @@ function draw() {
     if (filter === "weak" && !(r[1] > 0)) return false;
     if (filter === "ok" && !(r[0] >= 2 && r[1] === 0)) return false;
     if (filter === "kyo" && !K.words[e.w]) return false;
+    if (filter === "fav" && !isFav(e.w)) return false;
     if (filter[0] === "s" && filter !== "all" && e.set !== +filter.slice(1)) return false;
     return !k || e.w.toLowerCase().indexOf(k) >= 0 || e.means.join("；").indexOf(k) >= 0 || e.cols.some(function (c) { return c[0].toLowerCase().indexOf(k) >= 0 || c[1].indexOf(k) >= 0; });
   });
@@ -277,7 +296,7 @@ function draw() {
   document.getElementById("list").innerHTML = list.length ? list.map(function (e) {
     var r = rec(e), st = r[1] > 0 ? '<span class="st weak">' + T("苦手", "Weak") + "</span>" : r[0] >= 2 ? '<span class="st ok">' + T("覚えた", "Learned") + "</span>" : "";
     return '<details class="row"><summary>' + '<button type="button" class="spk" data-say="w" data-w="' + esc(e.w) + '" aria-label="' + T("発音を聞く", "Hear it") + '">' + SPK + "</button>" +
-      '<span class="w" lang="en">' + window.EikenGarden.icon(e.w, window.EikenGarden.stage(store.w[e.w]), "gi") + esc(e.w) + (e.ipa ? '<span class="ipa">' + ipaHtml(e) + "</span>" : "") + "<small>" + e.pos.map(function (p) { return (POS[p] || [p, p])[lang === "en" ? 1 : 0]; }).join("・") + "</small>" + st + kyoTag(e.w) + '</span><span class="m">' + esc(e.means[0]) + "</span></summary>" +
+      '<span class="w" lang="en">' + window.EikenGarden.icon(e.w, window.EikenGarden.stage(store.w[e.w]), "gi") + esc(e.w) + (e.ipa ? '<span class="ipa">' + ipaHtml(e) + "</span>" : "") + "<small>" + e.pos.map(function (p) { return (POS[p] || [p, p])[lang === "en" ? 1 : 0]; }).join("・") + "</small>" + st + kyoTag(e.w) + '</span><span class="m">' + esc(e.means[0]) + "</span>" + favHtml(e.w) + "</summary>" +
       '<div class="more"><p class="lab">' + T("意味（よく使う順）", "Meanings (most common first)") + "</p><ol>" + e.means.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + '</ol><div class="exrow"><div><p class="ex" lang="en">' + esc(e.ex).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="ja">' + esc(e.ja) + "</p></div>" + (e.pic ? '<img class="pic" src="img/pre1/' + encodeURIComponent(e.w) + '.svg" width="96" height="96" loading="lazy" alt="' + esc(T(e.w + " のイメージ", "Picture for " + e.w)) + '">' : "") + "</div>" +
       (e.ex2 ? '<p class="lab">' + T("例文2", "Example 2") + '</p><p class="ex ex2" lang="en">' + esc(e.ex2).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="ja">' + esc(e.ex2ja) + "</p>" : "") +
       (e.cols.length ? '<p class="lab">' + T("よく使う組み合わせ", "Common collocations") + '</p><ul class="cols">' + e.cols.map(function (c) { return '<li><b lang="en">' + esc(c[0]) + "</b><span>" + esc(c[1]) + "</span></li>"; }).join("") + "</ul>" : "") +
@@ -286,10 +305,15 @@ function draw() {
         synHtml(e, "p") +
       (K.words[e.w] ? '<p class="lab">' + T("共通テストに出題", "In the Common Test") + '</p><p class="kyo">' + kyoLine(e.w) + "</p>" + kyoEx(e.w) : "") +
       '<button type="button" class="spk wide" data-say="s" data-w="' + esc(e.w) + '">' + SPK + T("例文を聞く", "Hear the sentence") + "</button></div></details>";
-  }).join("") : '<p class="empty">' + T("あてはまる単語がありません。", "No matching words.") + "</p>";
+  }).join("") : '<p class="empty">' + (filter === "fav" && !q.trim() ? T("まだお気に入りの単語がありません。単語の右の ☆ を押すか、単語ゲームで答えたあとの「☆ お気に入りに入れる」を押すと、ここに集まります。", "No favorites yet. Tap the ☆ next to a word here, or \"☆ Add to favorites\" after answering in the word game.") : T("あてはまる単語がありません。", "No matching words.")) + "</p>";
 }
 app.addEventListener("click", function (ev) {
   var b = ev.target.closest("[data-say]"); if (b) { ev.preventDefault(); ev.stopPropagation(); say(byWord[b.dataset.w], b.dataset.say); return; }
+  var fv = ev.target.closest("[data-fav]");
+  if (fv) {   // ☆：押してもその単語は開かない。お気に入りの絞りこみ中に外したときは、そのまま行を残す（押しまちがえてもすぐ戻せる）
+    ev.preventDefault(); ev.stopPropagation(); toggleFav(fv.dataset.fav);
+    var tmp = document.createElement("div"); tmp.innerHTML = favHtml(fv.dataset.fav); fv.parentNode.replaceChild(tmp.firstChild, fv); return;
+  }
   var f = ev.target.closest("[data-f]"); if (f) { filter = f.dataset.f; filters(); draw(); }
 });
 function applyLang() {
@@ -299,6 +323,9 @@ function applyLang() {
   document.getElementById("lang").textContent = lang === "en" ? "日本語" : "EN";
 }
 document.getElementById("lang").onclick = function () { lang = lang === "en" ? "ja" : "en"; try { localStorage.setItem(LANG_KEY, lang); } catch (e) {} applyLang(); frame(); };
+if (location.hash === "#fav") filter = "fav";   // ゲームの「お気に入りを見る」から来たとき
+// ゲームを別のタブで開いて ☆ をつけたときも、このページにもどったら反映する
+window.addEventListener("storage", function (ev) { if (ev.key === KEY) { reload(); var y = window.scrollY, open = [].map.call(document.querySelectorAll(".row[open] [data-fav]"), function (b) { return b.dataset.fav; }); draw(); open.forEach(function (w) { var b = document.querySelector('.row [data-fav="' + w + '"]'); if (b) b.closest(".row").open = true; }); window.scrollTo(0, y); } });
 applyLang(); frame();
 })();
 </script>
