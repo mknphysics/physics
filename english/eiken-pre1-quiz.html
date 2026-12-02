@@ -447,10 +447,13 @@ function kyoLine(w) {
 
 function save() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
 // rec = [s 連続正解, k 苦手ポイント（0 で苦手リストから出る）, n 出題回数, t 最後に出た時刻]
-function rec(e) { return store.w[e.w] || [0, 0, 0, 0]; }
+// 花畑の記録は問題の形ごとに別：「意味を選ぶ」は store.w、空所テストは store.wc
+function wKey() { return opt.mode === "cloze" ? "wc" : "w"; }
+function W() { return store[wKey()] || (store[wKey()] = {}); }
+function rec(e) { return W()[e.w] || [0, 0, 0, 0]; }
 var G = window.EikenGarden;
 // 花畑：0 = 種、1 = 芽、2 = つぼみ、3 = 花（くわしくは eiken-pre1-garden.js）
-function stage(e) { return G.stage(store.w[e.w]); }
+function stage(e) { return G.stage(W()[e.w]); }
 function gIcon(e, s) { return G.icon(e.w, s === undefined ? stage(e) : s); }
 function isWeak(e) { return rec(e)[1] > 0; }
 function isMastered(e) { var r = rec(e); return r[0] >= 2 && r[1] === 0; }
@@ -459,7 +462,7 @@ function mark(e, ok) {
   r[2]++; r[3] = Date.now();
   if (ok) { r[0] = Math.min(r[0] + 1, 9); if (r[1] > 0) r[1]--; }
   else { r[0] = 0; r[1] = 2; }       // まちがえると苦手リストへ。2回続けて正解すると出る
-  store.w[e.w] = r; save();
+  W()[e.w] = r; save();
 }
 
 function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -691,6 +694,7 @@ function home() {
       '<div class="glegend">' + gcount.map(function (n, s) { return "<span>" + G.icon("acknowledge", s) + G.name(s, lang === "en") + " <b>" + n + "</b></span>"; }).join("") + "</div>" +
       '<p class="bar-note">' + (c.n >= total ? T("見出し語 " + total + " 語すべて（花畑1〜" + setIds.length + "）で遊べます。", "All " + total + " headwords (fields 1–" + setIds.length + ") are ready.") : T("いま遊べるのは " + c.n + " 語（セット1〜" + setIds.length + "）です。見出し語は全部で " + total + " 語あり、残りは順に追加していきます。", c.n + " words (sets 1–" + setIds.length + ") are ready. There are " + total + " headwords in total; the rest will be added step by step.")) + "</p>" +
       '<div class="modes"><span>' + T("問題の形", "Question type") + "</span>" + seg("mode", [["mean", T("意味を選ぶ", "Choose the meaning")], ["cloze", T("例文の空所に入る単語を選ぶ", "Fill in the blank")]]) + "</div>" +
+      '<p class="note">' + T("花畑の記録は問題の形ごとに別です。いま上に出ているのは「" + (isCz() ? "例文の空所に入る単語を選ぶ" : "意味を選ぶ") + "」の花畑です。", "Each question type has its own garden. The garden shown above is for \"" + (isCz() ? "Fill in the blank" : "Choose the meaning") + "\".") + "</p>" +
       (isCz() && czN < entries.length ? '<p class="note">' + T("空所テストは、いま " + czN + " 語ぶん（花畑の順に " + czN + " 語目まで）できています。残りも順に追加していきます。", "Fill-in-the-blank questions are ready for " + czN + " words so far; the rest are being added in order.") + "</p>" : "") +
       '<div class="go"><button type="button" class="btn primary" id="auto"' + (left ? "" : " disabled") + ">" + T("スタート", "Start") + " <small>" + (left ? T("（おまかせ " + Math.min(opt.num, left) + " 問）", "(" + Math.min(opt.num, left) + " questions)") : T("（ぜんぶ花になりました）", "(all flowers)")) + "</small></button>" +
       '<button type="button" class="btn weakb" id="weak"' + (weak.length ? "" : " disabled") + ">" + T("苦手だけ", "Weak words only") + " <small>" + weak.length + T("語", "") + "</small></button></div>" +
@@ -760,14 +764,14 @@ document.addEventListener("keydown", function (ev) { if (askEl && ev.key === "Es
 // kind = "set"（1つの花畑）、"lv"（1つの Level）、"all"（すべて）。id は花畑の番号（0 から）か Level の番号（0 から）
 function askReset(kind, id) {
   var list = kind === "set" ? setList(id) : kind === "lv" ? lvList(id) : entries;
-  var name = kind === "set" ? T("花畑 " + (id + 1), "Field " + (id + 1)) : kind === "lv" ? "Level " + (id + 1) : T("すべての花畑", "all fields");
-  var k = counts(list), n = kind === "all" ? Object.keys(store.w).length : played(list);
+  var name = (kind === "set" ? T("花畑 " + (id + 1), "Field " + (id + 1)) : kind === "lv" ? "Level " + (id + 1) : T("すべての花畑", "all fields")) + (isCz() ? T("（空所テスト）", " (fill-in-the-blank)") : T("（意味を選ぶ）", " (meaning)"));
+  var k = counts(list), n = kind === "all" ? Object.keys(W()).length : played(list);
   if (!n) return ask(T(name + " には、まだ記録がありません", "There is no record for " + name + " yet"), [T("リセットするものがありません。", "There is nothing to reset.")]);
   ask(T(name + " をリセットしますか？", "Reset " + name + "?"),
     [T(name + "（" + k.n + "語）の記録を消して、ぜんぶ種にもどします。いま花は " + k.m + " 本、練習中は " + k.l + " 語です。", "This erases the record for " + name + " (" + k.n + " words) and turns every word back into a seed. Right now there are " + k.m + " flowers and " + k.l + " words in progress."),
      T("消した記録は元にもどせません。" + (kind === "all" ? "" : "ほかの花畑の記録はそのままです。"), "This cannot be undone." + (kind === "all" ? "" : " Other fields are not changed."))],
     T("リセットする", "Reset"), function () {
-      if (kind === "all") store.w = {}; else list.forEach(function (e) { delete store.w[e.w]; });
+      if (kind === "all") store[wKey()] = {}; else list.forEach(function (e) { delete W()[e.w]; });
       save();
       if (kind === "set") lvOpen[lvOf(id)] = true; else if (kind === "lv") lvOpen[id] = true;
       var y = window.scrollY; home(); window.scrollTo(0, y);
