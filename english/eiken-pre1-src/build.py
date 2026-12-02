@@ -9,6 +9,7 @@
 #   syn-NN.txt（1行 = 単語|=|英語での説明 か 単語|類義語|ちがいの説明）も読んで、13番目の項目（英語での説明と類義語）に入れます（まだ無い単語は空）。
 #   ipa-NN.txt（1行 = 単語|発音記号）も読んで、14番目の項目（発音記号）に入れます。
 #   意味は「よく使う順」に ； で区切って書きます（1番目が一番よく使う意味）。
+#   mean-NN.txt（1行 = 単語|追加の意味；追加の意味 [|新しい品詞]）も読んで、意味のうしろに足します（合計3つまで）。
 import json, re, glob, os, sys, unicodedata
 here = os.path.dirname(os.path.abspath(__file__))
 heads = json.load(open(os.path.join(here, "heads.json"), encoding="utf8"))
@@ -37,6 +38,32 @@ for f in sorted(glob.glob(os.path.join(here, "[0-9]*.txt"))):
         if not mean or not ja: errors.append(where + " 意味か訳が空: " + w)
         if re.search(r"[A-Za-z]{3,}", re.sub(r"GPS|UFO|DNA", "", ja)) and w not in (): errors.append(where + " 訳に英語が残っている: " + w)
         entries[w] = [w, pos, mean, ex, ja]
+# 意味の追加（mean-NN.txt の 1行 = 単語|追加の意味；追加の意味 [|新しい品詞]）。NN.txt の意味のうしろに足す（よく使う順のまま、合計3つまで）。
+#   よく使う意味があるときだけ書く（まれな意味は足さない）。品詞がふえるときは3項目めに「今の品詞/足す品詞」（例 adj/v）を書く
+added = {}
+for f in sorted(glob.glob(os.path.join(here, "mean-*.txt"))):
+    for n, line in enumerate(open(f, encoding="utf8"), 1):
+        line = line.rstrip("\n")
+        if not line.strip() or line.startswith("#"): continue
+        where = "%s:%d" % (os.path.basename(f), n)
+        parts = [x.strip() for x in line.split("|")]
+        if len(parts) not in (2, 3) or not parts[1]: errors.append(where + " 項目が2つか3つではありません: " + line[:40]); continue
+        w, more = parts[0], [x.strip() for x in parts[1].split("；")]
+        if w not in entries: errors.append(where + " 単語データにない単語: " + w); continue
+        if w in added: errors.append(where + " 2回出てくる単語: " + w); continue
+        old = entries[w][2].split("；")
+        if not all(more): errors.append(where + " 空の意味があります: " + w)
+        if len(old) + len(more) > 3: errors.append(where + " 意味が合計3つをこえます: %s（今 %d ＋ 追加 %d）" % (w, len(old), len(more)))
+        for x in more:
+            if x in old or more.count(x) > 1: errors.append(where + " 同じ意味が2回: " + w + " / " + x)
+            if re.search(r"[A-Za-z]{3,}", re.sub(r"（[^（）]*）", "", x)): errors.append(where + " 意味に英語が残っている: " + w + " / " + x)
+            if "〜" not in x and "～" in x: errors.append(where + " 「～」は「〜」で書く: " + w)
+        if len(parts) == 3:
+            np_ = parts[2]
+            if not set(np_.split("/")) <= POS or not np_.startswith(entries[w][1] + "/"): errors.append(where + " 新しい品詞は「今の品詞/足す品詞」で書く: " + w + " / " + np_)
+            else: entries[w][1] = np_
+        entries[w][2] = "；".join(old + more)
+        added[w] = len(more)
 cols = {}
 for f in sorted(glob.glob(os.path.join(here, "col-*.txt"))):
     for n, line in enumerate(open(f, encoding="utf8"), 1):

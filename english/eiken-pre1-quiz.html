@@ -240,6 +240,23 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .spk svg{width:18px;height:18px;flex:none}
 .spk.round{width:40px;padding:0;justify-content:center}
 .ask{text-align:center;color:var(--sub);font-size:.84rem;margin:0 0 10px}
+/* どっきり問題（ときどき出る、2番目・3番目によく使う意味の問題）の演出 */
+.dkb{display:inline-flex;align-items:center;gap:6px;margin:0 auto 10px;padding:3px 12px 3px 6px;border-radius:8px;background:#ff3b5c;color:#fff;font-weight:800;font-size:.84rem;letter-spacing:.05em;transform:rotate(-4deg);box-shadow:0 3px 0 #b3123a,0 8px 18px rgba(255,59,92,.35)}
+.dkb b{font-family:Inter,sans-serif;font-size:1rem;background:#ffe14d;color:#3a1500;border-radius:5px;padding:0 5px;line-height:1.35;letter-spacing:0}
+.ask.dk{color:#ff3b5c;font-weight:700}
+.dkf{position:fixed;inset:0;z-index:40;pointer-events:none;opacity:0;background:radial-gradient(circle at 50% 26%,rgba(255,225,77,.9),rgba(255,59,92,.55) 42%,rgba(255,59,92,0) 78%)}
+.dkp{position:absolute;left:50%;top:50%;z-index:3;font-family:Inter,sans-serif;font-weight:900;font-size:1.7rem;line-height:1;pointer-events:none;opacity:0;color:#ff3b5c}
+.dkp:nth-child(odd){color:#f5a800}
+@media (prefers-reduced-motion:no-preference){
+.dkb{animation:dkstamp .5s cubic-bezier(.2,1.5,.4,1) both}
+.word.dk .w{animation:dkshake .6s .1s both}
+.dkf{animation:dkflash .65s ease-out forwards}
+.dkp{animation:dkpop .95s cubic-bezier(.15,.8,.3,1) .12s forwards}
+}
+@keyframes dkstamp{0%{transform:rotate(-20deg) scale(3.4);opacity:0}55%{transform:rotate(-2deg) scale(.88);opacity:1}76%{transform:rotate(-6deg) scale(1.08)}100%{transform:rotate(-4deg) scale(1)}}
+@keyframes dkshake{0%,100%{transform:none}14%{transform:translate(-8px,2px) rotate(-2.5deg)}28%{transform:translate(7px,-2px) rotate(2deg)}42%{transform:translate(-6px,1px) rotate(-1.5deg)}58%{transform:translate(4px,-1px) rotate(1deg)}78%{transform:translate(-2px,0)}}
+@keyframes dkflash{0%{opacity:0}16%{opacity:1}100%{opacity:0}}
+@keyframes dkpop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}18%{opacity:1}70%{opacity:1}100%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--r)) scale(1.15);opacity:0}}
 .ask .mi{display:inline;font-size:.74rem;margin-left:4px}
 .ask .oth{display:block;margin-top:4px;font-size:.76rem;line-height:1.55;opacity:.9}
 .ask .oth>span{display:block}
@@ -676,6 +693,14 @@ function sfxPooSynth() {
   tone(196, t + 1.26, 1.2, "sawtooth", 0.07, 180);
 }
 var pooSound = makeSfx("sfx/poo.mp3", sfxPooSynth, 5.4);
+// どっきり問題が出たときの音：sfx/dokkiri.mp3（オリジナル。sfx/make_dokkiri.py で作りました）
+function sfxDokkiriSynth() {
+  var c = audioCtx(); if (!c) return; var t = c.currentTime + 0.01;
+  tone(420, t, 0.1, "sine", 0.08, 1300);
+  [164.81, 329.63, 392, 466.16].forEach(function (f) { tone(f, t + 0.1, 0.12, "sawtooth", 0.06); });
+  [82.41, 329.63, 392, 466.16, 554.37].forEach(function (f) { tone(f, t + 0.28, 0.7, "sawtooth", 0.06); });
+}
+var dokkiriSound = makeSfx("sfx/dokkiri.mp3", sfxDokkiriSynth, 1.2);
 var allClearSound = makeSfx("sfx/allclear.mp3", sfxAllClearSynth, 5.6);
 function sfxOk() { okSound.play(); }
 function sfxNg() { ngSound.play(); }
@@ -1003,11 +1028,11 @@ function question() {
     (cz ? '<div class="word cz"><p class="czs" lang="en">' + esc(cz[0]).replace(/\*([^*]+)\*/, '<span class="blank" id="blank" aria-label="' + T("空所", "blank") + '">&nbsp;</span>') + "</p>" +
       (retry || isWeak(e) ? '<div class="meta" style="justify-content:flex-start;min-height:0">' + '<span class="tagweak">' + (retry ? T("もう一度", "Once more") : T("苦手", "Weak")) + "</span></div>" : "") + "</div>" +
     '<p class="ask" id="ask">' + T("空所に入る単語はどれ？", "Which word fits the blank?") + "</p>"
-    : '<div class="word"><div class="w en" id="w" lang="en">' + esc(e.w) + "</div>" + (e.ipa ? '<div class="ipa" lang="en">' + ipaHtml(e) + "</div>" : "") +
+    : '<div class="word' + (round.mi ? " dk" : "") + '">' + (round.mi ? '<div class="dkb"><b>!?</b>' + T("どっきり問題", "Surprise!") + "</div>" : "") + '<div class="w en" id="w" lang="en">' + esc(e.w) + "</div>" + (e.ipa ? '<div class="ipa" lang="en">' + ipaHtml(e) + "</div>" : "") +
       '<div class="meta"><span class="pos">' + posText(e) + "</span>" +
       (retry ? '<span class="tagweak">' + T("もう一度", "Once more") + "</span>" : isWeak(e) ? '<span class="tagweak">' + T("苦手", "Weak") + "</span>" : "") +
       '<button type="button" class="spk round" id="sayw" aria-label="' + T("単語の発音を聞く", "Hear the word") + '">' + SPK + "</button></div></div>" +
-    '<p class="ask" id="ask">' + T("意味として正しいものはどれ？", "Which is the correct meaning?") + "</p>") +
+    '<p class="ask' + (round.mi ? " dk" : "") + '" id="ask">' + (round.mi ? T("いつもとちがう意味で出ているよ。正しいものはどれ？", "A less common meaning this time. Which is correct?") : T("意味として正しいものはどれ？", "Which is the correct meaning?")) + "</p>") +
     '<div class="flip" id="flip"><div class="flip-in">' +
       '<div class="face front"><div class="choices">' + round.opts.map(function (o, i) {
         return '<button type="button" class="choice' + (cz ? " en" : "") + '" data-choice="' + i + '"' + (cz ? ' lang="en"' : "") + '><span class="k">' + (i + 1) + "</span>" + esc(cz ? round.form[o.w] : label(o, o === e ? round.mi : 0)) + "</button>";
@@ -1032,6 +1057,21 @@ function question() {
       "</div></div></div></div>";
   setFaces(false);
   window.scrollTo(0, 0);
+  if (round.mi) dokkiri();
+}
+// どっきり問題（2番目・3番目によく使う意味の問題）が出た瞬間の演出：画面がぴかっと光り、単語がゆれて「!?」が飛びちる
+function dokkiri() {
+  if (opt.sfx) { dokkiriSound.play(); try { if (navigator.vibrate) navigator.vibrate([50, 40, 90]); } catch (e) {} }
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  var f = document.createElement("div"); f.className = "dkf"; f.setAttribute("aria-hidden", "true"); document.body.appendChild(f);
+  var box = app.querySelector(".word"), marks = [];
+  if (box) ["!", "?", "!?", "?", "!", "!?", "?", "!"].forEach(function (s, k) {
+    var m = document.createElement("span"), a = 2 * Math.PI * (k + Math.random() * 0.6) / 8, d = 90 + Math.random() * 60;
+    m.className = "dkp"; m.setAttribute("aria-hidden", "true"); m.textContent = s;
+    m.style.setProperty("--x", Math.round(Math.cos(a) * d * 1.25) + "px"); m.style.setProperty("--y", Math.round(Math.sin(a) * d * 0.6) + "px"); m.style.setProperty("--r", Math.round(Math.random() * 70 - 35) + "deg");
+    box.appendChild(m); marks.push(m);
+  });
+  setTimeout(function () { [f].concat(marks).forEach(function (x) { if (x.parentNode) x.parentNode.removeChild(x); }); }, 1300);
 }
 // 空所テストの答え：文と訳、正解の理由、ほかの3つが合わない理由（どれも単語の意味つき）
 function czHtml(e, cz) {
@@ -1076,6 +1116,7 @@ function answer(i) {
   if (gr && s1 !== s0) gr.innerHTML = gIcon(e, s1) + (s1 === 4 ? T("うんちになった…", "Turned into poop…") : s1 === 3 ? T("花がさいた！", "It bloomed!") : s1 > s0 ? T(G.name(s1) + "に育った", "Grew into a " + G.name(s1, true).toLowerCase()) : T(G.name(s1) + "にもどった", "Back to a " + G.name(s1, true).toLowerCase()));
   if (!ok) document.getElementById("yours").innerHTML = esc(T("選んだ答え：", "Your answer: ") + (round.cz ? (round.form[pick.w] || pick.w) + "（" + label(pick) + "）" : label(pick) + "（" + pick.w + "）")) + kyoTag(pick.w);
   var qEl = document.getElementById("ask");
+  qEl.classList.remove("dk");
   if (round.cz) qEl.textContent = e.w + " = " + label(e);
   else qEl.innerHTML = esc(e.w + " = " + label(e, round.mi)) + (round.mi ? '<small class="mi">' + T("（" + (round.mi + 1) + "番目によく使う意味）", "(meaning no. " + (round.mi + 1) + ")") + "</small>" : "") +
     '<span class="oth">' + round.opts.filter(function (o) { return o !== e; }).map(function (o) { return '<span><b lang="en">' + esc(o.w) + "</b> = " + esc(label(o)) + "</span>"; }).join("") + "</span>";
