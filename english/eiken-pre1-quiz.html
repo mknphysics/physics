@@ -160,6 +160,12 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 @keyframes finpop{0%{transform:scale(3.2);opacity:0;letter-spacing:.4em}55%{transform:scale(.92);opacity:1}100%{transform:none;letter-spacing:.02em}}
 @keyframes finfade{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}
 @keyframes fxpulse{0%,100%{text-shadow:0 0 10px rgba(255,200,40,.7)}50%{text-shadow:0 0 22px rgba(255,230,120,1),0 0 40px rgba(255,180,0,.7)}}
+.poo{margin:0 auto 14px;max-width:420px;padding:12px 14px;border-radius:16px;border:2px solid #8a5a2b;background:#f6ead9;color:#5a3a1a}
+.poo .g{width:40px;height:40px;margin:0 2px}
+.poo b{display:block;margin-top:4px;font-size:.95rem}
+@media (prefers-color-scheme:dark){.poo{background:#3a2a18;color:#f0d9b8}}
+@media (prefers-reduced-motion:no-preference){.poo .g{animation:poodrop .6s cubic-bezier(.3,1.6,.5,1) both}.poo .g:nth-child(2){animation-delay:.12s}.poo .g:nth-child(3){animation-delay:.24s}}
+@keyframes poodrop{0%{transform:translateY(-40px) scale(.4);opacity:0}100%{transform:none;opacity:1}}
 .opts{display:grid;gap:12px}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .opt>span{font-size:.9rem;font-weight:500}
@@ -541,8 +547,15 @@ function isMastered(e) { var r = rec(e); return r[0] >= 2 && r[1] === 0; }
 function mark(e, ok) {
   var r = rec(e).slice();
   r[2]++; r[3] = Date.now();
-  if (ok) { r[0] = Math.min(r[0] + 1, 9); if (r[1] > 0) r[1]--; }
-  else { r[0] = 0; r[1] = 2; }       // まちがえると苦手リストへ。2回続けて正解すると出る
+  // r[4] = 続けてまちがえた回数、r[5] = 1 / 2 は花畑での見え方を変える印（garden.js の stage）
+  if (ok) {
+    if (r[5] === 1) { r[0] = 0; r[5] = 2; }   // 1回正解で種にもどる（そこからまた育つ）
+    else { r[0] = Math.min(r[0] + 1, 9); r[5] = 0; }
+    if (r[1] > 0) r[1]--; r[4] = 0;
+  } else {                            // まちがえると苦手リストへ。2回続けて正解すると出る
+    r[0] = 0; r[1] = 2; r[4] = (r[4] || 0) + 1;
+    r[5] = r[4] >= 2 ? 1 : 0;
+  }
   W()[e.w] = r; save();
 }
 
@@ -762,7 +775,7 @@ function home() {
   var c = counts(entries), total = D.words.length;
   if (!clears()[wKey()] && allDone(doneNow())) { clears()[wKey()] = Date.now(); save(); }   // 前に全クリしていた場合も印をつける
   var weak = pool(entries).filter(isWeak), left = todo(pool(entries)).length, czN = Object.keys(CZ).length;
-  var gcount = [0, 0, 0, 0]; entries.forEach(function (e) { gcount[stage(e)]++; });
+  var gcount = [0, 0, 0, 0, 0]; entries.forEach(function (e) { gcount[stage(e)]++; });
   var cur = -1, lvIds = [];
   setIds.forEach(function (s, i) { (lvIds[Math.floor(i / lvSize)] = lvIds[Math.floor(i / lvSize)] || []).push(s); });
   var sets = lvIds.map(function (ids, i) {
@@ -796,7 +809,7 @@ function home() {
       '<div class="stat"><b>' + c.l + "</b><span>" + T("練習中", "In progress") + "</span></div>" +
       '<div class="stat w"><b>' + c.w + "</b><span>" + T("苦手リスト", "Weak list") + "</span></div></div>" +
       '<div class="bar"><i class="b-m" style="width:' + (100 * c.m / c.n) + '%"></i><i class="b-l" style="width:' + (100 * c.l / c.n) + '%"></i></div>' +
-      '<div class="glegend">' + gcount.map(function (n, s) { return "<span>" + G.icon("acknowledge", s) + G.name(s, lang === "en") + " <b>" + n + "</b></span>"; }).join("") + "</div>" +
+      '<div class="glegend">' + gcount.map(function (n, s) { return s === 4 && !n ? "" : "<span>" + G.icon("acknowledge", s) + G.name(s, lang === "en") + " <b>" + n + "</b></span>"; }).join("") + "</div>" +
       '<p class="bar-note">' + (c.n >= total ? T("見出し語 " + total + " 語すべて（花畑1〜" + setIds.length + "）で遊べます。", "All " + total + " headwords (fields 1–" + setIds.length + ") are ready.") : T("いま遊べるのは " + c.n + " 語（セット1〜" + setIds.length + "）です。見出し語は全部で " + total + " 語あり、残りは順に追加していきます。", c.n + " words (sets 1–" + setIds.length + ") are ready. There are " + total + " headwords in total; the rest will be added step by step.")) + "</p>" +
       '<div class="modes"><span>' + T("問題の形", "Question type") + "</span>" + seg("mode", [["mean", T("意味を選ぶ", "Choose the meaning")], ["cloze", T("例文の空所に入る単語を選ぶ", "Fill in the blank")]]) + "</div>" +
       '<p class="note">' + T("花畑の記録は問題の形ごとに別です。いま上に出ているのは「" + (isCz() ? "例文の空所に入る単語を選ぶ" : "意味を選ぶ") + "」の花畑です。", "Each question type has its own garden. The garden shown above is for \"" + (isCz() ? "Fill in the blank" : "Choose the meaning") + "\".") + "</p>" +
@@ -1036,7 +1049,7 @@ function answer(i) {
   if (!ok && opt.cat && !clip) showCat();
   if (ok && opt.owl) showPop("owl", 1600);
   var gr = document.getElementById("grow");
-  if (gr && s1 !== s0) gr.innerHTML = gIcon(e, s1) + (s1 === 3 ? T("花がさいた！", "It bloomed!") : s1 > s0 ? T(G.name(s1) + "に育った", "Grew into a " + G.name(s1, true).toLowerCase()) : T(G.name(s1) + "にもどった", "Back to a " + G.name(s1, true).toLowerCase()));
+  if (gr && s1 !== s0) gr.innerHTML = gIcon(e, s1) + (s1 === 4 ? T("うんちになった…", "Turned into poop…") : s1 === 3 ? T("花がさいた！", "It bloomed!") : s1 > s0 ? T(G.name(s1) + "に育った", "Grew into a " + G.name(s1, true).toLowerCase()) : T(G.name(s1) + "にもどった", "Back to a " + G.name(s1, true).toLowerCase()));
   if (!ok) document.getElementById("yours").innerHTML = esc(T("選んだ答え：", "Your answer: ") + (round.cz ? (round.form[pick.w] || pick.w) + "（" + label(pick) + "）" : label(pick) + "（" + pick.w + "）")) + kyoTag(pick.w);
   document.getElementById("ask").textContent = e.w + " = " + label(e);
   var bl = document.getElementById("blank"); if (bl) { bl.textContent = round.form[e.w]; bl.classList.add("fill"); }
@@ -1068,6 +1081,13 @@ function result() {
   var msg = rate === 1 ? T("1問もまちがえませんでした。この調子で花畑を広げよう。", "Not a single miss. Keep growing your garden.") : rate >= 0.8 ? T("いい調子。まちがえた単語は苦手リストに入りました。", "Nice work. The words you missed are now in your weak list.")
     : rate >= 0.5 ? T("あと少し。まちがえた単語は次も多めに出ます。", "Getting there. Missed words will come up more often.") : T("最初はこんなもの。裏返ったカードの例文を声に出して読むと残りやすいです。", "That is normal at first. Reading the example sentences aloud helps them stick.");
   var cur = round; cur.cur = null;
+  // 1回で8割以上まちがえたら（5問以上の回だけ）、その回に出た単語の花畑の花がぜんぶうんちになる（いまの問題の形の記録だけ）
+  var poo = 0, pooSets = {};
+  if (n >= 5 && (n - r) / n >= 0.8) {
+    cur.log.forEach(function (x) { pooSets[x.e.set] = true; });
+    entries.forEach(function (e) { if (pooSets[e.set] && stage(e) === 3) { var x = rec(e).slice(); x[0] = 0; x[4] = 0; x[5] = 1; W()[e.w] = x; poo++; } });
+    if (poo) save();
+  }
   var perfect = rate === 1, flowers = entries.filter(function (e) { return stage(e) === 3; }).length;
   var restN = todo(pool(cur.kind === "auto" ? entries : cur.base)).length;   // 「もう1回」で出せる単語の数（花になった単語は出ない）
   // この回で新しく完成した花畑と Level
@@ -1079,7 +1099,8 @@ function result() {
     return '<div class="cmp lvl"><b>Level ' + v + ' Complete!!</b><span class="tx">' + T("Level " + v + " の花畑 " + lvSize + " 個がぜんぶ完成しました", "All " + lvSize + " fields in Level " + v + " are complete") + '</span><i class="shine" aria-hidden="true"></i>' + SPARK.join("") + "</div>";
   }).join("") + (newSets.length ? '<div class="cmp"><b>Complete!!</b><span class="tx">' + T("花畑 " + newSets.map(function (s) { return s + 1; }).join("・") + " が完成しました", "Field " + newSets.map(function (s) { return s + 1; }).join(", ") + " is complete") + '</span><i class="shine" aria-hidden="true"></i>' + SPARK.join("") + "</div>" : "");
   var crown = perfect ? '<div class="crown">' + [0, 1, 2, 3, 4].map(function (k) { return '<i class="g g3 c' + k + '" aria-hidden="true"></i>'; }).join("") + '</div><p class="ttl">' + T("全問正解！", "Perfect score!") + "</p>" : "";
-  app.innerHTML = '<div class="card result' + (perfect ? " perfect" : "") + '">' + cmp + crown + '<div class="big">' + r + " <small>/ " + n + "</small></div><p>" + msg + "</p>" +
+  var pooHtml = poo ? '<div class="poo">' + '<i class="g g4"></i><i class="g g4"></i><i class="g g4"></i>' + "<b>" + T("花畑 " + Object.keys(pooSets).map(function (k) { return +k + 1; }).sort(function (a, b) { return a - b; }).join("・") + " の花 " + poo + " 本が、ぜんぶうんちになった…", "All " + poo + " flowers in field " + Object.keys(pooSets).map(function (k) { return +k + 1; }).sort(function (a, b) { return a - b; }).join(", ") + " turned into poop…") + "</b></div>" : "";
+  app.innerHTML = '<div class="card result' + (perfect ? " perfect" : "") + '">' + pooHtml + cmp + crown + '<div class="big">' + r + " <small>/ " + n + "</small></div><p>" + msg + "</p>" +
       '<div class="gsum">' + G.icon("acknowledge", round.bloom ? 3 : round.bud ? 2 : 1) + "<span>" + (round.bloom ? T("この回で " + round.bloom + " 本の花がさきました", round.bloom + " new flower" + (round.bloom > 1 ? "s" : "") + " this round") : round.bud ? T("この回で " + round.bud + " 本がつぼみになりました（次も正解すると花）", round.bud + " bud" + (round.bud > 1 ? "s" : "") + " this round (one more correct answer makes a flower)") : T("花畑を育てよう", "Keep growing your garden")) + "<small>" + T("花畑 " + flowers + " / " + D.words.length + " 本", "Garden: " + flowers + " / " + D.words.length + " flowers") + "</small></span></div></div>" +
     '<ul class="rlist">' + round.log.map(function (x) {
       return '<li><span class="mk ' + (x.ok ? "o" : "x") + '">' + (x.ok ? "○" : "×") + '</span><b lang="en">' + gIcon(x.e) + esc(x.e.w) + "</b><span>" + esc(label(x.e)) + kyoTag(x.e.w) + (!x.ok && x.pick ? '<small class="pk">' + T("選んだ答え：", "You chose: ") + '<b lang="en">' + esc(x.pick.w) + "</b>" + kyoTag(x.pick.w) + "</small>" : "") + "</span>" + favHtml(x.e.w, true) + "</li>";
