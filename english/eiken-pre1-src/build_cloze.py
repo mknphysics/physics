@@ -39,7 +39,9 @@ for f in sorted(glob.glob(os.path.join(here, "cloze-*.txt"))):
             lem, _, fm = k.partition(":"); fm = fm or lem
             if lem not in pos: errors.append(where + " まちがいの語が単語リストにない: " + w + " / " + lem); continue
             if lem == w or lem in [x[0] for x in ds]: errors.append(where + " まちがいの語が重なっています: " + w + " / " + lem)
-            if not (pos[lem] & pos[w]): errors.append(where + " まちがいの語の品詞がちがう: " + w + " / " + lem)
+            # 前置詞は単語リストに2語しかないので、副詞もまちがいの語にしてよい
+            okpos = pos[w] | ({"adv"} if "prep" in pos[w] else set())
+            if not (pos[lem] & okpos): errors.append(where + " まちがいの語の品詞がちがう: " + w + " / " + lem)
             if fm.lower() == form.lower(): errors.append(where + " まちがいの語の形が正解と同じ: " + w + " / " + fm)
             if not r or len(r) > 90: errors.append(where + " 不適な理由が空か長い（90字まで）: " + w + " / " + lem)
             if fm[:1].lower() != lem[:1].lower(): errors.append(where + " 形が見出し語とちがうかも: " + lem + " / " + fm)
