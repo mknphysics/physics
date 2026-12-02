@@ -34,5 +34,5 @@
   function stage(r) { if (!r || !r[2]) return 0; if (r[5] === 1) return 4; if (r[5] === 2) return 0; if (r[0] >= 2 && r[1] === 0) return 3; return r[0] >= 1 ? 2 : 1; }
   var NAME = [["種", "Seed"], ["芽", "Sprout"], ["つぼみ", "Bud"], ["花", "Flower"], ["うんち", "Poop"]];
   function icon(w, s, extra) { return '<i class="g g' + s + (s === 3 ? " c" + color(w) : "") + (extra ? " " + extra : "") + '" aria-hidden="true"></i>'; }
-  window.EikenGarden = { stage: stage, icon: icon, color: color, name: function (s, en) { return NAME[s][en ? 1 : 0]; }, PETAL: PETAL };
+  window.EikenGarden = { pooUrl: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">' + POO + "</svg>"), stage: stage, icon: icon, color: color, name: function (s, en) { return NAME[s][en ? 1 : 0]; }, PETAL: PETAL };
 })();

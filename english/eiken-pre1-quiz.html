@@ -165,6 +165,15 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .poo b{display:block;margin-top:4px;font-size:.95rem}
 @media (prefers-color-scheme:dark){.poo{background:#3a2a18;color:#f0d9b8}}
 @media (prefers-reduced-motion:no-preference){.poo .g{animation:poodrop .6s cubic-bezier(.3,1.6,.5,1) both}.poo .g:nth-child(2){animation-delay:.12s}.poo .g:nth-child(3){animation-delay:.24s}}
+.poo{position:relative}
+.poo .stink{position:absolute;top:0;font-style:normal;color:#7a5a1f;font-size:26px;font-weight:900;opacity:0;pointer-events:none}
+.poo .stink.k1{left:calc(50% - 64px)}.poo .stink.k2{left:calc(50% - 8px)}.poo .stink.k3{left:calc(50% + 46px)}
+@media (prefers-reduced-motion:no-preference){
+  .poo .stink{animation:stink 2.2s ease-in-out infinite}.poo .stink.k2{animation-delay:.7s}.poo .stink.k3{animation-delay:1.4s}
+  .result.shake{animation:pooshake .6s cubic-bezier(.36,.07,.19,.97) both}
+}
+@keyframes stink{0%{transform:translateY(16px) rotate(90deg);opacity:0}30%{opacity:.85}100%{transform:translateY(-14px) rotate(90deg) scaleY(-1);opacity:0}}
+@keyframes pooshake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-7px) rotate(-.6deg)}40%,60%{transform:translateX(7px) rotate(.6deg)}}
 @keyframes poodrop{0%{transform:translateY(-40px) scale(.4);opacity:0}100%{transform:none;opacity:1}}
 .opts{display:grid;gap:12px}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -396,7 +405,7 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 @media (prefers-reduced-motion:no-preference){.result.perfect .big{animation:pop .7s cubic-bezier(.2,1.6,.4,1) both}.result.perfect .crown .g{animation:bloom .6s cubic-bezier(.2,1.6,.4,1) both}.result.perfect .crown .g:nth-child(2){animation-delay:.08s}.result.perfect .crown .g:nth-child(3){animation-delay:.16s}.result.perfect .crown .g:nth-child(4){animation-delay:.24s}.result.perfect .crown .g:nth-child(5){animation-delay:.32s}}
 @keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
 @keyframes bloom{0%{transform:translateY(8px) scale(0);opacity:0}100%{transform:none;opacity:1}}
-.petals{position:fixed;inset:0;pointer-events:none;z-index:50}
+.petals{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
 
 .rlist span:last-child{color:var(--sub);min-width:0}
 </style>
@@ -652,6 +661,13 @@ function sfxAllClearSynth() {
   [698.46, 783.99].forEach(function (f, k) { tone(f, t + 1.25 + 0.2 * k, 0.18, "triangle", 0.15); });
   [523.25, 659.25, 783.99, 1046.5, 1568].forEach(function (f) { tone(f, t + 1.7, 2.2, "triangle", 0.08); });
 }
+// 花畑の花がぜんぶうんちになったときの音：sfx/poo.mp3（オリジナル。sfx/make_poo.py で作りました）
+function sfxPooSynth() {
+  var c = audioCtx(); if (!c) return; var t = c.currentTime + 0.01;
+  [233.08, 220, 207.65].forEach(function (f, k) { tone(f, t + 0.42 * k, 0.36, "sawtooth", 0.07); });
+  tone(196, t + 1.26, 1.2, "sawtooth", 0.07, 180);
+}
+var pooSound = makeSfx("sfx/poo.mp3", sfxPooSynth, 3.6);
 var allClearSound = makeSfx("sfx/allclear.mp3", sfxAllClearSynth, 5.6);
 function sfxOk() { okSound.play(); }
 function sfxNg() { ngSound.play(); }
@@ -950,7 +966,7 @@ document.addEventListener("keydown", function (ev) {
 function start(list, kind) {
   if (!list.length) return;
   rsOpen = false;   // 花畑のリセットの箱は、ゲームからもどったら閉じておく
-  perfectSound.stop(); allClearSound.stop(); var fin0 = document.querySelector(".fin"); if (fin0) fin0.parentNode.removeChild(fin0);
+  perfectSound.stop(); allClearSound.stop(); pooSound.stop(); var fin0 = document.querySelector(".fin"); if (fin0) fin0.parentNode.removeChild(fin0);
   catPrepare();
   round = { base: list.slice(), queue: list.slice(), pos: 0, total: list.length, log: [], again: {}, streak: 0, best: 0, right: 0, bloom: 0, bud: 0, kind: kind || "fixed", cz: isCz() };
   round.done0 = doneNow();
@@ -1097,7 +1113,7 @@ function result() {
     return '<div class="cmp lvl"><b>Level ' + v + ' Complete!!</b><span class="tx">' + T("Level " + v + " の花畑 " + lvSize + " 個がぜんぶ完成しました", "All " + lvSize + " fields in Level " + v + " are complete") + '</span><i class="shine" aria-hidden="true"></i>' + SPARK.join("") + "</div>";
   }).join("") + (newSets.length ? '<div class="cmp"><b>Complete!!</b><span class="tx">' + T("花畑 " + newSets.map(function (s) { return s + 1; }).join("・") + " が完成しました", "Field " + newSets.map(function (s) { return s + 1; }).join(", ") + " is complete") + '</span><i class="shine" aria-hidden="true"></i>' + SPARK.join("") + "</div>" : "");
   var crown = perfect ? '<div class="crown">' + [0, 1, 2, 3, 4].map(function (k) { return '<i class="g g3 c' + k + '" aria-hidden="true"></i>'; }).join("") + '</div><p class="ttl">' + T("全問正解！", "Perfect score!") + "</p>" : "";
-  var pooHtml = poo ? '<div class="poo">' + '<i class="g g4"></i><i class="g g4"></i><i class="g g4"></i>' + "<b>" + T("花畑 " + Object.keys(pooSets).map(function (k) { return +k + 1; }).sort(function (a, b) { return a - b; }).join("・") + " の花 " + poo + " 本が、ぜんぶうんちになった…", "All " + poo + " flowers in field " + Object.keys(pooSets).map(function (k) { return +k + 1; }).sort(function (a, b) { return a - b; }).join(", ") + " turned into poop…") + "</b></div>" : "";
+  var pooHtml = poo ? '<div class="poo"><i class="stink k1" aria-hidden="true">〰</i><i class="stink k2" aria-hidden="true">〰</i><i class="stink k3" aria-hidden="true">〰</i>' + '<i class="g g4"></i><i class="g g4"></i><i class="g g4"></i>' + "<b>" + T("花畑 " + Object.keys(pooSets).map(function (k) { return +k + 1; }).sort(function (a, b) { return a - b; }).join("・") + " の花 " + poo + " 本が、ぜんぶうんちになった…", "All " + poo + " flowers in field " + Object.keys(pooSets).map(function (k) { return +k + 1; }).sort(function (a, b) { return a - b; }).join(", ") + " turned into poop…") + "</b></div>" : "";
   app.innerHTML = '<div class="card result' + (perfect ? " perfect" : "") + '">' + pooHtml + cmp + crown + '<div class="big">' + r + " <small>/ " + n + "</small></div><p>" + msg + "</p>" +
       '<div class="gsum">' + G.icon("acknowledge", round.bloom ? 3 : round.bud ? 2 : 1) + "<span>" + (round.bloom ? T("この回で " + round.bloom + " 本の花がさきました", round.bloom + " new flower" + (round.bloom > 1 ? "s" : "") + " this round") : round.bud ? T("この回で " + round.bud + " 本がつぼみになりました（次も正解すると花）", round.bud + " bud" + (round.bud > 1 ? "s" : "") + " this round (one more correct answer makes a flower)") : T("花畑を育てよう", "Keep growing your garden")) + "<small>" + T("花畑 " + flowers + " / " + D.words.length + " 本", "Garden: " + flowers + " / " + D.words.length + " flowers") + "</small></span></div></div>" +
     '<ul class="rlist">' + round.log.map(function (x) {
@@ -1107,7 +1123,8 @@ function result() {
     '<div class="go">' + (restN ? '<button type="button" class="btn primary" id="again">' + T("もう1回", "Play again") + (cur.kind === "auto" ? "" : " <small>" + T("（残り " + restN + " 語）", "(" + restN + " left)") + "</small>") + "</button>" : "") + '<button type="button" class="btn' + (restN ? "" : " primary") + '" id="home">' + T("ホームにもどる", "Back to home") + "</button></div>";
   round.answered = true; round.flipped = false;
   window.scrollTo(0, 0);
-  if (allNew) grandFinale(wKey());
+  if (poo) pooRain();
+  else if (allNew) grandFinale(wKey());
   else if (perfect || cmp) celebrate(newLv.length > 0);
 }
 
@@ -1261,6 +1278,45 @@ function celebrate(gold) {
       ctx.fillStyle = p.c; ctx.beginPath(); ctx.ellipse(0, 0, p.r, p.r * 0.62, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
     });
     if (age < 4200 && cv.parentNode) requestAnimationFrame(frame); else if (cv.parentNode) cv.parentNode.removeChild(cv);
+  }
+  requestAnimationFrame(frame);
+}
+
+// ---------- 花畑の花がうんちになったとき：うんちが降ってきて、ぼとっと積もる＋画面がゆれる＋がっかりの音 ----------
+function pooRain() {
+  if (opt.sfx) pooSound.play();
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var card = app.querySelector(".result");
+  if (reduce) return;
+  setTimeout(function () { if (card) { card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake"); } }, 450);
+  var img = new Image(); img.src = G.pooUrl;
+  var cv = document.createElement("canvas"), ctx = cv.getContext && cv.getContext("2d"); if (!ctx) return;
+  cv.className = "petals"; cv.setAttribute("aria-hidden", "true"); document.body.appendChild(cv);
+  var dpr = Math.min(window.devicePixelRatio || 1, 2), Wd = innerWidth, H = innerHeight;
+  cv.width = Wd * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+  var ps = [], i, floor = H - 6;
+  for (i = 0; i < 60; i++) {
+    var sz = 26 + Math.random() * 30;
+    ps.push({ x: Math.random() * Wd, y: -sz - Math.random() * H * 0.55, vy: 3 + Math.random() * 3, vx: (Math.random() - 0.5) * 0.8, s: sz, rot: (Math.random() - 0.5) * 0.6, vr: (Math.random() - 0.5) * 0.06, sq: 0, b: 0 });
+  }
+  var t0 = performance.now(), last = t0;
+  function frame(now) {
+    var dt = Math.min((now - last) / 16.7, 3), age = now - t0; last = now;
+    ctx.clearRect(0, 0, Wd, H);
+    ctx.globalAlpha = age > 3600 ? Math.max(0, 1 - (age - 3600) / 700) : 1;
+    ps.forEach(function (p) {
+      p.vy += 0.35 * dt; p.y += p.vy * dt; p.x += p.vx * dt; p.rot += p.vr * dt;
+      if (p.y + p.s / 2 > floor) {   // 下に落ちたら、ぼよんと少しはねてつぶれる
+        p.y = floor - p.s / 2;
+        if (p.vy > 2) { p.sq = 1; p.b++; }
+        p.vy = p.b < 3 ? -p.vy * 0.35 : 0; p.vx *= 0.6; p.vr *= 0.5;
+      }
+      p.sq = Math.max(0, p.sq - 0.08 * dt);
+      ctx.save(); ctx.translate(p.x, p.y + p.s / 2); ctx.rotate(p.rot); ctx.scale(1 + 0.35 * p.sq, 1 - 0.3 * p.sq);
+      if (img.complete) ctx.drawImage(img, -p.s / 2, -p.s, p.s, p.s);
+      ctx.restore();
+    });
+    if (age < 4300 && cv.parentNode) requestAnimationFrame(frame); else if (cv.parentNode) cv.parentNode.removeChild(cv);
   }
   requestAnimationFrame(frame);
 }
