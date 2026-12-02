@@ -93,6 +93,8 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .set{position:relative}
 .set.done{border-color:#e6b422;background:linear-gradient(160deg,#fff6d2,var(--surface) 60%,#ffefb8);box-shadow:0 0 0 1px #e6b422,0 0 8px rgba(240,190,50,.4);overflow:hidden}
 .set.done span.cp{font-family:Inter,sans-serif;font-weight:900;font-size:.68rem;letter-spacing:.02em;color:#c27d00}
+.set.last,.set.done.last{border-color:var(--accent);box-shadow:0 0 0 1px rgba(79,124,255,.7),0 0 8px rgba(79,124,255,.3)}
+.lvmini i.l{box-shadow:0 0 0 2px rgba(79,124,255,.75)}
 .set .twk.s1{left:5px;top:4px;font-size:10px}.set .twk.s2{right:5px;top:22px;font-size:8px}
 @media (prefers-color-scheme:dark){
   .lv.lvdone{background:linear-gradient(135deg,#3b2f0a,var(--surface) 50%,#352a08)}
@@ -105,10 +107,14 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
   .lv.lvdone{animation:lvglow 2.4s ease-in-out infinite}
   .shine{animation:lvshine 3s ease-in-out infinite}
   .set .shine{animation-duration:3.6s}
+  .set.last{animation:lastglow 2.8s ease-in-out infinite}
+  .lvmini i.l{animation:lastdot 2.8s ease-in-out infinite}
   .twk{animation:twinkle 1.6s ease-in-out infinite}
   .twk.s2{animation-delay:.35s}.twk.s3{animation-delay:.7s}.twk.s4{animation-delay:1.05s}.twk.s5{animation-delay:.5s}
   .cmp{animation:pop .7s cubic-bezier(.2,1.6,.4,1) both}
 }
+@keyframes lastglow{0%,100%{box-shadow:0 0 0 1px rgba(79,124,255,.45),0 0 3px rgba(79,124,255,.12)}50%{box-shadow:0 0 0 2px rgba(79,124,255,.9),0 0 14px rgba(79,124,255,.5)}}
+@keyframes lastdot{0%,100%{box-shadow:0 0 0 1px rgba(79,124,255,.35)}50%{box-shadow:0 0 0 2px rgba(79,124,255,.95),0 0 5px rgba(79,124,255,.6)}}
 @keyframes lvglow{0%,100%{box-shadow:0 0 0 1px #e6b422,0 0 10px rgba(240,190,50,.35)}50%{box-shadow:0 0 0 1px #f5c211,0 0 24px rgba(255,205,60,.8)}}
 @keyframes lvshine{0%{background-position:150% 0}55%,100%{background-position:-50% 0}}
 @keyframes twinkle{0%,100%{transform:scale(.3) rotate(0);opacity:.15}50%{transform:scale(1.15) rotate(45deg);opacity:1}}
@@ -645,7 +651,14 @@ function mark(e, ok) {
     r[0] = 0; r[1] = 2; r[4] = (r[4] || 0) + 1;
     r[5] = r[4] >= 2 ? 1 : 0;
   }
-  W()[e.w] = r; save();
+  W()[e.w] = r;
+  if (round) {   // 直前にやっていた花畑（この回でいちばん多く答えた花畑）をおぼえておく → ホームで軽く光らせる
+    var sc = round.sc || (round.sc = {}), top = round.top;
+    sc[e.set] = (sc[e.set] || 0) + 1;
+    if (top === undefined || sc[e.set] >= sc[top]) round.top = top = e.set;
+    (store.last || (store.last = {}))[wKey()] = top;
+  }
+  save();
 }
 
 function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
@@ -886,7 +899,7 @@ var SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 var app = document.getElementById("app");
 var round = null;
 // Level：花畑（20語のセット）84個を、順番どおりに 6 つに分ける（1つの Level に14個）
-var LV_N = 6, lvSize = Math.ceil(Math.ceil(D.words.length / SET) / LV_N), lvOpen = {}, lvCur;
+var LV_N = 6, lvSize = Math.ceil(Math.ceil(D.words.length / SET) / LV_N), lvOpen = {}, lvCur, lastSeen;
 function lvOf(setId) { return SETOF ? SETLV[setId] : Math.floor(setIds.indexOf(setId) / lvSize); }
 function lvName(i) { return LVNAME[i] ? T(LVNAME[i][0], LVNAME[i][1]) : "Level " + (i + 1); }
 function lvSets(i) { return setIds.filter(function (s) { return lvOf(s) === i; }).length; }
@@ -932,15 +945,17 @@ function home() {
   if (!clears()[wKey()] && allDone(doneNow())) { clears()[wKey()] = Date.now(); save(); }   // 前に全クリしていた場合も印をつける
   var weak = pool(entries).filter(isWeak), left = todo(pool(entries)).length, czN = Object.keys(CZ).length;
   var gcount = [0, 0, 0, 0, 0]; entries.forEach(function (e) { gcount[stage(e)]++; });
-  var cur = -1, lvIds = [];
+  var cur = -1, lvIds = [], last = (store.last || {})[wKey()];
+  if (setIds.indexOf(last) < 0) last = -1;
+  if (last >= 0 && lastSeen !== wKey() + last) { lvOpen[lvOf(last)] = true; lastSeen = wKey() + last; }   // 直前の花畑がある Level は開いておく
   setIds.forEach(function (s) { var L = lvOf(s); (lvIds[L] = lvIds[L] || []).push(s); });
   var sets = lvIds.map(function (ids, i) {
     var m = 0, n = 0, dn = 0, mini = "";
     var html = ids.map(function (s) {
       var list = entries.filter(function (e) { return e.set === s; }), k = counts(list), ok = k.m === k.n;
       m += k.m; n += k.n; if (ok) dn++;
-      mini += '<i class="' + (ok ? "d" : k.m + k.l ? "p" : "") + '"></i>';
-      return '<button type="button" class="set' + (ok ? " done" : "") + '" data-set="' + s + '" aria-label="' + T("花畑" + (s + 1) + (ok ? "（完成）" : "（花 " + k.m + " / " + k.n + "）"), "Field " + (s + 1) + (ok ? " (complete)" : " (" + k.m + " / " + k.n + " flowers)")) + '"><b>' + (s + 1) + "</b>" + (ok ? '<span class="cp">Complete!</span>' : "<span>" + k.m + " / " + k.n + "</span>") + '<div class="plot">' + list.map(function (e) { return gIcon(e); }).join("") + "</div>" + (ok ? '<i class="shine" aria-hidden="true"></i>' + SPARK[0] + SPARK[1] : "") + "</button>";
+      mini += '<i class="' + (ok ? "d" : k.m + k.l ? "p" : "") + (s === last ? " l" : "") + '"></i>';
+      return '<button type="button" class="set' + (ok ? " done" : "") + (s === last ? " last" : "") + '" data-set="' + s + '" aria-label="' + T("花畑" + (s + 1) + (ok ? "（完成）" : "（花 " + k.m + " / " + k.n + "）") + (s === last ? "、直前にやっていた花畑" : ""), "Field " + (s + 1) + (ok ? " (complete)" : " (" + k.m + " / " + k.n + " flowers)") + (s === last ? ", the field you played last" : "")) + '"><b>' + (s + 1) + "</b>" + (ok ? '<span class="cp">Complete!</span>' : "<span>" + k.m + " / " + k.n + "</span>") + '<div class="plot">' + list.map(function (e) { return gIcon(e); }).join("") + "</div>" + (ok ? '<i class="shine" aria-hidden="true"></i>' + SPARK[0] + SPARK[1] : "") + "</button>";
     }).join("");
     var done = m === n;
     if (!done && cur < 0) cur = i;
@@ -974,7 +989,7 @@ function home() {
       '<button type="button" class="btn weakb" id="weak"' + (weak.length ? "" : " disabled") + ">" + T("苦手だけ", "Weak words only") + " <small>" + weak.length + T("語", "") + "</small></button></div>" +
       '<p class="note">' + T("花になった単語（2回続けて正解した単語）は、もう出題されません。まだ花になっていない単語だけが出ます。まちがえた単語は苦手リストに入り、「スタート」でも多めに出ます。2回続けて正解するとリストから出ます。記録はこの端末に保存されるので、次に開いたときも続きからできます。", "Words that have become flowers (two correct answers in a row) are no longer asked. Only words that are not flowers yet come up. Words you miss go into the weak list and come up more often. Two correct answers in a row remove a word from the list. Your record is saved on this device, so you can continue next time.") + "</p></div>" +
     "<h2>" + T("単語の花畑", "Word garden") + "<small>" + T("Level を押すと開きます。花畑を押すと練習できます", "Tap a level to open it, then tap a field to practice") + "</small></h2>" +
-    '<p class="note gnote">' + T("1マスが1語です。答えるたびに 種 → 芽 → つぼみ → 花 と育ち、2回続けて正解すると花がさきます（まちがえると芽にもどります）。" + (SETOF ? setIds.length + "個の花畑を Level と分野ごとに分けています。" : setIds.length + "個の花畑を Level 1〜" + lvIds.length + " に分けています（1つの Level に花畑" + lvSize + "個）。") + "花畑が花でうまると Complete! になり、Level の花畑がぜんぶ完成すると、その Level がきらきら光ります。花畑を押すと、その花畑のまだ花になっていない単語だけが出ます。やり直したいときは、下の「花畑のリセット」を使ってください。", "Each square is one word. Words grow seed → sprout → bud → flower as you answer; two correct answers in a row make a flower (a miss sends it back to a sprout). " + (SETOF ? "The " + setIds.length + " fields are grouped into levels and subject areas. " : "The " + setIds.length + " fields are grouped into Levels 1–" + lvIds.length + " (" + lvSize + " fields each). ") + "A field filled with flowers becomes Complete!, and a level sparkles when all of its fields are complete. Tapping a field asks only the words in it that are not flowers yet. To start a field over, use \"Reset the garden\" below.") + "</p>" +
+    '<p class="note gnote">' + T("1マスが1語です。答えるたびに 種 → 芽 → つぼみ → 花 と育ち、2回続けて正解すると花がさきます（まちがえると芽にもどります）。" + (SETOF ? setIds.length + "個の花畑を Level と分野ごとに分けています。" : setIds.length + "個の花畑を Level 1〜" + lvIds.length + " に分けています（1つの Level に花畑" + lvSize + "個）。") + "花畑が花でうまると Complete! になり、Level の花畑がぜんぶ完成すると、その Level がきらきら光ります。花畑を押すと、その花畑のまだ花になっていない単語だけが出ます。直前にやっていた花畑は、青くゆっくり光ります。やり直したいときは、下の「花畑のリセット」を使ってください。", "Each square is one word. Words grow seed → sprout → bud → flower as you answer; two correct answers in a row make a flower (a miss sends it back to a sprout). " + (SETOF ? "The " + setIds.length + " fields are grouped into levels and subject areas. " : "The " + setIds.length + " fields are grouped into Levels 1–" + lvIds.length + " (" + lvSize + " fields each). ") + "A field filled with flowers becomes Complete!, and a level sparkles when all of its fields are complete. Tapping a field asks only the words in it that are not flowers yet. The field you played last glows softly in blue. To start a field over, use \"Reset the garden\" below.") + "</p>" +
     '<div class="lvs">' + sets + "</div>" + resetBox(lvIds) +
     (weak.length ? "<h2>" + T("苦手リスト", "Weak list") + "<small>" + T("押すと発音が聞けます", "Tap to hear") + '</small></h2><div class="weaklist">' + weak.map(function (e) { return '<button type="button" class="chip" data-say="' + esc(e.w) + '" title="' + esc(e.means.join("；")) + '">' + esc(e.w) + "</button>"; }).join("") + "</div>" : "") +
     "<h2>" + T("設定", "Settings") + '</h2><div class="card opts">' +
@@ -1046,7 +1061,7 @@ function askReset(kind, id) {
     [T(name + "（" + k.n + "語）の記録を消して、ぜんぶ種にもどします。いま花は " + k.m + " 本、練習中は " + k.l + " 語です。", "This erases the record for " + name + " (" + k.n + " words) and turns every word back into a seed. Right now there are " + k.m + " flowers and " + k.l + " words in progress."),
      T("消した記録は元にもどせません。" + (kind === "all" ? "" : "ほかの花畑の記録はそのままです。"), "This cannot be undone." + (kind === "all" ? "" : " Other fields are not changed."))],
     T("リセットする", "Reset"), function () {
-      if (kind === "all") store[wKey()] = {}; else list.forEach(function (e) { delete W()[e.w]; });
+      if (kind === "all") { store[wKey()] = {}; if (store.last) delete store.last[wKey()]; } else list.forEach(function (e) { delete W()[e.w]; });
       save();
       if (kind === "set") lvOpen[lvOf(id)] = true; else if (kind === "lv") lvOpen[id] = true;
       var y = window.scrollY; home(); window.scrollTo(0, y);
