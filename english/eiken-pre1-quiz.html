@@ -234,11 +234,21 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .ipa{font-family:Inter,"Noto Sans","Segoe UI","Helvetica Neue",Arial,sans-serif;color:var(--sub);font-size:1.05rem;line-height:1.4;margin:2px 0 0}
 .ipa i{font-style:normal;font-family:"Noto Sans JP",sans-serif;font-size:.68em;font-weight:700;border:1px solid var(--line);border-radius:5px;padding:0 4px;margin:0 4px 0 6px;vertical-align:1px}
 .ipa .nb{white-space:nowrap;display:inline-block}
+.ipa{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;margin-top:6px}
+.ipab{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--surface);color:var(--sub);border-radius:999px;min-height:34px;padding:3px 12px 3px 5px;font:inherit;line-height:1.3;text-align:left;cursor:pointer}
+.ipab b{font-family:"Noto Sans JP",sans-serif;font-size:.7rem;font-weight:700;background:var(--accent);color:#fff;border-radius:999px;min-width:24px;height:24px;display:grid;place-items:center;padding:0 5px;flex:none}
+.ipab[data-acc="uk"] b{background:#b4532a}
+.ipab svg{width:15px;height:15px;flex:none;opacity:.75}
+.ipab:active{transform:scale(.97)}
 .edef{margin:0;font-family:Inter,"Noto Sans JP",sans-serif;font-size:.95rem;line-height:1.55}
 .syn{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:8px}
 .syn li{border-left:3px solid rgba(127,127,127,.3);padding:1px 0 1px 10px}
 .syn b{display:block;font-family:Inter,"Noto Sans JP",sans-serif;font-weight:700;font-size:.98rem;color:var(--accent);line-height:1.4}
 .syn span{display:block;font-size:.86rem;line-height:1.6}
+.syn .sen{margin:4px 0 0;font-family:Inter,"Noto Sans JP",sans-serif;font-weight:500;font-size:.93rem;line-height:1.5}
+.syn .sen b{display:inline;font-size:inherit;font-weight:800}
+.syn .sen i{font-style:normal;font-family:"Noto Sans JP",sans-serif;font-size:.68rem;font-weight:700;color:var(--sub);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-right:6px;vertical-align:1px}
+.syn .sja{margin:1px 0 0;font-size:.82rem;color:var(--sub);line-height:1.5}
 .use .sxt{margin:12px 0 0;font-size:.78rem;font-weight:700;color:var(--sub)}
 .use .sx{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:9px}
 .use .sx li{border-left:3px solid rgba(127,127,127,.3);padding:1px 0 1px 10px}
@@ -345,14 +355,19 @@ function synHtml(e, tag) {
   if (!e.syn) return "";
   return "<" + tag + ' class="lab">' + T("英語での説明（英英辞典ふう）", "DEFINITION IN ENGLISH") + "</" + tag + '><p class="edef" lang="en">' + esc(e.syn[0]).split(" / ").join("<br>") + "</p>" +
     (e.syn[1].length ? "<" + tag + ' class="lab">' + T("類義語とのちがい", "SIMILAR WORDS") + "</" + tag + '><ul class="syn">' + e.syn[1].map(function (x) {
-      return '<li><b lang="en">' + esc(x[0]) + "</b><span>" + esc(x[1]) + "</span></li>";
+      return '<li><b lang="en">' + esc(x[0]) + "</b><span>" + esc(x[1]) + "</span>" + (x[2] ? '<p class="sen" lang="en"><i>' + T("例", "e.g.") + "</i>" + esc(x[2]).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="sja">' + esc(x[3]) + "</p>" : "") + "</li>";
     }).join("") + "</ul>" : "");
 }
-// 発音記号（品詞で発音が変わる語は「動 /…/ 名 /…/」のように並べる）
+// 発音記号：「米」と「英」をならべ、おすとその発音が鳴る。データは「米|英」（同じときは米だけ）。品詞で発音が変わる語は「動 /…/ 名 /…/」
+function ipaForms(t) {
+  var P = { n: ["名", "n."], v: ["動", "v."], adj: ["形", "adj."], adv: ["副", "adv."] };
+  return t.split(";").map(function (x) { var i = x.indexOf(":"); return '<span class="nb">' + (i > 0 ? "<i>" + T(P[x.slice(0, i)][0], P[x.slice(0, i)][1]) + "</i>" : "") + "/" + esc(x.slice(i + 1)) + "/</span>"; }).join(" ");
+}
 function ipaHtml(e) {
   if (!e.ipa) return "";
-  var P = { n: ["名", "n."], v: ["動", "v."], adj: ["形", "adj."], adv: ["副", "adv."] };
-  return e.ipa.split(";").map(function (x) { var i = x.indexOf(":"); return '<span class="nb">' + (i > 0 ? "<i>" + T(P[x.slice(0, i)][0], P[x.slice(0, i)][1]) + "</i>" : "") + "/" + esc(x.slice(i + 1)) + "/</span>"; }).join(" ");
+  var a = e.ipa.split("|"), us = a[0], uk = a[1] || a[0];
+  function chip(acc, lab, name, t) { return '<button type="button" class="ipab" data-acc="' + acc + '" aria-label="' + name + '"><b>' + lab + "</b>" + SPK + '<span lang="en">' + ipaForms(t) + "</span></button>"; }
+  return chip("us", T("米", "US"), T("アメリカ英語の発音を聞く", "Hear it in American English"), us) + chip("uk", T("英", "UK"), T("イギリス英語の発音を聞く", "Hear it in British English"), uk);
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
@@ -508,9 +523,9 @@ function pickVoice(accent) {
   for (i = 0; i < c.length; i++) if (c[i].localService) return c[i];   // 端末に入っている声を優先（ネットの声は鳴らないことがある）
   return c[0];
 }
-function tts(text, rate) {
+function tts(text, rate, acc) {
   if (!synth) return;
-  var accent = opt.voice === "en-GB" ? "en-GB" : "en-US";
+  var accent = acc || (opt.voice === "en-GB" ? "en-GB" : "en-US");
   function go() {
     try {
       var u = new SpeechSynthesisUtterance(String(text).replace(/\*/g, ""));
@@ -529,17 +544,19 @@ function stopVoice() {
   if (voiceEl) try { voiceEl.onerror = null; voiceEl.pause(); } catch (e) {}
   if (synth && (synth.speaking || synth.pending)) try { synth.cancel(); } catch (e) {}
 }
-// e の単語（kind = "w"）か例文（kind = "s"）を読む。slow = ゆっくり、delay = 何ミリ秒後に鳴らすか（効果音のあと）
+// e の単語（kind = "w"。イギリス英語は "wuk"）か例文（kind = "s"）を読む。slow = ゆっくり、delay = 何ミリ秒後に鳴らすか（効果音のあと）
 function say(e, kind, slow, delay) {
   if (!e) return;
   stopVoice();
-  var token = sayToken, text = kind === "w" ? e.w : e.ex, rate = slow ? 0.6 : kind === "w" ? 0.9 : 0.95;
-  if (opt.voice !== "file" || !voiceEl) {
-    if (delay) sayTimer = setTimeout(function () { if (token === sayToken) tts(text, rate); }, delay); else tts(text, rate);
+  var token = sayToken, isW = kind !== "s", text = isW ? e.w : e.ex, rate = slow ? 0.6 : isW ? 0.9 : 0.95;
+  var acc = kind === "wuk" ? "en-GB" : kind === "wus" ? "en-US" : null;   // 「米」「英」のボタンは、設定に関係なくその発音で読む
+  if (kind === "wus") kind = "w";
+  if (opt.voice !== "file" || !voiceEl || (kind === "wuk" && (D.ukTts || []).indexOf(e.w) >= 0)) {   // 音声ファイルのない語は端末の読み上げで
+    if (delay) sayTimer = setTimeout(function () { if (token === sayToken) tts(text, rate, acc); }, delay); else tts(text, rate, acc);
     return;
   }
   var failed = false, started = false, fell = false;
-  function fallback() { if (fell || token !== sayToken) return; fell = true; tts(text, rate); }
+  function fallback() { if (fell || token !== sayToken) return; fell = true; tts(text, rate, acc); }
   function start() {
     if (token !== sayToken) return;
     started = true;
@@ -643,7 +660,7 @@ function home() {
       '<div class="opt"><span>' + T("正解したときにフクロウを出す", "Show the owl when you are right") + "</span>" + seg("owl", [[true, "ON"], [false, "OFF"]]) + "</div>" +
       '<div class="opt"><span>' + T("まちがえたときに猫ミームを出す", "Show a cat meme when you miss") + "</span>" + seg("cat", [[true, "ON"], [false, "OFF"]]) + "</div>" +
       '<div class="opt"><span>' + T("おまかせの問題数", "Questions per round") + "</span>" + seg("num", [[10, "10"], [20, "20"]]) + "</div>" +
-      '<p class="note">' + T("「録音の声」は、あらかじめ作っておいた音声ファイルを鳴らします（おすすめ）。「端末の声」は、スマホやパソコンの読み上げ機能を使います（iPhone ではマナーモードだと鳴りません）。録音の声は Piper TTS（LibriTTS-R、CC BY 4.0）で作った合成音声です。", "\"Recorded\" plays audio files prepared in advance (recommended). \"Device\" uses your phone or computer's speech function (on iPhone it is silent in silent mode). The recorded voice is synthetic speech made with Piper TTS (LibriTTS-R, CC BY 4.0).") + "</p>" +
+      '<p class="note">' + T("「録音の声」は、あらかじめ作っておいた音声ファイルを鳴らします（おすすめ）。「端末の声」は、スマホやパソコンの読み上げ機能を使います（iPhone ではマナーモードだと鳴りません）。録音の声は Piper TTS（アメリカ英語：LibriTTS-R、CC BY 4.0／イギリス英語：en_GB-cori、パブリックドメイン）で作った合成音声です。発音記号の「米」「英」をおすと、それぞれの発音が聞けます。", "\"Recorded\" plays audio files prepared in advance (recommended). \"Device\" uses your phone or computer's speech function (on iPhone it is silent in silent mode). The recorded voice is synthetic speech made with Piper TTS (LibriTTS-R, CC BY 4.0).") + "</p>" +
     "</div>" +
     '<div class="linkrow"><a class="btn" href="eiken-pre1-list.html">' + T("単語リストを見る", "See the word list") + " →</a></div>" +
     '<button type="button" class="reset" id="reset">' + T("記録を消して最初からにする", "Erase my record and start over") + "</button>";
@@ -676,6 +693,8 @@ app.addEventListener("click", function (ev) {
   if (t.dataset.choice) return answer(+t.dataset.choice);
   if (t.id === "next" || t.id === "next2") return next();
   if (t.id === "sayw" || t.id === "sayw2") return say(round.cur, "w");
+  if (t.id === "saywuk") return say(round.cur, "wuk");
+  var ib = t.closest ? t.closest(".ipab") : null; if (ib) return say(round.cur, ib.dataset.acc === "uk" ? "wuk" : "wus");
   if (t.id === "saye") return say(round.cur, "s");
   if (t.id === "says") return say(round.cur, "s", true);
 });
@@ -725,7 +744,7 @@ function question() {
         (K.words[e.w] ? '<p class="kyo"><span class="kt">' + T("共通テストに出題", "In the Common Test") + "</span><span>" + kyoLine(e.w) + "</span></p>" : "") +
         '<div class="lab">' + T("意味（よく使う順）", "MEANINGS (MOST COMMON FIRST)") + '</div><ol class="means">' + e.means.map(function (m) { return "<li><span>" + esc(m) + "</span></li>"; }).join("") + "</ol>" +
         '<div class="lab">' + T("例文", "EXAMPLE") + '</div><div class="exrow"><div><p class="ex" lang="en">' + exHtml + '</p><p class="exja">' + esc(e.ja) + "</p></div>" + pic(e) + "</div>" +
-        '<div class="say"><button type="button" class="spk" id="sayw2">' + SPK + T("単語", "Word") + '</button><button type="button" class="spk" id="saye">' + SPK + T("例文", "Sentence") + '</button><button type="button" class="spk" id="says">' + SPK + T("例文（ゆっくり）", "Sentence (slow)") + "</button></div>" +
+        '<div class="say"><button type="button" class="spk" id="sayw2">' + SPK + T("単語（米）", "Word (US)") + '</button><button type="button" class="spk" id="saywuk">' + SPK + T("単語（英）", "Word (UK)") + '</button><button type="button" class="spk" id="saye">' + SPK + T("例文", "Sentence") + '</button><button type="button" class="spk" id="says">' + SPK + T("例文（ゆっくり）", "Sentence (slow)") + "</button></div>" +
         (e.ex2 ? '<div class="lab">' + T("例文2", "EXAMPLE 2") + '</div><p class="ex" lang="en">' + esc(e.ex2).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="exja">' + esc(e.ex2ja) + "</p>" : "") +
         (e.cols.length ? '<div class="lab">' + T("よく使う組み合わせ", "COMMON COLLOCATIONS") + '</div><ul class="cols">' + e.cols.map(function (c) { return '<li><b lang="en">' + esc(c[0]) + "</b><span>" + esc(c[1]) + "</span></li>"; }).join("") + "</ul>" : "") +
         (e.ety ? '<div class="lab">' + T("語源", "WORD ORIGIN") + '</div><p class="ety">' + esc(e.ety) + "</p>" : "") +

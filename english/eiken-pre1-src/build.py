@@ -140,18 +140,30 @@ for w in entries:
 # 13番目：英語での説明と類義語（syn-NN.txt）。まだ無い単語は空
 #   単語|=|英語での説明（英英辞典ふうに、自分のことばでやさしい英語で書く。辞書の文をうつさない。意味が2つあるときは「 / 」で区切る。見出し語そのものは使わない）
 #   単語|類義語|見出し語とのちがい（日本語で1〜2文。類義語は0〜5個。無理に入れない）
+#   単語|類義語|見出し語とのちがい|その類義語を使った例文（*…* で類義語をかこむ）|例文の訳   ← 例文つきの書き方
+#   synex-NN.txt（1行 = 単語|類義語|例文|訳）は、例文なしで書いた類義語に、あとから例文を足すためのファイル
 syns = {}
+def check_synex(where, w, k, ex, ja):
+    if re.search(r"[^ -~]", ex): errors.append(where + " 類義語の例文に英語でない文字があります: " + w + " / " + k)
+    m = re.findall(r"\*([^*]+)\*", ex)
+    if len(m) != 1 or ex.count("*") != 2: errors.append(where + " 類義語の例文の *…* が1か所ではありません: " + w + " / " + k)
+    elif not any(a[:1].lower() == b[:1].lower() for a in re.findall(r"[A-Za-z]+", k) for b in re.findall(r"[A-Za-z]+", m[0])): errors.append(where + " *…* の中が類義語と合いません: " + w + " / " + k + " / " + m[0])
+    if len(ex) > 120: errors.append(where + " 類義語の例文が長い（120字まで）: " + w + " / " + k)
+    if not re.search(r"[ぁ-んァ-ヶ一-龥]", ja): errors.append(where + " 例文の訳は日本語で: " + w + " / " + k)
+    if len(ja) > 70: errors.append(where + " 例文の訳が長い（70字まで）: " + w + " / " + k)
+    if "Yoshida" in ex or "吉田" in ja: errors.append(where + " Yoshi / ヨッシー と書く: " + w + " / " + k)
 for f in sorted(glob.glob(os.path.join(here, "syn-*.txt"))):
     for n, line in enumerate(open(f, encoding="utf8"), 1):
         line = line.rstrip("\n")
         if not line.strip() or line.startswith("#"): continue
         where = "%s:%d" % (os.path.basename(f), n)
         parts = [x.strip() for x in line.split("|")]
-        if len(parts) != 3 or not all(parts): errors.append(where + " 項目が3つではありません: " + line[:40]); continue
-        w, k, t = parts
+        if len(parts) not in (3, 5) or not all(parts): errors.append(where + " 項目が3つか5つではありません: " + line[:40]); continue
+        w, k, t = parts[:3]
         if w not in entries: errors.append(where + " 単語データにない単語: " + w); continue
         d = syns.setdefault(w, ["", []])
         if k == "=":
+            if len(parts) != 3: errors.append(where + " 英語での説明の行は項目3つ: " + w)
             if d[0]: errors.append(where + " 英語での説明が2つあります: " + w)
             if re.search(r"[^ -~’‘“”—–é]", t): errors.append(where + " 英語での説明に英語でない文字があります: " + w)
             if re.search(r"(?<![A-Za-z])" + re.escape(w) + r"(?![A-Za-z])", t, re.I): errors.append(where + " 英語での説明に見出し語そのものが入っています: " + w)
@@ -164,7 +176,21 @@ for f in sorted(glob.glob(os.path.join(here, "syn-*.txt"))):
             if not re.search(r"[ぁ-んァ-ヶ一-龥]", t): errors.append(where + " ちがいの説明は日本語で: " + w + " / " + k)
             if len(t) > 110: errors.append(where + " ちがいの説明が長い（110字まで）: " + w + " / " + k + "（%d字）" % len(t))
             if re.search(r"Duo|Yoshi|デュオ|ヨッシー", t): errors.append(where + " デュオ・ヨッシーは出さない: " + w)
-            d[1].append([k, t])
+            item = [k, t]
+            if len(parts) == 5: check_synex(where, w, k, parts[3], parts[4]); item += [parts[3], parts[4]]
+            d[1].append(item)
+for f in sorted(glob.glob(os.path.join(here, "synex-*.txt"))):
+    for n, line in enumerate(open(f, encoding="utf8"), 1):
+        line = line.rstrip("\n")
+        if not line.strip() or line.startswith("#"): continue
+        where = "%s:%d" % (os.path.basename(f), n)
+        parts = [x.strip() for x in line.split("|")]
+        if len(parts) != 4 or not all(parts): errors.append(where + " 項目が4つではありません: " + line[:40]); continue
+        w, k, ex, ja = parts
+        hit = [x for x in syns.get(w, ["", []])[1] if x[0] == k]
+        if not hit: errors.append(where + " その類義語がありません: " + w + " / " + k); continue
+        if len(hit[0]) > 2: errors.append(where + " 類義語の例文が2つあります: " + w + " / " + k); continue
+        check_synex(where, w, k, ex, ja); hit[0] += [ex, ja]
 for w in syns:
     if not syns[w][0]: errors.append("英語での説明がありません: " + w)
     if len(syns[w][1]) > 5: errors.append("類義語は5個まで: %s（%d）" % (w, len(syns[w][1])))
@@ -182,41 +208,53 @@ def ipa_form(t):
         if ch in "'`" and i + 1 < len(t): out += t[i + 1] + ("\u0301" if ch == "'" else "\u0300"); i += 2
         else: out += ch; i += 1
     return unicodedata.normalize("NFC", out)
-for f in sorted(glob.glob(os.path.join(here, "ipa-*.txt"))):
-    for n, line in enumerate(open(f, encoding="utf8"), 1):
-        line = line.rstrip("\n")
-        if not line.strip() or line.startswith("#"): continue
-        where = "%s:%d" % (os.path.basename(f), n)
-        parts = [x.strip() for x in line.split("|")]
-        if len(parts) != 2 or not all(parts): errors.append(where + " 項目が2つではありません: " + line[:40]); continue
-        w, t = parts
-        if w not in entries: errors.append(where + " 単語データにない単語: " + w); continue
-        if w in ipas: errors.append(where + " 発音記号が2回: " + w)
-        forms = []
-        for x in t.split(";"):
-            ps, fm = x.split(":") if ":" in x else ("", x)
-            if ps and ps not in entries[w][1].split("/"): errors.append(where + " 品詞がその単語にない: " + w + " / " + ps)
-            if re.search("[^" + IPA_V + IPA_C + "ː'`]", fm): errors.append(where + " 発音記号に使えない文字: " + w + " / " + fm)
-            if re.search("['`](?![" + IPA_V + "])", fm): errors.append(where + " ' と ` は母音のすぐ前に: " + w + " / " + fm)
-            if fm.count("'") > 1: errors.append(where + " 強く読むところ（'）が2つ: " + w + " / " + fm)
-            forms.append((ps + ":" if ps else "") + ipa_form(fm))
-        ipas[w] = ";".join(forms)
-if ipas:
-    for w in entries:
-        if w not in ipas: errors.append("発音記号がありません: " + w)
+def read_ipa(pattern, label):
+    got = {}
+    for f in sorted(glob.glob(os.path.join(here, pattern))):
+        for n, line in enumerate(open(f, encoding="utf8"), 1):
+            line = line.rstrip("\n")
+            if not line.strip() or line.startswith("#"): continue
+            where = "%s:%d" % (os.path.basename(f), n)
+            parts = [x.strip() for x in line.split("|")]
+            if len(parts) != 2 or not all(parts): errors.append(where + " 項目が2つではありません: " + line[:40]); continue
+            w, t = parts
+            if w not in entries: errors.append(where + " 単語データにない単語: " + w); continue
+            if w in got: errors.append(where + " 発音記号が2回: " + w)
+            forms = []
+            for x in t.split(";"):
+                ps, fm = x.split(":") if ":" in x else ("", x)
+                if ps and ps not in entries[w][1].split("/"): errors.append(where + " 品詞がその単語にない: " + w + " / " + ps)
+                if re.search("[^" + IPA_V + IPA_C + "ː'`]", fm): errors.append(where + " 発音記号に使えない文字: " + w + " / " + fm)
+                if re.search("['`](?![" + IPA_V + "])", fm): errors.append(where + " ' と ` は母音のすぐ前に: " + w + " / " + fm)
+                if fm.count("'") > 1: errors.append(where + " 強く読むところ（'）が2つ: " + w + " / " + fm)
+                forms.append((ps + ":" if ps else "") + ipa_form(fm))
+            got[w] = ";".join(forms)
+    if got:
+        for w in entries:
+            if w not in got: errors.append(label + "がありません: " + w)
+    return got
+ipas = read_ipa("ipa-[0-9]*.txt", "発音記号")
+# イギリス英語の発音記号（ipauk-NN.txt）。アメリカ英語とちがう語だけ「米|英」の形で入れる（同じ語は米だけ）
+ipas_uk = read_ipa("ipauk-[0-9]*.txt", "発音記号（英）")
 for w in entries:
-    entries[w].append(ipas.get(w, ""))
+    us, uk = ipas.get(w, ""), ipas_uk.get(w, "")
+    entries[w].append(us + "|" + uk if us and uk and uk != us else us)
 if errors:
     print("\n".join(errors)); sys.exit(1)
 done = [entries[w] for w in order if w in entries]
 out = "// 英検準1級 単語データ（english/eiken-pre1-src/build.py が自動で作るファイル。直接書きかえないでください）\n"
-out += "// WORDS：見出し語（学習する順）。DATA：[単語, 品詞, 意味（よく使う順、；区切り）, 例文（*…* が見出し語）, 日本語訳, よく使う組み合わせ（英語=訳、；区切り）, 語源, イメージ画像あり=1, 例文2, 例文2の訳, 使われる場面（[かたさ1〜5, 会話・日常・ニュース・論文の◎○△, ひとこと] か 空）, 場面に合わせた例文（[[場面0〜3, 英文, 訳], …] か 空）, 英語での説明と類義語（[英語での説明, [[類義語, ちがい], …]] か 空）, 発音記号（品詞でちがう語は「n:…;v:…」）]\n"
-out += "window.EIKEN_PRE1 = " + json.dumps({"words": order, "data": done}, ensure_ascii=False, separators=(",", ":")) + ";\n"
+out += "// WORDS：見出し語（学習する順）。DATA：[単語, 品詞, 意味（よく使う順、；区切り）, 例文（*…* が見出し語）, 日本語訳, よく使う組み合わせ（英語=訳、；区切り）, 語源, イメージ画像あり=1, 例文2, 例文2の訳, 使われる場面（[かたさ1〜5, 会話・日常・ニュース・論文の◎○△, ひとこと] か 空）, 場面に合わせた例文（[[場面0〜3, 英文, 訳], …] か 空）, 英語での説明と類義語（[英語での説明, [[類義語, ちがい, 類義語の例文, その訳], …]] か 空。例文はまだ無いこともある）, 発音記号（品詞でちがう語は「n:…;v:…」。イギリス英語でちがう語は「米|英」）]\n"
+# イギリス英語の音声ファイルを置かない語（端末の読み上げで読む）
+uk_tts = [l.strip() for l in open(os.path.join(here, "uk-device-voice.txt"), encoding="utf8") if l.strip() and not l.startswith("#")]
+for w in uk_tts:
+    if w not in entries: print("uk-device-voice.txt: 単語リストにない語: " + w); sys.exit(1)
+out += "window.EIKEN_PRE1 = " + json.dumps({"words": order, "data": done, "ukTts": uk_tts}, ensure_ascii=False, separators=(",", ":")) + ";\n"
 open(os.path.join(here, "..", "eiken-pre1-data.js"), "w", encoding="utf8").write(out)
 print("OK: %d / %d 語" % (len(done), len(order)))
 print("語源: %d 語（まだ: %d 語）" % (len(etys), len(noety)))
 print("例文2: %d 語" % len(ex2))
 print("使われる場面: %d 語" % len(uses))
 print("場面の例文: %d 語（%d 文）" % (len(sxs), sum(len(v) for v in sxs.values())))
-print("発音記号: %d 語" % len(ipas))
+print("発音記号: %d 語（イギリス英語でちがう語: %d 語）" % (len(ipas), sum(1 for w in ipas if ipas_uk.get(w, ipas[w]) != ipas[w])))
 print("英語での説明と類義語: %d 語（類義語 %d 個、類義語なし %d 語）" % (len(syns), sum(len(v[1]) for v in syns.values()), sum(1 for v in syns.values() if not v[1])))
+print("類義語の例文: %d / %d 個" % (sum(1 for v in syns.values() for x in v[1] if len(x) > 2), sum(len(v[1]) for v in syns.values())))

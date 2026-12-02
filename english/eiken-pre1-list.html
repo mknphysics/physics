@@ -71,11 +71,20 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
 .ipa{font-family:Inter,"Noto Sans","Segoe UI","Helvetica Neue",Arial,sans-serif;color:var(--sub);font-size:.86rem;font-weight:400;margin-left:8px}
 .ipa i{font-style:normal;font-family:"Noto Sans JP",sans-serif;font-size:.74em;font-weight:700;border:1px solid var(--line);border-radius:5px;padding:0 3px;margin:0 3px 0 4px;vertical-align:1px}
 .ipa .nb{white-space:nowrap;display:inline-block}
+.ipa{display:inline-flex;flex-wrap:wrap;gap:4px 6px;vertical-align:middle}
+.ipab{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--bg);color:var(--sub);border-radius:999px;min-height:28px;padding:2px 10px 2px 4px;font:inherit;line-height:1.3;text-align:left;cursor:pointer}
+.ipab b{font-family:"Noto Sans JP",sans-serif;font-size:.64rem;font-weight:700;background:var(--accent);color:#fff;border-radius:999px;min-width:20px;height:20px;display:grid;place-items:center;padding:0 4px;flex:none}
+.ipab[data-acc="uk"] b{background:#b4532a}
+.ipab:active{transform:scale(.97)}
 .edef{margin:2px 0 10px;font-family:Inter,"Noto Sans JP",sans-serif;font-size:.95rem;line-height:1.55}
 .syn{list-style:none;margin:4px 0 10px;padding:0;display:grid;gap:8px}
 .syn li{border-left:3px solid rgba(127,127,127,.3);padding:1px 0 1px 10px}
 .syn b{display:block;font-family:Inter,"Noto Sans JP",sans-serif;font-weight:700;font-size:.98rem;color:var(--accent);line-height:1.4}
 .syn span{display:block;font-size:.86rem;line-height:1.6}
+.syn .sen{margin:4px 0 0;font-family:Inter,"Noto Sans JP",sans-serif;font-weight:500;font-size:.93rem;line-height:1.5}
+.syn .sen b{display:inline;font-size:inherit;font-weight:800}
+.syn .sen i{font-style:normal;font-family:"Noto Sans JP",sans-serif;font-size:.68rem;font-weight:700;color:var(--sub);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-right:6px;vertical-align:1px}
+.syn .sja{margin:1px 0 0;font-size:.82rem;color:var(--sub);line-height:1.5}
 .use .sxt{margin:12px 0 0;font-size:.78rem;font-weight:700;color:var(--sub)}
 .use .sx{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:9px}
 .use .sx li{border-left:3px solid rgba(127,127,127,.3);padding:1px 0 1px 10px}
@@ -149,14 +158,19 @@ function synHtml(e, tag) {
   if (!e.syn) return "";
   return "<" + tag + ' class="lab">' + T("英語での説明（英英辞典ふう）", "Definition in English") + "</" + tag + '><p class="edef" lang="en">' + esc(e.syn[0]).split(" / ").join("<br>") + "</p>" +
     (e.syn[1].length ? "<" + tag + ' class="lab">' + T("類義語とのちがい", "Similar words") + "</" + tag + '><ul class="syn">' + e.syn[1].map(function (x) {
-      return '<li><b lang="en">' + esc(x[0]) + "</b><span>" + esc(x[1]) + "</span></li>";
+      return '<li><b lang="en">' + esc(x[0]) + "</b><span>" + esc(x[1]) + "</span>" + (x[2] ? '<p class="sen" lang="en"><i>' + T("例", "e.g.") + "</i>" + esc(x[2]).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="sja">' + esc(x[3]) + "</p>" : "") + "</li>";
     }).join("") + "</ul>" : "");
 }
-// 発音記号（品詞で発音が変わる語は「動 /…/ 名 /…/」のように並べる）
+// 発音記号：「米」と「英」をならべ、おすとその発音が鳴る。データは「米|英」（同じときは米だけ）。品詞で発音が変わる語は「動 /…/ 名 /…/」
+function ipaForms(t) {
+  var P = { n: ["名", "n."], v: ["動", "v."], adj: ["形", "adj."], adv: ["副", "adv."] };
+  return t.split(";").map(function (x) { var i = x.indexOf(":"); return '<span class="nb">' + (i > 0 ? "<i>" + T(P[x.slice(0, i)][0], P[x.slice(0, i)][1]) + "</i>" : "") + "/" + esc(x.slice(i + 1)) + "/</span>"; }).join(" ");
+}
 function ipaHtml(e) {
   if (!e.ipa) return "";
-  var P = { n: ["名", "n."], v: ["動", "v."], adj: ["形", "adj."], adv: ["副", "adv."] };
-  return e.ipa.split(";").map(function (x) { var i = x.indexOf(":"); return '<span class="nb">' + (i > 0 ? "<i>" + T(P[x.slice(0, i)][0], P[x.slice(0, i)][1]) + "</i>" : "") + "/" + esc(x.slice(i + 1)) + "/</span>"; }).join(" ");
+  var a = e.ipa.split("|"), us = a[0], uk = a[1] || a[0];
+  function chip(kind, acc, lab, name, t) { return '<button type="button" class="ipab" data-acc="' + acc + '" data-say="' + kind + '" data-w="' + esc(e.w) + '" aria-label="' + name + '"><b>' + lab + '</b><span lang="en">' + ipaForms(t) + "</span></button>"; }
+  return chip("wus", "us", T("米", "US"), T("アメリカ英語の発音を聞く", "Hear it in American English"), us) + chip("wuk", "uk", T("英", "UK"), T("イギリス英語の発音を聞く", "Hear it in British English"), uk);
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 var POS = { v: ["動", "v."], n: ["名", "n."], adj: ["形", "adj."], adv: ["副", "adv."] };
@@ -174,9 +188,9 @@ var voiceOpt = (store.opt && store.opt.voice) || "file";
 var synth = window.speechSynthesis || null, voices = [], keep = null, sayToken = 0;
 function loadVoices() { try { voices = synth ? synth.getVoices() : []; } catch (e) { voices = []; } }
 if (synth) { loadVoices(); if (synth.addEventListener) synth.addEventListener("voiceschanged", loadVoices); else synth.onvoiceschanged = loadVoices; }
-function tts(text, rate) {
+function tts(text, rate, acc) {
   if (!synth) return;
-  var accent = voiceOpt === "en-GB" ? "en-GB" : "en-US";
+  var accent = acc || (voiceOpt === "en-GB" ? "en-GB" : "en-US");
   function go() {
     try {
       var u = new SpeechSynthesisUtterance(String(text).replace(/\*/g, "")); u.lang = accent;
@@ -195,11 +209,13 @@ var voiceEl = null;
 try { voiceEl = new Audio(); voiceEl.preload = "auto"; } catch (e) {}
 function say(e, kind) {
   if (!e) return;
-  var token = ++sayToken, text = kind === "w" ? e.w : e.ex, rate = kind === "w" ? 0.9 : 0.95, fell = false;
+  var token = ++sayToken, isW = kind !== "s", text = isW ? e.w : e.ex, rate = isW ? 0.9 : 0.95, fell = false;
+  var acc = kind === "wuk" ? "en-GB" : kind === "wus" ? "en-US" : null;   // 「米」「英」のボタンは、設定に関係なくその発音で読む
+  if (kind === "wus") kind = "w";
   if (voiceEl) try { voiceEl.onerror = null; voiceEl.pause(); } catch (x) {}
   if (synth && (synth.speaking || synth.pending)) try { synth.cancel(); } catch (x) {}
-  if (voiceOpt !== "file" || !voiceEl) return tts(text, rate);
-  function fallback() { if (fell || token !== sayToken) return; fell = true; tts(text, rate); }
+  if (voiceOpt !== "file" || !voiceEl || (kind === "wuk" && (D.ukTts || []).indexOf(e.w) >= 0)) return tts(text, rate, acc);   // 音声ファイルのない語は端末の読み上げで
+  function fallback() { if (fell || token !== sayToken) return; fell = true; tts(text, rate, acc); }
   voiceEl.onerror = fallback;
   voiceEl.src = "audio/pre1/" + kind + "/" + encodeURIComponent(e.w) + ".mp3";
   var p = voiceEl.play();
