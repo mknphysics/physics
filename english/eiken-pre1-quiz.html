@@ -1214,12 +1214,16 @@ function result() {
   var msg = rate === 1 ? T("1問もまちがえませんでした。この調子で花畑を広げよう。", "Not a single miss. Keep growing your garden.") : rate >= 0.8 ? T("いい調子。まちがえた単語は苦手リストに入りました。", "Nice work. The words you missed are now in your weak list.")
     : rate >= 0.5 ? T("あと少し。まちがえた単語は次も多めに出ます。", "Getting there. Missed words will come up more often.") : T("最初はこんなもの。裏返ったカードの例文を声に出して読むと残りやすいです。", "That is normal at first. Reading the example sentences aloud helps them stick.");
   var cur = round; cur.cur = null;
-  // 1回で半分以上まちがえたら（5問以上の回だけ）、その回に出た単語の花畑の花がぜんぶうんちになる（いまの問題の形の記録だけ）
-  var poo = 0, pooSets = {};
+  // 1回で半分以上まちがえたら（5問以上の回だけ）、その回に出た単語の花畑の花と、その回にまちがえた単語が、ぜんぶうんちになる（いまの問題の形の記録だけ）
+  var poo = 0, pooMiss = 0, pooSets = {};
   if (n >= 5 && (n - r) / n >= 0.5) {
-    cur.log.forEach(function (x) { pooSets[x.e.set] = true; });
-    entries.forEach(function (e) { if (pooSets[e.set] && stage(e) === 3) { var x = rec(e).slice(); x[0] = 0; x[4] = 0; x[5] = 1; W()[e.w] = x; poo++; } });
-    if (poo) save();
+    var missed = {};
+    cur.log.forEach(function (x) { pooSets[x.e.set] = true; if (!x.ok) missed[x.e.w] = true; });
+    entries.forEach(function (e) {
+      var fl = pooSets[e.set] && stage(e) === 3, ms = missed[e.w] && stage(e) !== 4;
+      if (fl || ms) { var x = rec(e).slice(); x[0] = 0; x[4] = 0; x[5] = 1; W()[e.w] = x; if (fl) poo++; else pooMiss++; }
+    });
+    if (poo || pooMiss) save();
   }
   var perfect = rate === 1, flowers = entries.filter(function (e) { return stage(e) === 3; }).length;
   var restN = todo(pool(cur.kind === "auto" ? entries : cur.base)).length;   // 「もう1回」で出せる単語の数（花になった単語は出ない）
@@ -1232,7 +1236,9 @@ function result() {
     return '<div class="cmp lvl"><b>Level ' + v + ' Complete!!</b><span class="tx">' + T("Level " + v + " の花畑 " + lvSize + " 個がぜんぶ完成しました", "All " + lvSize + " fields in Level " + v + " are complete") + '</span><i class="shine" aria-hidden="true"></i>' + SPARK.join("") + "</div>";
   }).join("") + (newSets.length ? '<div class="cmp"><b>Complete!!</b><span class="tx">' + T("花畑 " + newSets.map(function (s) { return s + 1; }).join("・") + " が完成しました", "Field " + newSets.map(function (s) { return s + 1; }).join(", ") + " is complete") + '</span><i class="shine" aria-hidden="true"></i>' + SPARK.join("") + "</div>" : "");
   var crown = perfect ? '<div class="crown">' + [0, 1, 2, 3, 4].map(function (k) { return '<i class="g g3 c' + k + '" aria-hidden="true"></i>'; }).join("") + '</div><p class="ttl">' + T("全問正解！", "Perfect score!") + "</p>" : "";
-  var pooHtml = poo ? '<div class="poo"><i class="stink k1" aria-hidden="true">〰</i><i class="stink k2" aria-hidden="true">〰</i><i class="stink k3" aria-hidden="true">〰</i>' + '<i class="g g4"></i><i class="g g4"></i><i class="g g4"></i>' + "<b>" + T("花畑 " + Object.keys(pooSets).map(function (k) { return +k + 1; }).sort(function (a, b) { return a - b; }).join("・") + " の花 " + poo + " 本が、ぜんぶうんちになった…", "All " + poo + " flowers in field " + Object.keys(pooSets).map(function (k) { return +k + 1; }).sort(function (a, b) { return a - b; }).join(", ") + " turned into poop…") + "</b></div>" : "";
+  var pooSetTxt = Object.keys(pooSets).map(function (k) { return +k + 1; }).sort(function (a, b) { return a - b; });
+  var pooHtml = poo || pooMiss ? '<div class="poo"><i class="stink k1" aria-hidden="true">〰</i><i class="stink k2" aria-hidden="true">〰</i><i class="stink k3" aria-hidden="true">〰</i>' + '<i class="g g4"></i><i class="g g4"></i><i class="g g4"></i>' + "<b>" + (poo ? T("花畑 " + pooSetTxt.join("・") + " の花 " + poo + " 本" + (pooMiss ? "と、まちがえた単語 " + pooMiss + " 個" : "") + "が、ぜんぶうんちになった…", "All " + poo + " flowers in field " + pooSetTxt.join(", ") + (pooMiss ? " and the " + pooMiss + " words you missed" : "") + " turned into poop…")
+      : T("まちがえた単語 " + pooMiss + " 個が、ぜんぶうんちになった…", "The " + pooMiss + " words you missed all turned into poop…")) + "</b></div>" : "";
   app.innerHTML = '<div class="card result' + (perfect ? " perfect" : "") + '">' + pooHtml + cmp + crown + '<div class="big">' + r + " <small>/ " + n + "</small></div><p>" + msg + "</p>" +
       '<div class="gsum">' + G.icon("acknowledge", round.bloom ? 3 : round.bud ? 2 : 1) + "<span>" + (round.bloom ? T("この回で " + round.bloom + " 本の花がさきました", round.bloom + " new flower" + (round.bloom > 1 ? "s" : "") + " this round") : round.bud ? T("この回で " + round.bud + " 本がつぼみになりました（次も正解すると花）", round.bud + " bud" + (round.bud > 1 ? "s" : "") + " this round (one more correct answer makes a flower)") : T("花畑を育てよう", "Keep growing your garden")) + "<small>" + T("花畑 " + flowers + " / " + D.words.length + " 本", "Garden: " + flowers + " / " + D.words.length + " flowers") + "</small></span></div></div>" +
     '<ul class="rlist">' + round.log.map(function (x) {
@@ -1242,7 +1248,7 @@ function result() {
     '<div class="go">' + (restN ? '<button type="button" class="btn primary" id="again">' + T("もう1回", "Play again") + (cur.kind === "auto" ? "" : " <small>" + T("（残り " + restN + " 語）", "(" + restN + " left)") + "</small>") + "</button>" : "") + '<button type="button" class="btn' + (restN ? "" : " primary") + '" id="home">' + T("ホームにもどる", "Back to home") + "</button></div>";
   round.answered = true; round.flipped = false;
   window.scrollTo(0, 0);
-  if (poo) pooRain();
+  if (poo || pooMiss) pooRain();
   else if (allNew) grandFinale(wKey());
   else if (perfect || cmp) celebrate(newLv.length > 0);
 }
