@@ -3,7 +3,7 @@
 # 同じつづりの別の語に引っぱられるものは OVERRIDE で手直しする。
 import json, math
 from wordfreq import word_frequency as f, zipf_frequency
-OVERRIDE = {"woo": 3.0, "mar": 3.0, "jay": 3.0, "cod": 3.3, "coin": 3.9, "redolence": 1.5, "inter": 2.6, "lance": 2.6}
+OVERRIDE = {"woo": 3.0, "mar": 3.0, "jay": 3.0, "cod": 3.3, "coin": 3.9, "redolence": 1.5, "inter": 2.6, "lance": 2.6, "flint": 2.6}
 h = json.load(open("heads.json"))
 ws = [w for w, p in h["main"]] + [w for w, p in h["theme"]]
 def forms(w):
