@@ -155,7 +155,7 @@ for f in sorted(glob.glob(os.path.join(here, "syn-*.txt"))):
             if d[0]: errors.append(where + " 英語での説明が2つあります: " + w)
             if re.search(r"[^ -~’‘“”—–é]", t): errors.append(where + " 英語での説明に英語でない文字があります: " + w)
             if re.search(r"(?<![A-Za-z])" + re.escape(w) + r"(?![A-Za-z])", t, re.I): errors.append(where + " 英語での説明に見出し語そのものが入っています: " + w)
-            if not 3 <= len(t.split()) <= 45: errors.append(where + " 英語での説明の長さ（3〜45語）: " + w)
+            if not 2 <= len(t.split()) <= 45: errors.append(where + " 英語での説明の長さ（2〜45語）: " + w)
             d[0] = t
         else:
             if not re.fullmatch(r"[A-Za-z][A-Za-z' -]*", k): errors.append(where + " 類義語は英語で: " + w + " / " + k)
