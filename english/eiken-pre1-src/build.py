@@ -194,6 +194,8 @@ for f in sorted(glob.glob(os.path.join(here, "synex-*.txt"))):
 for w in syns:
     if not syns[w][0]: errors.append("英語での説明がありません: " + w)
     if len(syns[w][1]) > 5: errors.append("類義語は5個まで: %s（%d）" % (w, len(syns[w][1])))
+    for x in syns[w][1]:
+        if len(x) < 4: errors.append("類義語の例文がありません: %s / %s" % (w, x[0]))
 for w in entries:
     entries[w].append(syns.get(w, ""))
 # 14番目：発音記号（ipa-NN.txt の 1行 = 単語|発音記号）。アメリカ英語で、日本の辞書に近い書き方
