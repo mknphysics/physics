@@ -8,10 +8,12 @@
 #   動画を足すとき：下の CLIPS に名前を足して実行し、出てきた「幅・高さ」を eiken-pre1-quiz.html の CAT_CLIPS に書きます
 import subprocess, sys, os, json, re
 import numpy as np
-CLIPS = ["kitten", "angry", "marmot", "dislike", "banana"]
+CLIPS = ["kitten", "angry", "marmot", "dislike", "banana", "lookup"]
 BOX = 256        # 縦・横の大きいほうをこの px 数にする（画面では約100pxで出すので、その2.5倍）
 LUFS = -16.0     # 音の大きさ（そろえる目標）
-CUT = {"marmot": 2.79}   # はじめを切る秒数（マーモットは叫ぶまでのだまっている時間が長いので、叫ぶ約0.1秒前から始める。叫びはじめは元の動画の2.89秒）
+CUT = {"marmot": 2.79, "lookup": 0.35}   # はじめを切る秒数（マーモットは叫ぶまでのだまっている時間が長いので、叫ぶ約0.1秒前から始める。叫びはじめは元の動画の2.89秒。
+                                          # lookup は画面収録で、はじめの0.35秒は前のくり返しの終わりと再生時間の表示が重なっている）
+END = {"lookup": 5.05}   # ここで終わりにする秒数（lookup は画面収録なので、5.05秒からあとは次の動画の案内画面）
 src, here = sys.argv[1], os.path.dirname(os.path.abspath(__file__))
 
 def probe(f):
@@ -32,9 +34,11 @@ for name in CLIPS:
     cut = CUT.get(name, 0)
     skip = int(round(cut * eval(fps)))   # はじめに飛ばすコマ数
     cut = skip / eval(fps)               # 音も、飛ばしたコマとぴったり同じ時間だけ切る
+    last = int(round(END[name] * eval(fps))) if name in END else 10 ** 9   # このコマより前まで使う
     # 1回目：背景の緑の色と、動物が写っている範囲を調べる
     bg, x0, y0, x1, y1 = None, W, H, 0, 0
-    for fr in frames(f, W, H):
+    for j, fr in enumerate(frames(f, W, H)):
+        if j < skip or j >= last: continue
         if bg is None: bg = np.median(fr[:20, :20].reshape(-1, 3), axis=0); d0 = bg[1] - max(bg[0], bg[2])
         m = greenness(fr) < 0.5 * d0
         ys, xs = np.where(m.any(1))[0], np.where(m.any(0))[0]
@@ -48,7 +52,7 @@ for name in CLIPS:
     gain = LUFS - float(re.findall(r"I:\s+(-?[\d.]+) LUFS", log)[-1])
     # 2回目：背景をきれいな緑にそろえて書き出す
     out = os.path.join(here, name + ".mp4")
-    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (cw, ch), "-r", fps, "-i", "-", "-ss", "%.3f" % cut, "-i", f,
+    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "%dx%d" % (cw, ch), "-r", fps, "-i", "-", "-ss", "%.3f" % cut] + (["-t", "%.3f" % ((last - skip) / eval(fps))] if name in END else []) + ["-i", f,
         "-map", "0:v", "-map", "1:a", "-vf", "scale=%d:%d:flags=area:out_color_matrix=bt709:out_range=tv,format=yuv420p" % (ow, oh),
         "-c:v", "libx264", "-profile:v", "main", "-preset", "veryslow", "-crf", "24", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
         "-af", "volume=%.2fdB,alimiter=limit=0.84:level=false" % gain, "-c:a", "aac", "-b:a", "72k", "-ac", "2", "-movflags", "+faststart", "-shortest", out], stdin=subprocess.PIPE)
@@ -56,6 +60,7 @@ for name in CLIPS:
     n = 0
     for i, fr in enumerate(frames(f, W, H)):
         if i < skip: continue
+        if i >= last: break
         c = fr[y0:y1, x0:x1].copy()
         a = np.clip((hi - greenness(c)) / (hi - lo), 0, 1)[:, :, None]      # 1 = 動物、0 = 背景
         c[:, :, 1] = np.minimum(c[:, :, 1], np.maximum(c[:, :, 0], c[:, :, 2]))   # 動物にうつった緑をとる
