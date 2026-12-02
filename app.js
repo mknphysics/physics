@@ -121,7 +121,7 @@ function uniName(name) {
 function tagName(tag) {
   if (!en()) return tag;
   for (const i of data.items) { const k = i.tagList.indexOf(tag); if (k >= 0 && i.en.tagList[k]) return i.en.tagList[k]; }
-  return tag;
+  return (CONFIG.otherTagButtonsEn || {})[tag] || tag;
 }
 const yearName = (y) => (y === "年なし" ? L(y, "No year") : /^\d+$/.test(y) ? L(`${y}年`, y) : y);
 const tx = (item, key) => (en() && item.en[key]) || item[key]; // 記事の文字：英語列があれば英語
@@ -653,7 +653,9 @@ function otherListHtml(items, tabs, base, parts, name, hide = []) {
   ).join("")}</div>` : "";
   // タグでしぼりこむ（タブ名と同じタグは、タブがあるのでここには出さない）
   const selTag = parts.slice(tab ? 1 : 0).join("/");
-  const tags = [...new Set(inTab.flatMap((i) => i.tagList))].filter((t) => !isTabTag(t));
+  // config.js の otherTagButtons にあるボタンは、中身がまだなくても先に（その順で）出す
+  const fixed = tab ? ((CONFIG.otherTagButtons || {})[name + "/" + tab] || []) : [];
+  const tags = [...new Set([...fixed, ...inTab.flatMap((i) => i.tagList)])].filter((t) => !isTabTag(t));
   const tag = tags.includes(selTag) ? selTag : "";
   const list = inTab.filter((i) => !tag || i.tagList.includes(tag));
   // タブのあるページで「すべて」を選んでいるときにタグを選ぶと、タブ名と区別できないので、タグのボタンはタブを選んだときだけ出す
@@ -661,7 +663,8 @@ function otherListHtml(items, tabs, base, parts, name, hide = []) {
     `<button class="subtab" aria-pressed="${t === tag}" data-href="${t ? tabBase + "/" + encodeURIComponent(t) : tabBase}">${esc(t ? tagName(t) : L("すべて", "All"))}<span class="count">${t ? inTab.filter((i) => i.tagList.includes(t)).length : inTab.length}</span></button>`
   ).join("")}</div>` : "";
   return `${tabBar}${inTab.length
-    ? `${chips}<div class="grid">${list.map((i) => card(i)).join("")}</div>`
+    ? `${chips}${list.length ? `<div class="grid">${list.map((i) => card(i)).join("")}</div>`
+      : `<p class="empty">${L(`「${esc(tag)}」は準備中です。`, `${esc(tagName(tag))} is coming soon.`)}</p>`}`
     : `<p class="empty">${L(`「${esc(tab || name)}」にはまだ何もありません。`, `Nothing in ${esc(tab ? tabName(tab) : catName(name))} yet.`)}</p>`}`;
 }
 
