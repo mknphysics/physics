@@ -19,6 +19,11 @@ def score(w):
     s = sum(f(x, "en") for x in forms(w))
     return round(math.log10(s * 1e9), 2) if s > 0 else 0
 sc = {w: score(w) for w in ws}
-order = sorted(ws, key=lambda w: (-sc[w], ws.index(w)))
+# 準1級の見出し語と同じ語、ふつうの意味ならだれでも知っている語（頻度 4.3 以上）は、
+# 1級として新しく覚える語ではないので最後（復習のレベル）に回す（光さん「簡単な単語多い」2026-12-03）
+_s = open("../eiken-pre1-data.js", encoding="utf8").read().split("\n")[2]
+PRE1 = set(json.loads(_s[_s.index("=") + 1:].strip().rstrip(";"))["words"])
+def later(w): return 1 if (w in PRE1 or sc[w] >= 4.3) else 0
+order = sorted(ws, key=lambda w: (later(w), -sc[w], ws.index(w)))
 json.dump({"order": order, "score": sc}, open("order.json", "w"), ensure_ascii=False)
 print(len(order), order[:30])
