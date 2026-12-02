@@ -14,7 +14,9 @@
 import json, re, glob, os, sys, unicodedata
 here = os.path.dirname(os.path.abspath(__file__))
 heads = json.load(open(os.path.join(here, "heads.json"), encoding="utf8"))
-order = [w for w, _ in heads["main"]] + [w for w, _ in heads["theme"]]
+# ゲームの並び順は「覚えておいた方がいい順」（make_order.py が作る order.json、英語での出現頻度順）
+order = json.load(open(os.path.join(here, "order.json"), encoding="utf8"))["order"] if os.path.exists(os.path.join(here, "order.json")) else [w for w, _ in heads["main"]] + [w for w, _ in heads["theme"]]
+assert sorted(order) == sorted([w for w, _ in heads["main"]] + [w for w, _ in heads["theme"]])
 page_of = {w: p for w, p in heads["main"] + heads["theme"]}
 POS = {"v", "n", "adj", "adv", "prep", "conj"}
 IPA_V, IPA_C = "ɑæɔaeɪoʊəʌiuɜɒ", "bdfɡhjklmnŋprsʃtθðvwzʒ"

@@ -1,0 +1,24 @@
+# 英検1級の単語の並び順（覚えておいた方がいい順）を作る
+# 英語でどのくらい使われるか（wordfreq の出現頻度、活用形の合計）で並べる。
+# 同じつづりの別の語に引っぱられるものは OVERRIDE で手直しする。
+import json, math
+from wordfreq import word_frequency as f, zipf_frequency
+OVERRIDE = {"woo": 3.0, "mar": 3.0, "jay": 3.0, "cod": 3.3, "coin": 3.9, "redolence": 1.5}
+h = json.load(open("heads.json"))
+ws = [w for w, p in h["main"]] + [w for w, p in h["theme"]]
+def forms(w):
+    lw = w.lower(); F = {lw}
+    if len(lw) > 3: F |= {lw + "s", lw + "es"}
+    F |= {lw + "ed", lw + "d", lw + "ing"}
+    if lw.endswith("e"): F.add(lw[:-1] + "ing")
+    if lw.endswith("y"): F |= {lw[:-1] + "ies", lw[:-1] + "ied"}
+    return F
+def score(w):
+    if w in OVERRIDE: return OVERRIDE[w]
+    if " " in w or "-" in w: return zipf_frequency(w, "en")
+    s = sum(f(x, "en") for x in forms(w))
+    return round(math.log10(s * 1e9), 2) if s > 0 else 0
+sc = {w: score(w) for w in ws}
+order = sorted(ws, key=lambda w: (-sc[w], ws.index(w)))
+json.dump({"order": order, "score": sc}, open("order.json", "w"), ensure_ascii=False)
+print(len(order), order[:30])
