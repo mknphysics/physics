@@ -130,6 +130,23 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .cmp.all b{font-size:clamp(1.6rem,8vw,2.3rem);background:linear-gradient(100deg,#b8860b,#ffe680 25%,#fff8d6 35%,#f5b800 50%,#ffe680 70%,#c98a00);background-size:220% 100%;-webkit-background-clip:text;background-clip:text}
 .cmp.all span.tx{color:#ffe9a6}
 .cmp.all .twk{color:#ffe680}
+/* Level 完成のお祝い（花畑1つの完成より派手、全クリより控えめ。画面の上に3.6秒だけ出る） */
+.lvup{position:fixed;inset:0;z-index:70;pointer-events:none;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.lvup .bg{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(255,214,74,.55),rgba(255,140,40,.2) 40%,rgba(10,15,35,.35) 75%);animation:lvbg 3.6s ease-out forwards}
+.lvup canvas{position:absolute;inset:0;width:100%;height:100%}
+.lvup .ring{position:absolute;left:50%;top:45%;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;border:6px solid #ffd54a;box-shadow:0 0 30px #ffd54a,inset 0 0 20px #ffd54a;opacity:0;animation:lvring 1.1s .48s ease-out both}
+.lvup .ring.r2{border-color:#ff8ab8;box-shadow:0 0 30px #ff8ab8;animation-delay:.96s}
+.lvup .box{position:relative;text-align:center;margin-top:-10vh;padding:18px 26px 20px;border-radius:28px;background:radial-gradient(circle at 50% 30%,#24357a,#0f1a33 75%);border:3px solid #ffd54a;box-shadow:0 0 0 6px rgba(255,213,74,.25),0 0 40px rgba(255,200,40,.75),0 18px 40px rgba(0,0,0,.35);animation:lvbox 3.6s cubic-bezier(.2,1.4,.4,1) .42s both}
+.lvup .lvn{display:block;font:900 clamp(3.2rem,17vw,6rem)/1.05 Inter,sans-serif;letter-spacing:-.02em;background:linear-gradient(100deg,#d98a00,#ffe680 30%,#fff8d6 40%,#f5b800 55%,#ff8a1f 80%,#e0569b);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 rgba(120,70,0,.35)) drop-shadow(0 0 16px rgba(255,200,40,.85));animation:lvshine 1.4s linear 1s 2}
+.lvup .lvc{display:inline-block;margin-top:8px;padding:4px 18px;border-radius:999px;background:#ff3b7a;color:#fff;font:900 clamp(1.1rem,5.5vw,1.6rem) Inter,sans-serif;letter-spacing:.08em;transform:rotate(-3deg);box-shadow:0 4px 0 #b3124f,0 10px 24px rgba(255,59,122,.4)}
+.lvup .lvs{display:block;margin-top:10px;font-weight:800;font-size:.95rem;color:#ffe9a8}
+.card.result.lvshake{animation:lvshake .5s .5s}
+@keyframes lvbg{0%{opacity:0}12%{opacity:1}78%{opacity:1}100%{opacity:0}}
+@keyframes lvring{0%{transform:scale(.2);opacity:1}100%{transform:scale(16);opacity:0}}
+@keyframes lvbox{0%{transform:scale(3.2);opacity:0}13%{transform:scale(.9);opacity:1}19%{transform:scale(1.07)}25%{transform:scale(1)}82%{transform:scale(1);opacity:1}100%{transform:scale(.96) translateY(-24px);opacity:0}}
+@keyframes lvshine{from{background-position:100% 0}to{background-position:-120% 0}}
+@keyframes lvshake{0%,100%{transform:none}20%{transform:translate(-6px,2px) rotate(-1deg)}40%{transform:translate(5px,-2px) rotate(.8deg)}60%{transform:translate(-3px,1px)}80%{transform:translate(2px,0)}}
+@media (prefers-reduced-motion:reduce){.lvup .bg,.lvup .box,.lvup .lvn,.card.result.lvshake{animation:none}.lvup .ring{display:none}}
 .fin{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(circle at 50% 45%,#3a2a05 0,#1a1430 38%,#05060f 100%);color:#fff;text-align:center}
 .fin canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .fin .rays{position:absolute;left:50%;top:45%;width:240vmax;height:240vmax;margin:-120vmax 0 0 -120vmax;background:repeating-conic-gradient(from 0deg,rgba(255,214,90,.2) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 55%);mask:radial-gradient(circle,#000 0,transparent 55%);pointer-events:none}
@@ -744,6 +761,8 @@ document.addEventListener("visibilitychange", function () {
   else if (round && round.mi && !round.answered && opt.sfx) { try { dkBgm.muted = false; var p = dkBgm.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
 });
 var allClearSound = makeSfx("sfx/allclear.mp3", sfxAllClearSynth, 5.6);
+// Level 完成の音：sfx/level.mp3（オリジナル。sfx/make_level.py で作りました）
+var levelSound = makeSfx("sfx/level.mp3", sfxPerfectSynth, 3.6);
 function sfxOk() { okSound.play(); }
 function sfxNg() { ngSound.play(); }
 
@@ -1162,7 +1181,10 @@ function answer(i) {
   mark(e, ok);
   var s1 = stage(e);
   if (s1 === 3 && s0 < 3) round.bloom++; else if (s1 === 2 && s0 < 2) round.bud++;
-  if (ok) { round.streak++; if (first) round.right++; } else round.streak = 0;
+  if (ok) { round.streak++; if (first) round.right++; round.missRun = 0; round.missSets = {}; } else { round.streak = 0; round.missRun = (round.missRun || 0) + 1; (round.missSets = round.missSets || {})[e.set] = true; }
+  // 4問続けてまちがえたら、その時点でその花畑がまるごとうんちになり、この回は1問目からやり直し
+  var boom = !ok && round.missRun >= 4;
+  if (boom) { round.restart = true; round.pooN = pooField(round.missSets); s1 = stage(e); }
   if (first) round.log.push({ e: e, ok: ok, pick: pick, mi: round.mi || 0, timeUp: timeUp });
   [].forEach.call(app.querySelectorAll(".choice"), function (b, k) {
     b.disabled = true;
@@ -1173,10 +1195,14 @@ function answer(i) {
   document.getElementById("resi").textContent = ok ? "○" : "×";
   document.getElementById("rest").textContent = ok ? T("正解！", "Correct!") : timeUp ? T("時間切れ…", "Time's up…") : T("ざんねん…", "Not quite…");
   // まちがえたとき：動画（音つき）を出す。動画が出せないときは、今までの猫の絵と効果音にする
-  var clip = !ok && opt.cat && playCat(opt.sfx);
+  var clip = !ok && !boom && opt.cat && playCat(opt.sfx);
   if (!ok && opt.cat && !clip) showCat();
   if (ok && opt.owl) showPop("owl", 1600);
   var gr = document.getElementById("grow");
+  if (boom) {
+    var bs = Object.keys(round.missSets).map(function (k) { return +k + 1; }).sort(function (a, b) { return a - b; });
+    var fr0 = document.querySelector("#ans .favrow"); fr0.insertAdjacentHTML("afterend", pooBox(T("4問連続でまちがえたので、花畑 " + bs.join("・") + " の " + round.pooN + " 語がまるごとうんちになった…　最初からやり直し！", "Four misses in a row: all " + round.pooN + " words in field " + bs.join(", ") + " turned into poop… Starting over!")));
+  }
   if (gr && s1 !== s0) gr.innerHTML = gIcon(e, s1) + (s1 === 4 ? T("うんちになった…", "Turned into poop…") : s1 === 3 ? T("花がさいた！", "It bloomed!") : s1 > s0 ? T(G.name(s1) + "に育った", "Grew into a " + G.name(s1, true).toLowerCase()) : T(G.name(s1) + "にもどった", "Back to a " + G.name(s1, true).toLowerCase()));
   if (timeUp) document.getElementById("yours").textContent = T("時間切れ（10秒）", "Time's up (10 seconds)");
   else if (!ok) document.getElementById("yours").innerHTML = esc(T("選んだ答え：", "Your answer: ") + (round.cz ? (round.form[pick.w] || pick.w) + "（" + label(pick) + "）" : label(pick) + "（" + pick.w + "）")) + kyoTag(pick.w);
@@ -1187,9 +1213,10 @@ function answer(i) {
     '<span class="oth">' + round.opts.filter(function (o) { return o !== e; }).map(function (o) { return '<span><b lang="en">' + esc(o.w) + "</b> = " + esc(label(o)) + "</span>"; }).join("") + "</span>";
   var bl = document.getElementById("blank"); if (bl) { bl.textContent = round.form[e.w]; bl.classList.add("fill"); }
   [].forEach.call(app.querySelectorAll(".cza li"), function (li) { if (pick && li.dataset.czw === pick.w) { li.classList.add("mine"); li.querySelector(".h").insertAdjacentHTML("beforeend", '<span class="me">' + T("あなたの答え", "Your answer") + "</span>"); } });
-  ["next", "next2"].forEach(function (id) { var nx = document.getElementById(id); if (nx) nx.innerHTML = (round.pos + 1 < round.queue.length ? T("次へ", "Next") : T("結果を見る", "See results")) + " →"; });
+  ["next", "next2"].forEach(function (id) { var nx = document.getElementById(id); if (nx) nx.innerHTML = (boom ? T("最初からやり直す", "Start over") : round.pos + 1 < round.queue.length ? T("次へ", "Next") : T("結果を見る", "See results")) + " →"; });
   var wait = 0;
-  if (opt.sfx && clip) wait = 1500;   // 動画の音が鳴るので、効果音は鳴らさない
+  if (boom) { pooRain(); wait = 1500; }
+  else if (opt.sfx && clip) wait = 1500;   // 動画の音が鳴るので、効果音は鳴らさない
   else if (opt.sfx) { (ok ? okSound : ngSound).play(); wait = Math.round((ok ? okSound : ngSound).len() * 1000) + 120; }
   if (opt.auto) { say(e, "w", false, wait); if (clip && opt.sfx) catQuiet(wait, 1500); }
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1205,6 +1232,10 @@ function next() {
   if (!round || !round.flipped) return;
   stopVoice(); stopCat();
   okSound.stop(); ngSound.stop();
+  if (round.restart) {   // 4問連続でまちがえた：この回を1問目から出し直す（花になった単語はのぞく）
+    var again = todo(round.base); if (!again.length) return home();
+    return start(again, round.kind);
+  }
   round.pos++;
   if (round.pos < round.queue.length) question(); else result();
 }
@@ -1214,16 +1245,11 @@ function result() {
   var msg = rate === 1 ? T("1問もまちがえませんでした。この調子で花畑を広げよう。", "Not a single miss. Keep growing your garden.") : rate >= 0.8 ? T("いい調子。まちがえた単語は苦手リストに入りました。", "Nice work. The words you missed are now in your weak list.")
     : rate >= 0.5 ? T("あと少し。まちがえた単語は次も多めに出ます。", "Getting there. Missed words will come up more often.") : T("最初はこんなもの。裏返ったカードの例文を声に出して読むと残りやすいです。", "That is normal at first. Reading the example sentences aloud helps them stick.");
   var cur = round; cur.cur = null;
-  // 1回で半分以上まちがえたら（5問以上の回だけ）、その回に出た単語の花畑の花と、その回にまちがえた単語が、ぜんぶうんちになる（いまの問題の形の記録だけ）
-  var poo = 0, pooMiss = 0, pooSets = {};
-  if (n >= 5 && (n - r) / n >= 0.5) {
-    var missed = {};
-    cur.log.forEach(function (x) { pooSets[x.e.set] = true; if (!x.ok) missed[x.e.w] = true; });
-    entries.forEach(function (e) {
-      var fl = pooSets[e.set] && stage(e) === 3, ms = missed[e.w] && stage(e) !== 4;
-      if (fl || ms) { var x = rec(e).slice(); x[0] = 0; x[4] = 0; x[5] = 1; W()[e.w] = x; if (fl) poo++; else pooMiss++; }
-    });
-    if (poo || pooMiss) save();
+  // 1回で4割以上まちがえたら（5問以上の回だけ）、その回に出た単語の花畑が、種・芽・つぼみ・花も出なかった単語もふくめて、まるごとうんちになる（いまの問題の形の記録だけ）
+  var poo = 0, pooSets = {};
+  if (n >= 5 && (n - r) / n >= 0.4) {
+    cur.log.forEach(function (x) { pooSets[x.e.set] = true; });
+    poo = pooField(pooSets);
   }
   var perfect = rate === 1, flowers = entries.filter(function (e) { return stage(e) === 3; }).length;
   var restN = todo(pool(cur.kind === "auto" ? entries : cur.base)).length;   // 「もう1回」で出せる単語の数（花になった単語は出ない）
@@ -1237,8 +1263,7 @@ function result() {
   }).join("") + (newSets.length ? '<div class="cmp"><b>Complete!!</b><span class="tx">' + T("花畑 " + newSets.map(function (s) { return s + 1; }).join("・") + " が完成しました", "Field " + newSets.map(function (s) { return s + 1; }).join(", ") + " is complete") + '</span><i class="shine" aria-hidden="true"></i>' + SPARK.join("") + "</div>" : "");
   var crown = perfect ? '<div class="crown">' + [0, 1, 2, 3, 4].map(function (k) { return '<i class="g g3 c' + k + '" aria-hidden="true"></i>'; }).join("") + '</div><p class="ttl">' + T("全問正解！", "Perfect score!") + "</p>" : "";
   var pooSetTxt = Object.keys(pooSets).map(function (k) { return +k + 1; }).sort(function (a, b) { return a - b; });
-  var pooHtml = poo || pooMiss ? '<div class="poo"><i class="stink k1" aria-hidden="true">〰</i><i class="stink k2" aria-hidden="true">〰</i><i class="stink k3" aria-hidden="true">〰</i>' + '<i class="g g4"></i><i class="g g4"></i><i class="g g4"></i>' + "<b>" + (poo ? T("花畑 " + pooSetTxt.join("・") + " の花 " + poo + " 本" + (pooMiss ? "と、まちがえた単語 " + pooMiss + " 個" : "") + "が、ぜんぶうんちになった…", "All " + poo + " flowers in field " + pooSetTxt.join(", ") + (pooMiss ? " and the " + pooMiss + " words you missed" : "") + " turned into poop…")
-      : T("まちがえた単語 " + pooMiss + " 個が、ぜんぶうんちになった…", "The " + pooMiss + " words you missed all turned into poop…")) + "</b></div>" : "";
+  var pooHtml = poo ? pooBox(T("花畑 " + pooSetTxt.join("・") + " の " + poo + " 語が、まるごとうんちになった…", "All " + poo + " words in field " + pooSetTxt.join(", ") + " turned into poop…")) : "";
   app.innerHTML = '<div class="card result' + (perfect ? " perfect" : "") + '">' + pooHtml + cmp + crown + '<div class="big">' + r + " <small>/ " + n + "</small></div><p>" + msg + "</p>" +
       '<div class="gsum">' + G.icon("acknowledge", round.bloom ? 3 : round.bud ? 2 : 1) + "<span>" + (round.bloom ? T("この回で " + round.bloom + " 本の花がさきました", round.bloom + " new flower" + (round.bloom > 1 ? "s" : "") + " this round") : round.bud ? T("この回で " + round.bud + " 本がつぼみになりました（次も正解すると花）", round.bud + " bud" + (round.bud > 1 ? "s" : "") + " this round (one more correct answer makes a flower)") : T("花畑を育てよう", "Keep growing your garden")) + "<small>" + T("花畑 " + flowers + " / " + D.words.length + " 本", "Garden: " + flowers + " / " + D.words.length + " flowers") + "</small></span></div></div>" +
     '<ul class="rlist">' + round.log.map(function (x) {
@@ -1248,9 +1273,64 @@ function result() {
     '<div class="go">' + (restN ? '<button type="button" class="btn primary" id="again">' + T("もう1回", "Play again") + (cur.kind === "auto" ? "" : " <small>" + T("（残り " + restN + " 語）", "(" + restN + " left)") + "</small>") + "</button>" : "") + '<button type="button" class="btn' + (restN ? "" : " primary") + '" id="home">' + T("ホームにもどる", "Back to home") + "</button></div>";
   round.answered = true; round.flipped = false;
   window.scrollTo(0, 0);
-  if (poo || pooMiss) pooRain();
+  if (poo) pooRain();
   else if (allNew) grandFinale(wKey());
-  else if (perfect || cmp) celebrate(newLv.length > 0);
+  else if (newLv.length) levelUp(newLv);
+  else if (perfect || cmp) celebrate(false);
+}
+// 花畑 sets（{番号: true}）の単語を、種・芽・つぼみ・花、出題されていない単語もふくめて、まるごとうんちにする。うんちになった単語の数を返す
+function pooField(sets) {
+  var k = 0;
+  pool(entries).forEach(function (e) {
+    if (!sets[e.set]) return;
+    if (stage(e) !== 4) { var x = rec(e).slice(); x[0] = 0; x[4] = 0; x[5] = 1; W()[e.w] = x; }
+    k++;
+  });
+  save();
+  return k;
+}
+function pooBox(msg) {
+  return '<div class="poo"><i class="stink k1" aria-hidden="true">〰</i><i class="stink k2" aria-hidden="true">〰</i><i class="stink k3" aria-hidden="true">〰</i>' + '<i class="g g4"></i><i class="g g4"></i><i class="g g4"></i>' + "<b>" + msg + "</b></div>";
+}
+// Level の花畑がぜんぶ完成したとき：金色に光る「LEVEL N COMPLETE!!」がどんと出て、光の輪・金の星の花火・金の花びら・画面のゆれ＋専用の音
+function levelUp(lvs) {
+  if (opt.sfx) levelSound.play();
+  celebrate(true, true);
+  var old = document.querySelector(".lvup"); if (old) old.parentNode.removeChild(old);
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var el = document.createElement("div"); el.className = "lvup"; el.setAttribute("role", "status");
+  el.innerHTML = '<i class="bg" aria-hidden="true"></i><canvas aria-hidden="true"></canvas><i class="ring" aria-hidden="true"></i><i class="ring r2" aria-hidden="true"></i>' +
+    '<div class="box"><b class="lvn">LEVEL ' + lvs.join("・") + '</b><span class="lvc">COMPLETE!!</span><span class="lvs">' + T("Level " + lvs.join("・") + " の花畑 " + lvSize * lvs.length + " 個がぜんぶ完成！", "All " + lvSize * lvs.length + " fields in Level " + lvs.join(", ") + " are complete!") + "</span></div>";
+  document.body.appendChild(el);
+  var card = app.querySelector(".card.result"); if (card) card.classList.add("lvshake");
+  setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, reduce ? 2600 : 4200);
+  if (reduce) return;
+  var cv = el.querySelector("canvas"), ctx = cv.getContext && cv.getContext("2d"); if (!ctx) return;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2), Wd = innerWidth, H = innerHeight;
+  cv.width = Wd * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
+  var COL = ["#ffd54a", "#f5b800", "#ffe680", "#fff3b8", "#ff8ab8", "#ffffff"], sp = [], t0 = performance.now(), last = t0;
+  function star(x, y, n, v0, sz) {   // 金の星がぱっと広がる
+    for (var i = 0; i < n; i++) {
+      var a = (i / n) * Math.PI * 2 + Math.random() * 0.15, v = v0 * (0.5 + Math.random() * 0.7);
+      sp.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, dec: 0.011 + Math.random() * 0.008, c: COL[i % COL.length], r: sz * (0.7 + Math.random() * 0.6), rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.3 });
+    }
+  }
+  var plan = [[480, 0.5, 0.45, 70, 7, 9], [620, 0.2, 0.3, 40, 4.5, 6], [760, 0.8, 0.3, 40, 4.5, 6], [960, 0.5, 0.45, 110, 9, 10], [1300, 0.15, 0.55, 36, 4, 6], [1500, 0.85, 0.55, 36, 4, 6]];
+  function drawStar(p) {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.c; ctx.beginPath();
+    for (var k = 0; k < 10; k++) { var rr = k % 2 ? p.r * 0.42 : p.r, aa = k * Math.PI / 5 - Math.PI / 2; ctx.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr); }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+  function frame(now) {
+    if (!el.parentNode) return;
+    var dt = Math.min((now - last) / 16.7, 3), age = now - t0; last = now;
+    while (plan.length && age >= plan[0][0]) { var q = plan.shift(); star(Wd * q[1], H * q[2], q[3], q[4], q[5]); }
+    ctx.clearRect(0, 0, Wd, H);
+    sp.forEach(function (p) { p.vx *= Math.pow(0.97, dt); p.vy = p.vy * Math.pow(0.97, dt) + 0.06 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.life -= p.dec * dt; if (p.life > 0) drawStar(p); });
+    sp = sp.filter(function (p) { return p.life > 0; });
+    if (age < 4000) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 }
 
 // ---------- まちがえたときの猫（音は効果音 sfx/wrong.mp3 だけ。画像は音なし） ----------
@@ -1370,8 +1450,8 @@ function catQuiet(after, ms) {
 window.addEventListener("load", function () { setTimeout(function () { try { new Image().src = "sfx/cat.webp"; new Image().src = "sfx/owl.svg"; } catch (e) {} }, 800); });
 
 // ---------- 全問正解のお祝い（花びらが舞う＋効果音） ----------
-function celebrate(gold) {
-  if (opt.sfx) perfectSound.play();
+function celebrate(gold, silent) {
+  if (opt.sfx && !silent) perfectSound.play();
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce) return;
   var cv = document.createElement("canvas"), ctx = cv.getContext && cv.getContext("2d");
