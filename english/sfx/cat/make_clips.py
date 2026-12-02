@@ -11,7 +11,7 @@ import numpy as np
 CLIPS = ["kitten", "angry", "marmot", "dislike", "banana"]
 BOX = 256        # 縦・横の大きいほうをこの px 数にする（画面では約100pxで出すので、その2.5倍）
 LUFS = -16.0     # 音の大きさ（そろえる目標）
-CUT = {"marmot": 2.3}   # はじめを切る秒数（マーモットは叫ぶまでのだまっている時間が長いので、叫ぶ0.6秒前から始める）
+CUT = {"marmot": 2.79}   # はじめを切る秒数（マーモットは叫ぶまでのだまっている時間が長いので、叫ぶ約0.1秒前から始める。叫びはじめは元の動画の2.89秒）
 src, here = sys.argv[1], os.path.dirname(os.path.abspath(__file__))
 
 def probe(f):
@@ -31,6 +31,7 @@ for name in CLIPS:
     W, H, fps = probe(f)
     cut = CUT.get(name, 0)
     skip = int(round(cut * eval(fps)))   # はじめに飛ばすコマ数
+    cut = skip / eval(fps)               # 音も、飛ばしたコマとぴったり同じ時間だけ切る
     # 1回目：背景の緑の色と、動物が写っている範囲を調べる
     bg, x0, y0, x1, y1 = None, W, H, 0, 0
     for fr in frames(f, W, H):
