@@ -240,6 +240,12 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .spk svg{width:18px;height:18px;flex:none}
 .spk.round{width:40px;padding:0;justify-content:center}
 .ask{text-align:center;color:var(--sub);font-size:.84rem;margin:0 0 10px}
+.ask .mi{display:inline;font-size:.74rem;margin-left:4px}
+.ask .oth{display:block;margin-top:4px;font-size:.76rem;line-height:1.55;opacity:.9}
+.ask .oth>span{display:block}
+.ask .oth b{font-family:Inter,sans-serif;font-weight:600}
+.means li.used span{background:linear-gradient(transparent 60%,rgba(79,124,255,.18) 60%)}
+.usedtag{font-style:normal;font-size:.68rem;font-weight:700;color:var(--accent);border:1px solid var(--accent);border-radius:5px;padding:0 5px;margin-left:6px;vertical-align:2px;white-space:nowrap}
 .word.cz{text-align:left;padding:22px 8px 18px}
 .czs{margin:0;font-family:Inter,sans-serif;font-weight:700;font-size:clamp(1.15rem,5vw,1.45rem);line-height:1.6;padding-right:40px}
 .czs .blank{display:inline-block;min-width:5.5em;border-bottom:2.5px solid var(--text);text-align:center;color:var(--accent);line-height:1.2}
@@ -486,7 +492,7 @@ var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) s
 // ---------- 記録 ----------
 var store = { w: {}, opt: {} };
 try { var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if (raw && raw.w) store = raw; } catch (e) {}
-var opt = store.opt = Object.assign({ voice: "file", auto: true, sfx: true, cat: true, owl: true, num: 10, mode: "mean" }, store.opt || {});
+var opt = store.opt = Object.assign({ voice: "file", auto: true, sfx: true, cat: true, owl: true, num: 10, mode: "mean", alt: true }, store.opt || {});
 // 空所テスト（例文の空所に入る単語を選ぶ）のデータ：eiken-pre1-cloze.js（eiken-pre1-src/build_cloze.py が作る）
 // CZ[単語] = [英文（答えを *…* ではさむ）, 訳, 正解の理由, [[まちがいの語, 文の中の形, 不適な理由] ×3]]
 var CZ = window.EIKEN_PRE1_CLOZE || {};
@@ -589,7 +595,9 @@ function pickAuto(n) {
 }
 
 // ---------- 選択肢 ----------
-function label(e) { return e.means[0].replace(/（[ -~]+）/g, "").trim(); }
+function label(e, i) { return e.means[i || 0].replace(/（[ -~]+）/g, "").trim(); }
+// 出題する意味の番号：ふつうは0（一番よく使う意味）。設定「ときどき別の意味で出す」がONなら、意味が2つ以上ある単語は20%で2番目・3番目の意味にする
+function pickMeaning(e) { var n = Math.min(e.means.length, 3); return opt.alt && n > 1 && Math.random() < 0.2 ? 1 + Math.floor(Math.random() * (n - 1)) : 0; }
 function grams(e) {
   if (e.g) return e.g;
   var g = {}, m, re = /[一-鿿々]{2,}|[ァ-ヺー]{3,}/g, s = e.means.join("；");
@@ -843,6 +851,7 @@ function home() {
       '<div class="opt"><span>' + T("効果音（正解・不正解）", "Sound effects") + "</span>" + seg("sfx", [[true, "ON"], [false, "OFF"]]) + "</div>" +
       '<div class="opt"><span>' + T("正解したときにフクロウを出す", "Show the owl when you are right") + "</span>" + seg("owl", [[true, "ON"], [false, "OFF"]]) + "</div>" +
       '<div class="opt"><span>' + T("まちがえたときに猫ミームを出す", "Show a cat meme when you miss") + "</span>" + seg("cat", [[true, "ON"], [false, "OFF"]]) + "</div>" +
+      '<div class="opt"><span>' + T("ときどき（20%）2番目・3番目によく使う意味で出す（意味を選ぶ問題）", "Sometimes (20%) ask the 2nd or 3rd meaning (meaning questions)") + "</span>" + seg("alt", [[true, "ON"], [false, "OFF"]]) + "</div>" +
       '<div class="opt"><span>' + T("おまかせの問題数", "Questions per round") + "</span>" + seg("num", [[10, "10"], [20, "20"]]) + "</div>" +
       '<p class="note">' + T("「録音の声」は、あらかじめ作っておいた音声ファイルを鳴らします（おすすめ）。「端末の声」は、スマホやパソコンの読み上げ機能を使います（iPhone ではマナーモードだと鳴りません）。録音の声は Piper TTS（アメリカ英語：LibriTTS-R、CC BY 4.0／イギリス英語：en_GB-cori、パブリックドメイン）で作った合成音声です。発音記号の「米」「英」をおすと、それぞれの発音が聞けます。", "\"Recorded\" plays audio files prepared in advance (recommended). \"Device\" uses your phone or computer's speech function (on iPhone it is silent in silent mode). The recorded voice is synthetic speech made with Piper TTS (LibriTTS-R, CC BY 4.0).") + "</p>" +
     "</div>" +
@@ -977,11 +986,12 @@ function question() {
   var e = round.cur = round.queue[round.pos];
   round.answered = false; round.flipped = false;
   var cz = round.cz && CZ[e.w];
+  round.mi = 0;
   if (cz) {   // 空所テスト：正解と、まちがいの語3つ（文に合う形）
     round.form = {}; round.form[e.w] = cz[0].match(/\*([^*]+)\*/)[1];
     cz[3].forEach(function (d) { round.form[d[0]] = d[1]; });
     round.opts = shuffle([e].concat(cz[3].map(function (d) { return byWord[d[0]]; })));
-  } else round.opts = choicesFor(e);
+  } else { round.opts = choicesFor(e); round.mi = pickMeaning(e); }
   var retry = round.pos >= round.total;
   var pic = function (x) { return x.pic ? '<img class="pic" src="img/pre1/' + encodeURIComponent(x.w) + '.svg" width="96" height="96" alt="' + esc(T(x.w + " のイメージ", "Picture for " + x.w)) + '">' : ""; };
   var exHtml = esc(e.ex).replace(/\*([^*]+)\*/, "<b>$1</b>");
@@ -1000,7 +1010,7 @@ function question() {
     '<p class="ask" id="ask">' + T("意味として正しいものはどれ？", "Which is the correct meaning?") + "</p>") +
     '<div class="flip" id="flip"><div class="flip-in">' +
       '<div class="face front"><div class="choices">' + round.opts.map(function (o, i) {
-        return '<button type="button" class="choice' + (cz ? " en" : "") + '" data-choice="' + i + '"' + (cz ? ' lang="en"' : "") + '><span class="k">' + (i + 1) + "</span>" + esc(cz ? round.form[o.w] : label(o)) + "</button>";
+        return '<button type="button" class="choice' + (cz ? " en" : "") + '" data-choice="' + i + '"' + (cz ? ' lang="en"' : "") + '><span class="k">' + (i + 1) + "</span>" + esc(cz ? round.form[o.w] : label(o, o === e ? round.mi : 0)) + "</button>";
       }).join("") + "</div></div>" +
       '<div class="face back" aria-hidden="true"><div class="ans" id="ans">' +
         '<div class="res"><i id="resi"></i><span id="rest"></span><span class="grow" id="grow"></span><span class="yours" id="yours"></span></div>' +
@@ -1008,7 +1018,7 @@ function question() {
         '<button type="button" class="nx2" id="next2">' + (round.pos + 1 < round.queue.length ? T("次へ", "Next") + " →" : T("結果を見る", "See results") + " →") + "</button>" +
         (cz ? czHtml(e, cz) : "") +
         (K.words[e.w] ? '<p class="kyo"><span class="kt">' + T("共通テストに出題", "In the Common Test") + "</span><span>" + kyoLine(e.w) + "</span></p>" : "") +
-        '<div class="lab">' + T("意味（よく使う順）", "MEANINGS (MOST COMMON FIRST)") + '</div><ol class="means">' + e.means.map(function (m) { return "<li><span>" + esc(m) + "</span></li>"; }).join("") + "</ol>" +
+        '<div class="lab">' + T("意味（よく使う順）", "MEANINGS (MOST COMMON FIRST)") + '</div><ol class="means">' + e.means.map(function (m, k) { return "<li" + (round.mi && k === round.mi ? ' class="used"' : "") + "><span>" + esc(m) + (round.mi && k === round.mi ? '<em class="usedtag">' + T("この問題の意味", "Asked here") + "</em>" : "") + "</span></li>"; }).join("") + "</ol>" +
         '<div class="lab">' + T("例文", "EXAMPLE") + '</div><div class="exrow"><div><p class="ex" lang="en">' + exHtml + '</p><p class="exja">' + esc(e.ja) + "</p></div>" + pic(e) + "</div>" +
         '<div class="say"><button type="button" class="spk" id="sayw2">' + SPK + T("単語（米）", "Word (US)") + '</button><button type="button" class="spk" id="saywuk">' + SPK + T("単語（英）", "Word (UK)") + '</button><button type="button" class="spk" id="saye">' + SPK + T("例文", "Sentence") + '</button><button type="button" class="spk" id="says">' + SPK + T("例文（ゆっくり）", "Sentence (slow)") + "</button></div>" +
         (e.ex2 ? '<div class="lab">' + T("例文2", "EXAMPLE 2") + '</div><p class="ex" lang="en">' + esc(e.ex2).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="exja">' + esc(e.ex2ja) + "</p>" : "") +
@@ -1049,7 +1059,7 @@ function answer(i) {
   var s1 = stage(e);
   if (s1 === 3 && s0 < 3) round.bloom++; else if (s1 === 2 && s0 < 2) round.bud++;
   if (ok) { round.streak++; if (first) round.right++; } else round.streak = 0;
-  if (first) round.log.push({ e: e, ok: ok, pick: pick });
+  if (first) round.log.push({ e: e, ok: ok, pick: pick, mi: round.mi || 0 });
   [].forEach.call(app.querySelectorAll(".choice"), function (b, k) {
     b.disabled = true;
     if (round.opts[k] === e) b.classList.add("ok"); else if (k === i) b.classList.add("ng"); else b.classList.add("dim");
@@ -1065,7 +1075,10 @@ function answer(i) {
   var gr = document.getElementById("grow");
   if (gr && s1 !== s0) gr.innerHTML = gIcon(e, s1) + (s1 === 4 ? T("うんちになった…", "Turned into poop…") : s1 === 3 ? T("花がさいた！", "It bloomed!") : s1 > s0 ? T(G.name(s1) + "に育った", "Grew into a " + G.name(s1, true).toLowerCase()) : T(G.name(s1) + "にもどった", "Back to a " + G.name(s1, true).toLowerCase()));
   if (!ok) document.getElementById("yours").innerHTML = esc(T("選んだ答え：", "Your answer: ") + (round.cz ? (round.form[pick.w] || pick.w) + "（" + label(pick) + "）" : label(pick) + "（" + pick.w + "）")) + kyoTag(pick.w);
-  document.getElementById("ask").textContent = e.w + " = " + label(e);
+  var qEl = document.getElementById("ask");
+  if (round.cz) qEl.textContent = e.w + " = " + label(e);
+  else qEl.innerHTML = esc(e.w + " = " + label(e, round.mi)) + (round.mi ? '<small class="mi">' + T("（" + (round.mi + 1) + "番目によく使う意味）", "(meaning no. " + (round.mi + 1) + ")") + "</small>" : "") +
+    '<span class="oth">' + round.opts.filter(function (o) { return o !== e; }).map(function (o) { return '<span><b lang="en">' + esc(o.w) + "</b> = " + esc(label(o)) + "</span>"; }).join("") + "</span>";
   var bl = document.getElementById("blank"); if (bl) { bl.textContent = round.form[e.w]; bl.classList.add("fill"); }
   [].forEach.call(app.querySelectorAll(".cza li"), function (li) { if (li.dataset.czw === pick.w) { li.classList.add("mine"); li.querySelector(".h").insertAdjacentHTML("beforeend", '<span class="me">' + T("あなたの答え", "Your answer") + "</span>"); } });
   ["next", "next2"].forEach(function (id) { var nx = document.getElementById(id); if (nx) nx.innerHTML = (round.pos + 1 < round.queue.length ? T("次へ", "Next") : T("結果を見る", "See results")) + " →"; });
@@ -1117,7 +1130,7 @@ function result() {
   app.innerHTML = '<div class="card result' + (perfect ? " perfect" : "") + '">' + pooHtml + cmp + crown + '<div class="big">' + r + " <small>/ " + n + "</small></div><p>" + msg + "</p>" +
       '<div class="gsum">' + G.icon("acknowledge", round.bloom ? 3 : round.bud ? 2 : 1) + "<span>" + (round.bloom ? T("この回で " + round.bloom + " 本の花がさきました", round.bloom + " new flower" + (round.bloom > 1 ? "s" : "") + " this round") : round.bud ? T("この回で " + round.bud + " 本がつぼみになりました（次も正解すると花）", round.bud + " bud" + (round.bud > 1 ? "s" : "") + " this round (one more correct answer makes a flower)") : T("花畑を育てよう", "Keep growing your garden")) + "<small>" + T("花畑 " + flowers + " / " + D.words.length + " 本", "Garden: " + flowers + " / " + D.words.length + " flowers") + "</small></span></div></div>" +
     '<ul class="rlist">' + round.log.map(function (x) {
-      return '<li><span class="mk ' + (x.ok ? "o" : "x") + '">' + (x.ok ? "○" : "×") + '</span><b lang="en">' + gIcon(x.e) + esc(x.e.w) + "</b><span>" + esc(label(x.e)) + kyoTag(x.e.w) + (!x.ok && x.pick ? '<small class="pk">' + T("選んだ答え：", "You chose: ") + '<b lang="en">' + esc(x.pick.w) + "</b>" + kyoTag(x.pick.w) + "</small>" : "") + "</span>" + favHtml(x.e.w, true) + "</li>";
+      return '<li><span class="mk ' + (x.ok ? "o" : "x") + '">' + (x.ok ? "○" : "×") + '</span><b lang="en">' + gIcon(x.e) + esc(x.e.w) + "</b><span>" + esc(label(x.e, x.mi)) + kyoTag(x.e.w) + (!x.ok && x.pick ? '<small class="pk">' + T("選んだ答え：", "You chose: ") + '<b lang="en">' + esc(x.pick.w) + "</b>" + kyoTag(x.pick.w) + "</small>" : "") + "</span>" + favHtml(x.e.w, true) + "</li>";
     }).join("") + "</ul>" +
     (restN ? "" : '<p class="note">' + (cur.kind === "auto" ? T("ぜんぶの単語が花になりました。もう一度練習したいときは、ホームの「花畑のリセット」を使ってください。", "Every word is a flower now. To practice again, use \"Reset the garden\" on the home screen.") : T("この回の単語はぜんぶ花になったので、「もう1回」はありません（花になった単語は出題されません）。", "Every word in this round is a flower now, so there is no \"Play again\" (flowers are not asked again).")) + "</p>") +
     '<div class="go">' + (restN ? '<button type="button" class="btn primary" id="again">' + T("もう1回", "Play again") + (cur.kind === "auto" ? "" : " <small>" + T("（残り " + restN + " 語）", "(" + restN + " left)") + "</small>") + "</button>" : "") + '<button type="button" class="btn' + (restN ? "" : " primary") + '" id="home">' + T("ホームにもどる", "Back to home") + "</button></div>";
