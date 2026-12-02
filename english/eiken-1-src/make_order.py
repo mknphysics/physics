@@ -24,6 +24,10 @@ sc = {w: score(w) for w in ws}
 _s = open("../eiken-pre1-data.js", encoding="utf8").read().split("\n")[2]
 PRE1 = set(json.loads(_s[_s.index("=") + 1:].strip().rstrip(";"))["words"])
 def later(w): return 1 if (w in PRE1 or sc[w] >= 4.3) else 0
-order = sorted(ws, key=lambda w: (later(w), -sc[w], ws.index(w)))
+main = [w for w, p in h["main"]]
+order = sorted(main, key=lambda w: (later(w), -sc[w], ws.index(w)))
+# p.408 以降（テーマ別）はテクニカルタームなので、メインの Level から外して「分野別の専門用語」の花畑にする
+# （光さん 2026-12-03。2ページ＝1分野、1ページ＝1つの花畑。ページの中は本の順のまま）
+order += [w for w, p in h["theme"]]
 json.dump({"order": order, "score": sc}, open("order.json", "w"), ensure_ascii=False)
 print(len(order), order[:30])

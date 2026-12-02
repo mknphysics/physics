@@ -73,6 +73,9 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .lvh{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:62px;padding:10px 14px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;border-radius:16px;overflow:hidden;cursor:pointer}
 .lvn{font-family:Inter,sans-serif;font-weight:800;font-size:1rem;white-space:nowrap;line-height:1.15}
 .lvn b{font-size:1.3rem}
+.lvn b.lvw{font-size:1.02rem;white-space:normal}
+.lvhead{margin:1.4rem 0 .5rem;font-size:1.02rem}
+.lvup .lvn.lvw{font-size:clamp(2rem,10vw,3.6rem)}
 .lvn em{display:block;font-style:normal;font-weight:900;font-size:.92rem;letter-spacing:.03em;background:linear-gradient(90deg,#d98a00,#f5b800 45%,#ff8a1f);-webkit-background-clip:text;background-clip:text;color:transparent}
 .lvmini{display:grid;grid-template-columns:repeat(7,9px);grid-auto-rows:9px;gap:2px;flex:none}
 .lvmini i{border-radius:2px;background:var(--line)}
@@ -550,8 +553,12 @@ function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&
 
 var order = {};
 D.words.forEach(function (w, i) { order[w] = i; });
+// D.lv があるとき（1級）：Level を名前つきのまとまりに分ける。D.lv = [[名前, 英語名, 語数, 1つの花畑の語数, 見出し, 英語の見出し], …]（名前が空なら「Level N」）
+var SETOF = null, SETLV = [], LVNAME = [], LVHEAD = [];
+if (D.lv) { SETOF = []; (function () { var si = 0, wi = 0; D.lv.forEach(function (L, li) { var n = L[2], k = Math.max(1, Math.round(n / (L[3] || SET))), j; for (j = 0; j < n; j++) SETOF[wi + j] = si + Math.floor(j * k / n); for (j = 0; j < k; j++) SETLV[si + j] = li; si += k; wi += n; LVNAME[li] = L[0] ? [L[0], L[1] || L[0]] : null; LVHEAD[li] = L[4] ? [L[4], L[5] || L[4]] : null; }); })(); }
+function setOfIdx(i) { return SETOF ? SETOF[i] : Math.floor(i / SET); }
 var entries = D.data.map(function (d) {
-  return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", sx: d[11] || [], syn: d[12] || "", ipa: d[13] || "", mex: d[14] || "", rel: d[15] || "", i: order[d[0]], set: Math.floor(order[d[0]] / SET) };
+  return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", sx: d[11] || [], syn: d[12] || "", ipa: d[13] || "", mex: d[14] || "", rel: d[15] || "", i: order[d[0]], set: setOfIdx(order[d[0]]) };
 }).sort(function (a, b) { return a.i - b.i; });
 var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) setIds.push(e.set); });
 
@@ -862,13 +869,15 @@ var app = document.getElementById("app");
 var round = null;
 // Level：花畑（20語のセット）84個を、順番どおりに 6 つに分ける（1つの Level に14個）
 var LV_N = 10, lvSize = Math.ceil(Math.ceil(D.words.length / SET) / LV_N), lvOpen = {}, lvCur;
-function lvOf(setId) { return Math.floor(setIds.indexOf(setId) / lvSize); }
+function lvOf(setId) { return SETOF ? SETLV[setId] : Math.floor(setIds.indexOf(setId) / lvSize); }
+function lvName(i) { return LVNAME[i] ? T(LVNAME[i][0], LVNAME[i][1]) : "Level " + (i + 1); }
+function lvSets(i) { return setIds.filter(function (s) { return lvOf(s) === i; }).length; }
 // いま完成している花畑（セット）と Level を調べる。done.set[セット番号]、done.lv[Level番号] が true なら完成
 function doneNow() {
   var set = {}, lv = [], i;
   setIds.forEach(function (s) { set[s] = true; });
   entries.forEach(function (e) { if (!isMastered(e)) set[e.set] = false; });
-  for (i = 0; i * lvSize < setIds.length; i++) lv[i] = true;
+  setIds.forEach(function (s) { lv[lvOf(s)] = true; });
   setIds.forEach(function (s) { if (!set[s]) lv[lvOf(s)] = false; });
   return { set: set, lv: lv };
 }
@@ -906,7 +915,7 @@ function home() {
   var weak = pool(entries).filter(isWeak), left = todo(pool(entries)).length, czN = Object.keys(CZ).length;
   var gcount = [0, 0, 0, 0, 0]; entries.forEach(function (e) { gcount[stage(e)]++; });
   var cur = -1, lvIds = [];
-  setIds.forEach(function (s, i) { (lvIds[Math.floor(i / lvSize)] = lvIds[Math.floor(i / lvSize)] || []).push(s); });
+  setIds.forEach(function (s) { var L = lvOf(s); (lvIds[L] = lvIds[L] || []).push(s); });
   var sets = lvIds.map(function (ids, i) {
     var m = 0, n = 0, dn = 0, mini = "";
     var html = ids.map(function (s) {
@@ -921,9 +930,9 @@ function home() {
   });
   if (cur !== lvCur) { if (cur >= 0) lvOpen[cur] = true; lvCur = cur; }   // いま取りくむ Level（まだ完成していない最初の Level）は開いておく
   sets = sets.map(function (L, i) {
-    return '<section class="lv' + (lvOpen[i] ? " open" : "") + (L.done ? " lvdone" : "") + '">' +
-      '<button type="button" class="lvh" data-lv="' + i + '" aria-expanded="' + !!lvOpen[i] + '" aria-label="' + T("Level " + (i + 1) + (L.done ? "（完成）" : "（花畑 " + L.dn + " / " + L.k + "）") + "。押すと開いたり閉じたりします", "Level " + (i + 1) + (L.done ? " (complete)" : " (" + L.dn + " / " + L.k + " fields)") + ". Tap to open or close") + '">' +
-        '<span class="lvn">Level <b>' + (i + 1) + "</b>" + (L.done ? "<em>Complete!!</em>" : "") + "</span>" +
+    return (LVHEAD[i] ? '<h3 class="lvhead">' + T(LVHEAD[i][0], LVHEAD[i][1]) + "</h3>" : "") + '<section class="lv' + (lvOpen[i] ? " open" : "") + (L.done ? " lvdone" : "") + '">' +
+      '<button type="button" class="lvh" data-lv="' + i + '" aria-expanded="' + !!lvOpen[i] + '" aria-label="' + T(lvName(i) + (L.done ? "（完成）" : "（花畑 " + L.dn + " / " + L.k + "）") + "。押すと開いたり閉じたりします", lvName(i) + (L.done ? " (complete)" : " (" + L.dn + " / " + L.k + " fields)") + ". Tap to open or close") + '">' +
+        '<span class="lvn">' + (LVNAME[i] ? '<b class="lvw">' + lvName(i) + "</b>" : "Level <b>" + (i + 1) + "</b>") + (L.done ? "<em>Complete!!</em>" : "") + "</span>" +
         '<span class="lvmini" aria-hidden="true">' + L.mini + "</span>" +
         '<span class="lvc">' + T("花畑 ", "Fields ") + L.dn + " / " + L.k + "<small>" + T("花 ", "Flowers ") + L.m + " / " + L.n + "</small></span>" +
         '<span class="chev" aria-hidden="true"></span>' + (L.done ? '<i class="shine" aria-hidden="true"></i>' + SPARK.join("") : "") +
@@ -947,7 +956,7 @@ function home() {
       '<button type="button" class="btn weakb" id="weak"' + (weak.length ? "" : " disabled") + ">" + T("苦手だけ", "Weak words only") + " <small>" + weak.length + T("語", "") + "</small></button></div>" +
       '<p class="note">' + T("花になった単語（2回続けて正解した単語）は、もう出題されません。まだ花になっていない単語だけが出ます。まちがえた単語は苦手リストに入り、「スタート」でも多めに出ます。2回続けて正解するとリストから出ます。記録はこの端末に保存されるので、次に開いたときも続きからできます。", "Words that have become flowers (two correct answers in a row) are no longer asked. Only words that are not flowers yet come up. Words you miss go into the weak list and come up more often. Two correct answers in a row remove a word from the list. Your record is saved on this device, so you can continue next time.") + "</p></div>" +
     "<h2>" + T("単語の花畑", "Word garden") + "<small>" + T("Level を押すと開きます。花畑を押すと練習できます", "Tap a level to open it, then tap a field to practice") + "</small></h2>" +
-    '<p class="note gnote">' + T("1マスが1語です。答えるたびに 種 → 芽 → つぼみ → 花 と育ち、2回続けて正解すると花がさきます（まちがえると芽にもどります）。" + setIds.length + "個の花畑を Level 1〜" + lvIds.length + " に分けています（1つの Level に花畑" + lvSize + "個）。花畑が花でうまると Complete! になり、Level の花畑がぜんぶ完成すると、その Level がきらきら光ります。花畑を押すと、その花畑のまだ花になっていない単語だけが出ます。やり直したいときは、下の「花畑のリセット」を使ってください。", "Each square is one word. Words grow seed → sprout → bud → flower as you answer; two correct answers in a row make a flower (a miss sends it back to a sprout). The " + setIds.length + " fields are grouped into Levels 1–" + lvIds.length + " (" + lvSize + " fields each). A field filled with flowers becomes Complete!, and a level sparkles when all of its fields are complete. Tapping a field asks only the words in it that are not flowers yet. To start a field over, use \"Reset the garden\" below.") + "</p>" +
+    '<p class="note gnote">' + T("1マスが1語です。答えるたびに 種 → 芽 → つぼみ → 花 と育ち、2回続けて正解すると花がさきます（まちがえると芽にもどります）。" + (SETOF ? setIds.length + "個の花畑を Level と分野ごとに分けています。" : setIds.length + "個の花畑を Level 1〜" + lvIds.length + " に分けています（1つの Level に花畑" + lvSize + "個）。") + "花畑が花でうまると Complete! になり、Level の花畑がぜんぶ完成すると、その Level がきらきら光ります。花畑を押すと、その花畑のまだ花になっていない単語だけが出ます。やり直したいときは、下の「花畑のリセット」を使ってください。", "Each square is one word. Words grow seed → sprout → bud → flower as you answer; two correct answers in a row make a flower (a miss sends it back to a sprout). " + (SETOF ? "The " + setIds.length + " fields are grouped into levels and subject areas. " : "The " + setIds.length + " fields are grouped into Levels 1–" + lvIds.length + " (" + lvSize + " fields each). ") + "A field filled with flowers becomes Complete!, and a level sparkles when all of its fields are complete. Tapping a field asks only the words in it that are not flowers yet. To start a field over, use \"Reset the garden\" below.") + "</p>" +
     '<div class="lvs">' + sets + "</div>" + resetBox(lvIds) +
     (weak.length ? "<h2>" + T("苦手リスト", "Weak list") + "<small>" + T("押すと発音が聞けます", "Tap to hear") + '</small></h2><div class="weaklist">' + weak.map(function (e) { return '<button type="button" class="chip" data-say="' + esc(e.w) + '" title="' + esc(e.means.join("；")) + '">' + esc(e.w) + "</button>"; }).join("") + "</div>" : "") +
     "<h2>" + T("設定", "Settings") + '</h2><div class="card opts">' +
@@ -973,14 +982,14 @@ function played(list) { return list.filter(function (e) { return rec(e)[2] > 0; 
 function resetBox(lvIds) {
   if (rsSet === null || setIds.indexOf(rsSet) < 0) { rsSet = setIds[0]; setIds.some(function (s) { if (played(setList(s))) { rsSet = s; return true; } }); }
   var so = lvIds.map(function (ids, i) {
-    return '<optgroup label="Level ' + (i + 1) + '">' + ids.map(function (s) {
+    return '<optgroup label="' + esc(lvName(i)) + '">' + ids.map(function (s) {
       var k = counts(setList(s));
       return '<option value="' + s + '"' + (s === rsSet ? " selected" : "") + ">" + T("花畑 " + (s + 1) + "（花 " + k.m + " / " + k.n + "）", "Field " + (s + 1) + " (" + k.m + " / " + k.n + " flowers)") + "</option>";
     }).join("") + "</optgroup>";
   }).join("");
   var lo = lvIds.map(function (ids, i) {
     var k = counts(lvList(i));
-    return '<option value="' + i + '"' + (i === rsLv ? " selected" : "") + ">Level " + (i + 1) + T("（花 " + k.m + " / " + k.n + "）", " (" + k.m + " / " + k.n + " flowers)") + "</option>";
+    return '<option value="' + i + '"' + (i === rsLv ? " selected" : "") + ">" + lvName(i) + T("（花 " + k.m + " / " + k.n + "）", " (" + k.m + " / " + k.n + " flowers)") + "</option>";
   }).join("");
   var b = T("リセット", "Reset");
   return '<details class="rst" id="rst"' + (rsOpen ? " open" : "") + "><summary>" + T("花畑のリセット", "Reset the garden") + "</summary>" +
@@ -1012,7 +1021,7 @@ document.addEventListener("keydown", function (ev) { if (askEl && ev.key === "Es
 // kind = "set"（1つの花畑）、"lv"（1つの Level）、"all"（すべて）。id は花畑の番号（0 から）か Level の番号（0 から）
 function askReset(kind, id) {
   var list = kind === "set" ? setList(id) : kind === "lv" ? lvList(id) : entries;
-  var name = (kind === "set" ? T("花畑 " + (id + 1), "Field " + (id + 1)) : kind === "lv" ? "Level " + (id + 1) : T("すべての花畑", "all fields")) + (isCz() ? T("（空所テスト）", " (fill-in-the-blank)") : T("（意味を選ぶ）", " (meaning)"));
+  var name = (kind === "set" ? T("花畑 " + (id + 1), "Field " + (id + 1)) : kind === "lv" ? lvName(id) : T("すべての花畑", "all fields")) + (isCz() ? T("（空所テスト）", " (fill-in-the-blank)") : T("（意味を選ぶ）", " (meaning)"));
   var k = counts(list), n = kind === "all" ? Object.keys(W()).length : played(list);
   if (!n) return ask(T(name + " には、まだ記録がありません", "There is no record for " + name + " yet"), [T("リセットするものがありません。", "There is nothing to reset.")]);
   ask(T(name + " をリセットしますか？", "Reset " + name + "?"),
@@ -1275,11 +1284,11 @@ function result() {
   var restN = todo(pool(cur.kind === "auto" ? entries : cur.base)).length;   // 「もう1回」で出せる単語の数（花になった単語は出ない）
   // この回で新しく完成した花畑と Level
   var dn = doneNow(), newSets = setIds.filter(function (s) { return dn.set[s] && !cur.done0.set[s]; }), newLv = [];
-  dn.lv.forEach(function (d, i) { if (d && !cur.done0.lv[i]) newLv.push(i + 1); });
+  dn.lv.forEach(function (d, i) { if (d && !cur.done0.lv[i]) newLv.push(i); });
   var allNew = entries.length >= D.words.length && allDone(dn) && !allDone(cur.done0);
   if (allNew) { clears()[wKey()] = clears()[wKey()] || Date.now(); save(); }
   var cmp = (allNew ? '<div class="cmp all"><b>ALL CLEAR!!</b><span class="tx">' + T("全 " + setIds.length + " 個の花畑・" + entries.length + " 語がぜんぶ花になりました", "All " + setIds.length + " fields and " + entries.length + " words are flowers") + '</span><i class="shine" aria-hidden="true"></i>' + SPARK.join("") + "</div>" : "") + newLv.map(function (v) {
-    return '<div class="cmp lvl"><b>Level ' + v + ' Complete!!</b><span class="tx">' + T("Level " + v + " の花畑 " + lvSize + " 個がぜんぶ完成しました", "All " + lvSize + " fields in Level " + v + " are complete") + '</span><i class="shine" aria-hidden="true"></i>' + SPARK.join("") + "</div>";
+    return '<div class="cmp lvl"><b>' + lvName(v) + ' Complete!!</b><span class="tx">' + T(lvName(v) + " の花畑 " + lvSets(v) + " 個がぜんぶ完成しました", "All " + lvSets(v) + " fields in " + lvName(v) + " are complete") + '</span><i class="shine" aria-hidden="true"></i>' + SPARK.join("") + "</div>";
   }).join("") + (newSets.length ? '<div class="cmp"><b>Complete!!</b><span class="tx">' + T("花畑 " + newSets.map(function (s) { return s + 1; }).join("・") + " が完成しました", "Field " + newSets.map(function (s) { return s + 1; }).join(", ") + " is complete") + '</span><i class="shine" aria-hidden="true"></i>' + SPARK.join("") + "</div>" : "");
   var crown = perfect ? '<div class="crown">' + [0, 1, 2, 3, 4].map(function (k) { return '<i class="g g3 c' + k + '" aria-hidden="true"></i>'; }).join("") + '</div><p class="ttl">' + T("全問正解！", "Perfect score!") + "</p>" : "";
   var pooSetTxt = Object.keys(pooSets).map(function (k) { return +k + 1; }).sort(function (a, b) { return a - b; });
@@ -1320,7 +1329,7 @@ function levelUp(lvs) {
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var el = document.createElement("div"); el.className = "lvup"; el.setAttribute("role", "status");
   el.innerHTML = '<i class="bg" aria-hidden="true"></i><canvas aria-hidden="true"></canvas><i class="ring" aria-hidden="true"></i><i class="ring r2" aria-hidden="true"></i>' +
-    '<div class="box"><b class="lvn">LEVEL ' + lvs.join("・") + '</b><span class="lvc">COMPLETE!!</span><span class="lvs">' + T("Level " + lvs.join("・") + " の花畑 " + lvSize * lvs.length + " 個がぜんぶ完成！", "All " + lvSize * lvs.length + " fields in Level " + lvs.join(", ") + " are complete!") + "</span></div>";
+    '<div class="box"><b class="lvn' + (lvs.some(function (v) { return LVNAME[v]; }) ? " lvw" : "") + '">' + lvs.map(function (v) { return LVNAME[v] ? lvName(v) : "LEVEL " + (v + 1); }).join("・") + '</b><span class="lvc">COMPLETE!!</span><span class="lvs">' + T(lvs.map(lvName).join("・") + " の花畑 " + lvs.reduce(function (a, v) { return a + lvSets(v); }, 0) + " 個がぜんぶ完成！", "All " + lvs.reduce(function (a, v) { return a + lvSets(v); }, 0) + " fields in " + lvs.map(lvName).join(", ") + " are complete!") + "</span></div>";
   document.body.appendChild(el);
   var card = app.querySelector(".card.result"); if (card) card.classList.add("lvshake");
   setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, reduce ? 2600 : 4200);

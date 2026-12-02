@@ -210,7 +210,18 @@ function ipaHtml(e) {
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 var POS = { v: ["動", "v."], n: ["名", "n."], adj: ["形", "adj."], adv: ["副", "adv."] };
 var order = {}; D.words.forEach(function (w, i) { order[w] = i; });
-var entries = D.data.map(function (d) { return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", sx: d[11] || [], syn: d[12] || "", ipa: d[13] || "", mex: d[14] || "", rel: d[15] || "", i: order[d[0]], set: Math.floor(order[d[0]] / SET) }; }).sort(function (a, b) { return a.i - b.i; });
+// D.lv があるとき（1級）：Level を名前つきのまとまりに分ける。D.lv = [[名前, 英語名, 語数, 1つの花畑の語数, 見出し, 英語の見出し], …]（名前が空なら「Level N」）
+var SETOF = null, SETLV = [], LVNAME = [], LVHEAD = [];
+if (D.lv) { SETOF = []; (function () { var si = 0, wi = 0; D.lv.forEach(function (L, li) { var n = L[2], k = Math.max(1, Math.round(n / (L[3] || SET))), j; for (j = 0; j < n; j++) SETOF[wi + j] = si + Math.floor(j * k / n); for (j = 0; j < k; j++) SETLV[si + j] = li; si += k; wi += n; LVNAME[li] = L[0] ? [L[0], L[1] || L[0]] : null; LVHEAD[li] = L[4] ? [L[4], L[5] || L[4]] : null; }); })(); }
+function setOfIdx(i) { return SETOF ? SETOF[i] : Math.floor(i / SET); }
+// 分野の名前がついた花畑は「動物・植物 1」のように、そのほかは「セットN」（N は名前のない花畑だけで数える）
+function setLabel(s) {
+  var li = SETOF ? SETLV[s] : -1;
+  if (li >= 0 && LVNAME[li]) { var k = SETLV.indexOf(li), m = SETLV.lastIndexOf(li); return T(LVNAME[li][0], LVNAME[li][1]) + (m > k ? " " + (s - k + 1) : ""); }
+  var n = 0; for (var j = 0; j < s; j++) if (!(SETOF && LVNAME[SETLV[j]])) n++;
+  return T("セット", "Set ") + (n + 1);
+}
+var entries = D.data.map(function (d) { return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", sx: d[11] || [], syn: d[12] || "", ipa: d[13] || "", mex: d[14] || "", rel: d[15] || "", i: order[d[0]], set: setOfIdx(order[d[0]]) }; }).sort(function (a, b) { return a.i - b.i; });
 var have = {}; entries.forEach(function (e) { have[e.w] = 1; });
 var rest = D.words.filter(function (w) { return !have[w]; });
 var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) setIds.push(e.set); });
@@ -307,7 +318,7 @@ function frame() {
   filters(); draw();
 }
 function filters() {
-  var items = [["all", T("すべて", "All")]].concat(K.years.length ? [["kyo", T("共テ", "CT")]] : [], [["fav", "★ " + T("お気に入り", "Favorites")], ["weak", T("苦手", "Weak")], ["ok", T("覚えた", "Learned")]]).concat(setIds.map(function (s) { return ["s" + s, T("セット", "Set ") + (s + 1)]; }));
+  var items = [["all", T("すべて", "All")]].concat(K.years.length ? [["kyo", T("共テ", "CT")]] : [], [["fav", "★ " + T("お気に入り", "Favorites")], ["weak", T("苦手", "Weak")], ["ok", T("覚えた", "Learned")]]).concat(setIds.map(function (s) { return ["s" + s, setLabel(s)]; }));
   document.getElementById("filters").innerHTML = items.map(function (it) { return '<button type="button" class="f" data-f="' + it[0] + '" aria-pressed="' + (filter === it[0]) + '">' + it[1] + "</button>"; }).join("");
 }
 function draw() {

@@ -131,7 +131,20 @@ def row(e):
 done = [row(entries[w]) for w in order if w in entries]
 out = "// 英検1級 単語データ（english/eiken-1-src/build.py が自動で作るファイル。直接書きかえないでください）\n"
 out += "// 形は準1級（eiken-pre1-data.js）と同じ。16番目は 派生語・類義語・反意語 [[単語, 種類 派/類/反/関, 品詞, 意味, ひとこと], …]\n"
-out += "window.EIKEN_1 = " + json.dumps({"words": order, "data": done, "ukTts": []}, ensure_ascii=False, separators=(",", ":")) + ";\n"
+# Level の分け方：メイン（本文の見出し語）は Level 1〜10、そのあとに「分野別の専門用語」（p.408〜、2ページ＝1分野、1ページ＝1つの花畑）
+FIELDS = [("動物・植物", "Animals & plants"), ("病気・医療", "Illness & treatment"), ("医学・生命", "Medicine & life"), ("体と心", "Body & mind"),
+          ("環境・自然", "Environment & nature"), ("地球・宇宙", "Earth & space"), ("物理・化学", "Physics & chemistry"), ("技術・都市", "Technology & cities"),
+          ("政治・軍事・法律", "Politics, military & law"), ("法律・ビジネス", "Law & business"), ("歴史・宗教", "History & religion"), ("文化・学問", "Culture & academia")]
+n_main = len(heads["main"]); LV = []
+for i in range(10): LV.append(["", "", n_main * (i + 1) // 10 - n_main * i // 10, 20])
+tp = sorted(set(p for _, p in heads["theme"]))
+assert len(tp) == 2 * len(FIELDS)
+for i, (ja, en) in enumerate(FIELDS):
+    n = sum(1 for _, p in heads["theme"] if p in tp[2 * i: 2 * i + 2])
+    LV.append([ja, en, n, n // 2] + (["分野別の専門用語", "Technical terms by field"] if i == 0 else []))
+assert sum(L[2] for L in LV) == len(order)
+assert set(order[:n_main]) == set(w for w, _ in heads["main"])
+out += "window.EIKEN_1 = " + json.dumps({"words": order, "data": done, "ukTts": [], "lv": LV}, ensure_ascii=False, separators=(",", ":")) + ";\n"
 open(os.path.join(here, "..", "eiken-1-data.js"), "w", encoding="utf8").write(out)
 print("OK: %d / %d 語（本文 %d 語、テーマ別 %d 語）" % (len(done), len(order), sum(1 for w in entries if page_of[w] < 400), sum(1 for w in entries if page_of[w] >= 400)))
 print("派生語・類義語・反意語: %d 個" % sum(len(e["rel"]) for e in entries.values()))
