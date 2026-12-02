@@ -765,8 +765,20 @@ function linksOf(item) {
   return list.map((l) => ({ url: l.url, label: l.label || L(`リンク${l.n}`, `Link ${l.n}`) }));
 }
 
+// 英検準1級 単語ゲームを全クリした印（ゲームの記録 localStorage「eiken-pre1-v1」の clear を読む。この端末で全クリしたときだけ出る）
+function allClearOf(item) {
+  if (!item.linkList.some((l) => /eiken-pre1-quiz\.html/.test(l.url))) return null;
+  try {
+    const cl = (JSON.parse(localStorage.getItem("eiken-pre1-v1") || "null") || {}).clear || {};
+    const modes = [["w", "意味", "Meaning"], ["wc", "空所", "Blank"]].filter((m) => cl[m[0]]);
+    return modes.length ? modes : null;
+  } catch (e) { return null; }
+}
+const ACL_CROWN = '<svg viewBox="0 0 64 56" aria-hidden="true"><path d="M6 46 2 14l16 13L32 4l14 23 16-13-4 32z" fill="#ffd23f" stroke="#8a5a00" stroke-width="3" stroke-linejoin="round"/><rect x="6" y="45" width="52" height="8" rx="2" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="32" cy="34" r="5" fill="#e0457b"/></svg>';
+
 function card(item, hideUni) {
   let media;
+  const ac = allClearOf(item);
   if (item.videoId) {
     media = `<img class="thumb" loading="lazy" alt="" onerror="this.style.visibility='hidden'" src="https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg"><span class="play">${PLAY}</span>`;
   } else if (item.image) {
@@ -777,7 +789,10 @@ function card(item, hideUni) {
   if (item.linkList.length) {
     media += `<span class="badge">${linksOf(item).map((l) => esc(l.label)).join(" / ")}</span>`;
   }
-  return `<button class="card" style="--c:${colorOf(item)}" data-item="${item.order}">
+  if (ac) {
+    media += `<span class="acl-badge">${ACL_CROWN}<span><b>ALL CLEAR!!</b><small>${ac.map((m) => `${L(m[1], m[2])} ✓`).join("　")}</small></span><i class="acl-shine" aria-hidden="true"></i></span>`;
+  }
+  return `<button class="card${ac ? " allclear" : ""}" style="--c:${colorOf(item)}" data-item="${item.order}">
     <div class="thumb-wrap">${media}</div>
     <div class="card-body">
       <div class="tags">${tagsHtml(item, hideUni === true)}</div>
