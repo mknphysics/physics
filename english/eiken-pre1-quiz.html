@@ -333,6 +333,9 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .res .yours{flex-basis:calc(100% + 92px);margin-right:-92px}
 .nx2{position:absolute;top:10px;right:12px;min-height:36px;padding:6px 14px;border:0;border-radius:999px;font-weight:700;font-size:.84rem;white-space:nowrap;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 4px 12px rgba(79,124,255,.25)}
 .lab{font-size:.72rem;font-weight:700;color:var(--sub);letter-spacing:.06em;margin:14px 0 4px}
+/* 意味ごとの例文：例文のラベルの横に出す「どの意味の例文か」の印 */
+.mt{display:inline;margin-left:8px;font-size:.74rem;font-weight:500;letter-spacing:0;color:var(--text)}
+.mt b{font-family:Inter,sans-serif;font-size:.66rem;font-weight:800;color:var(--accent);border:1px solid var(--accent);border-radius:5px;padding:0 5px;margin-right:5px;vertical-align:1px}
 .means{margin:0;padding:0;list-style:none;display:grid;gap:4px}
 .means li{display:flex;gap:8px;font-weight:700;font-size:1.02rem;line-height:1.5}
 .means li::before{content:counter(m);counter-increment:m;font-family:Inter,sans-serif;font-size:.72rem;font-weight:800;color:var(--accent);border:1px solid var(--accent);border-radius:6px;width:20px;height:20px;display:grid;place-items:center;flex:none;margin-top:4px}
@@ -502,7 +505,7 @@ function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&
 var order = {};
 D.words.forEach(function (w, i) { order[w] = i; });
 var entries = D.data.map(function (d) {
-  return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", sx: d[11] || [], syn: d[12] || "", ipa: d[13] || "", i: order[d[0]], set: Math.floor(order[d[0]] / SET) };
+  return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", sx: d[11] || [], syn: d[12] || "", ipa: d[13] || "", mex: d[14] || "", i: order[d[0]], set: Math.floor(order[d[0]] / SET) };
 }).sort(function (a, b) { return a.i - b.i; });
 var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) setIds.push(e.set); });
 
@@ -614,6 +617,14 @@ function pickAuto(n) {
 // ---------- 選択肢 ----------
 function label(e, i) { return e.means[i || 0].replace(/（[ -~]+）/g, "").trim(); }
 // 出題する意味の番号：ふつうは0（一番よく使う意味）。設定「ときどき別の意味で出す」がONなら、意味が2つ以上ある単語は20%で2番目・3番目の意味にする
+// 意味ごとの例文：例文のラベルの横に「その例文がどの意味か」（番号と意味）を出す。足した例文は 例文3、例文4… として出す
+function mtag(e, n) { return '<span class="mt"><b>' + n + "</b>" + esc(e.means[n - 1] || "") + "</span>"; }
+function mexTag(e, k) { return e.mex ? mtag(e, e.mex[0][k]) : ""; }
+function mexHtml(e, tag, jaCls, up) {
+  return e.mex ? e.mex[1].map(function (x, i) {
+    return "<" + tag + ' class="lab">' + T("例文" + (i + 3), (up ? "EXAMPLE " : "Example ") + (i + 3)) + mtag(e, x[0]) + "</" + tag + '><p class="ex" lang="en">' + esc(x[1]).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="' + jaCls + '">' + esc(x[2]) + "</p>";
+  }).join("") : "";
+}
 function pickMeaning(e) { var n = Math.min(e.means.length, 3); return opt.alt && n > 1 && Math.random() < 0.2 ? 1 + Math.floor(Math.random() * (n - 1)) : 0; }
 function grams(e) {
   if (e.g) return e.g;
@@ -701,6 +712,26 @@ function sfxDokkiriSynth() {
   [82.41, 329.63, 392, 466.16, 554.37].forEach(function (f) { tone(f, t + 0.28, 0.7, "sawtooth", 0.06); });
 }
 var dokkiriSound = makeSfx("sfx/dokkiri.mp3", sfxDokkiriSynth, 1.2);
+// どっきり問題のあいだ流す曲：sfx/dokkiri_bgm.mp3（オリジナル「心臓どきどき」。sfx/make_dokkiri_bgm.py A で作りました）
+// 「ジャジャーン」のあとから流れて、答えを選んだら止まる。効果音が ON のときだけ
+var dkBgm = null, dkBgmT = 0;
+function dkBgmLoad() {
+  if (!dkBgm) try { dkBgm = new Audio("sfx/dokkiri_bgm.mp3"); dkBgm.loop = true; dkBgm.preload = "auto"; try { dkBgm.volume = 0.75; } catch (e) {} } catch (e) { dkBgm = null; }
+  return dkBgm;
+}
+function dkBgmStart() {
+  if (!opt.sfx || !dkBgmLoad()) return;
+  clearTimeout(dkBgmT);
+  // 画面にさわった流れの中で（音を消したまま）再生を始めておき、「ジャジャーン」が終わるころに頭から音を出す
+  try { dkBgm.muted = true; var p = dkBgm.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+  dkBgmT = setTimeout(function () { try { dkBgm.currentTime = 0; } catch (e) {} dkBgm.muted = false; }, 950);
+}
+function dkBgmStop() { clearTimeout(dkBgmT); if (dkBgm) try { dkBgm.pause(); } catch (e) {} }
+document.addEventListener("visibilitychange", function () {
+  if (!dkBgm) return;
+  if (document.hidden) dkBgmStop();
+  else if (round && round.mi && !round.answered && opt.sfx) { try { dkBgm.muted = false; var p = dkBgm.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+});
 var allClearSound = makeSfx("sfx/allclear.mp3", sfxAllClearSynth, 5.6);
 function sfxOk() { okSound.play(); }
 function sfxNg() { ngSound.play(); }
@@ -819,7 +850,7 @@ function seg(name, items) {
 }
 
 function home() {
-  round = null; stopVoice(); stopCat();
+  round = null; stopVoice(); stopCat(); dkBgmStop();
   [].forEach.call(document.querySelectorAll(".petals"), function (c) { c.parentNode.removeChild(c); });
   var c = counts(entries), total = D.words.length;
   if (!clears()[wKey()] && allDone(doneNow())) { clears()[wKey()] = Date.now(); save(); }   // 前に全クリしていた場合も印をつける
@@ -1002,6 +1033,7 @@ function start(list, kind) {
   rsOpen = false;   // 花畑のリセットの箱は、ゲームからもどったら閉じておく
   perfectSound.stop(); allClearSound.stop(); pooSound.stop(); var fin0 = document.querySelector(".fin"); if (fin0) fin0.parentNode.removeChild(fin0);
   catPrepare();
+  if (opt.alt && opt.sfx) dkBgmLoad();
   round = { base: list.slice(), queue: list.slice(), pos: 0, total: list.length, log: [], again: {}, streak: 0, best: 0, right: 0, bloom: 0, bud: 0, kind: kind || "fixed", cz: isCz() };
   round.done0 = doneNow();
   question();
@@ -1010,6 +1042,7 @@ function start(list, kind) {
 function question() {
   var e = round.cur = round.queue[round.pos];
   round.answered = false; round.flipped = false;
+  dkBgmStop();
   var cz = round.cz && CZ[e.w];
   round.mi = 0;
   if (cz) {   // 空所テスト：正解と、まちがいの語3つ（文に合う形）
@@ -1044,9 +1077,10 @@ function question() {
         (cz ? czHtml(e, cz) : "") +
         (K.words[e.w] ? '<p class="kyo"><span class="kt">' + T("共通テストに出題", "In the Common Test") + "</span><span>" + kyoLine(e.w) + "</span></p>" : "") +
         '<div class="lab">' + T("意味（よく使う順）", "MEANINGS (MOST COMMON FIRST)") + '</div><ol class="means">' + e.means.map(function (m, k) { return "<li" + (round.mi && k === round.mi ? ' class="used"' : "") + "><span>" + esc(m) + (round.mi && k === round.mi ? '<em class="usedtag">' + T("この問題の意味", "Asked here") + "</em>" : "") + "</span></li>"; }).join("") + "</ol>" +
-        '<div class="lab">' + T("例文", "EXAMPLE") + '</div><div class="exrow"><div><p class="ex" lang="en">' + exHtml + '</p><p class="exja">' + esc(e.ja) + "</p></div>" + pic(e) + "</div>" +
+        '<div class="lab">' + T("例文", "EXAMPLE") + mexTag(e, 0) + '</div><div class="exrow"><div><p class="ex" lang="en">' + exHtml + '</p><p class="exja">' + esc(e.ja) + "</p></div>" + pic(e) + "</div>" +
         '<div class="say"><button type="button" class="spk" id="sayw2">' + SPK + T("単語（米）", "Word (US)") + '</button><button type="button" class="spk" id="saywuk">' + SPK + T("単語（英）", "Word (UK)") + '</button><button type="button" class="spk" id="saye">' + SPK + T("例文", "Sentence") + '</button><button type="button" class="spk" id="says">' + SPK + T("例文（ゆっくり）", "Sentence (slow)") + "</button></div>" +
-        (e.ex2 ? '<div class="lab">' + T("例文2", "EXAMPLE 2") + '</div><p class="ex" lang="en">' + esc(e.ex2).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="exja">' + esc(e.ex2ja) + "</p>" : "") +
+        (e.ex2 ? '<div class="lab">' + T("例文2", "EXAMPLE 2") + mexTag(e, 1) + '</div><p class="ex" lang="en">' + esc(e.ex2).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="exja">' + esc(e.ex2ja) + "</p>" : "") +
+        mexHtml(e, "div", "exja", true) +
         (e.cols.length ? '<div class="lab">' + T("よく使う組み合わせ", "COMMON COLLOCATIONS") + '</div><ul class="cols">' + e.cols.map(function (c) { return '<li><b lang="en">' + esc(c[0]) + "</b><span>" + esc(c[1]) + "</span></li>"; }).join("") + "</ul>" : "") +
         (e.ety ? '<div class="lab">' + T("語源", "WORD ORIGIN") + '</div><p class="ety">' + esc(e.ety) + "</p>" : "") +
         useHtml(e, "div") +
@@ -1061,7 +1095,7 @@ function question() {
 }
 // どっきり問題（2番目・3番目によく使う意味の問題）が出た瞬間の演出：画面がぴかっと光り、単語がゆれて「!?」が飛びちる
 function dokkiri() {
-  if (opt.sfx) { dokkiriSound.play(); try { if (navigator.vibrate) navigator.vibrate([50, 40, 90]); } catch (e) {} }
+  if (opt.sfx) { dokkiriSound.play(); dkBgmStart(); try { if (navigator.vibrate) navigator.vibrate([50, 40, 90]); } catch (e) {} }
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   var f = document.createElement("div"); f.className = "dkf"; f.setAttribute("aria-hidden", "true"); document.body.appendChild(f);
   var box = app.querySelector(".word"), marks = [];
@@ -1093,6 +1127,7 @@ function answer(i) {
   if (!round || round.answered) return;
   var e = round.cur, pick = round.opts[i]; if (!pick) return;
   round.answered = true;
+  dkBgmStop();   // どっきり問題の曲は、答えを選んだら止める
   var ok = pick === e, first = round.pos < round.total;
   var s0 = stage(e);
   mark(e, ok);

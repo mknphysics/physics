@@ -268,6 +268,46 @@ ipas_uk = read_ipa("ipauk-[0-9]*.txt", "発音記号（英）")
 for w in entries:
     us, uk = ipas.get(w, ""), ipas_uk.get(w, "")
     entries[w].append(us + "|" + uk if us and uk and uk != us else us)
+# 15番目：意味ごとの例文（mex-NN.txt）。意味が2つ以上ある単語で、「どの例文がどの意味か」を決めて、まだ例文のない意味に例文を足す
+#   単語|=|例文1の意味の番号|例文2の意味の番号        （この行を書かなければ、どちらも 1 番の意味）
+#   単語|意味の番号|英文（見出し語を *…* ではさむ）|日本語訳   （足す例文。音声なし）
+#   mex に出てきた単語は、のっている意味のすべてに例文がないとエラーになる。入れる形は [[例文1の番号, 例文2の番号], [[番号, 英文, 訳], …]]
+mex_map, mex_new, mex_left = {}, {}, 0
+for f in sorted(glob.glob(os.path.join(here, "mex-*.txt"))):
+    for n, line in enumerate(open(f, encoding="utf8"), 1):
+        line = line.rstrip("\n")
+        if not line.strip() or line.startswith("#"): continue
+        where = "%s:%d" % (os.path.basename(f), n)
+        parts = [x.strip() for x in line.split("|")]
+        if len(parts) != 4 or not all(parts): errors.append(where + " 項目が4つではありません: " + line[:40]); continue
+        w = parts[0]
+        if w not in entries: errors.append(where + " 単語データにない単語: " + w); continue
+        nm = len(entries[w][2].split("；"))
+        if parts[1] == "=":
+            if w in mex_map: errors.append(where + " = の行が2回: " + w)
+            if not (parts[2].isdigit() and parts[3].isdigit() and 1 <= int(parts[2]) <= nm and 1 <= int(parts[3]) <= nm): errors.append(where + " 意味の番号がおかしい: " + line[:40]); continue
+            mex_map[w] = [int(parts[2]), int(parts[3])]; continue
+        k, en, ja = parts[1], parts[2], parts[3]
+        if not (k.isdigit() and 1 <= int(k) <= nm): errors.append(where + " 意味の番号がおかしい: " + line[:40]); continue
+        if len(re.findall(r"\*[^*]+\*", en)) != 1: errors.append(where + " *…* が1か所ではありません: " + w)
+        m3 = re.search(r"\*([^*]+)\*", en)
+        if m3 and m3.group(1).lower()[:3] != w.lower()[:3] and w not in ("overthrow",): errors.append(where + " *…* が見出し語とちがうかも: " + w + " / " + m3.group(1))
+        if re.search(r"[^\x20-\x7e]", en): errors.append(where + " 英文に使えない文字: " + w)
+        if len(en) > 140: errors.append(where + " 英文が長すぎます（140字まで）: " + w)
+        if len(ja) > 80: errors.append(where + " 訳が長すぎます（80字まで）: " + w)
+        if re.search(r"[A-Za-z]{3,}", re.sub(r"GPS|UFO|DNA|SNS|CEO|WiFi|Wi-Fi|kcal", "", ja)): errors.append(where + " 訳に英語が残っている: " + w)
+        mex_new.setdefault(w, []).append([int(k), en, ja])
+for w in entries:
+    nm = len(entries[w][2].split("；"))
+    if w in mex_map or w in mex_new:
+        a = mex_map.get(w, [1, 1]); new = sorted(mex_new.get(w, []), key=lambda x: x[0])
+        miss = [k for k in range(1, nm + 1) if k not in set(a) | set(x[0] for x in new)]
+        if miss: errors.append("例文のない意味があります: %s %s" % (w, miss))
+        if nm < 2: errors.append("意味が1つの単語に mex があります: " + w)
+        entries[w].append([a, new])
+    else:
+        entries[w].append("")
+        if nm > 1: mex_left += 1
 if errors:
     print("\n".join(errors)); sys.exit(1)
 done = [entries[w] for w in order if w in entries]
@@ -280,6 +320,7 @@ for w in uk_tts:
 out += "window.EIKEN_PRE1 = " + json.dumps({"words": order, "data": done, "ukTts": uk_tts}, ensure_ascii=False, separators=(",", ":")) + ";\n"
 open(os.path.join(here, "..", "eiken-pre1-data.js"), "w", encoding="utf8").write(out)
 print("OK: %d / %d 語" % (len(done), len(order)))
+print("意味ごとの例文: %d 語（足した例文 %d 文、まだの単語 %d 語）" % (len(set(mex_map) | set(mex_new)), sum(len(v) for v in mex_new.values()), mex_left))
 print("語源: %d 語（まだ: %d 語）" % (len(etys), len(noety)))
 print("例文2: %d 語" % len(ex2))
 print("使われる場面: %d 語" % len(uses))
