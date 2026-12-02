@@ -7,7 +7,7 @@
 // =============================================
 // サイト全体の「うんちまみれ」（かくし要素）：この端末に印があるときだけ poo.js を読みこむ。くわしくは poo.js
 (function () {
-  var K = "physics-hp-poo", src = ((document.currentScript && document.currentScript.src) || "").replace(/gate\.js.*$/, "poo.js?v=1");
+  var K = "physics-hp-poo", src = ((document.currentScript && document.currentScript.src) || "").replace(/gate\.js.*$/, "poo.js?v=2");
   function has() { try { return !!localStorage.getItem(K); } catch (e) { return false; } }
   function load() {
     if (window.PooCurse) return window.PooCurse.sync();
@@ -25,7 +25,11 @@
     clear: function () { try { localStorage.removeItem(K); } catch (e) {} if (window.PooCurse) window.PooCurse.sync(); }
   };
   if (has()) load();
-  window.addEventListener("storage", function (ev) { if (ev.key === K) { if (has()) load(); else if (window.PooCurse) window.PooCurse.sync(); } });
+  function check() { if (has()) load(); else if (window.PooCurse) window.PooCurse.sync(); }
+  window.addEventListener("storage", function (ev) { if (ev.key === K) check(); });
+  // 「戻る」でページがそのまま出てきたとき（スマホに多い）や、別のタブからもどったときにも見直す
+  window.addEventListener("pageshow", function (ev) { if (ev.persisted) check(); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
 })();
 
 (function () {
