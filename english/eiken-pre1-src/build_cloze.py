@@ -48,10 +48,30 @@ for f in sorted(glob.glob(os.path.join(here, "cloze-*.txt"))):
             ds.append([lem, fm, r])
         if form[:1].lower() != w[:1].lower(): errors.append(where + " *…* が見出し語とちがうかも: " + w + " / " + form)
         out[w] = [en, ja, why, ds]
+# まちがいの語の「くわしい理由」と「皮肉」（czx-NN.txt。1行 = 見出し語|まちがいの語|くわしい理由|皮肉）
+nx = 0
+for f in sorted(glob.glob(os.path.join(here, "czx-*.txt"))):
+    for n, line in enumerate(open(f, encoding="utf8"), 1):
+        line = line.rstrip("\n")
+        if not line.strip() or line.startswith("#"): continue
+        where = "%s:%d" % (os.path.basename(f), n)
+        p = [x.strip() for x in line.split("|")]
+        if len(p) != 4 or not all(p): errors.append(where + " 項目が4つではありません: " + line[:50]); continue
+        w, lem, r, joke = p
+        if w not in out: errors.append(where + " 空所テストにない単語: " + w); continue
+        d = [x for x in out[w][3] if x[0] == lem]
+        if not d: errors.append(where + " その問題のまちがいの語ではありません: " + w + " / " + lem); continue
+        if len(r) > 150: errors.append(where + " くわしい理由が長い（150字まで）: " + w + " / " + lem)
+        if len(joke) > 60: errors.append(where + " 皮肉が長い（60字まで）: " + w + " / " + lem)
+        if re.search(r"Duo|Yoshi", r): errors.append(where + " 理由に Duo/Yoshi は出さない: " + w)
+        d[0][2] = r
+        if len(d[0]) > 3: d[0][3] = joke
+        else: d[0].append(joke)
+        nx += 1
 if errors:
     print("\n".join(errors)); print("エラー %d 件（書き出していません）" % len(errors)); sys.exit(1)
 data = {w: out[w] for w in order if w in out}
 with open(os.path.join(here, "..", "eiken-pre1-cloze.js"), "w", encoding="utf8") as fo:
     fo.write("// 英検準1級 空所テストのデータ（eiken-pre1-src/build_cloze.py が cloze-NN.txt から作ります。直接書きかえないでください）\n")
     fo.write("window.EIKEN_PRE1_CLOZE = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
-print("空所テスト: %d / %d 語" % (len(data), len(order)))
+print("空所テスト: %d / %d 語（くわしい理由と皮肉: %d / %d）" % (len(data), len(order), nx, 3 * len(data)))
