@@ -399,6 +399,14 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .ipab svg{width:15px;height:15px;flex:none;opacity:.75}
 .ipab:active{transform:scale(.97)}
 .edef{margin:0;font-family:Inter,"Noto Sans JP",sans-serif;font-size:.95rem;line-height:1.55}
+.rel{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:6px}
+.rel li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;border-left:3px solid rgba(127,127,127,.3);padding:1px 0 1px 10px}
+.rel .rk{font-style:normal;font-size:.68rem;font-weight:700;border-radius:5px;padding:0 6px;border:1px solid var(--line);color:var(--sub)}
+.rel .k類{color:#2f7d4f;border-color:rgba(47,125,79,.4)}.rel .k反{color:#c2410c;border-color:rgba(194,65,12,.4)}.rel .k派{color:#4f5bd5;border-color:rgba(79,91,213,.4)}
+.rel b{font-family:Inter,"Noto Sans JP",sans-serif;font-weight:700;font-size:.98rem;color:var(--accent)}
+.rel small{font-size:.72rem;color:var(--sub)}
+.rel span{font-size:.88rem}
+.rel em{flex-basis:100%;font-style:normal;font-size:.82rem;color:var(--sub);line-height:1.55}
 .syn{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:8px}
 .syn li{border-left:3px solid rgba(127,127,127,.3);padding:1px 0 1px 10px}
 .syn b{display:block;font-family:Inter,"Noto Sans JP",sans-serif;font-weight:700;font-size:.98rem;color:var(--accent);line-height:1.4}
@@ -509,6 +517,16 @@ function useHtml(e, tag) {
       return '<li><span class="sn">' + T(SC[x[0]][0], SC[x[0]][1]) + '</span><p class="en" lang="en">' + esc(x[1]).replace(/\*([^*]+)\*/, "<b>$1</b>").split(" / ").join("<br>") + '</p><p class="jp">' + esc(x[2]).split(" / ").join("<br>") + "</p></li>";
     }).join("") + "</ul>" : "") + "</div>";
 }
+// 派生語・類義語・反意語（1級：単語帳でいっしょにのっている語をまとめたもの）。データは [[単語, 種類 派/類/反/関, 品詞, 意味, ひとこと], …]
+var REL_K = { "派": ["派生語", "Derived"], "類": ["類義語", "Similar"], "反": ["反意語", "Opposite"], "関": ["関連語", "Related"] };
+function relHtml(e, tag) {
+  if (!e.rel || !e.rel.length) return "";
+  var P = { n: ["名", "n."], v: ["動", "v."], adj: ["形", "adj."], adv: ["副", "adv."], prep: ["前", "prep."], conj: ["接", "conj."] };
+  return "<" + tag + ' class="lab">' + T("派生語・類義語・反意語", "RELATED WORDS") + "</" + tag + '><ul class="rel">' + e.rel.map(function (x) {
+    var k = REL_K[x[1]] || REL_K["関"];
+    return '<li><i class="rk k' + esc(x[1]) + '">' + T(k[0], k[1]) + '</i><b lang="en">' + esc(x[0]) + "</b>" + (x[2] ? "<small>" + x[2].split("/").map(function (p) { return (P[p] || [p, p])[lang === "en" ? 1 : 0]; }).join("・") + "</small>" : "") + "<span>" + esc(x[3]) + "</span>" + (x[4] ? '<em>' + esc(x[4]) + "</em>" : "") + "</li>";
+  }).join("") + "</ul>";
+}
 // 英語での説明（英英辞典ふう。このサイト用に書いたもの）と、類義語とのちがい
 function synHtml(e, tag) {
   if (!e.syn) return "";
@@ -533,7 +551,7 @@ function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&
 var order = {};
 D.words.forEach(function (w, i) { order[w] = i; });
 var entries = D.data.map(function (d) {
-  return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", sx: d[11] || [], syn: d[12] || "", ipa: d[13] || "", mex: d[14] || "", i: order[d[0]], set: Math.floor(order[d[0]] / SET) };
+  return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", sx: d[11] || [], syn: d[12] || "", ipa: d[13] || "", mex: d[14] || "", rel: d[15] || "", i: order[d[0]], set: Math.floor(order[d[0]] / SET) };
 }).sort(function (a, b) { return a.i - b.i; });
 var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) setIds.push(e.set); });
 
@@ -544,7 +562,8 @@ var opt = store.opt = Object.assign({ voice: "file", auto: true, sfx: true, cat:
 // 空所テスト（例文の空所に入る単語を選ぶ）のデータ：eiken-pre1-cloze.js（eiken-pre1-src/build_cloze.py が作る）
 // CZ[単語] = [英文（答えを *…* ではさむ）, 訳, 正解の理由, [[まちがいの語, 文の中の形, 不適な理由] ×3]]
 var CZ = window.EIKEN_PRE1_CLOZE || {};
-function isCz() { return opt.mode === "cloze"; }
+var CZ_ANY = Object.keys(CZ).length > 0;   // 空所テストのデータがまだ無いときは「問題の形」を出さない
+function isCz() { return opt.mode === "cloze" && CZ_ANY; }
 // いまのモードで出題できる単語だけにする（空所テストは、問題ができている単語だけ）
 function pool(list) { return isCz() ? list.filter(function (e) { return CZ[e.w]; }) : list; }
 var byWord = {}; entries.forEach(function (e) { byWord[e.w] = e; });
@@ -842,7 +861,7 @@ var SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wid
 var app = document.getElementById("app");
 var round = null;
 // Level：花畑（20語のセット）84個を、順番どおりに 6 つに分ける（1つの Level に14個）
-var LV_N = 6, lvSize = Math.ceil(setIds.length / LV_N), lvOpen = {}, lvCur;
+var LV_N = 6, lvSize = Math.ceil(Math.ceil(D.words.length / SET) / LV_N), lvOpen = {}, lvCur;
 function lvOf(setId) { return Math.floor(setIds.indexOf(setId) / lvSize); }
 // いま完成している花畑（セット）と Level を調べる。done.set[セット番号]、done.lv[Level番号] が true なら完成
 function doneNow() {
@@ -921,8 +940,8 @@ function home() {
       '<div class="bar"><i class="b-m" style="width:' + (100 * c.m / c.n) + '%"></i><i class="b-l" style="width:' + (100 * c.l / c.n) + '%"></i></div>' +
       '<div class="glegend">' + gcount.map(function (n, s) { return s === 4 && !n ? "" : "<span>" + G.icon("acknowledge", s) + G.name(s, lang === "en") + " <b>" + n + "</b></span>"; }).join("") + "</div>" +
       '<p class="bar-note">' + (c.n >= total ? T("見出し語 " + total + " 語すべて（花畑1〜" + setIds.length + "）で遊べます。", "All " + total + " headwords (fields 1–" + setIds.length + ") are ready.") : T("いま遊べるのは " + c.n + " 語（セット1〜" + setIds.length + "）です。見出し語は全部で " + total + " 語あり、残りは順に追加していきます。", c.n + " words (sets 1–" + setIds.length + ") are ready. There are " + total + " headwords in total; the rest will be added step by step.")) + "</p>" +
-      '<div class="modes"><span>' + T("問題の形", "Question type") + "</span>" + seg("mode", [["mean", T("意味を選ぶ", "Choose the meaning")], ["cloze", T("例文の空所に入る単語を選ぶ", "Fill in the blank")]]) + "</div>" +
-      '<p class="note">' + T("花畑の記録は問題の形ごとに別です。いま上に出ているのは「" + (isCz() ? "例文の空所に入る単語を選ぶ" : "意味を選ぶ") + "」の花畑です。", "Each question type has its own garden. The garden shown above is for \"" + (isCz() ? "Fill in the blank" : "Choose the meaning") + "\".") + "</p>" +
+      (CZ_ANY ? '<div class="modes"><span>' + T("問題の形", "Question type") + "</span>" + seg("mode", [["mean", T("意味を選ぶ", "Choose the meaning")], ["cloze", T("例文の空所に入る単語を選ぶ", "Fill in the blank")]]) + "</div>" +
+      '<p class="note">' + T("花畑の記録は問題の形ごとに別です。いま上に出ているのは「" + (isCz() ? "例文の空所に入る単語を選ぶ" : "意味を選ぶ") + "」の花畑です。", "Each question type has its own garden. The garden shown above is for \"" + (isCz() ? "Fill in the blank" : "Choose the meaning") + "\".") + "</p>" : "") +
       (isCz() && czN < entries.length ? '<p class="note">' + T("空所テストは、いま " + czN + " 語ぶん（花畑の順に " + czN + " 語目まで）できています。残りも順に追加していきます。", "Fill-in-the-blank questions are ready for " + czN + " words so far; the rest are being added in order.") + "</p>" : "") +
       '<div class="go"><button type="button" class="btn primary" id="auto"' + (left ? "" : " disabled") + ">" + T("スタート", "Start") + " <small>" + (left ? T("（おまかせ " + Math.min(opt.num, left) + " 問）", "(" + Math.min(opt.num, left) + " questions)") : T("（ぜんぶ花になりました）", "(all flowers)")) + "</small></button>" +
       '<button type="button" class="btn weakb" id="weak"' + (weak.length ? "" : " disabled") + ">" + T("苦手だけ", "Weak words only") + " <small>" + weak.length + T("語", "") + "</small></button></div>" +
@@ -1114,6 +1133,7 @@ function question() {
         mexHtml(e, "div", "exja", true) +
         (e.cols.length ? '<div class="lab">' + T("よく使う組み合わせ", "COMMON COLLOCATIONS") + '</div><ul class="cols">' + e.cols.map(function (c) { return '<li><b lang="en">' + esc(c[0]) + "</b><span>" + esc(c[1]) + "</span></li>"; }).join("") + "</ul>" : "") +
         (e.ety ? '<div class="lab">' + T("語源", "WORD ORIGIN") + '</div><p class="ety">' + esc(e.ety) + "</p>" : "") +
+        relHtml(e, "div") +
         useHtml(e, "div") +
         synHtml(e, "div") +
         ((K.ex || {})[e.w] ? '<div class="lab">' + T("共通テストで出た文", "FROM THE COMMON TEST") + "</div>" + kyoEx(e.w) : "") +
@@ -1256,7 +1276,7 @@ function result() {
   // この回で新しく完成した花畑と Level
   var dn = doneNow(), newSets = setIds.filter(function (s) { return dn.set[s] && !cur.done0.set[s]; }), newLv = [];
   dn.lv.forEach(function (d, i) { if (d && !cur.done0.lv[i]) newLv.push(i + 1); });
-  var allNew = allDone(dn) && !allDone(cur.done0);
+  var allNew = entries.length >= D.words.length && allDone(dn) && !allDone(cur.done0);
   if (allNew) { clears()[wKey()] = clears()[wKey()] || Date.now(); save(); }
   var cmp = (allNew ? '<div class="cmp all"><b>ALL CLEAR!!</b><span class="tx">' + T("全 " + setIds.length + " 個の花畑・" + entries.length + " 語がぜんぶ花になりました", "All " + setIds.length + " fields and " + entries.length + " words are flowers") + '</span><i class="shine" aria-hidden="true"></i>' + SPARK.join("") + "</div>" : "") + newLv.map(function (v) {
     return '<div class="cmp lvl"><b>Level ' + v + ' Complete!!</b><span class="tx">' + T("Level " + v + " の花畑 " + lvSize + " 個がぜんぶ完成しました", "All " + lvSize + " fields in Level " + v + " are complete") + '</span><i class="shine" aria-hidden="true"></i>' + SPARK.join("") + "</div>";

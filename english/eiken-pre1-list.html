@@ -86,6 +86,14 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
 .ipab[data-acc="uk"] b{background:#b4532a}
 .ipab:active{transform:scale(.97)}
 .edef{margin:2px 0 10px;font-family:Inter,"Noto Sans JP",sans-serif;font-size:.95rem;line-height:1.55}
+.rel{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:6px}
+.rel li{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;border-left:3px solid rgba(127,127,127,.3);padding:1px 0 1px 10px}
+.rel .rk{font-style:normal;font-size:.68rem;font-weight:700;border-radius:5px;padding:0 6px;border:1px solid var(--line);color:var(--sub)}
+.rel .k類{color:#2f7d4f;border-color:rgba(47,125,79,.4)}.rel .k反{color:#c2410c;border-color:rgba(194,65,12,.4)}.rel .k派{color:#4f5bd5;border-color:rgba(79,91,213,.4)}
+.rel b{font-family:Inter,"Noto Sans JP",sans-serif;font-weight:700;font-size:.98rem;color:var(--accent)}
+.rel small{font-size:.72rem;color:var(--sub)}
+.rel span{font-size:.88rem}
+.rel em{flex-basis:100%;font-style:normal;font-size:.82rem;color:var(--sub);line-height:1.55}
 .syn{list-style:none;margin:4px 0 10px;padding:0;display:grid;gap:8px}
 .syn li{border-left:3px solid rgba(127,127,127,.3);padding:1px 0 1px 10px}
 .syn b{display:block;font-family:Inter,"Noto Sans JP",sans-serif;font-weight:700;font-size:.98rem;color:var(--accent);line-height:1.4}
@@ -170,6 +178,16 @@ function useHtml(e, tag) {
       return '<li><span class="sn">' + T(SC[x[0]][0], SC[x[0]][1]) + '</span><p class="en" lang="en">' + esc(x[1]).replace(/\*([^*]+)\*/, "<b>$1</b>").split(" / ").join("<br>") + '</p><p class="jp">' + esc(x[2]).split(" / ").join("<br>") + "</p></li>";
     }).join("") + "</ul>" : "") + "</div>";
 }
+// 派生語・類義語・反意語（1級：単語帳でいっしょにのっている語をまとめたもの）。データは [[単語, 種類 派/類/反/関, 品詞, 意味, ひとこと], …]
+var REL_K = { "派": ["派生語", "Derived"], "類": ["類義語", "Similar"], "反": ["反意語", "Opposite"], "関": ["関連語", "Related"] };
+function relHtml(e, tag) {
+  if (!e.rel || !e.rel.length) return "";
+  var P = { n: ["名", "n."], v: ["動", "v."], adj: ["形", "adj."], adv: ["副", "adv."], prep: ["前", "prep."], conj: ["接", "conj."] };
+  return "<" + tag + ' class="lab">' + T("派生語・類義語・反意語", "RELATED WORDS") + "</" + tag + '><ul class="rel">' + e.rel.map(function (x) {
+    var k = REL_K[x[1]] || REL_K["関"];
+    return '<li><i class="rk k' + esc(x[1]) + '">' + T(k[0], k[1]) + '</i><b lang="en">' + esc(x[0]) + "</b>" + (x[2] ? "<small>" + x[2].split("/").map(function (p) { return (P[p] || [p, p])[lang === "en" ? 1 : 0]; }).join("・") + "</small>" : "") + "<span>" + esc(x[3]) + "</span>" + (x[4] ? '<em>' + esc(x[4]) + "</em>" : "") + "</li>";
+  }).join("") + "</ul>";
+}
 // 英語での説明（英英辞典ふう。このサイト用に書いたもの）と、類義語とのちがい
 function synHtml(e, tag) {
   if (!e.syn) return "";
@@ -192,7 +210,7 @@ function ipaHtml(e) {
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 var POS = { v: ["動", "v."], n: ["名", "n."], adj: ["形", "adj."], adv: ["副", "adv."] };
 var order = {}; D.words.forEach(function (w, i) { order[w] = i; });
-var entries = D.data.map(function (d) { return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", sx: d[11] || [], syn: d[12] || "", ipa: d[13] || "", mex: d[14] || "", i: order[d[0]], set: Math.floor(order[d[0]] / SET) }; }).sort(function (a, b) { return a.i - b.i; });
+var entries = D.data.map(function (d) { return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", sx: d[11] || [], syn: d[12] || "", ipa: d[13] || "", mex: d[14] || "", rel: d[15] || "", i: order[d[0]], set: Math.floor(order[d[0]] / SET) }; }).sort(function (a, b) { return a.i - b.i; });
 var have = {}; entries.forEach(function (e) { have[e.w] = 1; });
 var rest = D.words.filter(function (w) { return !have[w]; });
 var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) setIds.push(e.set); });
@@ -301,7 +319,7 @@ function draw() {
     if (filter === "kyo" && !K.words[e.w]) return false;
     if (filter === "fav" && !isFav(e.w)) return false;
     if (filter[0] === "s" && filter !== "all" && e.set !== +filter.slice(1)) return false;
-    return !k || e.w.toLowerCase().indexOf(k) >= 0 || e.means.join("；").indexOf(k) >= 0 || e.cols.some(function (c) { return c[0].toLowerCase().indexOf(k) >= 0 || c[1].indexOf(k) >= 0; });
+    return !k || e.w.toLowerCase().indexOf(k) >= 0 || e.means.join("；").indexOf(k) >= 0 || e.cols.some(function (c) { return c[0].toLowerCase().indexOf(k) >= 0 || c[1].indexOf(k) >= 0; }) || (e.rel || []).some(function (x) { return x[0].toLowerCase().indexOf(k) >= 0 || x[3].indexOf(k) >= 0; });
   });
   document.getElementById("count").textContent = T(list.length + " 語", list.length + " words");
   document.getElementById("list").innerHTML = list.length ? list.map(function (e) {
@@ -313,6 +331,7 @@ function draw() {
       mexHtml(e, "p", "ja", false) +
       (e.cols.length ? '<p class="lab">' + T("よく使う組み合わせ", "Common collocations") + '</p><ul class="cols">' + e.cols.map(function (c) { return '<li><b lang="en">' + esc(c[0]) + "</b><span>" + esc(c[1]) + "</span></li>"; }).join("") + "</ul>" : "") +
       (e.ety ? '<p class="lab">' + T("語源", "Word origin") + '</p><p class="ety">' + esc(e.ety) + "</p>" : "") +
+      relHtml(e, "p") +
       useHtml(e, "p") +
         synHtml(e, "p") +
       (K.words[e.w] ? '<p class="lab">' + T("共通テストに出題", "In the Common Test") + '</p><p class="kyo">' + kyoLine(e.w) + "</p>" + kyoEx(e.w) : "") +
