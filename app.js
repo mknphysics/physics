@@ -42,9 +42,10 @@ const ICONS = {
   "英語": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h36v27H23l-10 8v-8H6z" fill="currentColor" fill-opacity=".12"/><path d="M17 29l7-16 7 16M19.6 23.5h8.8"/></svg>`,
   "数学": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M8 14h12M14 8v12M28 14h12M9.5 29.5l9 9M18.5 29.5l-9 9M28 34h12"/><circle cx="34" cy="28.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="34" cy="39.5" r="1.6" fill="currentColor" stroke="none"/></svg>`,
   "化学": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h12M20.5 6v13L9.5 38.5A3.5 3.5 0 0 0 12.6 43.5h22.8a3.5 3.5 0 0 0 3.1-5L27.5 19V6"/><path d="M14.5 30h19L38.5 38.5a3.5 3.5 0 0 1-3.1 5H12.6a3.5 3.5 0 0 1-3.1-5z" fill="currentColor" fill-opacity=".18" stroke="none"/><path d="M15 30h18"/></svg>`,
+  "大学の物理": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18 24 9l20 9-20 9z" fill="currentColor" fill-opacity=".14"/><path d="M12 22v9.5c0 3 5.4 6 12 6s12-3 12-6V22M44 18v11"/></svg>`,
 };
 const COLORS = { "力学": "#3b82f6", "電磁気学": "#8b5cf6", "熱力学": "#f97316", "波動": "#14b8a6", "原子": "#ec4899",
-  "英語": "#0ea5e9", "数学": "#eab308", "化学": "#22c55e" };
+  "英語": "#0ea5e9", "数学": "#eab308", "化学": "#22c55e", "大学の物理": "#7c3aed" };
 const EXTRA_COLORS = ["#0ea5e9", "#84cc16", "#eab308", "#f43f5e", "#6366f1"];
 
 const ENTRY_ICONS = {
@@ -86,12 +87,14 @@ const NAV_TEXT = {
   other: ["その他", "Other"], admin: ["管理", "Admin"],
 };
 const CATEGORY_EN = { "力学": "Mechanics", "電磁気学": "Electromagnetism", "熱力学": "Thermodynamics", "波動": "Waves", "原子": "Atomic Physics", "その他": "Other",
-  "英語": "English", "数学": "Mathematics", "化学": "Chemistry", "国語": "Japanese", "現代文": "Modern Japanese", "古文": "Classical Japanese", "漢文": "Classical Chinese",
+  "英語": "English", "数学": "Mathematics", "化学": "Chemistry", "大学の物理": "University Physics", "国語": "Japanese", "現代文": "Modern Japanese", "古文": "Classical Japanese", "漢文": "Classical Chinese",
   "生物": "Biology", "地学": "Earth Science", "情報": "Informatics", "日本史": "Japanese History", "世界史": "World History", "地理": "Geography",
   "公民": "Civics", "倫理": "Ethics", "政治・経済": "Politics & Economics", "政治経済": "Politics & Economics" };
 // 「その他」の教科の中のタブ（config.js の otherTabs）の英語名。最初のページ表示で使うので、ここ（上のほう）に置く
 const TAB_EN = { "共通テスト": "Common Test", "2次・私大": "Second-stage & private univ. exams", "単語": "Vocabulary", "熟語": "Idioms", "英検": "Eiken", "その他": "Other",
-  "文法": "Grammar", "長文": "Reading", "リスニング": "Listening", "英作文": "Writing" };
+  "文法": "Grammar", "長文": "Reading", "リスニング": "Listening", "英作文": "Writing",
+  "量子力学": "Quantum Mechanics", "力学": "Mechanics", "電磁気学": "Electromagnetism", "熱力学": "Thermodynamics", "統計力学": "Statistical Mechanics",
+  "解析力学": "Analytical Mechanics", "素粒子物理学": "Particle Physics", "相対論": "Relativity" };
 const GRADE_EN = { "中1": "Junior high 1", "中2": "Junior high 2", "中3": "Junior high 3", "高1": "High school 1", "高2": "High school 2", "高3": "High school 3", "浪人": "Gap year (rōnin)", "社会人": "Working adult", "その他": "Other" };
 
 // 表示用の名前（データやURLは日本語のまま）
@@ -602,8 +605,8 @@ function otherSubjects() {
 
 function otherPage() {
   const subs = otherSubjects();
-  return pageHead("Other Subjects", L(...NAV_TEXT.other), L("物理以外の教科で、これまでに勉強してきたものを置いています。教科を選ぶと一覧で見られます。",
-    "Things I have studied in subjects other than physics. Choose a subject to see the list.")) + `
+  return pageHead("Other Subjects", L(...NAV_TEXT.other), L("高校の物理以外で、これまでに勉強してきたものを置いています。教科を選ぶと一覧で見られます。",
+    "Things I have studied outside high-school physics. Choose a subject to see the list.")) + `
   <section class="section"><div class="wrap">
     ${data.error ? errorHtml() : ""}
     ${subs.length ? `<div class="cats">${subs.map((c) => catTile(c, false, "#other", "件")).join("")}</div>`
