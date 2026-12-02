@@ -686,15 +686,33 @@ function grams(e) {
   while ((m = re.exec(s))) { var t = m[0]; if (/^[ァ-ヺー]+$/.test(t)) g[t] = 1; else for (var i = 0; i + 1 < t.length; i++) g[t.substr(i, 2)] = 1; }
   return (e.g = g);
 }
-function similar(a, b) { var x = grams(a), y = grams(b); for (var k in x) if (y[k]) return true; return label(a) === label(b); }
+// 意味の1つ1つ（「、」「；」で区切ったもの）を、かっこや ～ と、終わりの「に・な・の・と・だ」をとった形にする（ひらがなだけの「わざと」なども比べられるように）
+function terms(e) {
+  if (e.tm) return e.tm;
+  return (e.tm = e.means.join("、").split(/[、；,，]/).map(function (t) { return t.replace(/（[^）]*）|\([^)]*\)|[～〜…\s]/g, "").replace(/(的)?(に|な|の|と|だ)$/, ""); }).filter(function (t) { return t.length >= 2; }));
+}
+// 類義語・派生語（類義語とのちがい・派生語の欄にのっている語）。どちらかの欄に相手がのっていれば「近い語」
+function links(e) {
+  if (e.lk) return e.lk;
+  var o = {}; (e.syn && e.syn[1] || []).forEach(function (x) { o[x[0].toLowerCase()] = 1; }); (e.rel || []).forEach(function (x) { o[x[0].toLowerCase()] = 1; });
+  return (e.lk = o);
+}
+// 正解と意味が重なる・近い語は、まちがいの選択肢に出さない（例：intentionally に deliberately。光さん 2026-12-03）
+function similar(a, b) {
+  if (links(a)[b.w.toLowerCase()] || links(b)[a.w.toLowerCase()]) return true;
+  var x = grams(a), y = grams(b), k; for (k in x) if (y[k]) return true;
+  var p = terms(a), q = terms(b);
+  return p.some(function (s) { return q.some(function (t) { return s === t || (s.length >= 3 && t.indexOf(s) >= 0) || (t.length >= 3 && s.indexOf(t) >= 0); }); });
+}
 function choicesFor(e) {
   // 同じ品詞で、意味が似すぎていないものから3つ
   var pool = entries.filter(function (x) { return x !== e && x.pos[0] === e.pos[0] && !similar(e, x); });
   if (pool.length < 3) pool = entries.filter(function (x) { return x !== e && label(x) !== label(e); });
   var picked = [], cand = shuffle(pool);
   for (var i = 0; i < cand.length && picked.length < 3; i++) {
-    if (picked.every(function (p) { return label(p) !== label(cand[i]); })) picked.push(cand[i]);
+    if (picked.every(function (p) { return !similar(p, cand[i]); })) picked.push(cand[i]);   // まちがいの選択肢どうしも意味が重ならないように
   }
+  for (i = 0; i < cand.length && picked.length < 3; i++) if (picked.indexOf(cand[i]) < 0 && picked.every(function (p) { return label(p) !== label(cand[i]); })) picked.push(cand[i]);
   return shuffle(picked.concat([e]));
 }
 
