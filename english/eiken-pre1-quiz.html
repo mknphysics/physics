@@ -181,6 +181,23 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .spk svg{width:18px;height:18px;flex:none}
 .spk.round{width:40px;padding:0;justify-content:center}
 .ask{text-align:center;color:var(--sub);font-size:.84rem;margin:0 0 10px}
+.word.cz{text-align:left;padding:22px 8px 18px}
+.czs{margin:0;font-family:Inter,sans-serif;font-weight:700;font-size:clamp(1.15rem,5vw,1.45rem);line-height:1.6;padding-right:40px}
+.czs .blank{display:inline-block;min-width:5.5em;border-bottom:2.5px solid var(--text);text-align:center;color:var(--accent);line-height:1.2}
+.czs .blank.fill{border-color:var(--ok);color:var(--ok)}
+.choice.en{font-family:Inter,sans-serif;font-size:1.12rem}
+.modes{margin-top:14px;display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap}
+.modes>span{font-size:.82rem;font-weight:700;color:var(--sub)}
+.cza{margin:4px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.cza li{border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:.86rem;line-height:1.6;background:var(--surface)}
+.cza li.ok{border-color:var(--ok);background:var(--ok-bg)}
+.cza li.mine:not(.ok){border-color:var(--ng);background:var(--ng-bg)}
+.cza .h{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;margin-bottom:2px}
+.cza .h b{font-family:Inter,sans-serif;font-size:1rem}
+.cza .h i{font-style:normal;font-weight:800}
+.cza li.ok .h i{color:var(--ok)}.cza li:not(.ok) .h i{color:var(--ng)}
+.cza .h small{color:var(--sub)}
+.cza .me{font-size:.72rem;font-weight:700;border-radius:6px;padding:0 6px;background:var(--text);color:var(--surface)}
 
 .flip{perspective:1400px}
 .flip-in{display:grid;transform-style:preserve-3d;transition:transform .65s cubic-bezier(.3,.7,.2,1)}
@@ -332,6 +349,7 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 
 <script src="eiken-pre1-garden.js"></script>
 <script src="eiken-pre1-data.js"></script>
+<script src="eiken-pre1-cloze.js"></script>
 <script src="eiken-pre1-kyotsu.js?v=5"></script>
 <script>
 (function () {
@@ -398,7 +416,13 @@ var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) s
 // ---------- 記録 ----------
 var store = { w: {}, opt: {} };
 try { var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if (raw && raw.w) store = raw; } catch (e) {}
-var opt = store.opt = Object.assign({ voice: "file", auto: true, sfx: true, cat: true, owl: true, num: 10 }, store.opt || {});
+var opt = store.opt = Object.assign({ voice: "file", auto: true, sfx: true, cat: true, owl: true, num: 10, mode: "mean" }, store.opt || {});
+// 空所テスト（例文の空所に入る単語を選ぶ）のデータ：eiken-pre1-cloze.js（eiken-pre1-src/build_cloze.py が作る）
+// CZ[単語] = [英文（答えを *…* ではさむ）, 訳, 正解の理由, [[まちがいの語, 文の中の形, 不適な理由] ×3]]
+var CZ = window.EIKEN_PRE1_CLOZE || {};
+function isCz() { return opt.mode === "cloze"; }
+// いまのモードで出題できる単語だけにする（空所テストは、問題ができている単語だけ）
+function pool(list) { return isCz() ? list.filter(function (e) { return CZ[e.w]; }) : list; }
 var byWord = {}; entries.forEach(function (e) { byWord[e.w] = e; });
 // 共通テスト（英語リーディング）に出たかどうか（eiken-pre1-kyotsu.js：eiken-pre1-src/kyotsu.py が作る）
 var K = window.EIKEN_PRE1_KYOTSU || { years: [], words: {} };
@@ -444,9 +468,10 @@ function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { va
 // 花になった単語（2回続けて正解＝覚えた）は出題しない。まだ花になっていない単語だけを返す
 function todo(list) { return list.filter(function (e) { return !isMastered(e); }); }
 function pickAuto(n) {
-  var weak = entries.filter(isWeak).sort(function (a, b) { return rec(a)[3] - rec(b)[3]; });
-  var fresh = entries.filter(function (e) { return rec(e)[2] === 0; });
-  var seen = entries.filter(function (e) { return rec(e)[2] > 0 && !isWeak(e) && !isMastered(e); })
+  var src = pool(entries);
+  var weak = src.filter(isWeak).sort(function (a, b) { return rec(a)[3] - rec(b)[3]; });
+  var fresh = src.filter(function (e) { return rec(e)[2] === 0; });
+  var seen = src.filter(function (e) { return rec(e)[2] > 0 && !isWeak(e) && !isMastered(e); })
     .sort(function (a, b) { return rec(a)[0] - rec(b)[0] || rec(a)[3] - rec(b)[3]; });
   var out = [];
   function take(arr, m) { for (var i = 0; i < arr.length && m > 0; i++) if (out.indexOf(arr[i]) < 0) { out.push(arr[i]); m--; } }
@@ -629,7 +654,7 @@ function home() {
   round = null; stopVoice(); stopCat();
   [].forEach.call(document.querySelectorAll(".petals"), function (c) { c.parentNode.removeChild(c); });
   var c = counts(entries), total = D.words.length;
-  var weak = entries.filter(isWeak), left = c.n - c.m;
+  var weak = pool(entries).filter(isWeak), left = todo(pool(entries)).length, czN = Object.keys(CZ).length;
   var gcount = [0, 0, 0, 0]; entries.forEach(function (e) { gcount[stage(e)]++; });
   var cur = -1, lvIds = [];
   setIds.forEach(function (s, i) { (lvIds[Math.floor(i / lvSize)] = lvIds[Math.floor(i / lvSize)] || []).push(s); });
@@ -665,6 +690,8 @@ function home() {
       '<div class="bar"><i class="b-m" style="width:' + (100 * c.m / c.n) + '%"></i><i class="b-l" style="width:' + (100 * c.l / c.n) + '%"></i></div>' +
       '<div class="glegend">' + gcount.map(function (n, s) { return "<span>" + G.icon("acknowledge", s) + G.name(s, lang === "en") + " <b>" + n + "</b></span>"; }).join("") + "</div>" +
       '<p class="bar-note">' + (c.n >= total ? T("見出し語 " + total + " 語すべて（花畑1〜" + setIds.length + "）で遊べます。", "All " + total + " headwords (fields 1–" + setIds.length + ") are ready.") : T("いま遊べるのは " + c.n + " 語（セット1〜" + setIds.length + "）です。見出し語は全部で " + total + " 語あり、残りは順に追加していきます。", c.n + " words (sets 1–" + setIds.length + ") are ready. There are " + total + " headwords in total; the rest will be added step by step.")) + "</p>" +
+      '<div class="modes"><span>' + T("問題の形", "Question type") + "</span>" + seg("mode", [["mean", T("意味を選ぶ", "Choose the meaning")], ["cloze", T("例文の空所に入る単語を選ぶ", "Fill in the blank")]]) + "</div>" +
+      (isCz() && czN < entries.length ? '<p class="note">' + T("空所テストは、いま " + czN + " 語ぶん（花畑の順に " + czN + " 語目まで）できています。残りも順に追加していきます。", "Fill-in-the-blank questions are ready for " + czN + " words so far; the rest are being added in order.") + "</p>" : "") +
       '<div class="go"><button type="button" class="btn primary" id="auto"' + (left ? "" : " disabled") + ">" + T("スタート", "Start") + " <small>" + (left ? T("（おまかせ " + Math.min(opt.num, left) + " 問）", "(" + Math.min(opt.num, left) + " questions)") : T("（ぜんぶ花になりました）", "(all flowers)")) + "</small></button>" +
       '<button type="button" class="btn weakb" id="weak"' + (weak.length ? "" : " disabled") + ">" + T("苦手だけ", "Weak words only") + " <small>" + weak.length + T("語", "") + "</small></button></div>" +
       '<p class="note">' + T("花になった単語（2回続けて正解した単語）は、もう出題されません。まだ花になっていない単語だけが出ます。まちがえた単語は苦手リストに入り、「スタート」でも多めに出ます。2回続けて正解するとリストから出ます。記録はこの端末に保存されるので、次に開いたときも続きからできます。", "Words that have become flowers (two correct answers in a row) are no longer asked. Only words that are not flowers yet come up. Words you miss go into the weak list and come up more often. Two correct answers in a row remove a word from the list. Your record is saved on this device, so you can continue next time.") + "</p></div>" +
@@ -756,14 +783,15 @@ app.addEventListener("click", function (ev) {
     var y = window.scrollY; home(); window.scrollTo(0, y); return;
   }
   if (t.id === "auto") return start(pickAuto(opt.num), "auto");
-  if (t.id === "weak") return start(shuffle(entries.filter(isWeak)).slice(0, 20), "fixed");
+  if (t.id === "weak") return start(shuffle(pool(entries).filter(isWeak)).slice(0, 20), "fixed");
   if (t.dataset.lv) {   // Level を開く・閉じる
     var li = +t.dataset.lv; lvOpen[li] = !lvOpen[li];
     t.parentNode.classList.toggle("open", lvOpen[li]); t.setAttribute("aria-expanded", String(lvOpen[li])); return;
   }
   if (t.dataset.set) {   // 花畑：まだ花になっていない単語だけを出す。ぜんぶ花なら、リセットするかどうかを聞く
-    var sid = +t.dataset.set, rest = todo(setList(sid));
+    var sid = +t.dataset.set, rest = todo(pool(setList(sid)));
     if (rest.length) return start(shuffle(rest), "fixed");
+    if (!pool(setList(sid)).length) return ask(T("花畑 " + (sid + 1) + " の空所テストは準備中です", "Fill-in-the-blank questions for field " + (sid + 1) + " are not ready yet"), [T("いまは「問題の形」を「意味を選ぶ」にすると練習できます。", "Switch the question type to \"Choose the meaning\" to practice this field.")]);
     return ask(T("花畑 " + (sid + 1) + " は完成しています", "Field " + (sid + 1) + " is complete"),
       [T("花になった単語は出題されません。", "Words that have become flowers are not asked again."), T("もう一度練習したいときは、この花畑をリセットしてください（次の画面で確認してから消します）。", "To practice it again, reset this field (you will be asked to confirm on the next screen).")],
       T("この花畑をリセット", "Reset this field"), function () { askReset("set", sid); });
@@ -771,7 +799,7 @@ app.addEventListener("click", function (ev) {
   if (t.dataset.rs) return askReset(t.dataset.rs, t.dataset.rs === "set" ? rsSet : t.dataset.rs === "lv" ? rsLv : 0);
   if (t.dataset.say) return say(byWord[t.dataset.say], "w");
   if (t.id === "quit" || t.id === "home") return home();
-  if (t.id === "again") return start(round.kind === "auto" ? pickAuto(opt.num) : shuffle(todo(round.base)), round.kind);
+  if (t.id === "again") return start(round.kind === "auto" ? pickAuto(opt.num) : shuffle(todo(pool(round.base))), round.kind);
   if (t.dataset.choice) return answer(+t.dataset.choice);
   if (t.id === "next" || t.id === "next2") return next();
   if (t.id === "sayw" || t.id === "sayw2") return say(round.cur, "w");
@@ -800,7 +828,7 @@ function start(list, kind) {
   rsOpen = false;   // 花畑のリセットの箱は、ゲームからもどったら閉じておく
   perfectSound.stop();
   catPrepare();
-  round = { base: list.slice(), queue: list.slice(), pos: 0, total: list.length, log: [], again: {}, streak: 0, best: 0, right: 0, bloom: 0, bud: 0, kind: kind || "fixed" };
+  round = { base: list.slice(), queue: list.slice(), pos: 0, total: list.length, log: [], again: {}, streak: 0, best: 0, right: 0, bloom: 0, bud: 0, kind: kind || "fixed", cz: isCz() };
   round.done0 = doneNow();
   question();
 }
@@ -808,7 +836,12 @@ function start(list, kind) {
 function question() {
   var e = round.cur = round.queue[round.pos];
   round.answered = false; round.flipped = false;
-  round.opts = choicesFor(e);
+  var cz = round.cz && CZ[e.w];
+  if (cz) {   // 空所テスト：正解と、まちがいの語3つ（文に合う形）
+    round.form = {}; round.form[e.w] = cz[0].match(/\*([^*]+)\*/)[1];
+    cz[3].forEach(function (d) { round.form[d[0]] = d[1]; });
+    round.opts = shuffle([e].concat(cz[3].map(function (d) { return byWord[d[0]]; })));
+  } else round.opts = choicesFor(e);
   var retry = round.pos >= round.total;
   var pic = function (x) { return x.pic ? '<img class="pic" src="img/pre1/' + encodeURIComponent(x.w) + '.svg" width="96" height="96" alt="' + esc(T(x.w + " のイメージ", "Picture for " + x.w)) + '">' : ""; };
   var exHtml = esc(e.ex).replace(/\*([^*]+)\*/, "<b>$1</b>");
@@ -817,18 +850,22 @@ function question() {
       '<div class="prog"><i style="width:' + (100 * round.pos / round.queue.length) + '%"></i></div>' +
       '<span class="qnum">' + (round.pos + 1) + " / " + round.queue.length + "</span>" +
       '<span class="streak" id="streak">' + (round.streak >= 2 ? round.streak + T("連続", " in a row") : "") + "</span></div>" +
-    '<div class="word"><div class="w en" id="w" lang="en">' + esc(e.w) + "</div>" + (e.ipa ? '<div class="ipa" lang="en">' + ipaHtml(e) + "</div>" : "") +
+    (cz ? '<div class="word cz"><p class="czs" lang="en">' + esc(cz[0]).replace(/\*([^*]+)\*/, '<span class="blank" id="blank" aria-label="' + T("空所", "blank") + '">&nbsp;</span>') + "</p>" +
+      (retry || isWeak(e) ? '<div class="meta" style="justify-content:flex-start;min-height:0">' + '<span class="tagweak">' + (retry ? T("もう一度", "Once more") : T("苦手", "Weak")) + "</span></div>" : "") + "</div>" +
+    '<p class="ask" id="ask">' + T("空所に入る単語はどれ？", "Which word fits the blank?") + "</p>"
+    : '<div class="word"><div class="w en" id="w" lang="en">' + esc(e.w) + "</div>" + (e.ipa ? '<div class="ipa" lang="en">' + ipaHtml(e) + "</div>" : "") +
       '<div class="meta"><span class="pos">' + posText(e) + "</span>" +
       (retry ? '<span class="tagweak">' + T("もう一度", "Once more") + "</span>" : isWeak(e) ? '<span class="tagweak">' + T("苦手", "Weak") + "</span>" : "") +
       '<button type="button" class="spk round" id="sayw" aria-label="' + T("単語の発音を聞く", "Hear the word") + '">' + SPK + "</button></div></div>" +
-    '<p class="ask" id="ask">' + T("意味として正しいものはどれ？", "Which is the correct meaning?") + "</p>" +
+    '<p class="ask" id="ask">' + T("意味として正しいものはどれ？", "Which is the correct meaning?") + "</p>") +
     '<div class="flip" id="flip"><div class="flip-in">' +
       '<div class="face front"><div class="choices">' + round.opts.map(function (o, i) {
-        return '<button type="button" class="choice" data-choice="' + i + '"><span class="k">' + (i + 1) + "</span>" + esc(label(o)) + "</button>";
+        return '<button type="button" class="choice' + (cz ? " en" : "") + '" data-choice="' + i + '"' + (cz ? ' lang="en"' : "") + '><span class="k">' + (i + 1) + "</span>" + esc(cz ? round.form[o.w] : label(o)) + "</button>";
       }).join("") + "</div></div>" +
       '<div class="face back" aria-hidden="true"><div class="ans" id="ans">' +
         '<div class="res"><i id="resi"></i><span id="rest"></span><span class="grow" id="grow"></span><span class="yours" id="yours"></span></div>' +
         '<button type="button" class="nx2" id="next2">' + (round.pos + 1 < round.queue.length ? T("次へ", "Next") + " →" : T("結果を見る", "See results") + " →") + "</button>" +
+        (cz ? czHtml(e, cz) : "") +
         (K.words[e.w] ? '<p class="kyo"><span class="kt">' + T("共通テストに出題", "In the Common Test") + "</span><span>" + kyoLine(e.w) + "</span></p>" : "") +
         '<div class="lab">' + T("意味（よく使う順）", "MEANINGS (MOST COMMON FIRST)") + '</div><ol class="means">' + e.means.map(function (m) { return "<li><span>" + esc(m) + "</span></li>"; }).join("") + "</ol>" +
         '<div class="lab">' + T("例文", "EXAMPLE") + '</div><div class="exrow"><div><p class="ex" lang="en">' + exHtml + '</p><p class="exja">' + esc(e.ja) + "</p></div>" + pic(e) + "</div>" +
@@ -839,11 +876,20 @@ function question() {
         useHtml(e, "div") +
         synHtml(e, "div") +
         ((K.ex || {})[e.w] ? '<div class="lab">' + T("共通テストで出た文", "FROM THE COMMON TEST") + "</div>" + kyoEx(e.w) : "") +
-        '<details class="others"' + (round.opts.some(function (o) { return o !== e && K.words[o.w]; }) ? " open" : "") + "><summary>" + T("ほかの選択肢の単語", "Words for the other choices") + "</summary><ul>" + round.opts.filter(function (o) { return o !== e; }).map(function (o) { return "<li>" + esc(label(o)) + " … <b lang=\"en\">" + esc(o.w) + "</b>" + kyoTag(o.w) + "</li>"; }).join("") + "</ul></details>" +
+        (cz ? "" : '<details class="others"' + (round.opts.some(function (o) { return o !== e && K.words[o.w]; }) ? " open" : "") + "><summary>" + T("ほかの選択肢の単語", "Words for the other choices") + "</summary><ul>" + round.opts.filter(function (o) { return o !== e; }).map(function (o) { return "<li>" + esc(label(o)) + " … <b lang=\"en\">" + esc(o.w) + "</b>" + kyoTag(o.w) + "</li>"; }).join("") + "</ul></details>") +
         '<div class="next"><button type="button" class="btn primary" id="next">' + (round.pos + 1 < round.queue.length ? T("次へ", "Next") + " →" : T("結果を見る", "See results") + " →") + "</button></div>" +
       "</div></div></div></div>";
   setFaces(false);
   window.scrollTo(0, 0);
+}
+// 空所テストの答え：文と訳、正解の理由、ほかの3つが合わない理由（どれも単語の意味つき）
+function czHtml(e, cz) {
+  var rows = [[e.w, round.form[e.w], cz[2], 1]].concat(cz[3].map(function (d) { return [d[0], d[1], d[2], 0]; }));
+  return '<div class="lab">' + T("この問題の文", "THE SENTENCE") + '</div><p class="ex" lang="en">' + esc(cz[0]).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="exja">' + esc(cz[1]) + "</p>" +
+    '<div class="lab">' + T("正解の理由と、ほかの選択肢が合わない理由", "WHY IT FITS, AND WHY THE OTHERS DO NOT") + '</div><ul class="cza">' + rows.map(function (r) {
+      var x = byWord[r[0]];
+      return '<li class="' + (r[3] ? "ok" : "") + '" data-czw="' + esc(r[0]) + '"><div class="h"><i>' + (r[3] ? "○" : "×") + '</i><b lang="en">' + esc(r[1]) + "</b><small>" + (r[1] !== r[0] ? '<span lang="en">' + esc(r[0]) + "</span> " : "") + esc(x ? x.means.slice(0, 2).join("；") : "") + "</small></div>" + esc(r[2]) + "</li>";
+    }).join("") + "</ul>";
 }
 function setFaces(flipped) {
   var front = app.querySelector(".front"), back = app.querySelector(".back");
@@ -879,8 +925,10 @@ function answer(i) {
   if (ok && opt.owl) showPop("owl", 1600);
   var gr = document.getElementById("grow");
   if (gr && s1 !== s0) gr.innerHTML = gIcon(e, s1) + (s1 === 3 ? T("花がさいた！", "It bloomed!") : s1 > s0 ? T(G.name(s1) + "に育った", "Grew into a " + G.name(s1, true).toLowerCase()) : T(G.name(s1) + "にもどった", "Back to a " + G.name(s1, true).toLowerCase()));
-  if (!ok) document.getElementById("yours").innerHTML = esc(T("選んだ答え：", "Your answer: ") + label(pick) + "（" + pick.w + "）") + kyoTag(pick.w);
+  if (!ok) document.getElementById("yours").innerHTML = esc(T("選んだ答え：", "Your answer: ") + (round.cz ? (round.form[pick.w] || pick.w) + "（" + label(pick) + "）" : label(pick) + "（" + pick.w + "）")) + kyoTag(pick.w);
   document.getElementById("ask").textContent = e.w + " = " + label(e);
+  var bl = document.getElementById("blank"); if (bl) { bl.textContent = round.form[e.w]; bl.classList.add("fill"); }
+  [].forEach.call(app.querySelectorAll(".cza li"), function (li) { if (li.dataset.czw === pick.w) { li.classList.add("mine"); li.querySelector(".h").insertAdjacentHTML("beforeend", '<span class="me">' + T("あなたの答え", "Your answer") + "</span>"); } });
   ["next", "next2"].forEach(function (id) { var nx = document.getElementById(id); if (nx) nx.innerHTML = (round.pos + 1 < round.queue.length ? T("次へ", "Next") : T("結果を見る", "See results")) + " →"; });
   var wait = 0;
   if (opt.sfx && clip) wait = 1500;   // 動画の音が鳴るので、効果音は鳴らさない
@@ -909,7 +957,7 @@ function result() {
     : rate >= 0.5 ? T("あと少し。まちがえた単語は次も多めに出ます。", "Getting there. Missed words will come up more often.") : T("最初はこんなもの。裏返ったカードの例文を声に出して読むと残りやすいです。", "That is normal at first. Reading the example sentences aloud helps them stick.");
   var cur = round; cur.cur = null;
   var perfect = rate === 1, flowers = entries.filter(function (e) { return stage(e) === 3; }).length;
-  var restN = todo(cur.kind === "auto" ? entries : cur.base).length;   // 「もう1回」で出せる単語の数（花になった単語は出ない）
+  var restN = todo(pool(cur.kind === "auto" ? entries : cur.base)).length;   // 「もう1回」で出せる単語の数（花になった単語は出ない）
   // この回で新しく完成した花畑と Level
   var dn = doneNow(), newSets = setIds.filter(function (s) { return dn.set[s] && !cur.done0.set[s]; }), newLv = [];
   dn.lv.forEach(function (d, i) { if (d && !cur.done0.lv[i]) newLv.push(i + 1); });
