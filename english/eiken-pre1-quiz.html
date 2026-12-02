@@ -237,7 +237,16 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .prog{flex:1;height:8px;background:var(--line);border-radius:999px;overflow:hidden}
 .prog i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .3s}
 .qnum{font-family:Inter,sans-serif;font-weight:700;font-size:.86rem;color:var(--sub);font-variant-numeric:tabular-nums}
-.streak{font-family:Inter,sans-serif;font-weight:800;font-size:.86rem;color:var(--weak);min-width:3.2em;text-align:right}
+/* コンボ：続けて正解した数（花畑が変わっても続く） */
+.combo{display:inline-block;font-family:Inter,"Noto Sans JP",sans-serif;font-weight:900;font-style:italic;font-size:.86rem;color:var(--weak);white-space:nowrap;text-align:right;transform-origin:right center}
+.combo b{font-size:1.3em;margin-right:1px}
+.combo:empty{display:none}
+.combo.c10{color:#f97316}.combo.c30{color:var(--ng)}
+.combo.c50{background:linear-gradient(90deg,#f59e0b,#ef4444,#a855f7,#3b82f6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.combo.pop{animation:combopop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes combopop{0%{transform:scale(1)}35%{transform:scale(1.35) rotate(-5deg)}100%{transform:scale(1)}}
+.combo.lg{display:block;text-align:center;font-size:1.1rem;margin:8px 0 0;transform-origin:center}
+@media (prefers-reduced-motion:reduce){.combo.pop{animation:none}}
 .word{text-align:center;padding:18px 8px 16px;position:relative}
 /* まちがえたときの猫（sfx/cat.webp：24コマを横にならべた画像。1コマ 158×240） */
 .cat{position:absolute;right:2px;bottom:2px;width:66px;height:100px;background:url(sfx/cat.webp) 0 0/1584px 100px no-repeat;pointer-events:none;z-index:2;-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent);animation:catplay 1.6s steps(24,jump-none) forwards,catin .22s ease-out,catout .4s ease-in 1.8s forwards}
@@ -604,6 +613,10 @@ function kyoLine(w) {
 // お気に入り（☆）：store.fav = { 単語: つけた時刻 }。単語リストと共通（同じ記録）。
 // 単語リストを別のタブで開いていても消し合わないように、☆はいつも端末の記録から読みなおしてから書く
 function lsFav() { try { var r = JSON.parse(localStorage.getItem(KEY) || "null"); return r && r.fav ? r.fav : null; } catch (e) { return null; } }
+// コンボ：続けて正解した数。花畑や回が変わっても続き、まちがえると 0 にもどる（この端末に保存）
+function comboCls(n) { return "combo" + (n >= 50 ? " c50" : n >= 30 ? " c30" : n >= 10 ? " c10" : ""); }
+function comboInner(n) { return n >= 2 ? "<b>" + n + "</b>" + T("コンボ中！！", " combo!!") : ""; }
+function comboHtml(lg) { var n = store.combo || 0; return lg && n < 2 ? "" : '<span class="' + comboCls(n) + (lg ? " lg" : "") + '" id="combo">' + comboInner(n) + "</span>"; }
 function save() { var f = lsFav(); if (f) store.fav = f; try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
 function isFav(w) { var f = store.fav; return !!(f && f[w]); }
 function toggleFav(w) {
@@ -988,7 +1001,7 @@ function home() {
       '</button><div class="sets">' + L.html + "</div></section>";
   }).join("");
   app.innerHTML =
-    '<div class="head"><h1>' + T("英検準1級 <span>単語ゲーム</span>", "Eiken Grade Pre-1 <span>Word Game</span>") + "</h1></div>" +
+    '<div class="head"><h1>' + T("英検準1級 <span>単語ゲーム</span>", "Eiken Grade Pre-1 <span>Word Game</span>") + "</h1>" + comboHtml(true) + "</div>" +
     aclBadges() +
     '<div class="card stats"><div class="stat-row">' +
       '<div class="stat m"><b>' + c.m + "</b><span>" + T("覚えた", "Learned") + "</span></div>" +
@@ -1139,7 +1152,7 @@ function start(list, kind) {
   perfectSound.stop(); allClearSound.stop(); pooSound.stop(); tenseSound.stop(); var fin0 = document.querySelector(".fin"); if (fin0) fin0.parentNode.removeChild(fin0);
   catPrepare();
   if (opt.alt && opt.sfx) dkBgmLoad();
-  round = { base: list.slice(), queue: list.slice(), pos: 0, total: list.length, log: [], again: {}, streak: 0, best: 0, right: 0, bloom: 0, bud: 0, kind: kind || "fixed", cz: isCz() };
+  round = { base: list.slice(), queue: list.slice(), pos: 0, total: list.length, log: [], again: {}, right: 0, bloom: 0, bud: 0, kind: kind || "fixed", cz: isCz() };
   round.done0 = doneNow();
   question();
 }
@@ -1162,7 +1175,7 @@ function question() {
     '<div class="qbar"><button type="button" class="quit" id="quit" aria-label="' + T("やめる", "Quit") + '">✕</button>' +
       '<div class="prog"><i style="width:' + (100 * round.pos / round.queue.length) + '%"></i></div>' +
       '<span class="qnum">' + (round.pos + 1) + " / " + round.queue.length + "</span>" +
-      '<span class="streak" id="streak">' + (round.streak >= 2 ? round.streak + T("連続", " in a row") : "") + "</span></div>" +
+      comboHtml() + "</div>" +
     (cz ? '<div class="word cz"><p class="czs" lang="en">' + esc(cz[0]).replace(/\*([^*]+)\*/, '<span class="blank" id="blank" aria-label="' + T("空所", "blank") + '">&nbsp;</span>') + "</p>" +
       (retry || isWeak(e) ? '<div class="meta" style="justify-content:flex-start;min-height:0">' + '<span class="tagweak">' + (retry ? T("もう一度", "Once more") : T("苦手", "Weak")) + "</span></div>" : "") + "</div>" +
     '<p class="ask" id="ask">' + T("空所に入る単語はどれ？", "Which word fits the blank?") + "</p>"
@@ -1257,7 +1270,7 @@ function answer(i) {
   mark(e, ok);
   var s1 = stage(e);
   if (s1 === 3 && s0 < 3) round.bloom++; else if (s1 === 2 && s0 < 2) round.bud++;
-  if (ok) { round.streak++; if (first) round.right++; round.missRun = 0; round.missSets = {}; } else { round.streak = 0; round.missRun = (round.missRun || 0) + 1; (round.missSets = round.missSets || {})[e.set] = true; }
+  if (ok) { store.combo = (store.combo || 0) + 1; if (first) round.right++; round.missRun = 0; round.missSets = {}; } else { store.combo = 0; round.missRun = (round.missRun || 0) + 1; (round.missSets = round.missSets || {})[e.set] = true; }
   // 4問続けてまちがえたら、その時点でその花畑がまるごとうんちになり、この回は終わり（花畑を選ぶ画面にもどる）
   var boom = !ok && round.missRun >= 4;
   if (boom) { round.restart = true; round.pooN = pooField(round.missSets); s1 = stage(e); }
@@ -1266,7 +1279,8 @@ function answer(i) {
     b.disabled = true;
     if (round.opts[k] === e) b.classList.add("ok"); else if (k === i) b.classList.add("ng"); else b.classList.add("dim");
   });
-  var st = document.getElementById("streak"); if (st) st.textContent = round.streak >= 2 ? round.streak + T("連続", " in a row") : "";
+  save();   // コンボの数を保存
+  var st = document.getElementById("combo"); if (st) { st.className = comboCls(store.combo); st.innerHTML = comboInner(store.combo); if (ok && store.combo >= 2) { void st.offsetWidth; st.classList.add("pop"); } }
   var ans = document.getElementById("ans"); ans.classList.add(ok ? "ok" : "ng");
   document.getElementById("resi").textContent = ok ? "○" : "×";
   document.getElementById("rest").textContent = ok ? T("正解！", "Correct!") : timeUp ? T("時間切れ…", "Time's up…") : T("ざんねん…", "Not quite…");
@@ -1347,7 +1361,7 @@ function result() {
   var crown = perfect ? '<div class="crown">' + [0, 1, 2, 3, 4].map(function (k) { return '<i class="g g3 c' + k + '" aria-hidden="true"></i>'; }).join("") + '</div><p class="ttl">' + T("全問正解！", "Perfect score!") + "</p>" : "";
   var pooSetTxt = Object.keys(pooSets).map(function (k) { return +k + 1; }).sort(function (a, b) { return a - b; });
   var pooHtml = poo ? pooBox(T("花畑 " + pooSetTxt.join("・") + " の " + poo + " 語が、まるごとうんちになった…", "All " + poo + " words in field " + pooSetTxt.join(", ") + " turned into poop…")) : "";
-  app.innerHTML = '<div class="card result' + (perfect ? " perfect" : "") + '">' + pooHtml + cmp + crown + '<div class="big">' + r + " <small>/ " + n + "</small></div><p>" + msg + "</p>" +
+  app.innerHTML = '<div class="card result' + (perfect ? " perfect" : "") + '">' + pooHtml + cmp + crown + '<div class="big">' + r + " <small>/ " + n + "</small></div>" + comboHtml(true) + "<p>" + msg + "</p>" +
       '<div class="gsum">' + G.icon("acknowledge", round.bloom ? 3 : round.bud ? 2 : 1) + "<span>" + (round.bloom ? T("この回で " + round.bloom + " 本の花がさきました", round.bloom + " new flower" + (round.bloom > 1 ? "s" : "") + " this round") : round.bud ? T("この回で " + round.bud + " 本がつぼみになりました（次も正解すると花）", round.bud + " bud" + (round.bud > 1 ? "s" : "") + " this round (one more correct answer makes a flower)") : T("花畑を育てよう", "Keep growing your garden")) + "<small>" + T("花畑 " + flowers + " / " + D.words.length + " 本", "Garden: " + flowers + " / " + D.words.length + " flowers") + "</small></span></div></div>" +
     '<ul class="rlist">' + round.log.map(function (x) {
       return '<li><span class="mk ' + (x.ok ? "o" : "x") + '">' + (x.ok ? "○" : "×") + '</span><b lang="en">' + gIcon(x.e) + esc(x.e.w) + "</b><span>" + esc(label(x.e, x.mi)) + kyoTag(x.e.w) + (x.timeUp ? '<small class="pk">' + T("時間切れ", "Time's up") + "</small>" : "") + (!x.ok && x.pick ? '<small class="pk">' + T("選んだ答え：", "You chose: ") + '<b lang="en">' + esc(x.pick.w) + "</b>" + kyoTag(x.pick.w) + "</small>" : "") + "</span>" + favHtml(x.e.w, true) + "</li>";
