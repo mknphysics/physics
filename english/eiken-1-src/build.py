@@ -30,6 +30,8 @@ def ipa_form(t):
     return unicodedata.normalize("NFC", out)
 def check_ipa(where, w, t):
     t = t.replace("g", "ɡ")   # ふつうの g は発音記号の ɡ に直す
+    t = t.replace("ˈ", "'").replace("ˌ", "`")   # 辞書式の強勢記号も使えるようにする
+    t = re.sub(r"(['`])([" + IPA_C + r"]+)", lambda m: m.group(2) + m.group(1), t)   # 子音の前に書いた ' ` を母音のすぐ前へ動かす
     for x in t.split(";"):
         ps, fm = x.split(":") if ":" in x else ("", x)
         if re.search("[^" + IPA_V + IPA_C + "ː'`]", fm): err(where, "発音記号に使えない文字: " + w + " / " + fm)
@@ -44,6 +46,7 @@ def check_ex(where, w, en, ja, label):
     if re.search(r"[^\x20-\x7e’‘“”—–é]", en): err(where, label + "の英文に使えない文字: " + w)
     if not ja or re.search(r"[A-Za-z]{3,}", re.sub(JA_OK, "", ja)): err(where, label + "の訳がないか、英語が残っている: " + w)
     if re.search(r"Yoshida|ヨシダ|吉田", en + ja): err(where, "Yoshi / ヨッシー と書く: " + w)
+    if re.search(r"Duo|Yoshi", en) and re.search(r"\b(he|him|his|himself|she|her|hers|herself)\b", en, re.I): err(where, "デュオとヨッシーに he / she を使わない（名前で書く）: " + w)
 for f in sorted(glob.glob(os.path.join(here, "p[0-9][0-9][0-9].txt"))):
     pg = int(os.path.basename(f)[1:4]); cur = None
     for n, line in enumerate(open(f, encoding="utf8"), 1):
