@@ -11,8 +11,8 @@ import numpy as np
 CLIPS = ["kitten", "angry", "marmot", "dislike", "banana", "lookup"]
 BOX = 256        # 縦・横の大きいほうをこの px 数にする（画面では約100pxで出すので、その2.5倍）
 LUFS = -16.0     # 音の大きさ（そろえる目標）
-CUT = {"marmot": 2.79, "lookup": 0.35}   # はじめを切る秒数（マーモットは叫ぶまでのだまっている時間が長いので、叫ぶ約0.1秒前から始める。叫びはじめは元の動画の2.89秒。
-                                          # lookup は画面収録で、はじめの0.35秒は前のくり返しの終わりと再生時間の表示が重なっている）
+CUT = {"marmot": 2.79}   # はじめを切る秒数（マーモットは叫ぶまでのだまっている時間が長いので、叫ぶ約0.1秒前から始める。叫びはじめは元の動画の2.89秒）
+MASK = {"lookup": (0.6, 880, 645, 942, 712)}   # 緑でぬりつぶす所（この秒数まで、x0, y0, x1, y1）。lookup は画面収録で、はじめに右下へ再生時間の表示が出る
 END = {"lookup": 5.05}   # ここで終わりにする秒数（lookup は画面収録なので、5.05秒からあとは次の動画の案内画面）
 src, here = sys.argv[1], os.path.dirname(os.path.abspath(__file__))
 
@@ -37,8 +37,13 @@ for name in CLIPS:
     last = int(round(END[name] * eval(fps))) if name in END else 10 ** 9   # このコマより前まで使う
     # 1回目：背景の緑の色と、動物が写っている範囲を調べる
     bg, x0, y0, x1, y1 = None, W, H, 0, 0
+    mk = MASK.get(name); mkn = int(round(mk[0] * eval(fps))) if mk else 0
+    def clean(i, fr):
+        if mk and i < mkn: fr[mk[2]:mk[4], mk[1]:mk[3]] = (0, 255, 0)
+        return fr
     for j, fr in enumerate(frames(f, W, H)):
         if j < skip or j >= last: continue
+        fr = clean(j, fr)
         if bg is None: bg = np.median(fr[:20, :20].reshape(-1, 3), axis=0); d0 = bg[1] - max(bg[0], bg[2])
         m = greenness(fr) < 0.5 * d0
         ys, xs = np.where(m.any(1))[0], np.where(m.any(0))[0]
@@ -61,6 +66,7 @@ for name in CLIPS:
     for i, fr in enumerate(frames(f, W, H)):
         if i < skip: continue
         if i >= last: break
+        fr = clean(i, fr)
         c = fr[y0:y1, x0:x1].copy()
         a = np.clip((hi - greenness(c)) / (hi - lo), 0, 1)[:, :, None]      # 1 = 動物、0 = 背景
         c[:, :, 1] = np.minimum(c[:, :, 1], np.maximum(c[:, :, 0], c[:, :, 2]))   # 動物にうつった緑をとる
