@@ -257,6 +257,15 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 @keyframes dkshake{0%,100%{transform:none}14%{transform:translate(-8px,2px) rotate(-2.5deg)}28%{transform:translate(7px,-2px) rotate(2deg)}42%{transform:translate(-6px,1px) rotate(-1.5deg)}58%{transform:translate(4px,-1px) rotate(1deg)}78%{transform:translate(-2px,0)}}
 @keyframes dkflash{0%{opacity:0}16%{opacity:1}100%{opacity:0}}
 @keyframes dkpop{0%{transform:translate(-50%,-50%) scale(.3);opacity:0}18%{opacity:1}70%{opacity:1}100%{transform:translate(calc(-50% + var(--x)),calc(-50% + var(--y))) rotate(var(--r)) scale(1.15);opacity:0}}
+/* どっきり問題の制限時間（10秒）のバー */
+.dkt{display:flex;align-items:center;gap:10px;margin:-2px 0 12px}
+.dkt .bar{flex:1;height:10px;border-radius:999px;background:var(--line);overflow:hidden}
+.dkt .bar i{display:block;height:100%;width:100%;border-radius:inherit;background:linear-gradient(90deg,#ff3b5c,#ffb020);transform-origin:left center;animation:dkt 10s linear forwards}
+.dkt b{font-family:Inter,sans-serif;font-weight:900;font-size:.95rem;min-width:2.6em;text-align:right;color:#ff3b5c;font-variant-numeric:tabular-nums}
+.dkt.low b{animation:dklow .5s ease-in-out infinite alternate}
+.dkt.stop .bar i{animation-play-state:paused}
+@keyframes dkt{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes dklow{from{opacity:1}to{opacity:.35}}
 .ask .mi{display:inline;font-size:.74rem;margin-left:4px}
 .ask .oth{display:block;margin-top:4px;font-size:.76rem;line-height:1.55;opacity:.9}
 .ask .oth>span{display:block}
@@ -1065,7 +1074,8 @@ function question() {
       '<div class="meta"><span class="pos">' + posText(e) + "</span>" +
       (retry ? '<span class="tagweak">' + T("もう一度", "Once more") + "</span>" : isWeak(e) ? '<span class="tagweak">' + T("苦手", "Weak") + "</span>" : "") +
       '<button type="button" class="spk round" id="sayw" aria-label="' + T("単語の発音を聞く", "Hear the word") + '">' + SPK + "</button></div></div>" +
-    '<p class="ask' + (round.mi ? " dk" : "") + '" id="ask">' + (round.mi ? T("いつもとちがう意味で出ているよ。正しいものはどれ？", "A less common meaning this time. Which is correct?") : T("意味として正しいものはどれ？", "Which is the correct meaning?")) + "</p>") +
+    '<p class="ask' + (round.mi ? " dk" : "") + '" id="ask">' + (round.mi ? T("いつもとちがう意味で出ているよ。正しいものはどれ？", "A less common meaning this time. Which is correct?") : T("意味として正しいものはどれ？", "Which is the correct meaning?")) + "</p>" +
+    (round.mi ? '<div class="dkt" id="dkt" role="timer" aria-label="' + T("制限時間10秒", "10-second time limit") + '"><div class="bar"><i></i></div><b id="dkts">10' + T("秒", "s") + "</b></div>" : "")) +
     '<div class="flip" id="flip"><div class="flip-in">' +
       '<div class="face front"><div class="choices">' + round.opts.map(function (o, i) {
         return '<button type="button" class="choice' + (cz ? " en" : "") + '" data-choice="' + i + '"' + (cz ? ' lang="en"' : "") + '><span class="k">' + (i + 1) + "</span>" + esc(cz ? round.form[o.w] : label(o, o === e ? round.mi : 0)) + "</button>";
@@ -1091,7 +1101,22 @@ function question() {
       "</div></div></div></div>";
   setFaces(false);
   window.scrollTo(0, 0);
-  if (round.mi) dokkiri();
+  if (round.mi) { dokkiri(); dkTimerStart(e); }
+}
+// どっきり問題は制限時間10秒。10秒で選べなかったら、その時点でまちがい（時間切れ）
+var DK_LIMIT = 10, dkTimer = null;
+function dkTimerStop() { if (dkTimer) { clearInterval(dkTimer); dkTimer = null; } var t = document.getElementById("dkt"); if (t) t.classList.add("stop"); }
+function dkTimerStart(e) {
+  dkTimerStop();
+  var t = document.getElementById("dkt"); if (t) t.classList.remove("stop");
+  var end = Date.now() + DK_LIMIT * 1000;
+  dkTimer = setInterval(function () {
+    if (!round || round.cur !== e || round.answered) { dkTimerStop(); return; }
+    var left = Math.max(0, Math.ceil((end - Date.now()) / 1000)), el = document.getElementById("dkts"), box = document.getElementById("dkt");
+    if (el) el.textContent = left + T("秒", "s");
+    if (box) box.classList.toggle("low", left <= 3);
+    if (Date.now() >= end) { dkTimerStop(); answer(-1); }
+  }, 100);
 }
 // どっきり問題（2番目・3番目によく使う意味の問題）が出た瞬間の演出：画面がぴかっと光り、単語がゆれて「!?」が飛びちる
 function dokkiri() {
@@ -1125,8 +1150,10 @@ function setFaces(flipped) {
 
 function answer(i) {
   if (!round || round.answered) return;
-  var e = round.cur, pick = round.opts[i]; if (!pick) return;
+  var timeUp = i === -1;   // どっきり問題の時間切れ
+  var e = round.cur, pick = timeUp ? null : round.opts[i]; if (!pick && !timeUp) return;
   round.answered = true;
+  dkTimerStop();
   dkBgmStop();   // どっきり問題の曲は、答えを選んだら止める
   var ok = pick === e, first = round.pos < round.total;
   var s0 = stage(e);
@@ -1134,7 +1161,7 @@ function answer(i) {
   var s1 = stage(e);
   if (s1 === 3 && s0 < 3) round.bloom++; else if (s1 === 2 && s0 < 2) round.bud++;
   if (ok) { round.streak++; if (first) round.right++; } else round.streak = 0;
-  if (first) round.log.push({ e: e, ok: ok, pick: pick, mi: round.mi || 0 });
+  if (first) round.log.push({ e: e, ok: ok, pick: pick, mi: round.mi || 0, timeUp: timeUp });
   [].forEach.call(app.querySelectorAll(".choice"), function (b, k) {
     b.disabled = true;
     if (round.opts[k] === e) b.classList.add("ok"); else if (k === i) b.classList.add("ng"); else b.classList.add("dim");
@@ -1142,21 +1169,22 @@ function answer(i) {
   var st = document.getElementById("streak"); if (st) st.textContent = round.streak >= 2 ? round.streak + T("連続", " in a row") : "";
   var ans = document.getElementById("ans"); ans.classList.add(ok ? "ok" : "ng");
   document.getElementById("resi").textContent = ok ? "○" : "×";
-  document.getElementById("rest").textContent = ok ? T("正解！", "Correct!") : T("ざんねん…", "Not quite…");
+  document.getElementById("rest").textContent = ok ? T("正解！", "Correct!") : timeUp ? T("時間切れ…", "Time's up…") : T("ざんねん…", "Not quite…");
   // まちがえたとき：動画（音つき）を出す。動画が出せないときは、今までの猫の絵と効果音にする
   var clip = !ok && opt.cat && playCat(opt.sfx);
   if (!ok && opt.cat && !clip) showCat();
   if (ok && opt.owl) showPop("owl", 1600);
   var gr = document.getElementById("grow");
   if (gr && s1 !== s0) gr.innerHTML = gIcon(e, s1) + (s1 === 4 ? T("うんちになった…", "Turned into poop…") : s1 === 3 ? T("花がさいた！", "It bloomed!") : s1 > s0 ? T(G.name(s1) + "に育った", "Grew into a " + G.name(s1, true).toLowerCase()) : T(G.name(s1) + "にもどった", "Back to a " + G.name(s1, true).toLowerCase()));
-  if (!ok) document.getElementById("yours").innerHTML = esc(T("選んだ答え：", "Your answer: ") + (round.cz ? (round.form[pick.w] || pick.w) + "（" + label(pick) + "）" : label(pick) + "（" + pick.w + "）")) + kyoTag(pick.w);
+  if (timeUp) document.getElementById("yours").textContent = T("時間切れ（10秒）", "Time's up (10 seconds)");
+  else if (!ok) document.getElementById("yours").innerHTML = esc(T("選んだ答え：", "Your answer: ") + (round.cz ? (round.form[pick.w] || pick.w) + "（" + label(pick) + "）" : label(pick) + "（" + pick.w + "）")) + kyoTag(pick.w);
   var qEl = document.getElementById("ask");
   qEl.classList.remove("dk");
   if (round.cz) qEl.textContent = e.w + " = " + label(e);
   else qEl.innerHTML = esc(e.w + " = " + label(e, round.mi)) + (round.mi ? '<small class="mi">' + T("（" + (round.mi + 1) + "番目によく使う意味）", "(meaning no. " + (round.mi + 1) + ")") + "</small>" : "") +
     '<span class="oth">' + round.opts.filter(function (o) { return o !== e; }).map(function (o) { return '<span><b lang="en">' + esc(o.w) + "</b> = " + esc(label(o)) + "</span>"; }).join("") + "</span>";
   var bl = document.getElementById("blank"); if (bl) { bl.textContent = round.form[e.w]; bl.classList.add("fill"); }
-  [].forEach.call(app.querySelectorAll(".cza li"), function (li) { if (li.dataset.czw === pick.w) { li.classList.add("mine"); li.querySelector(".h").insertAdjacentHTML("beforeend", '<span class="me">' + T("あなたの答え", "Your answer") + "</span>"); } });
+  [].forEach.call(app.querySelectorAll(".cza li"), function (li) { if (pick && li.dataset.czw === pick.w) { li.classList.add("mine"); li.querySelector(".h").insertAdjacentHTML("beforeend", '<span class="me">' + T("あなたの答え", "Your answer") + "</span>"); } });
   ["next", "next2"].forEach(function (id) { var nx = document.getElementById(id); if (nx) nx.innerHTML = (round.pos + 1 < round.queue.length ? T("次へ", "Next") : T("結果を見る", "See results")) + " →"; });
   var wait = 0;
   if (opt.sfx && clip) wait = 1500;   // 動画の音が鳴るので、効果音は鳴らさない
@@ -1206,7 +1234,7 @@ function result() {
   app.innerHTML = '<div class="card result' + (perfect ? " perfect" : "") + '">' + pooHtml + cmp + crown + '<div class="big">' + r + " <small>/ " + n + "</small></div><p>" + msg + "</p>" +
       '<div class="gsum">' + G.icon("acknowledge", round.bloom ? 3 : round.bud ? 2 : 1) + "<span>" + (round.bloom ? T("この回で " + round.bloom + " 本の花がさきました", round.bloom + " new flower" + (round.bloom > 1 ? "s" : "") + " this round") : round.bud ? T("この回で " + round.bud + " 本がつぼみになりました（次も正解すると花）", round.bud + " bud" + (round.bud > 1 ? "s" : "") + " this round (one more correct answer makes a flower)") : T("花畑を育てよう", "Keep growing your garden")) + "<small>" + T("花畑 " + flowers + " / " + D.words.length + " 本", "Garden: " + flowers + " / " + D.words.length + " flowers") + "</small></span></div></div>" +
     '<ul class="rlist">' + round.log.map(function (x) {
-      return '<li><span class="mk ' + (x.ok ? "o" : "x") + '">' + (x.ok ? "○" : "×") + '</span><b lang="en">' + gIcon(x.e) + esc(x.e.w) + "</b><span>" + esc(label(x.e, x.mi)) + kyoTag(x.e.w) + (!x.ok && x.pick ? '<small class="pk">' + T("選んだ答え：", "You chose: ") + '<b lang="en">' + esc(x.pick.w) + "</b>" + kyoTag(x.pick.w) + "</small>" : "") + "</span>" + favHtml(x.e.w, true) + "</li>";
+      return '<li><span class="mk ' + (x.ok ? "o" : "x") + '">' + (x.ok ? "○" : "×") + '</span><b lang="en">' + gIcon(x.e) + esc(x.e.w) + "</b><span>" + esc(label(x.e, x.mi)) + kyoTag(x.e.w) + (x.timeUp ? '<small class="pk">' + T("時間切れ", "Time's up") + "</small>" : "") + (!x.ok && x.pick ? '<small class="pk">' + T("選んだ答え：", "You chose: ") + '<b lang="en">' + esc(x.pick.w) + "</b>" + kyoTag(x.pick.w) + "</small>" : "") + "</span>" + favHtml(x.e.w, true) + "</li>";
     }).join("") + "</ul>" +
     (restN ? "" : '<p class="note">' + (cur.kind === "auto" ? T("ぜんぶの単語が花になりました。もう一度練習したいときは、ホームの「花畑のリセット」を使ってください。", "Every word is a flower now. To practice again, use \"Reset the garden\" on the home screen.") : T("この回の単語はぜんぶ花になったので、「もう1回」はありません（花になった単語は出題されません）。", "Every word in this round is a flower now, so there is no \"Play again\" (flowers are not asked again).")) + "</p>") +
     '<div class="go">' + (restN ? '<button type="button" class="btn primary" id="again">' + T("もう1回", "Play again") + (cur.kind === "auto" ? "" : " <small>" + T("（残り " + restN + " 語）", "(" + restN + " left)") + "</small>") + "</button>" : "") + '<button type="button" class="btn' + (restN ? "" : " primary") + '" id="home">' + T("ホームにもどる", "Back to home") + "</button></div>";
