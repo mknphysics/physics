@@ -231,6 +231,11 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .use .sc li.l3 b{color:var(--accent)}
 .use .sc li.l1{opacity:.62}
 .use .un{margin:8px 0 0;font-size:.86rem;line-height:1.6}
+.edef{margin:0;font-family:Inter,"Noto Sans JP",sans-serif;font-size:.95rem;line-height:1.55}
+.syn{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:8px}
+.syn li{border-left:3px solid rgba(127,127,127,.3);padding:1px 0 1px 10px}
+.syn b{display:block;font-family:Inter,"Noto Sans JP",sans-serif;font-weight:700;font-size:.98rem;color:var(--accent);line-height:1.4}
+.syn span{display:block;font-size:.86rem;line-height:1.6}
 .use .sxt{margin:12px 0 0;font-size:.78rem;font-weight:700;color:var(--sub)}
 .use .sx{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:9px}
 .use .sx li{border-left:3px solid rgba(127,127,127,.3);padding:1px 0 1px 10px}
@@ -332,12 +337,20 @@ function useHtml(e, tag) {
       return '<li><span class="sn">' + T(SC[x[0]][0], SC[x[0]][1]) + '</span><p class="en" lang="en">' + esc(x[1]).replace(/\*([^*]+)\*/, "<b>$1</b>").split(" / ").join("<br>") + '</p><p class="jp">' + esc(x[2]).split(" / ").join("<br>") + "</p></li>";
     }).join("") + "</ul>" : "") + "</div>";
 }
+// 英語での説明（英英辞典ふう。このサイト用に書いたもの）と、類義語とのちがい
+function synHtml(e, tag) {
+  if (!e.syn) return "";
+  return "<" + tag + ' class="lab">' + T("英語での説明（英英辞典ふう）", "DEFINITION IN ENGLISH") + "</" + tag + '><p class="edef" lang="en">' + esc(e.syn[0]).split(" / ").join("<br>") + "</p>" +
+    (e.syn[1].length ? "<" + tag + ' class="lab">' + T("類義語とのちがい", "SIMILAR WORDS") + "</" + tag + '><ul class="syn">' + e.syn[1].map(function (x) {
+      return '<li><b lang="en">' + esc(x[0]) + "</b><span>" + esc(x[1]) + "</span></li>";
+    }).join("") + "</ul>" : "");
+}
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
 var order = {};
 D.words.forEach(function (w, i) { order[w] = i; });
 var entries = D.data.map(function (d) {
-  return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", sx: d[11] || [], i: order[d[0]], set: Math.floor(order[d[0]] / SET) };
+  return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", sx: d[11] || [], syn: d[12] || "", i: order[d[0]], set: Math.floor(order[d[0]] / SET) };
 }).sort(function (a, b) { return a.i - b.i; });
 var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) setIds.push(e.set); });
 
@@ -708,6 +721,7 @@ function question() {
         (e.cols.length ? '<div class="lab">' + T("よく使う組み合わせ", "COMMON COLLOCATIONS") + '</div><ul class="cols">' + e.cols.map(function (c) { return '<li><b lang="en">' + esc(c[0]) + "</b><span>" + esc(c[1]) + "</span></li>"; }).join("") + "</ul>" : "") +
         (e.ety ? '<div class="lab">' + T("語源", "WORD ORIGIN") + '</div><p class="ety">' + esc(e.ety) + "</p>" : "") +
         useHtml(e, "div") +
+        synHtml(e, "div") +
         ((K.ex || {})[e.w] ? '<div class="lab">' + T("共通テストで出た文", "FROM THE COMMON TEST") + "</div>" + kyoEx(e.w) : "") +
         '<details class="others"' + (round.opts.some(function (o) { return o !== e && K.words[o.w]; }) ? " open" : "") + "><summary>" + T("ほかの選択肢の単語", "Words for the other choices") + "</summary><ul>" + round.opts.filter(function (o) { return o !== e; }).map(function (o) { return "<li>" + esc(label(o)) + " … <b lang=\"en\">" + esc(o.w) + "</b>" + kyoTag(o.w) + "</li>"; }).join("") + "</ul></details>" +
         '<div class="next"><button type="button" class="btn primary" id="next">' + (round.pos + 1 < round.queue.length ? T("次へ", "Next") + " →" : T("結果を見る", "See results") + " →") + "</button></div>" +

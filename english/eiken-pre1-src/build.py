@@ -6,6 +6,7 @@
 #   ety-NN.txt（1行 = 単語|語源の説明）も読んで、各単語の7番目の項目に入れます（まだ無い単語は空）。
 #   use-NN.txt（1行 = 単語|かたさ1〜5|◎○△×4|ひとこと）も読んで、11番目の項目に入れます（まだ無い単語は空）。
 #   sx-NN.txt（1行 = 単語|場面 会・日・新・論|英文|日本語訳）も読んで、12番目の項目（場面に合わせた例文）に入れます（まだ無い単語は空）。
+#   syn-NN.txt（1行 = 単語|=|英語での説明 か 単語|類義語|ちがいの説明）も読んで、13番目の項目（英語での説明と類義語）に入れます（まだ無い単語は空）。
 #   意味は「よく使う順」に ； で区切って書きます（1番目が一番よく使う意味）。
 import json, re, glob, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
@@ -135,11 +136,44 @@ for w in sxs:
     if not 2 <= len(sxs[w]) <= 4: errors.append("場面の例文は1語に2〜4つ: %s（%d）" % (w, len(sxs[w])))
 for w in entries:
     entries[w].append(sxs.get(w, ""))
+# 13番目：英語での説明と類義語（syn-NN.txt）。まだ無い単語は空
+#   単語|=|英語での説明（英英辞典ふうに、自分のことばでやさしい英語で書く。辞書の文をうつさない。意味が2つあるときは「 / 」で区切る。見出し語そのものは使わない）
+#   単語|類義語|見出し語とのちがい（日本語で1〜2文。類義語は0〜5個。無理に入れない）
+syns = {}
+for f in sorted(glob.glob(os.path.join(here, "syn-*.txt"))):
+    for n, line in enumerate(open(f, encoding="utf8"), 1):
+        line = line.rstrip("\n")
+        if not line.strip() or line.startswith("#"): continue
+        where = "%s:%d" % (os.path.basename(f), n)
+        parts = [x.strip() for x in line.split("|")]
+        if len(parts) != 3 or not all(parts): errors.append(where + " 項目が3つではありません: " + line[:40]); continue
+        w, k, t = parts
+        if w not in entries: errors.append(where + " 単語データにない単語: " + w); continue
+        d = syns.setdefault(w, ["", []])
+        if k == "=":
+            if d[0]: errors.append(where + " 英語での説明が2つあります: " + w)
+            if re.search(r"[^ -~’‘“”—–é]", t): errors.append(where + " 英語での説明に英語でない文字があります: " + w)
+            if re.search(r"(?<![A-Za-z])" + re.escape(w) + r"(?![A-Za-z])", t, re.I): errors.append(where + " 英語での説明に見出し語そのものが入っています: " + w)
+            if not 3 <= len(t.split()) <= 45: errors.append(where + " 英語での説明の長さ（3〜45語）: " + w)
+            d[0] = t
+        else:
+            if not re.fullmatch(r"[A-Za-z][A-Za-z' -]*", k): errors.append(where + " 類義語は英語で: " + w + " / " + k)
+            if k.lower() == w.lower(): errors.append(where + " 類義語が見出し語と同じ: " + w)
+            if k.lower() in [x[0].lower() for x in d[1]]: errors.append(where + " 同じ類義語が2回: " + w + " / " + k)
+            if not re.search(r"[ぁ-んァ-ヶ一-龥]", t): errors.append(where + " ちがいの説明は日本語で: " + w + " / " + k)
+            if len(t) > 110: errors.append(where + " ちがいの説明が長い（110字まで）: " + w + " / " + k + "（%d字）" % len(t))
+            if re.search(r"Duo|Yoshi|デュオ|ヨッシー", t): errors.append(where + " デュオ・ヨッシーは出さない: " + w)
+            d[1].append([k, t])
+for w in syns:
+    if not syns[w][0]: errors.append("英語での説明がありません: " + w)
+    if len(syns[w][1]) > 5: errors.append("類義語は5個まで: %s（%d）" % (w, len(syns[w][1])))
+for w in entries:
+    entries[w].append(syns.get(w, ""))
 if errors:
     print("\n".join(errors)); sys.exit(1)
 done = [entries[w] for w in order if w in entries]
 out = "// 英検準1級 単語データ（english/eiken-pre1-src/build.py が自動で作るファイル。直接書きかえないでください）\n"
-out += "// WORDS：見出し語（学習する順）。DATA：[単語, 品詞, 意味（よく使う順、；区切り）, 例文（*…* が見出し語）, 日本語訳, よく使う組み合わせ（英語=訳、；区切り）, 語源, イメージ画像あり=1, 例文2, 例文2の訳, 使われる場面（[かたさ1〜5, 会話・日常・ニュース・論文の◎○△, ひとこと] か 空）, 場面に合わせた例文（[[場面0〜3, 英文, 訳], …] か 空）]\n"
+out += "// WORDS：見出し語（学習する順）。DATA：[単語, 品詞, 意味（よく使う順、；区切り）, 例文（*…* が見出し語）, 日本語訳, よく使う組み合わせ（英語=訳、；区切り）, 語源, イメージ画像あり=1, 例文2, 例文2の訳, 使われる場面（[かたさ1〜5, 会話・日常・ニュース・論文の◎○△, ひとこと] か 空）, 場面に合わせた例文（[[場面0〜3, 英文, 訳], …] か 空）, 英語での説明と類義語（[英語での説明, [[類義語, ちがい], …]] か 空）]\n"
 out += "window.EIKEN_PRE1 = " + json.dumps({"words": order, "data": done}, ensure_ascii=False, separators=(",", ":")) + ";\n"
 open(os.path.join(here, "..", "eiken-pre1-data.js"), "w", encoding="utf8").write(out)
 print("OK: %d / %d 語" % (len(done), len(order)))
@@ -147,3 +181,4 @@ print("語源: %d 語（まだ: %d 語）" % (len(etys), len(noety)))
 print("例文2: %d 語" % len(ex2))
 print("使われる場面: %d 語" % len(uses))
 print("場面の例文: %d 語（%d 文）" % (len(sxs), sum(len(v) for v in sxs.values())))
+print("英語での説明と類義語: %d 語（類義語 %d 個、類義語なし %d 語）" % (len(syns), sum(len(v[1]) for v in syns.values()), sum(1 for v in syns.values() if not v[1])))
