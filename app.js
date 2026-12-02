@@ -43,9 +43,16 @@ const ICONS = {
   "数学": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M8 14h12M14 8v12M28 14h12M9.5 29.5l9 9M18.5 29.5l-9 9M28 34h12"/><circle cx="34" cy="28.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="34" cy="39.5" r="1.6" fill="currentColor" stroke="none"/></svg>`,
   "化学": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h12M20.5 6v13L9.5 38.5A3.5 3.5 0 0 0 12.6 43.5h22.8a3.5 3.5 0 0 0 3.1-5L27.5 19V6"/><path d="M14.5 30h19L38.5 38.5a3.5 3.5 0 0 1-3.1 5H12.6a3.5 3.5 0 0 1-3.1-5z" fill="currentColor" fill-opacity=".18" stroke="none"/><path d="M15 30h18"/></svg>`,
   "大学の物理": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18 24 9l20 9-20 9z" fill="currentColor" fill-opacity=".14"/><path d="M12 22v9.5c0 3 5.4 6 12 6s12-3 12-6V22M44 18v11"/></svg>`,
+  // 大学の物理の分野（力学・電磁気学・熱力学は上のものを使う）
+  "量子力学": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M24 7v34M11 11v8a13 13 0 0 0 26 0v-8"/></svg>`,
+  "統計力学": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 40h38"/><path d="M7 38c9 0 10-27 17-27s8 27 17 27" fill="currentColor" fill-opacity=".14"/></svg>`,
+  "解析力学": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 6h24M24 6 15 22l12 13"/><circle cx="15" cy="22" r="4" fill="currentColor" stroke="none"/><circle cx="28" cy="36" r="5.5" fill="currentColor" stroke="none"/></svg>`,
+  "素粒子物理学": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8l9 16-9 16M42 8l-9 16 9 16"/><path d="M15 24c1.5-4.5 3-4.5 4.5 0s3 4.5 4.5 0 3-4.5 4.5 0 3 4.5 4.5 0" stroke-width="2.5"/></svg>`,
+  "相対論": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9 39 39M39 9 9 39"/><ellipse cx="24" cy="9" rx="15" ry="4" fill="currentColor" fill-opacity=".14"/><ellipse cx="24" cy="39" rx="15" ry="4" fill="currentColor" fill-opacity=".14"/></svg>`,
 };
 const COLORS = { "力学": "#3b82f6", "電磁気学": "#8b5cf6", "熱力学": "#f97316", "波動": "#14b8a6", "原子": "#ec4899",
-  "英語": "#0ea5e9", "数学": "#eab308", "化学": "#22c55e", "大学の物理": "#7c3aed" };
+  "英語": "#0ea5e9", "数学": "#eab308", "化学": "#22c55e", "大学の物理": "#7c3aed",
+  "量子力学": "#ec4899", "統計力学": "#14b8a6", "解析力学": "#0ea5e9", "素粒子物理学": "#f43f5e", "相対論": "#6366f1" };
 const EXTRA_COLORS = ["#0ea5e9", "#84cc16", "#eab308", "#f43f5e", "#6366f1"];
 
 const ENTRY_ICONS = {
@@ -87,14 +94,16 @@ const NAV_TEXT = {
   other: ["その他", "Other"], admin: ["管理", "Admin"],
 };
 const CATEGORY_EN = { "力学": "Mechanics", "電磁気学": "Electromagnetism", "熱力学": "Thermodynamics", "波動": "Waves", "原子": "Atomic Physics", "その他": "Other",
-  "英語": "English", "数学": "Mathematics", "化学": "Chemistry", "大学の物理": "University Physics", "国語": "Japanese", "現代文": "Modern Japanese", "古文": "Classical Japanese", "漢文": "Classical Chinese",
+  "英語": "English", "数学": "Mathematics", "化学": "Chemistry", "大学の物理": "University Physics",
+  "量子力学": "Quantum Mechanics", "統計力学": "Statistical Mechanics", "解析力学": "Analytical Mechanics", "素粒子物理学": "Particle Physics", "相対論": "Relativity", "国語": "Japanese", "現代文": "Modern Japanese", "古文": "Classical Japanese", "漢文": "Classical Chinese",
   "生物": "Biology", "地学": "Earth Science", "情報": "Informatics", "日本史": "Japanese History", "世界史": "World History", "地理": "Geography",
   "公民": "Civics", "倫理": "Ethics", "政治・経済": "Politics & Economics", "政治経済": "Politics & Economics" };
 // 「その他」の教科の中のタブ（config.js の otherTabs）の英語名。最初のページ表示で使うので、ここ（上のほう）に置く
 const TAB_EN = { "共通テスト": "Common Test", "2次・私大": "Second-stage & private univ. exams", "単語": "Vocabulary", "熟語": "Idioms", "英検": "Eiken", "その他": "Other",
   "文法": "Grammar", "長文": "Reading", "リスニング": "Listening", "英作文": "Writing",
   "量子力学": "Quantum Mechanics", "力学": "Mechanics", "電磁気学": "Electromagnetism", "熱力学": "Thermodynamics", "統計力学": "Statistical Mechanics",
-  "解析力学": "Analytical Mechanics", "素粒子物理学": "Particle Physics", "相対論": "Relativity" };
+  "解析力学": "Analytical Mechanics", "素粒子物理学": "Particle Physics", "相対論": "Relativity",
+  "基礎知識": "Basics", "問題": "Problems" };
 const GRADE_EN = { "中1": "Junior high 1", "中2": "Junior high 2", "中3": "Junior high 3", "高1": "High school 1", "高2": "High school 2", "高3": "High school 3", "浪人": "Gap year (rōnin)", "社会人": "Working adult", "その他": "Other" };
 
 // 表示用の名前（データやURLは日本語のまま）
@@ -616,10 +625,46 @@ function otherPage() {
 
 // #other/教科 / #other/教科/タグ
 // タブのある教科（config.js の otherTabs）は #other/教科/タブ / #other/教科/タブ/タグ
+// 分野ボタンのある教科（config.js の otherFields）は otherFieldsPage を見てください
 // どのタブに入るかは、シートの「タグ」にタブ名を書いて決めます（どのタブ名も書いていない行は「その他」）
 // 全角・半角や「・」のちがいを気にせずくらべる（「２次・私大」「2次私大」「二次・私大」はどれも同じ）
 function tabKey(t) { return String(t).normalize("NFKC").replace(/[\s・･\/／]/g, "").replace(/二次/g, "2次"); }
 function tabName(t) { return en() ? TAB_EN[t.normalize("NFKC")] || tagName(t) : t; }
+// タグがタブ名と同じ、またはタブ名を「・」で分けた片方と同じ（「２次・私大」のタブには、タグ「私大」だけでも入る）
+function tabHas(t, tag) { return tabKey(tag) === tabKey(t) || String(t).split(/[・･]/).some((x) => tabKey(x) === tabKey(tag)); }
+// 分野ボタンのある教科（config.js の otherFields）で、その行がどの分野か（タグに書いた分野名。なければ ""）
+function fieldOfItem(item) {
+  if (!item.isOther) return "";
+  const f = (CONFIG.otherFields || {})[subjectOf(item)];
+  return (f && (f.fields || []).find((x) => item.tagList.some((t) => tabKey(t) === tabKey(x)))) || "";
+}
+
+// タブとタグのしぼりこみがついた一覧。base はこのページの #…、parts はその後ろ（タブ/タグ）、
+// name は空のときに出す名前、hide はしぼりこみボタンに出さないタグ（分野名など）
+function otherListHtml(items, tabs, base, parts, name, hide = []) {
+  const rest = tabs.find((t) => t === "その他") || "";
+  const isTabTag = (tag) => tabs.some((t) => tabHas(t, tag)) || hide.some((t) => tabKey(t) === tabKey(tag));
+  const tabsOf = (i) => { const hit = tabs.filter((t) => i.tagList.some((tag) => tabHas(t, tag))); return hit.length ? hit : rest ? [rest] : []; };
+  const tab = tabs.length ? tabs.find((t) => t === parts[0]) || "" : "";
+  const inTab = items.filter((i) => !tab || tabsOf(i).includes(tab));
+  const tabBase = tab ? base + "/" + encodeURIComponent(tab) : base;
+  const tabBar = tabs.length ? `<div class="tabs" role="tablist">${["", ...tabs].map((t) =>
+    `<button class="tab" role="tab" aria-selected="${t === tab}" data-href="${t ? base + "/" + encodeURIComponent(t) : base}">${esc(t ? tabName(t) : L("すべて", "All"))}<span class="count">${t ? items.filter((i) => tabsOf(i).includes(t)).length : items.length}</span></button>`
+  ).join("")}</div>` : "";
+  // タグでしぼりこむ（タブ名と同じタグは、タブがあるのでここには出さない）
+  const selTag = parts.slice(tab ? 1 : 0).join("/");
+  const tags = [...new Set(inTab.flatMap((i) => i.tagList))].filter((t) => !isTabTag(t));
+  const tag = tags.includes(selTag) ? selTag : "";
+  const list = inTab.filter((i) => !tag || i.tagList.includes(tag));
+  // タブのあるページで「すべて」を選んでいるときにタグを選ぶと、タブ名と区別できないので、タグのボタンはタブを選んだときだけ出す
+  const chips = tags.length && (!tabs.length || tab) ? `<div class="tag-filter">${["", ...tags].map((t) =>
+    `<button class="subtab" aria-pressed="${t === tag}" data-href="${t ? tabBase + "/" + encodeURIComponent(t) : tabBase}">${esc(t ? tagName(t) : L("すべて", "All"))}<span class="count">${t ? inTab.filter((i) => i.tagList.includes(t)).length : inTab.length}</span></button>`
+  ).join("")}</div>` : "";
+  return `${tabBar}${inTab.length
+    ? `${chips}<div class="grid">${list.map((i) => card(i)).join("")}</div>`
+    : `<p class="empty">${L(`「${esc(tab || name)}」にはまだ何もありません。`, `Nothing in ${esc(tab ? tabName(tab) : catName(name))} yet.`)}</p>`}`;
+}
+
 function otherSubjectPage(arg) {
   const parts = arg.split("/");
   const name = parts[0];
@@ -627,36 +672,48 @@ function otherSubjectPage(arg) {
   const c = subs.find((x) => x.name === name) || { name, color: "#64748b", icon: ICONS.other, items: [] };
   const others = subs.filter((x) => x.name !== name);
   const base = "#other/" + encodeURIComponent(c.name);
-  // タブ
-  const tabs = (CONFIG.otherTabs || {})[c.name] || [];
-  const rest = tabs.find((t) => t === "その他") || "";
-  // タグがタブ名と同じ、またはタブ名を「・」で分けた片方と同じ（「２次・私大」のタブには、タグ「私大」だけでも入る）
-  const tabHas = (t, tag) => tabKey(tag) === tabKey(t) || String(t).split(/[・･]/).some((x) => tabKey(x) === tabKey(tag));
-  const isTabTag = (tag) => tabs.some((t) => tabHas(t, tag));
-  const tabsOf = (i) => { const hit = tabs.filter((t) => i.tagList.some((tag) => tabHas(t, tag))); return hit.length ? hit : rest ? [rest] : []; };
-  const tab = tabs.length ? tabs.find((t) => t === parts[1]) || "" : "";
-  const inTab = c.items.filter((i) => !tab || tabsOf(i).includes(tab));
-  const tabBase = tab ? base + "/" + encodeURIComponent(tab) : base;
-  const tabBar = tabs.length ? `<div class="tabs" role="tablist">${["", ...tabs].map((t) =>
-    `<button class="tab" role="tab" aria-selected="${t === tab}" data-href="${t ? base + "/" + encodeURIComponent(t) : base}">${esc(t ? tabName(t) : L("すべて", "All"))}<span class="count">${t ? c.items.filter((i) => tabsOf(i).includes(t)).length : c.items.length}</span></button>`
-  ).join("")}</div>` : "";
-  // タグでしぼりこむ（タブ名と同じタグは、タブがあるのでここには出さない）
-  const selTag = (tabs.length ? parts.slice(tab ? 2 : 1) : parts.slice(1)).join("/");
-  const tags = [...new Set(inTab.flatMap((i) => i.tagList))].filter((t) => !isTabTag(t));
-  const tag = tags.includes(selTag) ? selTag : "";
-  const list = inTab.filter((i) => !tag || i.tagList.includes(tag));
-  // タブのある教科で「すべて」を選んでいるときにタグを選ぶと、タブ名と区別できないので、タグのボタンはタブを選んだときだけ出す
-  const chips = tags.length && (!tabs.length || tab) ? `<div class="tag-filter">${["", ...tags].map((t) =>
-    `<button class="subtab" aria-pressed="${t === tag}" data-href="${t ? tabBase + "/" + encodeURIComponent(t) : tabBase}">${esc(t ? tagName(t) : L("すべて", "All"))}<span class="count">${t ? inTab.filter((i) => i.tagList.includes(t)).length : inTab.length}</span></button>`
-  ).join("")}</div>` : "";
-  const where = tab ? tabName(tab) : catName(c.name);
+  const otherSubs = others.length ? `<div class="section-title" style="margin-top:56px"><h2>${L("ほかの教科", "Other subjects")}</h2></div>
+    <div class="cats">${others.map((x) => catTile(x, true, "#other")).join("")}</div>` : "";
+  const fcfg = (CONFIG.otherFields || {})[c.name];
+  if (fcfg && (fcfg.fields || []).length) return otherFieldsPage(c, fcfg, base, parts.slice(1), otherSubs);
   return pageHead("Other Subjects", catName(c.name), "", { href: "#other", label: L(...NAV_TEXT.other) }) + `
   <section class="section"><div class="wrap">
-    ${loadingOr(`${tabBar}${inTab.length
-      ? `${chips}<div class="grid">${list.map((i) => card(i)).join("")}</div>`
-      : `<p class="empty">${L(`「${esc(tab || c.name)}」にはまだ何もありません。`, `Nothing in ${esc(where)} yet.`)}</p>`}`)}
-    ${others.length ? `<div class="section-title" style="margin-top:56px"><h2>${L("ほかの教科", "Other subjects")}</h2></div>
-    <div class="cats">${others.map((x) => catTile(x, true, "#other")).join("")}</div>` : ""}
+    ${loadingOr(otherListHtml(c.items, (CONFIG.otherTabs || {})[c.name] || [], base, parts.slice(1), c.name))}
+    ${otherSubs}
+  </div></section>`;
+}
+
+// 分野ボタンのある教科（config.js の otherFields。例：大学の物理）
+// #other/教科 … 分野のボタン / #other/教科/分野 … その分野の一覧 / #other/教科/分野/タブ（基礎知識・問題）/タグ
+// どの分野・どのタブに入るかは、シートの「タグ」に分野名とタブ名を書いて決めます（例：「量子力学、基礎知識」）
+function otherFieldsPage(c, fcfg, base, parts, otherSubs) {
+  const eyebrow = CATEGORY_EN[c.name] || "Other Subjects";
+  const fields = fcfg.fields.map((name, n) => ({
+    name,
+    color: COLORS[name] || EXTRA_COLORS[n % EXTRA_COLORS.length],
+    icon: ICONS[name] || ICONS.other,
+    items: c.items.filter((i) => i.tagList.some((t) => tabKey(t) === tabKey(name))),
+  }));
+  const f = fields.find((x) => x.name === parts[0]);
+  if (!f) {
+    // 分野のボタン。分野名のタグがない行は、下にまとめて出す
+    const loose = c.items.filter((i) => !fieldOfItem(i));
+    return pageHead(eyebrow, catName(c.name), L("分野を選ぶと、その分野の一覧が見られます。", "Choose a field to see its list."), { href: "#other", label: L(...NAV_TEXT.other) }) + `
+  <section class="section"><div class="wrap">
+    ${data.error ? errorHtml() : ""}
+    <div class="cats four">${fields.map((x) => catTile(x, false, base, "件")).join("")}</div>
+    ${loose.length ? `<div class="section-title" style="margin-top:56px"><h2>${L("分野が決まっていないもの", "Not in a field yet")}</h2></div>
+    <div class="grid">${loose.map((i) => card(i)).join("")}</div>` : ""}
+    ${otherSubs}
+  </div></section>`;
+  }
+  const fbase = base + "/" + encodeURIComponent(f.name);
+  const rest = fields.filter((x) => x !== f);
+  return pageHead(eyebrow, catName(f.name), "", { href: base, label: catName(c.name) }) + `
+  <section class="section"><div class="wrap">
+    ${loadingOr(otherListHtml(f.items, fcfg.tabs || [], fbase, parts.slice(1), f.name, fcfg.fields))}
+    <div class="section-title" style="margin-top:56px"><h2>${L("ほかの分野", "Other fields")}</h2></div>
+    <div class="cats four">${rest.map((x) => catTile(x, true, base)).join("")}</div>
   </div></section>`;
 }
 
@@ -746,6 +803,8 @@ function bindAsk() {
 
 // ---------- カード ----------
 function colorOf(item) {
+  const f = fieldOfItem(item);
+  if (f && COLORS[f]) return COLORS[f];
   if (item.isOther && !COLORS[item.category]) { const s = otherSubjects().find((x) => x.name === subjectOf(item)); if (s) return s.color; }
   return COLORS[item.category] || "#64748b";
 }
@@ -787,7 +846,7 @@ function card(item, hideUni) {
   } else if (item.image) {
     media = `<img class="thumb" loading="lazy" alt="" src="${esc(imageUrl(item.image))}">`;
   } else {
-    media = `<span class="placeholder">${ICONS[item.category] || ICONS.other}</span>`;
+    media = `<span class="placeholder">${ICONS[fieldOfItem(item)] || ICONS[item.category] || ICONS.other}</span>`;
   }
   if (item.linkList.length) {
     media += `<span class="badge">${linksOf(item).map((l) => esc(l.label)).join(" / ")}</span>`;
