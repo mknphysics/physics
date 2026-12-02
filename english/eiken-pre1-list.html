@@ -68,6 +68,9 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
 .use .sc li.l3 b{color:var(--accent)}
 .use .sc li.l1{opacity:.62}
 .use .un{margin:8px 0 0;font-size:.86rem;line-height:1.6}
+.ipa{font-family:Inter,"Noto Sans","Segoe UI","Helvetica Neue",Arial,sans-serif;color:var(--sub);font-size:.86rem;font-weight:400;margin-left:8px}
+.ipa i{font-style:normal;font-family:"Noto Sans JP",sans-serif;font-size:.74em;font-weight:700;border:1px solid var(--line);border-radius:5px;padding:0 3px;margin:0 3px 0 4px;vertical-align:1px}
+.ipa .nb{white-space:nowrap;display:inline-block}
 .edef{margin:2px 0 10px;font-family:Inter,"Noto Sans JP",sans-serif;font-size:.95rem;line-height:1.55}
 .syn{list-style:none;margin:4px 0 10px;padding:0;display:grid;gap:8px}
 .syn li{border-left:3px solid rgba(127,127,127,.3);padding:1px 0 1px 10px}
@@ -149,10 +152,16 @@ function synHtml(e, tag) {
       return '<li><b lang="en">' + esc(x[0]) + "</b><span>" + esc(x[1]) + "</span></li>";
     }).join("") + "</ul>" : "");
 }
+// 発音記号（品詞で発音が変わる語は「動 /…/ 名 /…/」のように並べる）
+function ipaHtml(e) {
+  if (!e.ipa) return "";
+  var P = { n: ["名", "n."], v: ["動", "v."], adj: ["形", "adj."], adv: ["副", "adv."] };
+  return e.ipa.split(";").map(function (x) { var i = x.indexOf(":"); return '<span class="nb">' + (i > 0 ? "<i>" + T(P[x.slice(0, i)][0], P[x.slice(0, i)][1]) + "</i>" : "") + "/" + esc(x.slice(i + 1)) + "/</span>"; }).join(" ");
+}
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 var POS = { v: ["動", "v."], n: ["名", "n."], adj: ["形", "adj."], adv: ["副", "adv."] };
 var order = {}; D.words.forEach(function (w, i) { order[w] = i; });
-var entries = D.data.map(function (d) { return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", sx: d[11] || [], syn: d[12] || "", i: order[d[0]], set: Math.floor(order[d[0]] / SET) }; }).sort(function (a, b) { return a.i - b.i; });
+var entries = D.data.map(function (d) { return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", sx: d[11] || [], syn: d[12] || "", ipa: d[13] || "", i: order[d[0]], set: Math.floor(order[d[0]] / SET) }; }).sort(function (a, b) { return a.i - b.i; });
 var have = {}; entries.forEach(function (e) { have[e.w] = 1; });
 var rest = D.words.filter(function (w) { return !have[w]; });
 var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) setIds.push(e.set); });
@@ -252,7 +261,7 @@ function draw() {
   document.getElementById("list").innerHTML = list.length ? list.map(function (e) {
     var r = rec(e), st = r[1] > 0 ? '<span class="st weak">' + T("苦手", "Weak") + "</span>" : r[0] >= 2 ? '<span class="st ok">' + T("覚えた", "Learned") + "</span>" : "";
     return '<details class="row"><summary>' + '<button type="button" class="spk" data-say="w" data-w="' + esc(e.w) + '" aria-label="' + T("発音を聞く", "Hear it") + '">' + SPK + "</button>" +
-      '<span class="w" lang="en">' + window.EikenGarden.icon(e.w, window.EikenGarden.stage(store.w[e.w]), "gi") + esc(e.w) + "<small>" + e.pos.map(function (p) { return (POS[p] || [p, p])[lang === "en" ? 1 : 0]; }).join("・") + "</small>" + st + kyoTag(e.w) + '</span><span class="m">' + esc(e.means[0]) + "</span></summary>" +
+      '<span class="w" lang="en">' + window.EikenGarden.icon(e.w, window.EikenGarden.stage(store.w[e.w]), "gi") + esc(e.w) + (e.ipa ? '<span class="ipa">' + ipaHtml(e) + "</span>" : "") + "<small>" + e.pos.map(function (p) { return (POS[p] || [p, p])[lang === "en" ? 1 : 0]; }).join("・") + "</small>" + st + kyoTag(e.w) + '</span><span class="m">' + esc(e.means[0]) + "</span></summary>" +
       '<div class="more"><p class="lab">' + T("意味（よく使う順）", "Meanings (most common first)") + "</p><ol>" + e.means.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + '</ol><div class="exrow"><div><p class="ex" lang="en">' + esc(e.ex).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="ja">' + esc(e.ja) + "</p></div>" + (e.pic ? '<img class="pic" src="img/pre1/' + encodeURIComponent(e.w) + '.svg" width="96" height="96" loading="lazy" alt="' + esc(T(e.w + " のイメージ", "Picture for " + e.w)) + '">' : "") + "</div>" +
       (e.ex2 ? '<p class="lab">' + T("例文2", "Example 2") + '</p><p class="ex ex2" lang="en">' + esc(e.ex2).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="ja">' + esc(e.ex2ja) + "</p>" : "") +
       (e.cols.length ? '<p class="lab">' + T("よく使う組み合わせ", "Common collocations") + '</p><ul class="cols">' + e.cols.map(function (c) { return '<li><b lang="en">' + esc(c[0]) + "</b><span>" + esc(c[1]) + "</span></li>"; }).join("") + "</ul>" : "") +

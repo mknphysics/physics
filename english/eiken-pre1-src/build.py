@@ -7,8 +7,9 @@
 #   use-NN.txt（1行 = 単語|かたさ1〜5|◎○△×4|ひとこと）も読んで、11番目の項目に入れます（まだ無い単語は空）。
 #   sx-NN.txt（1行 = 単語|場面 会・日・新・論|英文|日本語訳）も読んで、12番目の項目（場面に合わせた例文）に入れます（まだ無い単語は空）。
 #   syn-NN.txt（1行 = 単語|=|英語での説明 か 単語|類義語|ちがいの説明）も読んで、13番目の項目（英語での説明と類義語）に入れます（まだ無い単語は空）。
+#   ipa-NN.txt（1行 = 単語|発音記号）も読んで、14番目の項目（発音記号）に入れます。
 #   意味は「よく使う順」に ； で区切って書きます（1番目が一番よく使う意味）。
-import json, re, glob, os, sys
+import json, re, glob, os, sys, unicodedata
 here = os.path.dirname(os.path.abspath(__file__))
 heads = json.load(open(os.path.join(here, "heads.json"), encoding="utf8"))
 order = [w for w, _ in heads["main"]]
@@ -169,11 +170,47 @@ for w in syns:
     if len(syns[w][1]) > 5: errors.append("類義語は5個まで: %s（%d）" % (w, len(syns[w][1])))
 for w in entries:
     entries[w].append(syns.get(w, ""))
+# 14番目：発音記号（ipa-NN.txt の 1行 = 単語|発音記号）。アメリカ英語で、日本の辞書に近い書き方
+#   強く読む母音のすぐ前に ' 、第2アクセントの母音のすぐ前に ` を書く（ここで á や à の形に直す）。1音節の語には書かない
+#   品詞で発音が変わる語は「n:…;v:…」のように書く（n 名詞、v 動詞、adj 形容詞、adv 副詞）
+ipas, IPA_V, IPA_C = {}, "ɑæɔaeɪoʊəʌiu", "bdfɡhjklmnŋprsʃtθðvwzʒ"
+def ipa_form(t):
+    out = ""
+    it = iter(range(len(t))); i = 0
+    while i < len(t):
+        ch = t[i]
+        if ch in "'`" and i + 1 < len(t): out += t[i + 1] + ("\u0301" if ch == "'" else "\u0300"); i += 2
+        else: out += ch; i += 1
+    return unicodedata.normalize("NFC", out)
+for f in sorted(glob.glob(os.path.join(here, "ipa-*.txt"))):
+    for n, line in enumerate(open(f, encoding="utf8"), 1):
+        line = line.rstrip("\n")
+        if not line.strip() or line.startswith("#"): continue
+        where = "%s:%d" % (os.path.basename(f), n)
+        parts = [x.strip() for x in line.split("|")]
+        if len(parts) != 2 or not all(parts): errors.append(where + " 項目が2つではありません: " + line[:40]); continue
+        w, t = parts
+        if w not in entries: errors.append(where + " 単語データにない単語: " + w); continue
+        if w in ipas: errors.append(where + " 発音記号が2回: " + w)
+        forms = []
+        for x in t.split(";"):
+            ps, fm = x.split(":") if ":" in x else ("", x)
+            if ps and ps not in entries[w][1].split("/"): errors.append(where + " 品詞がその単語にない: " + w + " / " + ps)
+            if re.search("[^" + IPA_V + IPA_C + "ː'`]", fm): errors.append(where + " 発音記号に使えない文字: " + w + " / " + fm)
+            if re.search("['`](?![" + IPA_V + "])", fm): errors.append(where + " ' と ` は母音のすぐ前に: " + w + " / " + fm)
+            if fm.count("'") > 1: errors.append(where + " 強く読むところ（'）が2つ: " + w + " / " + fm)
+            forms.append((ps + ":" if ps else "") + ipa_form(fm))
+        ipas[w] = ";".join(forms)
+if ipas:
+    for w in entries:
+        if w not in ipas: errors.append("発音記号がありません: " + w)
+for w in entries:
+    entries[w].append(ipas.get(w, ""))
 if errors:
     print("\n".join(errors)); sys.exit(1)
 done = [entries[w] for w in order if w in entries]
 out = "// 英検準1級 単語データ（english/eiken-pre1-src/build.py が自動で作るファイル。直接書きかえないでください）\n"
-out += "// WORDS：見出し語（学習する順）。DATA：[単語, 品詞, 意味（よく使う順、；区切り）, 例文（*…* が見出し語）, 日本語訳, よく使う組み合わせ（英語=訳、；区切り）, 語源, イメージ画像あり=1, 例文2, 例文2の訳, 使われる場面（[かたさ1〜5, 会話・日常・ニュース・論文の◎○△, ひとこと] か 空）, 場面に合わせた例文（[[場面0〜3, 英文, 訳], …] か 空）, 英語での説明と類義語（[英語での説明, [[類義語, ちがい], …]] か 空）]\n"
+out += "// WORDS：見出し語（学習する順）。DATA：[単語, 品詞, 意味（よく使う順、；区切り）, 例文（*…* が見出し語）, 日本語訳, よく使う組み合わせ（英語=訳、；区切り）, 語源, イメージ画像あり=1, 例文2, 例文2の訳, 使われる場面（[かたさ1〜5, 会話・日常・ニュース・論文の◎○△, ひとこと] か 空）, 場面に合わせた例文（[[場面0〜3, 英文, 訳], …] か 空）, 英語での説明と類義語（[英語での説明, [[類義語, ちがい], …]] か 空）, 発音記号（品詞でちがう語は「n:…;v:…」）]\n"
 out += "window.EIKEN_PRE1 = " + json.dumps({"words": order, "data": done}, ensure_ascii=False, separators=(",", ":")) + ";\n"
 open(os.path.join(here, "..", "eiken-pre1-data.js"), "w", encoding="utf8").write(out)
 print("OK: %d / %d 語" % (len(done), len(order)))
@@ -181,4 +218,5 @@ print("語源: %d 語（まだ: %d 語）" % (len(etys), len(noety)))
 print("例文2: %d 語" % len(ex2))
 print("使われる場面: %d 語" % len(uses))
 print("場面の例文: %d 語（%d 文）" % (len(sxs), sum(len(v) for v in sxs.values())))
+print("発音記号: %d 語" % len(ipas))
 print("英語での説明と類義語: %d 語（類義語 %d 個、類義語なし %d 語）" % (len(syns), sum(len(v[1]) for v in syns.values()), sum(1 for v in syns.values() if not v[1])))

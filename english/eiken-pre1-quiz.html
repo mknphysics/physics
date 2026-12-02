@@ -231,6 +231,9 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .use .sc li.l3 b{color:var(--accent)}
 .use .sc li.l1{opacity:.62}
 .use .un{margin:8px 0 0;font-size:.86rem;line-height:1.6}
+.ipa{font-family:Inter,"Noto Sans","Segoe UI","Helvetica Neue",Arial,sans-serif;color:var(--sub);font-size:1.05rem;line-height:1.4;margin:2px 0 0}
+.ipa i{font-style:normal;font-family:"Noto Sans JP",sans-serif;font-size:.68em;font-weight:700;border:1px solid var(--line);border-radius:5px;padding:0 4px;margin:0 4px 0 6px;vertical-align:1px}
+.ipa .nb{white-space:nowrap;display:inline-block}
 .edef{margin:0;font-family:Inter,"Noto Sans JP",sans-serif;font-size:.95rem;line-height:1.55}
 .syn{list-style:none;margin:2px 0 0;padding:0;display:grid;gap:8px}
 .syn li{border-left:3px solid rgba(127,127,127,.3);padding:1px 0 1px 10px}
@@ -345,12 +348,18 @@ function synHtml(e, tag) {
       return '<li><b lang="en">' + esc(x[0]) + "</b><span>" + esc(x[1]) + "</span></li>";
     }).join("") + "</ul>" : "");
 }
+// 発音記号（品詞で発音が変わる語は「動 /…/ 名 /…/」のように並べる）
+function ipaHtml(e) {
+  if (!e.ipa) return "";
+  var P = { n: ["名", "n."], v: ["動", "v."], adj: ["形", "adj."], adv: ["副", "adv."] };
+  return e.ipa.split(";").map(function (x) { var i = x.indexOf(":"); return '<span class="nb">' + (i > 0 ? "<i>" + T(P[x.slice(0, i)][0], P[x.slice(0, i)][1]) + "</i>" : "") + "/" + esc(x.slice(i + 1)) + "/</span>"; }).join(" ");
+}
 function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
 var order = {};
 D.words.forEach(function (w, i) { order[w] = i; });
 var entries = D.data.map(function (d) {
-  return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", sx: d[11] || [], syn: d[12] || "", i: order[d[0]], set: Math.floor(order[d[0]] / SET) };
+  return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", sx: d[11] || [], syn: d[12] || "", ipa: d[13] || "", i: order[d[0]], set: Math.floor(order[d[0]] / SET) };
 }).sort(function (a, b) { return a.i - b.i; });
 var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) setIds.push(e.set); });
 
@@ -701,7 +710,7 @@ function question() {
       '<div class="prog"><i style="width:' + (100 * round.pos / round.queue.length) + '%"></i></div>' +
       '<span class="qnum">' + (round.pos + 1) + " / " + round.queue.length + "</span>" +
       '<span class="streak" id="streak">' + (round.streak >= 2 ? round.streak + T("連続", " in a row") : "") + "</span></div>" +
-    '<div class="word"><div class="w en" id="w" lang="en">' + esc(e.w) + "</div>" +
+    '<div class="word"><div class="w en" id="w" lang="en">' + esc(e.w) + "</div>" + (e.ipa ? '<div class="ipa" lang="en">' + ipaHtml(e) + "</div>" : "") +
       '<div class="meta"><span class="pos">' + posText(e) + "</span>" +
       (retry ? '<span class="tagweak">' + T("もう一度", "Once more") + "</span>" : isWeak(e) ? '<span class="tagweak">' + T("苦手", "Weak") + "</span>" : "") +
       '<button type="button" class="spk round" id="sayw" aria-label="' + T("単語の発音を聞く", "Hear the word") + '">' + SPK + "</button></div></div>" +
