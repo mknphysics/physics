@@ -333,12 +333,16 @@ for f in sorted(glob.glob(os.path.join(here, "tg-*.txt"))):
         if sorted(seen) != list(range(1, nm + 1)): errors.append(where + " 意味の番号が意味の数（%d）と合いません: %s" % (nm, w))
         for x in [parts[1], summ] + [i[1] for i in items]:
             if len(x) > 100: errors.append(where + " 1行が長すぎます（100字まで）: " + w)
-            if re.search(r"だ。|です|ます", x): errors.append(where + " 語尾（だ。／です・ます）: " + w)
+            if re.search(r"だ。|(です|ます|でした|ました)(。|、|$)", re.sub(r"「[^」]*」", "", x)): errors.append(where + " 語尾（だ。／です・ます）: " + w)
         tgs[w] = [parts[1], items, summ]
 for w in entries:
     entries[w].append("")
     entries[w].append(tgs.get(w, ""))
-tg_left = sum(1 for w in entries if w not in tgs and len(entries[w][2].split("；")) > 1)
+tg_skip = set(l.strip() for l in open(os.path.join(here, "tgskip.txt"), encoding="utf8") if l.strip() and not l.startswith("#"))
+for w in tg_skip:
+    if w not in entries: errors.append("tgskip.txt: 単語データにない単語: " + w)
+    if w in tgs: errors.append("tgskip.txt: つながりもある単語: " + w)
+tg_left = sum(1 for w in entries if w not in tgs and w not in tg_skip and len(entries[w][2].split("；")) > 1)
 if errors:
     print("\n".join(errors)); sys.exit(1)
 done = [entries[w] for w in order if w in entries]
@@ -353,7 +357,7 @@ open(os.path.join(here, "..", "eiken-pre1-data.js"), "w", encoding="utf8").write
 print("OK: %d / %d 語" % (len(done), len(order)))
 print("意味ごとの例文: %d 語（足した例文 %d 文、まだの単語 %d 語）" % (len(set(mex_map) | set(mex_new)), sum(len(v) for v in mex_new.values()), mex_left))
 print("語源: %d 語（まだ: %d 語）" % (len(etys), len(noety)))
-print("つながり: %d 語（意味が2つ以上でまだの単語 %d 語）" % (len(tgs), tg_left))
+print("つながり: %d 語（書かない語 %d、意味が2つ以上でまだの単語 %d 語）" % (len(tgs), len(tg_skip), tg_left))
 print("例文2: %d 語" % len(ex2))
 print("使われる場面: %d 語" % len(uses))
 print("場面の例文: %d 語（%d 文）" % (len(sxs), sum(len(v) for v in sxs.values())))
