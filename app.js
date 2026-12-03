@@ -622,8 +622,7 @@ function otherSubjects() {
 
 function otherPage() {
   const subs = otherSubjects();
-  return pageHead("Other Subjects", L(...NAV_TEXT.other), L("高校の物理以外で、これまでに勉強してきたものを置いています。教科を選ぶと一覧で見られます。",
-    "Things I have studied outside high-school physics. Choose a subject to see the list.")) + `
+  return pageHead("Other Subjects", L(...NAV_TEXT.other)) + `
   <section class="section"><div class="wrap">
     ${data.error ? errorHtml() : ""}
     ${subs.length ? `<div class="cats">${subs.map((c) => catTile(c, false, "#other", "件")).join("")}</div>`
