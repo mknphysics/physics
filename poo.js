@@ -65,14 +65,15 @@
     "#" + TID + "{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147483000;pointer-events:none;display:flex;align-items:center;gap:4px;padding:3px 10px 3px 6px;border-radius:999px;background:rgba(255,246,232,.96);border:1.5px solid #8a5a2b;color:#5a3a16;font:800 13px/1.25 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 2px 8px rgba(0,0,0,.28)}" +
     "#" + TID + " i{display:block;width:16px;height:16px;background:url(\"" + SVG + "\") center/contain no-repeat}" +
     "#" + TID + ".hot{background:#fdeaea;border-color:#e5484d;color:#c81e1e}" +
-    "@media (prefers-reduced-motion:no-preference){#" + TID + ".hot{animation:pctick 1s ease-in-out infinite}}" +
+    // 時計はずっとバクバク脈打つ。のこりが少ないほど大きく速く（--a ふくらむ大きさ、--d 1回の長さ。clock() が決める）
+    "@media (prefers-reduced-motion:no-preference){#" + TID + "{transform-origin:50% 50%;animation:pctick var(--d,1.4s) ease-in-out infinite}}" +
     "#" + AID + "{position:fixed;inset:0;z-index:2147482999;pointer-events:none;box-shadow:inset 0 0 90px 12px rgba(229,72,77,.62);opacity:.6}" +
     "#" + CID + "{position:fixed;inset:0;z-index:2147483000;pointer-events:none;display:flex;align-items:center;justify-content:center;font:900 min(64vw,54vh)/1 Inter,system-ui,sans-serif;color:rgba(214,36,36,.36);-webkit-text-stroke:2px rgba(255,255,255,.4)}" +
     "#" + CID + " b{display:block}" +
-    "@media (prefers-reduced-motion:no-preference){#" + AID + "{animation:pcalarm 1s ease-in-out infinite}#" + AID + ".fast{animation-duration:.5s}#" + CID + " b{animation:pccount .95s cubic-bezier(.2,.9,.3,1) both}#" + TID + ".fast{animation-duration:.5s}}" +
+    "@media (prefers-reduced-motion:no-preference){#" + AID + "{animation:pcalarm 1s ease-in-out infinite}#" + AID + ".fast{animation-duration:.5s}#" + CID + " b{animation:pccount .95s cubic-bezier(.2,.9,.3,1) both}}" +
     "@keyframes pcalarm{0%,100%{opacity:.12}50%{opacity:1}}" +
     "@keyframes pccount{0%{transform:scale(1.9);opacity:0}16%{opacity:1}100%{transform:scale(.8);opacity:.3}}" +
-    "@keyframes pctick{0%,100%{transform:translateX(-50%) scale(1)}15%{transform:translateX(-50%) scale(1.16)}}" +
+    "@keyframes pctick{0%,50%,100%{scale:1}10%{scale:calc(1 + var(--a,.06))}22%{scale:1}34%{scale:calc(1 + var(--a,.06) * .6)}}" +
     "@keyframes pcshake{0%,100%{translate:0 0}20%{translate:-5px 3px}40%{translate:5px -3px}60%{translate:-4px -2px}80%{translate:4px 2px}}";
 
   function has() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } }
@@ -129,7 +130,7 @@
     box.classList.add("out");
     setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 1000);
   }
-  // 4問連続でまちがえたとき：まず一言を出してから、うんちが一気に降ってくる。cb はうんちが降りはじめるときに呼ぶ（効果音用）
+  // 4問連続でまちがえたとき：まず一言 → 2つ目のセリフ（約2秒）を出してから、うんちが一気に降ってくる。cb はうんちが降りはじめるときに呼ぶ（効果音用）
   function strike(cb) {
     css();
     var old = document.getElementById(ID); if (old) old.parentNode.removeChild(old);
@@ -139,11 +140,20 @@
     document.documentElement.appendChild(m);
     void m.offsetWidth; m.classList.add("on");
     setTimeout(function () { m.classList.add("shake"); }, 1900);
+    // 2つ目のセリフ（一言のあと）
+    setTimeout(function () {
+      m.classList.remove("shake", "on");
+      setTimeout(function () {
+        m.firstChild.innerHTML = en ? "By order,<br>you shall be eliminated!" : "命に従い、<br>お前を排除する！";
+        void m.offsetWidth; m.classList.add("on");
+        setTimeout(function () { m.classList.add("shake"); }, 900);
+      }, 380);
+    }, 2900);
     setTimeout(function () {
       build(true); clock(); if (typeof cb === "function") { try { cb(); } catch (e) {} }
       m.classList.remove("on");
       setTimeout(function () { if (m.parentNode) m.parentNode.removeChild(m); }, 450);
-    }, 2900);
+    }, 5000);
   }
   function fx(id, on) {   // 演出用の層を出す・消す
     var e = document.getElementById(id);
@@ -163,7 +173,10 @@
     if (!t) { t = document.createElement("div"); t.id = TID; t.setAttribute("aria-hidden", "true"); t.innerHTML = "<i></i><b></b>"; document.documentElement.appendChild(t); }
     var left = Math.max(0, Math.ceil((d.t + LIMIT - Date.now()) / 1000)), tx = Math.floor(left / 60) + ":" + ("0" + left % 60).slice(-2);
     if (t.lastChild.textContent !== tx) t.lastChild.textContent = tx;
-    var hot = left <= 10 ? "hot fast" : left <= 60 ? "hot" : ""; if (t.className !== hot) t.className = hot;
+    var hot = left <= 60 ? "hot" : ""; if (t.className !== hot) t.className = hot;
+    var k = 1 - Math.min(1, left / (LIMIT / 1000)), bd = (1.4 - 1.05 * k).toFixed(2) + "s", ba = (0.06 + 0.5 * Math.pow(k, 1.6)).toFixed(2);   // のこり0に近いほど大きく速く
+    if (t.style.getPropertyValue("--d") !== bd) t.style.setProperty("--d", bd);
+    if (t.style.getPropertyValue("--a") !== ba) t.style.setProperty("--a", ba);
     var a = fx(AID, left <= 60 && left > 0); if (a) { var ac = left <= 10 ? "fast" : ""; if (a.className !== ac) a.className = ac; }   // のこり1分：画面のふちが赤く脈打つ
     var c = fx(CID, left <= 10 && left > 0); if (c && c.getAttribute("data-n") !== String(left)) { c.setAttribute("data-n", left); c.innerHTML = "<b>" + left + "</b>"; }   // のこり10秒：大きな数字
     if (!tick) tick = setInterval(clock, 250);
