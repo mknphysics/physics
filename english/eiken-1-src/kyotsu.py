@@ -45,6 +45,8 @@ IRR = {
 
 # 形は同じでも別の単語として使われているもの（number は numb の比較級ではない、など）
 EXCLUDE = {
+    "mar": {"mars"},                    # 1級：火星（Mars）は数えない
+    "remains": {"remains"},             # 1級：名詞の remains（遺跡）だけ。動詞の remains は数えない
     "numb": {"number"}, "grind": {"ground"}, "accord": {"according"},
     "minute": {"minute", "minutes"},   # 見出し語は「微小な（マイニュート）」。「〜分」は数えない
     "mine": {"mine"},                  # 代名詞の mine（私のもの）が多いので、mining などだけ数える
