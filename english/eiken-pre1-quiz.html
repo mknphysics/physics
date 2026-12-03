@@ -386,6 +386,8 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .ans.ng .res{color:var(--ng)}.ans.ng .res i:not(.g){background:var(--ng)}
 .res .grow{display:inline-flex;align-items:center;gap:4px;font-size:.8rem;font-weight:700;color:var(--text);background:var(--soil);border-radius:999px;padding:2px 10px 2px 6px}
 .res .grow:empty{display:none}
+.res .rtime{font-family:Inter,sans-serif;font-size:.8rem;font-weight:700;color:var(--sub);font-variant-numeric:tabular-nums}
+.rlist .rt{font-family:Inter,sans-serif;font-size:.72rem;font-weight:700;color:var(--sub);margin-left:6px;font-variant-numeric:tabular-nums}
 .res .grow .g{width:18px;height:18px}
 .res .yours{flex-basis:100%;font-size:.8rem;font-weight:500;color:var(--sub)}
 .res .yours:empty{display:none}
@@ -684,6 +686,7 @@ function stage(e) { return G.stage(W()[e.w]); }
 function gIcon(e, s) { return G.icon(e.w, s === undefined ? stage(e) : s); }
 function isWeak(e) { return rec(e)[1] > 0; }
 function isMastered(e) { var r = rec(e); return r[0] >= 2 && r[1] === 0; }
+function secTxt(t) { return t.toFixed(2) + T("秒", "s"); }   // 0.01秒まで（即つぼみの判定と同じはかり方）
 var FAST_BUD = 0.3;   // 秒。これより速く正解すると即つぼみ（かくし要素。サイトにも更新内容にも書かない）
 function mark(e, ok) {
   var r = rec(e).slice();
@@ -1333,17 +1336,18 @@ function answer(i) {
   dkTimerStop();
   dkBgmStop();   // どっきり問題の曲は、答えを選んだら止める
   var ok = pick === e, first = round.pos < round.total;
+  var dt = round.t0 ? (Date.now() - round.t0) / 1000 : 0;   // 選べるようになってから答えるまでの秒数
   var s0 = stage(e);
   mark(e, ok);
   // かくし要素：FAST_BUD 秒以内に正解したら、その場でつぼみ（すでにつぼみ・花ならそのまま）
-  if (ok && round.t0 && Date.now() - round.t0 <= FAST_BUD * 1000 && stage(e) < 2) { var fr = rec(e).slice(); fr[0] = Math.max(fr[0], 1); fr[5] = 0; W()[e.w] = fr; save(); }
+  if (ok && round.t0 && dt <= FAST_BUD && stage(e) < 2) { var fr = rec(e).slice(); fr[0] = Math.max(fr[0], 1); fr[5] = 0; W()[e.w] = fr; save(); }
   var s1 = stage(e);
   if (s1 === 3 && s0 < 3) round.bloom++; else if (s1 === 2 && s0 < 2) round.bud++;
   if (ok) { store.combo = (store.combo || 0) + 1; if (first) round.right++; round.missRun = 0; round.missSets = {}; } else { store.combo = 0; round.missRun = (round.missRun || 0) + 1; (round.missSets = round.missSets || {})[e.set] = true; }
   // 3問続けてまちがえたら、その時点でその花畑がまるごとうんちになり、この回は終わり（花畑を選ぶ画面にもどる）
   var boom = !ok && round.missRun >= 3;
   if (boom) { round.restart = true; round.pooN = pooField(round.missSets); s1 = stage(e); }
-  if (first) round.log.push({ e: e, ok: ok, pick: pick, mi: round.mi || 0, timeUp: timeUp });
+  if (first) round.log.push({ e: e, ok: ok, pick: pick, mi: round.mi || 0, timeUp: timeUp, dt: timeUp ? 0 : dt });
   [].forEach.call(app.querySelectorAll(".choice"), function (b, k) {
     b.disabled = true;
     if (round.opts[k] === e) b.classList.add("ok"); else if (k === i) b.classList.add("ng"); else b.classList.add("dim");
@@ -1353,6 +1357,7 @@ function answer(i) {
   var ans = document.getElementById("ans"); ans.classList.add(ok ? "ok" : "ng");
   document.getElementById("resi").textContent = ok ? "○" : "×";
   document.getElementById("rest").textContent = ok ? T("正解！", "Correct!") : timeUp ? T("時間切れ…", "Time's up…") : T("ざんねん…", "Not quite…");
+  if (!timeUp && dt) { var rt = document.createElement("span"); rt.className = "rtime"; rt.textContent = secTxt(dt); document.getElementById("rest").insertAdjacentElement("afterend", rt); }
   // まちがえたとき：動画（音つき）を出す。動画が出せないときは、今までの猫の絵と効果音にする
   var clip = !ok && !boom && opt.cat && playCat(opt.sfx);
   if (!ok && opt.cat && !clip) showCat();
@@ -1445,7 +1450,7 @@ function result() {
   app.innerHTML = '<div class="card result' + (perfect ? " perfect" : "") + '">' + pooHtml + cmp + nxBtn(" top") + crown + '<div class="big">' + r + " <small>/ " + n + "</small></div>" + comboHtml(true) + "<p>" + msg + "</p>" +
       '<div class="gsum">' + G.icon("acknowledge", round.bloom ? 3 : round.bud ? 2 : 1) + "<span>" + (round.bloom ? T("この回で " + round.bloom + " 本の花がさきました", round.bloom + " new flower" + (round.bloom > 1 ? "s" : "") + " this round") : round.bud ? T("この回で " + round.bud + " 本がつぼみになりました（次も正解すると花）", round.bud + " bud" + (round.bud > 1 ? "s" : "") + " this round (one more correct answer makes a flower)") : T("花畑を育てよう", "Keep growing your garden")) + "<small>" + T("花畑 " + flowers + " / " + D.words.length + " 本", "Garden: " + flowers + " / " + D.words.length + " flowers") + "</small></span></div></div>" +
     '<ul class="rlist">' + round.log.map(function (x) {
-      return '<li><span class="mk ' + (x.ok ? "o" : "x") + '">' + (x.ok ? "○" : "×") + '</span><b lang="en">' + gIcon(x.e) + esc(x.e.w) + "</b><span>" + esc(label(x.e, x.mi)) + kyoTag(x.e.w) + (x.timeUp ? '<small class="pk">' + T("時間切れ", "Time's up") + "</small>" : "") + (!x.ok && x.pick ? '<small class="pk">' + T("選んだ答え：", "You chose: ") + '<b lang="en">' + esc(x.pick.w) + "</b>" + kyoTag(x.pick.w) + "</small>" : "") + "</span>" + favHtml(x.e.w, true) + "</li>";
+      return '<li><span class="mk ' + (x.ok ? "o" : "x") + '">' + (x.ok ? "○" : "×") + '</span><b lang="en">' + gIcon(x.e) + esc(x.e.w) + "</b><span>" + esc(label(x.e, x.mi)) + (x.dt ? '<span class="rt">' + secTxt(x.dt) + "</span>" : "") + kyoTag(x.e.w) + (x.timeUp ? '<small class="pk">' + T("時間切れ", "Time's up") + "</small>" : "") + (!x.ok && x.pick ? '<small class="pk">' + T("選んだ答え：", "You chose: ") + '<b lang="en">' + esc(x.pick.w) + "</b>" + kyoTag(x.pick.w) + "</small>" : "") + "</span>" + favHtml(x.e.w, true) + "</li>";
     }).join("") + "</ul>" +
     (restN || cur.kind !== "auto" ? "" : '<p class="note">' + T("ぜんぶの単語が花になりました。もう一度練習したいときは、ホームの「花畑のリセット」を使ってください。", "Every word is a flower now. To practice again, use \"Reset the garden\" on the home screen.") + "</p>") +
     '<div class="go">' + nxBtn("") + (restN ? '<button type="button" class="btn' + (nxs < 0 ? " primary" : "") + '" id="again">' + T("もう1回", "Play again") + (cur.kind === "auto" ? "" : " <small>" + T("（残り " + restN + " 語）", "(" + restN + " left)") + "</small>") + "</button>" : "") + '<button type="button" class="btn' + (restN || nxs >= 0 ? "" : " primary") + '" id="home">' + T("ホームにもどる", "Back to home") + "</button></div>";
