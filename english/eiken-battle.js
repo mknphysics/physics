@@ -82,7 +82,7 @@ function bind() {
   G = window.EikenGame; if (!G) return false;
   T = G.T; esc = G.esc; app = G.app;
   if (bound) return true;
-  bound = true;
+  bound = true; setInterval(homeTick, 1000);
   try { myId = sessionStorage.getItem(ID_KEY) || ""; } catch (e) {}
   if (!myId) { myId = rid(); try { sessionStorage.setItem(ID_KEY, myId); } catch (e) {} }
   myName = cleanName(ls(NAME_KEY));
@@ -99,7 +99,7 @@ function bind() {
     if (!on || view !== "room" || !room || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     if (/^[1-4]$/.test(ev.key)) pick(+ev.key - 1);
   });
-  window.addEventListener("pagehide", function () { if (on) { qStop(true); netOff(); hallOff(); } });
+  window.addEventListener("pagehide", function () { if (on) { qStop(true); netOff(); } hallOff(); });
   return true;
 }
 
@@ -110,16 +110,26 @@ function open(c) {
   myName = cleanName(ls(NAME_KEY));   // 設定で名前が変わっているかもしれない
   if (G.catOnly) G.catOnly("kitten");   // 対戦でまちがえたときの猫ミームは子猫だけ（光さん 2026-12-03）
   clearInterval(tickT); tickT = setInterval(tick, 100);
+  hereAt = 0; if (H) H.hi = 0;   // 開いたらすぐ「いるよ」を出す
   paint();
   loadLib(hallOn, true);
 }
 function close() {
-  qStop(true); rndOn = false; netOff(); hallOff(); on = false; clearInterval(tickT); if (G.dkBgmStop) G.dkBgmStop(); if (G.stopCat) G.stopCat(); if (G.catOnly) G.catOnly(null);
+  qStop(true); rndOn = false; netOff(); if (H) H.pub(hallT(), { t: "o" }, { qos: 0, live: true }); on = false;   // ロビーのつながりは残す（ホームの「対戦」ボタンに待っている人数を出すため） clearInterval(tickT); if (G.dkBgmStop) G.dkBgmStop(); if (G.stopCat) G.stopCat(); if (G.catOnly) G.catOnly(null);
   [].forEach.call(document.querySelectorAll(".petals"), function (c) { c.parentNode.removeChild(c); });
   try { if (/^#room=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   G.stopVoice(); G.home();
 }
-function boot() { var m = /^#room=(\d{6})$/.exec(location.hash || ""); if (m) open(m[1]); }
+function boot() {
+  var m = /^#room=(\d{6})$/.exec(location.hash || ""); if (m) return open(m[1]);
+  // ホーム：ランダム対戦で待っている人数を「対戦」ボタンに出す（聞くだけで、自分は数に入らない）
+  if (bind()) loadLib(hallOn, true);
+}
+function homeTick() {
+  var el = document.getElementById("ebhw"); if (!el) return;
+  var n = !on && hallUp() ? waitN() : 0, s = n ? T("（" + n + "人が待っています）", "(" + n + " waiting)") : "";
+  if (el.textContent !== s) el.textContent = s;
+}
 function fail(msg, html) {
   if (rndPeer) { qBan[rndPeer] = Date.now() + 8000; rndPeer = ""; }
   if (rndOn && on && !(room && room.st !== "lobby")) return qStart();   // ランダム対戦で、始まる前につながらなかった → 待合室にもどる
@@ -382,7 +392,7 @@ function sendAns(i) { var x = pend[i]; pendAt[i] = Date.now(); if (bus) bus.pub(
 function hallT() { return TOP + "hall"; }
 function qT() { return TOP + "q/" + G.key; }
 function hallOn() {
-  if (!on || H) return;
+  if (H) return;
   var b = H = Bus({ topic: qT(), payload: JSON.stringify({ t: "x", f: myId, q: 1 }), qos: 0, retain: false }, function (t, m, r, tp) { if (H === b) hallMsg(tp, m); });
   b.sub(hallT()); b.sub(qT());
   b.onConnect = function () { if (H === b) { hereAt = 0; b.hi = 0; if (qs) qs.ann = 0; } };
@@ -396,7 +406,7 @@ function hallMsg(tp, m) {
   if (!m) return;
   var id = cleanId(m.f), t = Date.now(); if (!id || id === myId) return;
   if (tp === hallT()) {
-    if (m.t === "p") { here[id] = t; if (m.hi) setTimeout(function () { hpub({ t: "p" }, true); }, Math.random() * 1500); }
+    if (m.t === "p") { here[id] = t; if (m.hi && on) setTimeout(function () { if (on) hpub({ t: "p" }, true); }, Math.random() * 1500); }
     else if (m.t === "o") delete here[id];
     return;
   }
