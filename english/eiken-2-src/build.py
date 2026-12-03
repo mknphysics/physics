@@ -3,7 +3,7 @@
 #   pNNN.txt（本のページごと。1ページに見出し語12語、p.306〜315 のテーマ別のページは20語）を全部読んで ../eiken-2-data.js を書き出します。
 #   1級（../eiken-1-src/build.py）と同じ形。ちがうのは並び順（本のページの小さい順）と Level の分け方だけ。
 #   1語の書き方（行の頭の1文字で種類を決める。空行と # で始まる行は読まない）
-#     @単語|品詞|意味；意味；意味          品詞は v n adj adv prep conj（2つ以上は v/n）。意味はよく使う順に3つまで
+#     @単語|品詞|意味；意味；意味          品詞は v n adj adv prep conj pron（2つ以上は v/n）。意味はよく使う順に3つまで
 #     e|例文（見出し語を *…* ではさむ）|日本語訳     1つ目の例文（音声あり）。登場人物は Yoshi（訳はヨッシー）と Duo（デュオ）
 #     f|例文|日本語訳                    2つ目の例文（なくてもよい）
 #     c|組み合わせ=訳；組み合わせ=訳      よく使う組み合わせ 2〜3個
@@ -21,7 +21,7 @@ heads = json.load(open(os.path.join(here, "heads.json"), encoding="utf8"))
 order = json.load(open(os.path.join(here, "order.json"), encoding="utf8"))["order"] if os.path.exists(os.path.join(here, "order.json")) else [w for w, _ in heads["main"]] + [w for w, _ in heads["theme"]]
 assert sorted(order) == sorted([w for w, _ in heads["main"]] + [w for w, _ in heads["theme"]])
 page_of = {w: p for w, p in heads["main"] + heads["theme"]}
-POS = {"v", "n", "adj", "adv", "prep", "conj"}
+POS = {"v", "n", "adj", "adv", "prep", "conj", "pron"}
 IPA_V, IPA_C = "ɑæɔaeɪoʊəʌiuɜɒ", "bdfɡhjklmnŋprsʃtθðvwzʒ"
 JA_OK = r"GPS|UFO|DNA|SNS|CEO|NASA|WHO|GDP|PDF|ATM|NGO|NPO|HIV|USB|IT|AI|PC|TV|CD|DVD|LED|kcal|Wi-Fi|WiFi|OK"
 entries, errors, relseen = {}, [], {}
@@ -52,12 +52,15 @@ def check_ex(where, w, en, ja, label):
     if not ja or re.search(r"[A-Za-z]{3,}", re.sub(JA_OK, "", ja)): err(where, label + "の訳がないか、英語が残っている: " + w)
     if re.search(r"Yoshida|ヨシダ|吉田", en + ja): err(where, "Yoshi / ヨッシー と書く: " + w)
     if re.search(r"Duo|Yoshi", en) and re.search(r"\b(he|him|his|himself|she|her|hers|herself)\b", en, re.I): err(where, "デュオとヨッシーに he / she を使わない（名前で書く）: " + w)
-# ONLY=020-046 のように書くと、そのページのファイルだけを読んで調べる（手分けして書くとき用。python3 build.py --check といっしょに）
+# ONLY=020-046（,で区切って複数も可）のように書くと、そのページのファイルだけを読んで調べる（手分けして書くとき用。python3 build.py --check といっしょに。--write をつけると、そのページだけで eiken-2-data.js を書き出す＝書きかけのページを公開しない）
 ONLY = os.environ.get("ONLY")
 def _only(f):
     if not ONLY: return True
-    a, b = (ONLY.split("-") + [ONLY])[:2]
-    return int(a) <= int(os.path.basename(f)[1:4]) <= int(b)
+    p = int(os.path.basename(f)[1:4])
+    for r in ONLY.split(","):
+        a, b = (r.split("-") + [r])[:2]
+        if int(a) <= p <= int(b): return True
+    return False
 for f in sorted(x for x in glob.glob(os.path.join(here, "p[0-9][0-9][0-9].txt")) if _only(x)):
     pg = int(os.path.basename(f)[1:4]); cur = None
     for n, line in enumerate(open(f, encoding="utf8"), 1):
@@ -164,7 +167,7 @@ for i, (ja, en) in enumerate(FIELDS):
 assert sum(L[2] for L in LV) == len(order)
 assert set(order[:n_main]) == set(w for w, _ in heads["main"])
 out += "window.EIKEN_2 = " + json.dumps({"words": order, "data": done, "ukTts": [], "lv": LV}, ensure_ascii=False, separators=(",", ":")) + ";\n"
-if "--check" not in sys.argv and not ONLY: open(os.path.join(here, "..", "eiken-2-data.js"), "w", encoding="utf8").write(out)
+if "--check" not in sys.argv and (not ONLY or "--write" in sys.argv): open(os.path.join(here, "..", "eiken-2-data.js"), "w", encoding="utf8").write(out)
 print("OK: %d / %d 語（本文 %d 語、分野別の専門用語 %d 語）" % (len(done), len(order), sum(1 for w in entries if page_of[w] < 300), sum(1 for w in entries if page_of[w] >= 300)))
 print("派生語・類義語・反意語: %d 個" % sum(len(e["rel"]) for e in entries.values()))
 nm2 = sum(1 for w in entries if len(entries[w]["mean"].split("；")) > 1)
