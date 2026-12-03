@@ -311,7 +311,8 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 /* どっきり問題の制限時間（10秒）のバー */
 .dkt{display:flex;align-items:center;gap:10px;margin:-2px 0 12px}
 .dkt .bar{flex:1;height:10px;border-radius:999px;background:var(--line);overflow:hidden}
-.dkt .bar i{display:block;height:100%;width:100%;border-radius:inherit;background:linear-gradient(90deg,#ff3b5c,#ffb020);transform-origin:left center;animation:dkt 10s linear forwards}
+.dkt .bar i{display:block;height:100%;width:100%;border-radius:inherit;background:linear-gradient(90deg,#ff3b5c,#ffb020);transform-origin:left center;animation:dkt var(--t,10s) linear forwards}
+.dkt.nm .bar i{background:linear-gradient(90deg,var(--accent),#5ad1c8)}.dkt.nm b{color:var(--accent)}.dkt.nm.low .bar i{background:linear-gradient(90deg,#ff3b5c,#ffb020)}.dkt.nm.low b{color:#ff3b5c}
 .dkt b{font-family:Inter,sans-serif;font-weight:900;font-size:.95rem;min-width:2.6em;text-align:right;color:#ff3b5c;font-variant-numeric:tabular-nums}
 .dkt.low b{animation:dklow .5s ease-in-out infinite alternate}
 .dkt.stop .bar i{animation-play-state:paused}
@@ -1211,7 +1212,7 @@ function question() {
       (retry ? '<span class="tagweak">' + T("もう一度", "Once more") + "</span>" : isWeak(e) ? '<span class="tagweak">' + T("苦手", "Weak") + "</span>" : "") +
       '<button type="button" class="spk round" id="sayw" aria-label="' + T("単語の発音を聞く", "Hear the word") + '">' + SPK + "</button></div></div>" +
     '<p class="ask' + (round.mi ? " dk" : "") + '" id="ask">' + (round.mi ? T("いつもとちがう意味で出ているよ。正しいものはどれ？", "A less common meaning this time. Which is correct?") : T("意味として正しいものはどれ？", "Which is the correct meaning?")) + "</p>" +
-    (round.mi ? '<div class="dkt" id="dkt" role="timer" aria-label="' + T("制限時間10秒", "10-second time limit") + '"><div class="bar"><i></i></div><b id="dkts">10' + T("秒", "s") + "</b></div>" : "")) +
+    '<div class="dkt' + (round.mi ? "" : " nm") + '" id="dkt" role="timer" style="--t:' + qLimit() + 's" aria-label="' + T("制限時間" + qLimit() + "秒", qLimit() + "-second time limit") + '"><div class="bar"><i></i></div><b id="dkts">' + qLimit() + T("秒", "s") + "</b></div>") +
     '<div class="flip" id="flip"><div class="flip-in">' +
       '<div class="face front"><div class="choices">' + round.opts.map(function (o, i) {
         return '<button type="button" class="choice' + (cz ? " en" : "") + '" data-choice="' + i + '"' + (cz ? ' lang="en"' : "") + '><span class="k">' + (i + 1) + "</span>" + esc(cz ? round.form[o.w] : label(o, o === e ? round.mi : 0)) + "</button>";
@@ -1238,20 +1239,22 @@ function question() {
       "</div></div></div></div>";
   setFaces(false);
   window.scrollTo(0, 0);
-  if (round.mi) { dokkiri(); dkTimerStart(e); }
+  if (round.mi) dokkiri();
+  if (!cz) dkTimerStart(e);
 }
-// どっきり問題は制限時間10秒。10秒で選べなかったら、その時点でまちがい（時間切れ）
-var DK_LIMIT = 10, dkTimer = null;
+// 意味を選ぶ問題は制限時間15秒（どっきり問題は10秒）。時間内に選べなかったら、その時点でまちがい（時間切れ）。空所テストには制限時間なし
+var DK_LIMIT = 10, Q_LIMIT = 15, dkTimer = null;
+function qLimit() { return round && round.mi ? DK_LIMIT : Q_LIMIT; }
 function dkTimerStop() { if (dkTimer) { clearInterval(dkTimer); dkTimer = null; } var t = document.getElementById("dkt"); if (t) t.classList.add("stop"); }
 function dkTimerStart(e) {
   dkTimerStop();
   var t = document.getElementById("dkt"); if (t) t.classList.remove("stop");
-  var end = Date.now() + DK_LIMIT * 1000;
+  var end = Date.now() + qLimit() * 1000;
   dkTimer = setInterval(function () {
     if (!round || round.cur !== e || round.answered) { dkTimerStop(); return; }
     var left = Math.max(0, Math.ceil((end - Date.now()) / 1000)), el = document.getElementById("dkts"), box = document.getElementById("dkt");
     if (el) el.textContent = left + T("秒", "s");
-    if (box) box.classList.toggle("low", left <= 3);
+    if (box) box.classList.toggle("low", left <= (round.mi ? 3 : 5));
     if (Date.now() >= end) { dkTimerStop(); answer(-1); }
   }, 100);
 }
@@ -1287,7 +1290,7 @@ function setFaces(flipped) {
 
 function answer(i) {
   if (!round || round.answered) return;
-  var timeUp = i === -1;   // どっきり問題の時間切れ
+  var timeUp = i === -1;   // 時間切れ
   var e = round.cur, pick = timeUp ? null : round.opts[i]; if (!pick && !timeUp) return;
   round.answered = true;
   dkTimerStop();
@@ -1321,7 +1324,7 @@ function answer(i) {
     var fr0 = document.querySelector("#ans .favrow"); fr0.insertAdjacentHTML("afterend", pooBox(T("うんちまみれになってしまった…", "Covered in poop…")));
   }
   if (gr && s1 !== s0) gr.innerHTML = gIcon(e, s1) + (s1 === 4 ? T("うんちになった…", "Turned into poop…") : s1 === 3 ? T("花がさいた！", "It bloomed!") : s1 > s0 ? T(G.name(s1) + "に育った", "Grew into a " + G.name(s1, true).toLowerCase()) : T(G.name(s1) + "にもどった", "Back to a " + G.name(s1, true).toLowerCase()));
-  if (timeUp) document.getElementById("yours").textContent = T("時間切れ（10秒）", "Time's up (10 seconds)");
+  if (timeUp) document.getElementById("yours").textContent = T("時間切れ（" + qLimit() + "秒）", "Time's up (" + qLimit() + " seconds)");
   else if (!ok) document.getElementById("yours").innerHTML = esc(T("選んだ答え：", "Your answer: ") + (round.cz ? (round.form[pick.w] || pick.w) + "（" + label(pick) + "）" : label(pick) + "（" + pick.w + "）")) + kyoTag(pick.w);
   var qEl = document.getElementById("ask");
   qEl.classList.remove("dk");
