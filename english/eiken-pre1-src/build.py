@@ -333,7 +333,7 @@ for f in sorted(glob.glob(os.path.join(here, "tg-*.txt"))):
         if sorted(seen) != list(range(1, nm + 1)): errors.append(where + " 意味の番号が意味の数（%d）と合いません: %s" % (nm, w))
         for x in [parts[1], summ] + [i[1] for i in items]:
             if len(x) > 100: errors.append(where + " 1行が長すぎます（100字まで）: " + w)
-            if re.search(r"だ。|(です|ます|でした|ました)(。|、|$)", re.sub(r"「[^」]*」", "", x)): errors.append(where + " 語尾（だ。／です・ます）: " + w)
+            if re.search(r"だ。|(です|でした|ました)(。|、|$)|[しきみりいけえれせてねべげ]ます(。|、|$)", re.sub(r"「[^」]*」", "", x)): errors.append(where + " 語尾（だ。／です・ます）: " + w)
         tgs[w] = [parts[1], items, summ]
 for w in entries:
     entries[w].append("")
