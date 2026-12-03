@@ -1,6 +1,6 @@
 // =============================================
 //  サイト全体の「うんちまみれ」（かくし要素。サイトにも更新内容にも説明は書かない）
-//  英検の単語ゲームで4問続けてまちがえると、この端末の記録（localStorage）に印がつき、
+//  英検の単語ゲームで3問続けてまちがえると、この端末の記録（localStorage）に印がつき、
 //  どのページを開いても画面がうんちまみれになる。花畑を1つ完成させると印が消えて元にもどる。
 //  ・印をつける／消すのは単語ゲーム（english/eiken-pre1-quiz.html）。読みこむのは gate.js。
 //  ・うんちの層は pointer-events:none なので、下のボタンやリンクはそのまま押せる。
@@ -138,7 +138,7 @@
     box.classList.add("out");
     setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); }, 1000);
   }
-  // 4問連続でまちがえたとき：まず一言 → 2つ目のセリフ（約2秒）を出してから、うんちが一気に降ってくる。cb はうんちが降りはじめるときに呼ぶ（効果音用）
+  // 3問連続でまちがえたとき：まず一言 → 2つ目のセリフ（約2秒）を出してから、うんちが一気に降ってくる。cb はうんちが降りはじめるときに呼ぶ（効果音用）
   function strike(cb) {
     css();
     var old = document.getElementById(ID); if (old) old.parentNode.removeChild(old);
