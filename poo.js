@@ -4,14 +4,14 @@
 //  どのページを開いても画面がうんちまみれになる。花畑を1つ完成させると印が消えて元にもどる。
 //  ・印をつける／消すのは単語ゲーム（english/eiken-pre1-quiz.html）。読みこむのは gate.js。
 //  ・うんちの層は pointer-events:none なので、下のボタンやリンクはそのまま押せる。
-//  ・7分タイマー：印がついてから7分以内に花畑を1つ完成させないと、その級の花畑がまるごとうんちになる（全滅）。
+//  ・6分タイマー：印がついてから6分以内に花畑を1つ完成させないと、その級の花畑がまるごとうんちになる（全滅）。
 //    のこり時間は physics-hp-poo-due（{t: はじまった時刻, k: 級の記録の名前, m: 問題の形}）から出し、画面の上に小さく出す。
 //    全滅させるのは単語ゲームの側（pooDoomCheck）。ここは時計を出すだけ。
 //    のこり1分で画面のふちが赤く脈打ち、のこり10秒は大きな数字でカウントダウンする。
 // =============================================
 (function () {
   if (window.PooCurse) return;
-  var KEY = "physics-hp-poo", ID = "poo-curse", DUE = "physics-hp-poo-due", LIMIT = 420000, TID = ID + "-timer", AID = ID + "-alarm", CID = ID + "-count";
+  var KEY = "physics-hp-poo", ID = "poo-curse", DUE = "physics-hp-poo-due", LIMIT = 360000, TID = ID + "-timer", AID = ID + "-alarm", CID = ID + "-count";
   var SVG = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">' +
     '<path d="M4.2 17.4c-1.6 0-2.2-1.9-.8-2.7-.9-1.5.4-3 1.9-2.6-.3-1.6 1.1-2.6 2.5-2.2.1-1.3 1.2-2.3 2.6-2.8.6-.2.7.6.4 1-.4.5-.2 1 .4 1.1 1.6.2 2.6 1.3 2.5 2.6 1.5-.2 2.6 1 2.2 2.4 1.4.6 1.2 3.2-.9 3.2z" fill="#8a5a2b"/>' +
     '<path d="M5 14.6q5 1.3 10 0M5.8 12.2q4.2 1 8.4 0" stroke="#6b4220" stroke-width=".7" fill="none" stroke-linecap="round"/>' +
@@ -74,7 +74,7 @@
     "#" + ID + "-msg p{margin:0;max-width:16em;text-align:center;font:900 clamp(1.5rem,7.4vw,3rem)/1.6 'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif;letter-spacing:.08em;color:#fff3e6;text-shadow:0 0 18px rgba(255,60,30,.85),0 0 46px rgba(255,40,20,.6);opacity:0;transform:scale(1.25);transition:opacity .5s ease .25s,transform 1.6s cubic-bezier(.2,.8,.2,1) .25s}" +
     "#" + ID + "-msg.on p{opacity:1;transform:scale(1)}" +
     "#" + ID + "-msg.shake p{animation:pcshake .5s linear 2}" +
-    // 7分タイマー：大きめ・おどろおどろしい（黒っぽい血の色、赤く光る明朝の数字、下から血がしたたる、ときどきチラつく）
+    // 6分タイマー：大きめ・おどろおどろしい（黒っぽい血の色、赤く光る明朝の数字、下から血がしたたる、ときどきチラつく）
     "#" + TID + "{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:2147483000;pointer-events:none;display:flex;align-items:center;gap:8px;padding:6px 16px 7px 10px;border-radius:12px;background:radial-gradient(ellipse at 50% 0%,#5e0b0b,#1c0303 72%);border:2px solid #7a0e0e;color:#ff4636;font:900 30px/1 'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',Georgia,serif;font-variant-numeric:tabular-nums;letter-spacing:.05em;text-shadow:0 0 6px #ff2a1a,0 0 18px rgba(255,30,10,.85);box-shadow:0 0 0 1px #000,0 5px 20px rgba(110,0,0,.8),0 0 34px rgba(200,0,0,.5),inset 0 0 16px rgba(0,0,0,.85)}" +
     "#" + TID + " i{display:block;width:30px;height:30px;background:url(\"" + SVG + "\") center/contain no-repeat;filter:drop-shadow(0 0 5px rgba(255,40,20,.95)) saturate(.7) brightness(.85)}" +
     "#" + TID + " em{font-style:normal;font-size:13px;line-height:1.15;letter-spacing:.14em;color:#ecc8b4;text-shadow:0 0 6px rgba(255,40,20,.95);text-align:center;white-space:nowrap}" +
@@ -266,7 +266,7 @@
     }, end);
     setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); flushing = false; }, end + 1500);
   }
-  // 7分タイマー（小さな時計）。印と physics-hp-poo-due の両方があるあいだだけ出す
+  // 6分タイマー（小さな時計）。印と physics-hp-poo-due の両方があるあいだだけ出す
   var tick = null;
   function due() { try { var d = JSON.parse(localStorage.getItem(DUE) || "null"); return d && d.t ? d : null; } catch (e) { return null; } }
   function clock() {
