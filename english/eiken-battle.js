@@ -1,6 +1,6 @@
 // =====================================================================
 //  英検 単語ゲームの「対戦」（準1級・1級で共通のファイル）
-//  ・4桁のコードで部屋に入り、同じ問題（意味を選ぶ4択）を全員同時に解く。正解と速さで点が入る
+//  ・6桁のコードで部屋に入り、同じ問題（意味を選ぶ4択）を全員同時に解く。正解と速さで点が入る
 //  ・つなぎ方：無料の公開 MQTT 中継サーバー（登録・設定なし）を通して、全員がやりとりする
 //    部屋をつくった人（ホスト）の端末が進行役。ほかの人の答えはホストに届き、ホストが部屋のようすを全員に配る
 //    中継サーバーは2つ（BROKERS）に同時につなぎ、どちらか片方が通れば遊べる（同じ知らせが2回届いたら1回だけ使う）
@@ -85,7 +85,7 @@ function bind() {
   app.addEventListener("click", onClick);
   app.addEventListener("change", function (ev) { if (on && ev.target.id === "eblv" && role === "host" && room) { room.cfg.lv = +ev.target.value; push(); }
     if (on && ev.target.id === "ebalt" && role === "host" && room) { room.cfg.alt = +ev.target.value; push(); } });
-  app.addEventListener("input", function (ev) { if (on && ev.target.id === "ebcode") ev.target.value = ev.target.value.replace(/[０-９]/g, function (d) { return String.fromCharCode(d.charCodeAt(0) - 65248); }).replace(/\D/g, "").slice(0, 4); });
+  app.addEventListener("input", function (ev) { if (on && ev.target.id === "ebcode") ev.target.value = ev.target.value.replace(/[０-９]/g, function (d) { return String.fromCharCode(d.charCodeAt(0) - 65248); }).replace(/\D/g, "").slice(0, 6); });
   app.addEventListener("keydown", function (ev) {
     if (!on || ev.key !== "Enter") return;
     if (ev.target.id === "ebcode") { ev.preventDefault(); join(); }
@@ -112,7 +112,7 @@ function close() {
   try { if (/^#room=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   G.stopVoice(); G.home();
 }
-function boot() { var m = /^#room=(\d{4})$/.exec(location.hash || ""); if (m) open(m[1]); }
+function boot() { var m = /^#room=(\d{6})$/.exec(location.hash || ""); if (m) open(m[1]); }
 function fail(msg, html) { netOff(); view = "entry"; err = msg || ""; errHtml = html || ""; lastKey = ""; paint(); }
 
 // つながりを切る（ホストなら部屋が閉じる）
@@ -150,7 +150,7 @@ function create() {
 // コードを決めて、その部屋の印（m）がもう出ていないかを1.5秒見てから部屋をひらく。
 // ホストの端末が急に切れたときは、中継サーバーが印を消す（will）
 function hostCreate(k) {
-  code = String(1000 + Math.floor(Math.random() * 9000));
+  code = String(100000 + Math.floor(Math.random() * 900000));
   var b = bus = Bus({ topic: base() + "m", payload: "", qos: 1, retain: true }, function (t, m) { if (bus === b) hostMsg(t, m); });
   b.sub(base() + "m"); b.sub(base() + "h");
   b.onConnect = function () {
@@ -272,7 +272,7 @@ function hostTick() {
 function join() {
   var el = document.getElementById("ebcode"), v = el ? el.value : "";
   if (!readName()) return;
-  if (!/^\d{4}$/.test(v)) { if (el) { el.classList.remove("bad"); void el.offsetWidth; el.classList.add("bad"); el.focus(); } return; }
+  if (!/^\d{6}$/.test(v)) { if (el) { el.classList.remove("bad"); void el.offsetWidth; el.classList.add("bad"); el.focus(); } return; }
   code = v; preCode = v;
   waiting();
   loadLib(function () { if (on && view === "wait") guestJoin(); });
@@ -406,7 +406,7 @@ function entryHtml() {
     '<label class="eb-f"><span>' + T("名前", "Name") + '</span><input id="ebname" type="text" maxlength="10" autocomplete="off" value="' + esc(myName) + '"></label>' +
     '<button type="button" class="btn primary" data-eb="create">' + T("部屋をつくる", "Create a room") + "</button>" +
     '<div class="eb-or"><span>' + T("または", "or") + "</span></div>" +
-    '<div class="eb-join"><input id="ebcode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000" aria-label="' + T("4桁のコード", "4-digit code") + '" value="' + esc(preCode) + '">' +
+    '<div class="eb-join"><input id="ebcode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="000000" aria-label="' + T("6桁のコード", "6-digit code") + '" value="' + esc(preCode) + '">' +
       '<button type="button" class="btn" data-eb="join">' + T("入る", "Join") + "</button></div>" +
     '<div class="eb-err" role="alert">' + (err ? "<p>" + esc(err) + "</p>" : "") + errHtml + "</div></div>";
 }
@@ -584,7 +584,7 @@ function css() {
     ".eb select{width:auto;min-height:42px;padding:6px 12px;font-size:.9rem;font-weight:700;max-width:60%}" +
     ".eb-or{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:.78rem}.eb-or:before,.eb-or:after{content:\"\";flex:1;height:1px;background:var(--line)}" +
     ".eb-join{display:grid;grid-template-columns:1fr auto;gap:10px}" +
-    "#ebcode{font-family:Inter,sans-serif;font-weight:800;font-size:1.5rem;letter-spacing:.35em;text-align:center;padding-left:calc(14px + .35em)}" +
+    "#ebcode{font-family:Inter,sans-serif;font-weight:800;font-size:1.4rem;letter-spacing:.22em;text-align:center;padding-left:calc(14px + .22em)}" +
     "#ebcode::placeholder{color:var(--line)}" +
     ".eb-err{display:grid;gap:10px}.eb-err:empty{display:none}.eb-err p{margin:0;color:var(--ng);font-weight:700;font-size:.9rem;text-align:center}" +
     ".eb-wait{text-align:center;padding:40px 18px;color:var(--sub);max-width:440px;margin:8px auto 0}.eb-wait p{margin:14px 0 0;font-size:.9rem}" +
@@ -592,7 +592,7 @@ function css() {
     "@keyframes ebspin{to{transform:rotate(360deg)}}" +
     ".eb-lobby{display:grid;gap:16px;max-width:520px;margin:8px auto 0}" +
     ".eb-code{text-align:center}.eb-code small{display:block;color:var(--sub);font-size:.78rem;font-weight:700}" +
-    ".eb-code b{display:block;font-weight:800;font-size:clamp(3rem,16vw,4.4rem);line-height:1.1;letter-spacing:.14em;padding-left:.14em;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}" +
+    ".eb-code b{display:block;font-weight:800;font-size:clamp(2.4rem,12vw,3.8rem);line-height:1.1;letter-spacing:.1em;padding-left:.1em;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}" +
     ".eb-ps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}" +
     ".eb-ps li{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 14px;font-weight:700;font-size:.92rem;max-width:100%}" +
     ".eb-ps li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
