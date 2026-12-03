@@ -684,6 +684,7 @@ function stage(e) { return G.stage(W()[e.w]); }
 function gIcon(e, s) { return G.icon(e.w, s === undefined ? stage(e) : s); }
 function isWeak(e) { return rec(e)[1] > 0; }
 function isMastered(e) { var r = rec(e); return r[0] >= 2 && r[1] === 0; }
+var FAST_BUD = 0.3;   // 秒。これより速く正解すると即つぼみ（かくし要素。サイトにも更新内容にも書かない）
 function mark(e, ok) {
   var r = rec(e).slice();
   r[2]++; r[3] = Date.now();
@@ -1276,6 +1277,7 @@ function question() {
   window.scrollTo(0, 0);
   if (round.mi) dokkiri();
   if (!cz && qLimit()) dkTimerStart(e);
+  round.t0 = Date.now();   // 選べるようになった時刻（すばやく正解したかを見る）
 }
 // 意味を選ぶ問題の制限時間は設定で 10・15（はじめ）・20秒・なし（どっきり問題は10秒まで）。時間内に選べなかったら、その時点でまちがい（時間切れ）。空所テストには制限時間なし
 var DK_LIMIT = 10, Q_LIMIT = 15, dkTimer = null;
@@ -1333,6 +1335,8 @@ function answer(i) {
   var ok = pick === e, first = round.pos < round.total;
   var s0 = stage(e);
   mark(e, ok);
+  // かくし要素：FAST_BUD 秒以内に正解したら、その場でつぼみ（すでにつぼみ・花ならそのまま）
+  if (ok && round.t0 && Date.now() - round.t0 <= FAST_BUD * 1000 && stage(e) < 2) { var fr = rec(e).slice(); fr[0] = Math.max(fr[0], 1); fr[5] = 0; W()[e.w] = fr; save(); }
   var s1 = stage(e);
   if (s1 === 3 && s0 < 3) round.bloom++; else if (s1 === 2 && s0 < 2) round.bud++;
   if (ok) { store.combo = (store.combo || 0) + 1; if (first) round.right++; round.missRun = 0; round.missSets = {}; } else { store.combo = 0; round.missRun = (round.missRun || 0) + 1; (round.missSets = round.missSets || {})[e.set] = true; }
