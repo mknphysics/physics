@@ -721,6 +721,13 @@ function otherFieldsPage(c, fcfg, base, parts, otherSubs) {
 }
 
 // ---------- 質問箱 ----------
+// 質問の返信内容について（送るのは日本語のほう）
+const REPLY_CHOICES = [
+  ["匿名という形で公開してよい", "OK to publish anonymously"],
+  ["ニックネームをつけて公開してよい", "OK to publish with a nickname"],
+  ["実名で公開してよい", "OK to publish with my real name"],
+  ["直接またはメールで自分にだけ返してほしい", "Reply only to me (in person or by email)"],
+];
 function askPage() {
   const GRADES = ["中1", "中2", "中3", "高1", "高2", "高3", "浪人", "社会人", "その他"];
   const cats = [...CONFIG.categories, "その他"];
@@ -733,7 +740,7 @@ function askPage() {
   return pageHead("Q &amp; A", L(...NAV_TEXT.ask), L("物理のわからないところ、過去問の解き方など、なんでも送ってください。", "Send us anything: physics you don't understand, how to solve a past exam problem, and more.")) + `
   <section class="section"><div class="wrap ask-grid">
     <div class="ask-info">
-      <h2>${L("質問のコツ", "Tips for asking")}</h2>
+      <h2>${L("質問について", "About questions")}</h2>
       <ul>${L([
         "どの問題か（大学・年・問題番号など）を書いてください。",
         "どこまでわかって、どこでつまずいたかを書くと、答えやすくなります。",
@@ -761,6 +768,10 @@ function askPage() {
       <div class="field">${lab("q-email", "メールアドレス", "Email", opt("返信がほしい場合", "If you want a reply"))}<input id="q-email" name="email" data-label="メールアドレス" type="email" autocomplete="email"></div>
       <div class="field">${lab("q-cat", "分野", "Field")}<select id="q-cat" name="category" data-label="分野">${cats.map((c) => `<option value="${esc(c)}">${esc(catName(c))}</option>`).join("")}</select></div>
       <div class="field">${lab("q-body", "質問内容", "Question", req)}<textarea id="q-body" name="question" data-label="質問内容" required></textarea></div>
+      <fieldset class="field reply-choice"><legend>${L("質問の返信内容について", "How should we reply?")}${req}</legend>
+        ${REPLY_CHOICES.map(([ja, english], i) => `<label class="radio"><input type="radio" name="reply" value="${ja}" data-label="質問の返信内容について"${i === 1 ? ' data-nick="1"' : ""}><span>${L(ja, english)}</span></label>`).join("")}
+      </fieldset>
+      <div class="field" id="q-nick-wrap" hidden>${lab("q-nick", "ニックネーム", "Nickname", req)}<input id="q-nick" name="nickname" data-label="ニックネーム" autocomplete="nickname"></div>
       <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div id="ask-result"></div>
       <div><button class="btn" type="submit" ${ready ? "" : "disabled"}>${L("送信する", "Send")}</button></div>
@@ -770,6 +781,11 @@ function askPage() {
 
 function bindAsk() {
   const form = $("ask-form");
+  // ニックネームを選んだときだけ、ニックネームの欄を出す
+  const nickWrap = $("q-nick-wrap");
+  const wantsNick = () => !!form.querySelector('input[name="reply"][data-nick]:checked');
+  const syncNick = () => { nickWrap.hidden = !wantsNick(); };
+  form.addEventListener("change", (e) => { if (e.target.name === "reply") syncNick(); });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const result = $("ask-result");
@@ -778,6 +794,8 @@ function bindAsk() {
     if (!String(fd.get("name") || "").trim()) missing.push(L("お名前", "Name"));
     if (!fd.get("grade")) missing.push(L("学年", "Grade"));
     if (!String(fd.get("question") || "").trim()) missing.push(L("質問内容", "Question"));
+    if (!fd.get("reply")) missing.push(L("質問の返信内容について", "How should we reply?"));
+    else if (wantsNick() && !String(fd.get("nickname") || "").trim()) missing.push(L("ニックネーム", "Nickname"));
     if (missing.length) {
       result.innerHTML = `<p class="notice ng">${L(`${missing.join("・")}を入力してください。`, `Please fill in: ${missing.join(", ")}.`)}</p>`;
       return;
@@ -787,14 +805,18 @@ function bindAsk() {
     try {
       // Apps Script へ送信（相手のサーバーの都合で返事は読めないので、送れたら成功とします）
       // 項目名（ラベル）とメールの件名も一緒に送る → Apps Script 側は項目が増えても書きかえ不要
-      const fields = [...form.elements].filter((el) => el.name && el.name !== "website" && el.id)
-        .map((el) => [el.name, el.dataset.label || el.name]);
+      // （ラジオボタンは同じ name が並ぶので1つにまとめる。ニックネームは選んだときだけ）
+      if (!wantsNick()) fd.delete("nickname");
+      const fields = [...form.elements].filter((el) => el.name && el.name !== "website" && (el.id || el.type === "radio") && fd.has(el.name))
+        .map((el) => [el.name, el.dataset.label || el.name])
+        .filter(([name], i, a) => a.findIndex(([n]) => n === name) === i);
       fd.set("_fields", JSON.stringify(fields));
       const g = (k) => String(fd.get(k) || "").trim();
       const who = [g("grade"), g("klass") && g("klass") !== "なし" ? g("klass") + "組" : "", g("number") && g("number") !== "なし" ? g("number") + "番" : ""].filter(Boolean);
       fd.set("_subject", `${who.length ? who[0] + (who.length > 1 ? " " + who.slice(1).join("") : "") : ""}・${g("category")}：${g("question").replace(/\s+/g, " ").slice(0, 30)}`);
       await fetch(CONFIG.questionUrl, { method: "POST", mode: "no-cors", body: new URLSearchParams(fd) });
       form.reset();
+      syncNick();
       result.innerHTML = `<p class="notice ok">${L("送信しました。ありがとうございます！", "Sent. Thank you!")}</p>`;
     } catch (err) {
       console.error(err);
