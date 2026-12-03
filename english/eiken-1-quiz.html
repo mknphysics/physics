@@ -220,6 +220,9 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .note{font-size:.78rem;color:var(--sub);margin:10px 0 0}
 .gnote{margin:-4px 0 10px}
 .weaklist{display:flex;flex-wrap:wrap;gap:6px}
+[hidden]{display:none!important}h2.fh{margin:0}.fbtn{display:flex;align-items:center;gap:10px;width:100%;margin:28px 0 10px;padding:4px 0;border:0;background:none;color:inherit;font:inherit;font-size:1.02rem;font-weight:700;text-align:left;cursor:pointer}
+.fbtn small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:-4px}.fbtn .chev{margin-left:auto}.fbtn.open .chev{transform:rotate(-135deg);margin-top:5px}
+.fbtn:not(.open){margin-bottom:0}
 .chip{border:1px solid var(--weak);background:var(--weak-bg);color:var(--text);border-radius:999px;padding:4px 12px;font-size:.84rem;font-family:Inter,sans-serif;font-weight:500}
 .linkrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
 .rst{margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:0 14px}
@@ -1116,8 +1119,8 @@ function home() {
     "<h2>" + T("単語の花畑", "Word garden") + "</h2>" +
     '<p class="note gnote">' + T("1マスが1語。正解すると 種 → 芽 → つぼみ → 花 と育ちます。", "Each square is one word. Words grow seed → sprout → bud → flower as you answer correctly.") + "</p>" +
     '<div class="lvs">' + sets + "</div>" + resetBox(lvIds) +
-    (weak.length ? "<h2>" + T("苦手リスト", "Weak list") + "<small>" + T("押すと発音が聞けます", "Tap to hear") + '</small></h2><div class="weaklist">' + weak.map(function (e) { return '<button type="button" class="chip" data-say="' + esc(e.w) + '" title="' + esc(e.means.join("；")) + '">' + esc(e.w) + "</button>"; }).join("") + "</div>" : "") +
-    "<h2>" + T("設定", "Settings") + '</h2><div class="card opts">' +
+    (weak.length ? foldHead("weak", T("苦手リスト", "Weak list"), T("押すと発音が聞けます", "Tap to hear")) + '<div class="weaklist"' + (fold.weak ? " hidden" : "") + ">" + weak.map(function (e) { return '<button type="button" class="chip" data-say="' + esc(e.w) + '" title="' + esc(e.means.join("；")) + '">' + esc(e.w) + "</button>"; }).join("") + "</div>" : "") +
+    foldHead("set", T("設定", "Settings")) + '<div class="card opts"' + (fold.set ? " hidden" : "") + ">" +
       '<div class="opt"><span>' + T("名前", "Name") + '</span><input id="myname" class="nmin" type="text" maxlength="10" autocomplete="off" value="' + esc(myName()) + '" aria-label="' + T("名前", "Name") + '"></div>' +
       '<div class="opt"><span>' + T("発音の声", "Voice") + "</span>" + seg("voice", [["file", T("録音の声", "Recorded")]].concat(synth ? [["en-US", T("端末の声（米）", "Device (US)")], ["en-GB", T("端末の声（英）", "Device (UK)")]] : [])) + "</div>" +
       '<div class="opt"><span>' + T("答えたら自動で単語を発音", "Say the word after each answer") + "</span>" + seg("auto", [[true, "ON"], [false, "OFF"]]) + "</div>" +
@@ -1132,6 +1135,13 @@ function home() {
     '<div class="linkrow"><a class="btn" href="eiken-1-list.html">' + T("単語リストを見る", "See the word list") + " →</a>" + (favCount() ? '<a class="btn" href="eiken-1-list.html#fav">★ ' + T("お気に入り " + favCount() + " 語を見る", "See " + favCount() + " favorite" + (favCount() > 1 ? "s" : "")) + " →</a>" : "") + "</div>" +
     "";
   window.scrollTo(0, 0);
+}
+
+// 苦手リスト・設定の見出し：押すとたたむ／ひらく。たたんだかどうかは、どの級でも同じ記録（この端末だけ）
+var FOLD_KEY = "eiken-fold", fold = {};
+try { fold = JSON.parse(localStorage.getItem(FOLD_KEY) || "{}") || {}; } catch (e) { fold = {}; }
+function foldHead(k, title, sub) {
+  return '<h2 class="fh"><button type="button" class="fbtn' + (fold[k] ? "" : " open") + '" data-fold="' + k + '" aria-expanded="' + !fold[k] + '">' + title + (sub && !fold[k] ? "<small>" + sub + "</small>" : "") + '<span class="chev" aria-hidden="true"></span></button></h2>';
 }
 
 // ---------- 名前（設定。対戦でも使う。どの級でも同じ名前） ----------
@@ -1211,6 +1221,10 @@ function askReset(kind, id) {
 app.addEventListener("click", function (ev) {
   var t = ev.target.closest("button,a"); if (!t) return;
   if (t.dataset.fav) { toggleFav(t.dataset.fav); return; }
+  if (t.dataset.fold) {   // 苦手リスト・設定をたたむ／ひらく
+    var fk = t.dataset.fold; fold[fk] = !fold[fk]; try { localStorage.setItem(FOLD_KEY, JSON.stringify(fold)); } catch (e) {}
+    var fy = window.scrollY; home(); window.scrollTo(0, fy); return;
+  }
   if (t.dataset.opt) {
     var v = t.dataset.val; opt[t.dataset.opt] = v === "true" ? true : v === "false" ? false : /^\d+$/.test(v) ? +v : v; save();
     if (t.dataset.opt === "voice") say(entries[0], "w");
