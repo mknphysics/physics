@@ -889,11 +889,12 @@ function linksOf(item) {
   return list.map((l) => ({ url: l.url, label: l.label || L(`リンク${l.n}`, `Link ${l.n}`) }));
 }
 
-// 英検準1級 単語ゲームを全クリした印（ゲームの記録 localStorage「eiken-pre1-v1」の clear を読む。この端末で全クリしたときだけ出る）
+// 英検 単語ゲーム（どの級も）を全クリした印（ゲームの記録 localStorage「eiken-<級>-v1」の clear を読む。この端末で全クリしたときだけ出る）
 function allClearOf(item) {
-  if (!item.linkList.some((l) => /eiken-pre1-quiz\.html/.test(l.url))) return null;
+  const hit = item.linkList.map((l) => /eiken-([a-z0-9]+)-quiz\.html/.exec(l.url)).find(Boolean);
+  if (!hit) return null;
   try {
-    const cl = (JSON.parse(localStorage.getItem("eiken-pre1-v1") || "null") || {}).clear || {};
+    const cl = (JSON.parse(localStorage.getItem("eiken-" + hit[1] + "-v1") || "null") || {}).clear || {};
     const modes = [["w", "意味", "Meaning"], ["wc", "空所", "Blank"]].filter((m) => cl[m[0]]);
     return modes.length ? modes : null;
   } catch (e) { return null; }
