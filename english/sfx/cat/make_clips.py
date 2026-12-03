@@ -8,12 +8,12 @@
 #   動画を足すとき：下の CLIPS に名前を足して実行し、出てきた「幅・高さ」を eiken-pre1-quiz.html の CAT_CLIPS に書きます
 import subprocess, sys, os, json, re
 import numpy as np
-CLIPS = ["kitten", "angry", "marmot", "dislike", "banana", "lookup"]
+CLIPS = ["kitten", "angry", "marmot", "dislike", "banana", "lookup", "dog"]
 BOX = 256        # 縦・横の大きいほうをこの px 数にする（画面では約100pxで出すので、その2.5倍）
 LUFS = -16.0     # 音の大きさ（そろえる目標）
 CUT = {"marmot": 2.79}   # はじめを切る秒数（マーモットは叫ぶまでのだまっている時間が長いので、叫ぶ約0.1秒前から始める。叫びはじめは元の動画の2.89秒）
 MASK = {"lookup": (0.6, 880, 645, 942, 712)}   # 緑でぬりつぶす所（この秒数まで、x0, y0, x1, y1）。lookup は画面収録で、はじめに右下へ再生時間の表示が出る
-END = {"lookup": 5.05}   # ここで終わりにする秒数（lookup は画面収録なので、5.05秒からあとは次の動画の案内画面）
+END = {"lookup": 5.05, "dog": 9.8}   # ここで終わりにする秒数（lookup・dog は画面収録なので、そのあとは次の動画の案内画面や再生ボタン）
 src, here = sys.argv[1], os.path.dirname(os.path.abspath(__file__))
 
 def probe(f):
