@@ -101,6 +101,7 @@ function bind() {
 function open(c) {
   if (!bind()) return;
   on = true; view = "entry"; err = ""; errHtml = ""; lastKey = ""; preCode = c || "";
+  myName = cleanName(ls(NAME_KEY));   // 設定で名前が変わっているかもしれない
   clearInterval(tickT); tickT = setInterval(tick, 100);
   paint();
 }
