@@ -597,7 +597,7 @@ var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) s
 // ---------- 記録 ----------
 var store = { w: {}, opt: {} };
 try { var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if (raw && raw.w) store = raw; } catch (e) {}
-var opt = store.opt = Object.assign({ voice: "file", auto: true, sfx: true, cat: true, owl: true, num: 10, mode: "mean", alt: true }, store.opt || {});
+var opt = store.opt = Object.assign({ voice: "file", auto: true, sfx: true, cat: true, owl: true, num: 10, mode: "mean", alt: true, lim: 15 }, store.opt || {});
 // 空所テスト（例文の空所に入る単語を選ぶ）のデータ：eiken-1-cloze.js（eiken-1-src/build_cloze.py が作る）
 // CZ[単語] = [英文（答えを *…* ではさむ）, 訳, 正解の理由, [[まちがいの語, 文の中の形, 不適な理由] ×3]]
 var CZ = window.EIKEN_1_CLOZE || {};
@@ -1054,6 +1054,7 @@ function home() {
       '<div class="opt"><span>' + T("正解したときにフクロウを出す", "Show the owl when you are right") + "</span>" + seg("owl", [[true, "ON"], [false, "OFF"]]) + "</div>" +
       '<div class="opt"><span>' + T("まちがえたときに猫ミームを出す", "Show a cat meme when you miss") + "</span>" + seg("cat", [[true, "ON"], [false, "OFF"]]) + "</div>" +
       '<div class="opt"><span>' + T("ときどき（20%）2番目・3番目によく使う意味で出す（意味を選ぶ問題）", "Sometimes (20%) ask the 2nd or 3rd meaning (meaning questions)") + "</span>" + seg("alt", [[true, "ON"], [false, "OFF"]]) + "</div>" +
+      '<div class="opt"><span>' + T("意味を選ぶ問題の制限時間", "Time limit (meaning questions)") + "</span>" + seg("lim", [[10, T("10秒", "10s")], [15, T("15秒", "15s")], [20, T("20秒", "20s")], [0, T("なし", "None")]]) + "</div>" +
       '<div class="opt"><span>' + T("おまかせの問題数", "Questions per round") + "</span>" + seg("num", [[10, "10"], [20, "20"]]) + "</div>" +
       '<p class="note">' + T("「録音の声」は、あらかじめ作っておいた音声ファイルを鳴らします（おすすめ）。「端末の声」は、スマホやパソコンの読み上げ機能を使います（iPhone ではマナーモードだと鳴りません）。録音の声は Piper TTS（アメリカ英語：LibriTTS-R、CC BY 4.0／イギリス英語：en_GB-cori、パブリックドメイン）で作った合成音声です。発音記号の「米」「英」をおすと、それぞれの発音が聞けます。", "\"Recorded\" plays audio files prepared in advance (recommended). \"Device\" uses your phone or computer's speech function (on iPhone it is silent in silent mode). The recorded voice is synthetic speech made with Piper TTS (LibriTTS-R, CC BY 4.0).") + "</p>" +
     "</div>" +
@@ -1212,7 +1213,7 @@ function question() {
       (retry ? '<span class="tagweak">' + T("もう一度", "Once more") + "</span>" : isWeak(e) ? '<span class="tagweak">' + T("苦手", "Weak") + "</span>" : "") +
       '<button type="button" class="spk round" id="sayw" aria-label="' + T("単語の発音を聞く", "Hear the word") + '">' + SPK + "</button></div></div>" +
     '<p class="ask' + (round.mi ? " dk" : "") + '" id="ask">' + (round.mi ? T("いつもとちがう意味で出ているよ。正しいものはどれ？", "A less common meaning this time. Which is correct?") : T("意味として正しいものはどれ？", "Which is the correct meaning?")) + "</p>" +
-    '<div class="dkt' + (round.mi ? "" : " nm") + '" id="dkt" role="timer" style="--t:' + qLimit() + 's" aria-label="' + T("制限時間" + qLimit() + "秒", qLimit() + "-second time limit") + '"><div class="bar"><i></i></div><b id="dkts">' + qLimit() + T("秒", "s") + "</b></div>") +
+    (qLimit() ? '<div class="dkt' + (round.mi ? "" : " nm") + '" id="dkt" role="timer" style="--t:' + qLimit() + 's" aria-label="' + T("制限時間" + qLimit() + "秒", qLimit() + "-second time limit") + '"><div class="bar"><i></i></div><b id="dkts">' + qLimit() + T("秒", "s") + "</b></div>" : "")) +
     '<div class="flip" id="flip"><div class="flip-in">' +
       '<div class="face front"><div class="choices">' + round.opts.map(function (o, i) {
         return '<button type="button" class="choice' + (cz ? " en" : "") + '" data-choice="' + i + '"' + (cz ? ' lang="en"' : "") + '><span class="k">' + (i + 1) + "</span>" + esc(cz ? round.form[o.w] : label(o, o === e ? round.mi : 0)) + "</button>";
@@ -1240,11 +1241,11 @@ function question() {
   setFaces(false);
   window.scrollTo(0, 0);
   if (round.mi) dokkiri();
-  if (!cz) dkTimerStart(e);
+  if (!cz && qLimit()) dkTimerStart(e);
 }
-// 意味を選ぶ問題は制限時間15秒（どっきり問題は10秒）。時間内に選べなかったら、その時点でまちがい（時間切れ）。空所テストには制限時間なし
+// 意味を選ぶ問題の制限時間は設定で 10・15（はじめ）・20秒・なし（どっきり問題は10秒まで）。時間内に選べなかったら、その時点でまちがい（時間切れ）。空所テストには制限時間なし
 var DK_LIMIT = 10, Q_LIMIT = 15, dkTimer = null;
-function qLimit() { return round && round.mi ? DK_LIMIT : Q_LIMIT; }
+function qLimit() { var L = opt.lim === 0 ? 0 : +opt.lim || Q_LIMIT; return L && round && round.mi ? Math.min(DK_LIMIT, L) : L; }   // 0 = 制限なし（設定）。どっきり問題は10秒まで
 function dkTimerStop() { if (dkTimer) { clearInterval(dkTimer); dkTimer = null; } var t = document.getElementById("dkt"); if (t) t.classList.add("stop"); }
 function dkTimerStart(e) {
   dkTimerStop();
