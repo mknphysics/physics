@@ -423,6 +423,11 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .ex{margin:0;font-family:Inter,"Noto Sans JP",sans-serif;font-size:1.04rem;font-weight:500;line-height:1.55}
 .ex b{color:var(--accent);font-weight:800;background:linear-gradient(transparent 62%,rgba(79,124,255,.2) 62%)}
 .ety{margin:0;font-size:.9rem;line-height:1.65}
+.tg{border-left:3px solid var(--accent);background:rgba(79,124,255,.06);border-radius:0 10px 10px 0;padding:8px 12px}
+.tgr{margin:0 0 4px;font-size:.86rem;font-weight:700;line-height:1.55}
+.tgl{margin:0;padding:0;list-style:none;display:grid;gap:2px}
+.tgl li{display:flex;gap:8px;font-size:.88rem;line-height:1.55}
+.tgl b{font-family:Inter,sans-serif;font-size:.66rem;font-weight:800;color:var(--accent);border:1px solid var(--accent);border-radius:5px;padding:0 4px;min-width:18px;height:18px;display:grid;place-items:center;flex:none;margin-top:3px;white-space:nowrap}
 .use{margin:4px 0 10px}
 .use .fm{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;font-size:.78rem;color:var(--sub)}
 .use .fm b{color:var(--text,inherit);font-size:.86rem}
@@ -567,6 +572,11 @@ function useHtml(e, tag) {
 }
 // 派生語・類義語・反意語（1級：単語帳でいっしょにのっている語をまとめたもの）。データは [[単語, 種類 派/類/反/関, 品詞, 意味, ひとこと], …]
 var REL_K = { "派": ["派生語", "Derived"], "類": ["類義語", "Similar"], "反": ["反意語", "Opposite"], "関": ["関連語", "Related"] };
+// つながり：語源から見た、意味どうしのつながり（意味が2つ以上ある単語。これがある単語は下の「語源」を出さない）
+function tgHtml(e, tag) {
+  if (!e.tg) return "";
+  return "<" + tag + ' class="lab">' + T("つながり（語源から）", "HOW THE MEANINGS CONNECT") + "</" + tag + '><div class="tg"><p class="tgr">' + esc(e.tg[0]) + '</p><ul class="tgl">' + e.tg[1].map(function (x) { return "<li><b>" + esc(x[0]) + "</b><span>" + esc(x[1]) + "</span></li>"; }).join("") + "</ul></div>";
+}
 function relHtml(e, tag) {
   if (!e.rel || !e.rel.length) return "";
   var P = { n: ["名", "n."], v: ["動", "v."], adj: ["形", "adj."], adv: ["副", "adv."], prep: ["前", "prep."], conj: ["接", "conj."] };
@@ -603,7 +613,7 @@ var SETOF = null, SETLV = [], LVNAME = [], LVHEAD = [];
 if (D.lv) { SETOF = []; (function () { var si = 0, wi = 0; D.lv.forEach(function (L, li) { var n = L[2], k = Math.max(1, Math.round(n / (L[3] || SET))), j; for (j = 0; j < n; j++) SETOF[wi + j] = si + Math.floor(j * k / n); for (j = 0; j < k; j++) SETLV[si + j] = li; si += k; wi += n; LVNAME[li] = L[0] ? [L[0], L[1] || L[0]] : null; LVHEAD[li] = L[4] ? [L[4], L[5] || L[4]] : null; }); })(); }
 function setOfIdx(i) { return SETOF ? SETOF[i] : Math.floor(i / SET); }
 var entries = D.data.map(function (d) {
-  return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", sx: d[11] || [], syn: d[12] || "", ipa: d[13] || "", mex: d[14] || "", rel: d[15] || "", i: order[d[0]], set: setOfIdx(order[d[0]]) };
+  return { w: d[0], pos: d[1].split("/"), means: d[2].split("；"), ex: d[3], ja: d[4], cols: (d[5] || "").split("；").filter(Boolean).map(function (c) { var i = c.indexOf("="); return [c.slice(0, i), c.slice(i + 1)]; }), ety: d[6] || "", pic: d[7] === 1, ex2: d[8] || "", ex2ja: d[9] || "", use: d[10] || "", sx: d[11] || [], syn: d[12] || "", ipa: d[13] || "", mex: d[14] || "", rel: d[15] || "", tg: d[16] || "", i: order[d[0]], set: setOfIdx(order[d[0]]) };
 }).sort(function (a, b) { return a.i - b.i; });
 var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) setIds.push(e.set); });
 
@@ -1264,12 +1274,13 @@ function question() {
         (cz ? czHtml(e, cz) : "") +
         (K.words[e.w] ? '<p class="kyo"><span class="kt">' + T("共通テストに出題", "In the Common Test") + "</span><span>" + kyoLine(e.w) + "</span></p>" : "") +
         '<div class="lab">' + T("意味（よく使う順）", "MEANINGS (MOST COMMON FIRST)") + '</div><ol class="means">' + e.means.map(function (m, k) { return "<li" + (round.mi && k === round.mi ? ' class="used"' : "") + "><span>" + esc(m) + (round.mi && k === round.mi ? '<em class="usedtag">' + T("この問題の意味", "Asked here") + "</em>" : "") + "</span></li>"; }).join("") + "</ol>" +
+        tgHtml(e, "div") +
         '<div class="lab">' + T("例文", "EXAMPLE") + mexTag(e, 0) + '</div><div class="exrow"><div><p class="ex" lang="en">' + exHtml + '</p><p class="exja">' + esc(e.ja) + "</p></div>" + pic(e) + "</div>" +
         '<div class="say"><button type="button" class="spk" id="sayw2">' + SPK + T("単語（米）", "Word (US)") + '</button><button type="button" class="spk" id="saywuk">' + SPK + T("単語（英）", "Word (UK)") + '</button><button type="button" class="spk" id="saye">' + SPK + T("例文", "Sentence") + '</button><button type="button" class="spk" id="says">' + SPK + T("例文（ゆっくり）", "Sentence (slow)") + "</button></div>" +
         (e.ex2 ? '<div class="lab">' + T("例文2", "EXAMPLE 2") + mexTag(e, 1) + '</div><p class="ex" lang="en">' + esc(e.ex2).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="exja">' + esc(e.ex2ja) + "</p>" : "") +
         mexHtml(e, "div", "exja", true) +
         (e.cols.length ? '<div class="lab">' + T("よく使う組み合わせ", "COMMON COLLOCATIONS") + '</div><ul class="cols">' + e.cols.map(function (c) { return '<li><b lang="en">' + esc(c[0]) + "</b><span>" + esc(c[1]) + "</span></li>"; }).join("") + "</ul>" : "") +
-        (e.ety ? '<div class="lab">' + T("語源", "WORD ORIGIN") + '</div><p class="ety">' + esc(e.ety) + "</p>" : "") +
+        (e.ety && !e.tg ? '<div class="lab">' + T("語源", "WORD ORIGIN") + '</div><p class="ety">' + esc(e.ety) + "</p>" : "") +
         relHtml(e, "div") +
         useHtml(e, "div") +
         synHtml(e, "div") +

@@ -308,6 +308,34 @@ for w in entries:
     else:
         entries[w].append("")
         if nm > 1: mex_left += 1
+# 16番目は空（1級の「派生語・類義語・反意語」の場所）。17番目：つながり（tg-NN.txt）。意味が2つ以上ある単語の、語源から見た意味のつながり
+#   単語|語源と中心のイメージ|意味1のつながり|意味2のつながり|…   （意味の数と同じだけ。2つを1行にまとめるときは「2・3:…」と番号を先に書く）
+#   入れる形は [語源の行, [[番号の文字, 説明], …]] か 空
+tgs = {}
+for f in sorted(glob.glob(os.path.join(here, "tg-*.txt"))):
+    for n, line in enumerate(open(f, encoding="utf8"), 1):
+        line = line.rstrip("\n")
+        if not line.strip() or line.startswith("#"): continue
+        where = "%s:%d" % (os.path.basename(f), n)
+        parts = [x.strip() for x in line.split("|")]
+        w = parts[0]
+        if w not in entries: errors.append(where + " 単語データにない単語: " + w); continue
+        if w in tgs: errors.append(where + " 2回出てくる単語: " + w)
+        if len(parts) < 3 or not all(parts): errors.append(where + " 項目が足りません: " + line[:40]); continue
+        nm = len(entries[w][2].split("；")); items = []; k = 1; seen = []
+        for x in parts[2:]:
+            m4 = re.match(r"^(\d+(?:・\d+)*):(.+)$", x)
+            nums = [int(a) for a in m4.group(1).split("・")] if m4 else [k]
+            if m4: x = m4.group(2).strip()
+            items.append(["・".join(str(a) for a in nums), x]); seen += nums; k = nums[-1] + 1
+        if sorted(seen) != list(range(1, nm + 1)): errors.append(where + " 意味の番号が意味の数（%d）と合いません: %s" % (nm, w))
+        for x in [parts[1]] + [i[1] for i in items]:
+            if len(x) > 70: errors.append(where + " 1行が長すぎます（70字まで）: " + w)
+        tgs[w] = [parts[1], items]
+for w in entries:
+    entries[w].append("")
+    entries[w].append(tgs.get(w, ""))
+tg_left = sum(1 for w in entries if w not in tgs and len(entries[w][2].split("；")) > 1)
 if errors:
     print("\n".join(errors)); sys.exit(1)
 done = [entries[w] for w in order if w in entries]
@@ -322,6 +350,7 @@ open(os.path.join(here, "..", "eiken-pre1-data.js"), "w", encoding="utf8").write
 print("OK: %d / %d 語" % (len(done), len(order)))
 print("意味ごとの例文: %d 語（足した例文 %d 文、まだの単語 %d 語）" % (len(set(mex_map) | set(mex_new)), sum(len(v) for v in mex_new.values()), mex_left))
 print("語源: %d 語（まだ: %d 語）" % (len(etys), len(noety)))
+print("つながり: %d 語（意味が2つ以上でまだの単語 %d 語）" % (len(tgs), tg_left))
 print("例文2: %d 語" % len(ex2))
 print("使われる場面: %d 語" % len(uses))
 print("場面の例文: %d 語（%d 文）" % (len(sxs), sum(len(v) for v in sxs.values())))
