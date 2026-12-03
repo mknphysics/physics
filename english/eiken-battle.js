@@ -103,11 +103,12 @@ function open(c) {
   if (!bind()) return;
   on = true; view = "entry"; err = ""; errHtml = ""; lastKey = ""; preCode = c || "";
   myName = cleanName(ls(NAME_KEY));   // 設定で名前が変わっているかもしれない
+  if (G.catOnly) G.catOnly("kitten");   // 対戦でまちがえたときの猫ミームは子猫だけ（光さん 2026-12-03）
   clearInterval(tickT); tickT = setInterval(tick, 100);
   paint();
 }
 function close() {
-  netOff(); on = false; clearInterval(tickT); if (G.dkBgmStop) G.dkBgmStop();
+  netOff(); on = false; clearInterval(tickT); if (G.dkBgmStop) G.dkBgmStop(); if (G.stopCat) G.stopCat(); if (G.catOnly) G.catOnly(null);
   [].forEach.call(document.querySelectorAll(".petals"), function (c) { c.parentNode.removeChild(c); });
   try { if (/^#room=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   G.stopVoice(); G.home();
