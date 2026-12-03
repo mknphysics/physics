@@ -1564,7 +1564,7 @@ function pooBox(msg) {
 // Level の花畑がぜんぶ完成したとき：金色に光る「LEVEL N COMPLETE!!」がどんと出て、光の輪・金の星の花火・金の花びら・画面のゆれ＋専用の音
 function levelUp(lvs) {
   if (opt.sfx) levelSound.play();
-  celebrate(true, true);
+  if (!(window.EikenLevelFx && window.EikenLevelFx.own)) celebrate(true, true);   // 花の演出があるときは、色とりどりの紙ふぶきは出さない
   var old = document.querySelector(".lvup"); if (old) old.parentNode.removeChild(old);
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var el = document.createElement("div"); el.className = "lvup"; el.setAttribute("role", "status");
@@ -1578,7 +1578,9 @@ function levelUp(lvs) {
   var dpr = Math.min(window.devicePixelRatio || 1, 2), Wd = innerWidth, H = innerHeight;
   cv.width = Wd * dpr; cv.height = H * dpr; ctx.scale(dpr, dpr);
   var COL = ["#ffd54a", "#f5b800", "#ffe680", "#fff3b8", "#ff8ab8", "#ffffff"], sp = [], t0 = performance.now(), last = t0;
+  var FX = window.EikenLevelFx || null;   // 級ごとの演出（準1級は花：eiken-pre1-garden.js）。ないときは金の星
   function star(x, y, n, v0, sz) {   // 金の星がぱっと広がる
+    if (FX) { sp = sp.concat(FX.burst(x, y, n, v0, sz)); return; }
     for (var i = 0; i < n; i++) {
       var a = (i / n) * Math.PI * 2 + Math.random() * 0.15, v = v0 * (0.5 + Math.random() * 0.7);
       sp.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 1, dec: 0.011 + Math.random() * 0.008, c: COL[i % COL.length], r: sz * (0.7 + Math.random() * 0.6), rot: Math.random() * 6.3, vr: (Math.random() - 0.5) * 0.3 });
@@ -1595,6 +1597,13 @@ function levelUp(lvs) {
     var dt = Math.min((now - last) / 16.7, 3), age = now - t0; last = now;
     while (plan.length && age >= plan[0][0]) { var q = plan.shift(); star(Wd * q[1], H * q[2], q[3], q[4], q[5]); }
     ctx.clearRect(0, 0, Wd, H);
+    if (FX) {
+      if (FX.rain) sp = sp.concat(FX.rain(Wd, H, age, dt));
+      sp.forEach(function (p) { FX.step(p, dt); if (p.life > 0) FX.draw(ctx, p); });
+      sp = sp.filter(function (p) { return p.life > 0 && p.y < H + 60; });
+      if (age < 4000) requestAnimationFrame(frame);
+      return;
+    }
     sp.forEach(function (p) { p.vx *= Math.pow(0.97, dt); p.vy = p.vy * Math.pow(0.97, dt) + 0.06 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt; p.life -= p.dec * dt; if (p.life > 0) drawStar(p); });
     sp = sp.filter(function (p) { return p.life > 0; });
     if (age < 4000) requestAnimationFrame(frame);
