@@ -31,8 +31,15 @@
   function color(w) { var h = 0; for (var i = 0; i < w.length; i++) h = (h * 31 + w.charCodeAt(i)) >>> 0; return h % PETAL.length; }
   // 0 = 種（まだ出ていない）、1 = 芽、2 = つぼみ（1回正解）、3 = 花（2回続けて正解＝覚えた）
   // （r[5] = 1 のときは 4、r[5] = 2 のときは 0 として表示）
-  function stage(r) { if (!r) return 0; if (r[5] === 1) return 4; if (!r[2]) return 0; if (r[5] === 2) return 0; if (r[0] >= 2 && r[1] === 0) return 3; return r[0] >= 1 ? 2 : 1; }
+  // 花は3回続けて正解（r[0] >= 3、苦手でない）。つぼみは2回、芽は1回（またはまちがえた）。2026-12-03 に「2回で花」から変更（migrate で前の記録を合わせる）
+  function stage(r) { if (!r) return 0; if (r[5] === 1) return 4; if (!r[2]) return 0; if (r[5] === 2) return 0; if (r[0] >= 3 && r[1] === 0) return 3; return r[0] >= 2 ? 2 : 1; }
+  // 前の決まり（2回で花・1回でつぼみ）の記録を、見た目が下がらないように1回ぶん進める。1回だけ（store.g3）
+  function migrate(store) {
+    if (!store || store.g3) return false;
+    ["w", "wc"].forEach(function (k) { var m = store[k]; if (!m) return; Object.keys(m).forEach(function (w) { var r = m[w]; if (!r || !r[0]) return; if (r[0] >= 2 && r[1] === 0) r[0] = Math.max(r[0], 3); else r[0] = Math.min(r[0] + 1, 9); }); });
+    store.g3 = 1; return true;
+  }
   var NAME = [["種", "Seed"], ["芽", "Sprout"], ["つぼみ", "Bud"], ["花", "Flower"], ["うんち", "Poop"]];
   function icon(w, s, extra) { return '<i class="g g' + s + (s === 3 ? " c" + color(w) : "") + (extra ? " " + extra : "") + '" aria-hidden="true"></i>'; }
-  window.EikenGarden = { pooUrl: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">' + POO + "</svg>"), stage: stage, icon: icon, color: color, name: function (s, en) { return NAME[s][en ? 1 : 0]; }, PETAL: PETAL };
+  window.EikenGarden = { migrate: migrate, pooUrl: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">' + POO + "</svg>"), stage: stage, icon: icon, color: color, name: function (s, en) { return NAME[s][en ? 1 : 0]; }, PETAL: PETAL };
 })();

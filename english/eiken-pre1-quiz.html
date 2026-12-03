@@ -610,6 +610,7 @@ var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) s
 // ---------- 記録 ----------
 var store = { w: {}, opt: {} };
 try { var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if (raw && raw.w) store = raw; } catch (e) {}
+if (window.EikenGarden && window.EikenGarden.migrate(store)) { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
 var opt = store.opt = Object.assign({ voice: "file", auto: true, sfx: true, cat: true, owl: true, num: 10, mode: "mean", alt: true, lim: 15 }, store.opt || {});
 // 空所テスト（例文の空所に入る単語を選ぶ）のデータ：eiken-pre1-cloze.js（eiken-pre1-src/build_cloze.py が作る）
 // CZ[単語] = [英文（答えを *…* ではさむ）, 訳, 正解の理由, [[まちがいの語, 文の中の形, 不適な理由] ×3]]
@@ -685,9 +686,9 @@ var G = window.EikenGarden;
 function stage(e) { return G.stage(W()[e.w]); }
 function gIcon(e, s) { return G.icon(e.w, s === undefined ? stage(e) : s); }
 function isWeak(e) { return rec(e)[1] > 0; }
-function isMastered(e) { var r = rec(e); return r[0] >= 2 && r[1] === 0; }
+function isMastered(e) { var r = rec(e); return r[0] >= 3 && r[1] === 0; }
 function secTxt(t) { return t.toFixed(2) + T("秒", "s"); }   // 0.01秒まで（即つぼみの判定と同じはかり方）
-var FAST_BUD = 2;   // 秒。これより速く正解すると即つぼみ（かくし要素。サイトにも更新内容にも書かない）
+var FAST_BUD = 2;   // 秒。これより速い正解は2段階進む（2回続けて速く正解すると花。かくし要素。サイトにも更新内容にも書かない）
 function mark(e, ok) {
   var r = rec(e).slice();
   r[2]++; r[3] = Date.now();
@@ -713,7 +714,7 @@ function mark(e, ok) {
 function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
 // ---------- 出題する単語を決める ----------
-// 花になった単語（2回続けて正解＝覚えた）は出題しない。まだ花になっていない単語だけを返す
+// 花になった単語（3回続けて正解＝覚えた）は出題しない。まだ花になっていない単語だけを返す
 function todo(list) { return list.filter(function (e) { return !isMastered(e); }); }
 function pickAuto(n) {
   var src = pool(entries);
@@ -1060,7 +1061,7 @@ function home() {
       '<div class="go"><button type="button" class="btn primary" id="auto"' + (left ? "" : " disabled") + ">" + T("スタート", "Start") + " <small>" + (left ? T("（おまかせ " + Math.min(opt.num, left) + " 問）", "(" + Math.min(opt.num, left) + " questions)") : T("（ぜんぶ花になりました）", "(all flowers)")) + "</small></button>" +
       '<button type="button" class="btn weakb" id="weak"' + (weak.length ? "" : " disabled") + ">" + T("苦手だけ", "Weak words only") + " <small>" + weak.length + T("語", "") + "</small></button>" +
       (window.EikenBattle ? '<button type="button" class="btn battleb" id="battle">' + T("対戦", "Battle") + ' <small id="ebhw"></small></button>' : "") + "</div>" +
-      '<p class="note">' + T("2回続けて正解すると花になり、花になった単語はもう出ません。", "Two correct answers in a row make a flower, and flowers are not asked again.") + "</p></div>" +
+      '<p class="note">' + T("3回続けて正解すると花になり、花になった単語はもう出ません。", "Three correct answers in a row make a flower, and flowers are not asked again.") + "</p></div>" +
     "<h2>" + T("単語の花畑", "Word garden") + "</h2>" +
     '<p class="note gnote">' + T("1マスが1語。正解すると 種 → 芽 → つぼみ → 花 と育ちます。", "Each square is one word. Words grow seed → sprout → bud → flower as you answer correctly.") + "</p>" +
     '<div class="lvs">' + sets + "</div>" + resetBox(lvIds) +
@@ -1339,8 +1340,8 @@ function answer(i) {
   var dt = round.t0 ? (Date.now() - round.t0) / 1000 : 0;   // 選べるようになってから答えるまでの秒数
   var s0 = stage(e);
   mark(e, ok);
-  // かくし要素：FAST_BUD 秒以内に正解したら、その場でつぼみ（すでにつぼみ・花ならそのまま）
-  if (ok && round.t0 && dt <= FAST_BUD && stage(e) < 2) { var fr = rec(e).slice(); fr[0] = Math.max(fr[0], 1); fr[5] = 0; W()[e.w] = fr; save(); }
+  // かくし要素：FAST_BUD 秒以内の正解は2段階進む（2回続けて速く正解すると花）。うんちの単語は種ではなくつぼみまで
+  if (ok && round.t0 && dt <= FAST_BUD) { var fr = rec(e).slice(); if (fr[5] === 2 && !fr[0]) { fr[0] = 2; fr[5] = 0; } else fr[0] = Math.min(fr[0] + 1, 9); W()[e.w] = fr; save(); }
   var s1 = stage(e);
   if (s1 === 3 && s0 < 3) round.bloom++; else if (s1 === 2 && s0 < 2) round.bud++;
   if (ok) { store.combo = (store.combo || 0) + 1; if (first) round.right++; round.missRun = 0; round.missSets = {}; } else { store.combo = 0; round.missRun = (round.missRun || 0) + 1; (round.missSets = round.missSets || {})[e.set] = true; }
