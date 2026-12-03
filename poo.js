@@ -4,13 +4,14 @@
 //  どのページを開いても画面がうんちまみれになる。花畑を1つ完成させると印が消えて元にもどる。
 //  ・印をつける／消すのは単語ゲーム（english/eiken-pre1-quiz.html）。読みこむのは gate.js。
 //  ・うんちの層は pointer-events:none なので、下のボタンやリンクはそのまま押せる。
-//  ・10分タイマー：印がついてから10分以内に花畑を1つ完成させないと、その級の花畑がまるごとうんちになる（全滅）。
+//  ・7分タイマー：印がついてから7分以内に花畑を1つ完成させないと、その級の花畑がまるごとうんちになる（全滅）。
 //    のこり時間は physics-hp-poo-due（{t: はじまった時刻, k: 級の記録の名前, m: 問題の形}）から出し、画面の上に小さく出す。
 //    全滅させるのは単語ゲームの側（pooDoomCheck）。ここは時計を出すだけ。
+//    のこり1分で画面のふちが赤く脈打ち、のこり10秒は大きな数字でカウントダウンする。
 // =============================================
 (function () {
   if (window.PooCurse) return;
-  var KEY = "physics-hp-poo", ID = "poo-curse", DUE = "physics-hp-poo-due", LIMIT = 600000, TID = ID + "-timer";
+  var KEY = "physics-hp-poo", ID = "poo-curse", DUE = "physics-hp-poo-due", LIMIT = 420000, TID = ID + "-timer", AID = ID + "-alarm", CID = ID + "-count";
   var SVG = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">' +
     '<path d="M4.2 17.4c-1.6 0-2.2-1.9-.8-2.7-.9-1.5.4-3 1.9-2.6-.3-1.6 1.1-2.6 2.5-2.2.1-1.3 1.2-2.3 2.6-2.8.6-.2.7.6.4 1-.4.5-.2 1 .4 1.1 1.6.2 2.6 1.3 2.5 2.6 1.5-.2 2.6 1 2.2 2.4 1.4.6 1.2 3.2-.9 3.2z" fill="#8a5a2b"/>' +
     '<path d="M5 14.6q5 1.3 10 0M5.8 12.2q4.2 1 8.4 0" stroke="#6b4220" stroke-width=".7" fill="none" stroke-linecap="round"/>' +
@@ -65,6 +66,12 @@
     "#" + TID + " i{display:block;width:16px;height:16px;background:url(\"" + SVG + "\") center/contain no-repeat}" +
     "#" + TID + ".hot{background:#fdeaea;border-color:#e5484d;color:#c81e1e}" +
     "@media (prefers-reduced-motion:no-preference){#" + TID + ".hot{animation:pctick 1s ease-in-out infinite}}" +
+    "#" + AID + "{position:fixed;inset:0;z-index:2147482999;pointer-events:none;box-shadow:inset 0 0 90px 12px rgba(229,72,77,.62);opacity:.6}" +
+    "#" + CID + "{position:fixed;inset:0;z-index:2147483000;pointer-events:none;display:flex;align-items:center;justify-content:center;font:900 min(64vw,54vh)/1 Inter,system-ui,sans-serif;color:rgba(214,36,36,.36);-webkit-text-stroke:2px rgba(255,255,255,.4)}" +
+    "#" + CID + " b{display:block}" +
+    "@media (prefers-reduced-motion:no-preference){#" + AID + "{animation:pcalarm 1s ease-in-out infinite}#" + AID + ".fast{animation-duration:.5s}#" + CID + " b{animation:pccount .95s cubic-bezier(.2,.9,.3,1) both}#" + TID + ".fast{animation-duration:.5s}}" +
+    "@keyframes pcalarm{0%,100%{opacity:.12}50%{opacity:1}}" +
+    "@keyframes pccount{0%{transform:scale(1.9);opacity:0}16%{opacity:1}100%{transform:scale(.8);opacity:.3}}" +
     "@keyframes pctick{0%,100%{transform:translateX(-50%) scale(1)}15%{transform:translateX(-50%) scale(1.16)}}" +
     "@keyframes pcshake{0%,100%{translate:0 0}20%{translate:-5px 3px}40%{translate:5px -3px}60%{translate:-4px -2px}80%{translate:4px 2px}}";
 
@@ -138,22 +145,32 @@
       setTimeout(function () { if (m.parentNode) m.parentNode.removeChild(m); }, 450);
     }, 2900);
   }
-  // 10分タイマー（小さな時計）。印と physics-hp-poo-due の両方があるあいだだけ出す
+  function fx(id, on) {   // 演出用の層を出す・消す
+    var e = document.getElementById(id);
+    if (on && !e) { e = document.createElement("div"); e.id = id; e.setAttribute("aria-hidden", "true"); document.documentElement.appendChild(e); }
+    if (!on && e) { e.parentNode.removeChild(e); e = null; }
+    return e;
+  }
+  // 全滅の瞬間：うんちが一気に降ってくる
+  function dump() { var old = document.getElementById(ID); if (old) old.parentNode.removeChild(old); build(true); }
+  // 7分タイマー（小さな時計）。印と physics-hp-poo-due の両方があるあいだだけ出す
   var tick = null;
   function due() { try { var d = JSON.parse(localStorage.getItem(DUE) || "null"); return d && d.t ? d : null; } catch (e) { return null; } }
   function clock() {
     var d = has() && due(), t = document.getElementById(TID);
-    if (!d) { if (t) t.parentNode.removeChild(t); if (tick) { clearInterval(tick); tick = null; } return; }
+    if (!d) { if (t) t.parentNode.removeChild(t); fx(AID, false); fx(CID, false); if (tick) { clearInterval(tick); tick = null; } return; }
     css();
     if (!t) { t = document.createElement("div"); t.id = TID; t.setAttribute("aria-hidden", "true"); t.innerHTML = "<i></i><b></b>"; document.documentElement.appendChild(t); }
     var left = Math.max(0, Math.ceil((d.t + LIMIT - Date.now()) / 1000)), tx = Math.floor(left / 60) + ":" + ("0" + left % 60).slice(-2);
     if (t.lastChild.textContent !== tx) t.lastChild.textContent = tx;
-    var hot = left <= 60 ? "hot" : ""; if (t.className !== hot) t.className = hot;
-    if (!tick) tick = setInterval(clock, 500);
+    var hot = left <= 10 ? "hot fast" : left <= 60 ? "hot" : ""; if (t.className !== hot) t.className = hot;
+    var a = fx(AID, left <= 60 && left > 0); if (a) { var ac = left <= 10 ? "fast" : ""; if (a.className !== ac) a.className = ac; }   // のこり1分：画面のふちが赤く脈打つ
+    var c = fx(CID, left <= 10 && left > 0); if (c && c.getAttribute("data-n") !== String(left)) { c.setAttribute("data-n", left); c.innerHTML = "<b>" + left + "</b>"; }   // のこり10秒：大きな数字
+    if (!tick) tick = setInterval(clock, 250);
   }
   var timer;
   function sync() { if (has()) build(); else remove(); clock(); }
-  window.PooCurse = { sync: sync, strike: strike };
+  window.PooCurse = { sync: sync, strike: strike, dump: dump };
   window.addEventListener("storage", function (ev) { if (ev.key === DUE) clock(); });
   window.addEventListener("resize", function () {   // 画面の大きさが変わったら作りなおす
     clearTimeout(timer); timer = setTimeout(function () { var box = document.getElementById(ID); if (box && has()) { box.parentNode.removeChild(box); build(); } }, 400);
