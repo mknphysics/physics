@@ -1,15 +1,18 @@
 // =====================================================================
 //  英検 単語ゲームの「対戦」（準1級・1級で共通のファイル）
 //  ・4桁のコードで部屋に入り、同じ問題（意味を選ぶ4択）を全員同時に解く。正解と速さで点が入る
-//  ・つなぎ方：WebRTC（ブラウザーどうしを直接つなぐ）。部屋をつくった人（ホスト）の端末が進行役で、ほかの人はホストにつながる
-//    相手を見つけるところだけ PeerJS の無料サーバー（0.peerjs.com）を使う。登録や設定はいらない
-//    ライブラリ：lib/peerjs.min.js（PeerJS 1.5.5、MIT ライセンス。lib/peerjs-LICENSE.txt）
+//  ・つなぎ方：無料の公開 MQTT 中継サーバー（登録・設定なし）を通して、全員がやりとりする
+//    部屋をつくった人（ホスト）の端末が進行役。ほかの人の答えはホストに届き、ホストが部屋のようすを全員に配る
+//    中継サーバーは2つ（BROKERS）に同時につなぎ、どちらか片方が通れば遊べる（同じ知らせが2回届いたら1回だけ使う）
+//    ライブラリ：lib/mqtt.min.js（MQTT.js 5.17.0、MIT ライセンス。lib/mqtt-LICENSE.txt）
+//  ・やりとりする中身は「名前・答え・点」だけ。公開の中継なので、名前はあだ名でよい
 //  ・対戦の結果は花畑の記録には入らない
 //  ・ゲーム本体（eiken-*-quiz.html）とは window.EikenGame でつながる
 // =====================================================================
 (function () {
 "use strict";
-var PREFIX = "mknphysics-eiken-vs-", LIB = "lib/peerjs.min.js?v=1.5.5";
+var TOP = "mknphysics/eiken-vs/v1/", LIB = "lib/mqtt.min.js?v=5.17.0";
+var BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
 var GRADES = {
   "eiken-pre1-v1": { ja: "英検準1級", en: "Eiken Grade Pre-1", page: "eiken-pre1-quiz.html" },
   "eiken-1-v1": { ja: "英検1級", en: "Eiken Grade 1", page: "eiken-1-quiz.html" }
@@ -21,9 +24,9 @@ var NAME_KEY = "eiken-battle-name", ID_KEY = "eiken-battle-id";
 
 var G = null, T, esc, app;
 var on = false, view = "entry", err = "", errHtml = "", lastKey = "", lastPh = "", tickT = 0, bound = false, preCode = "";
-var peer = null, role = null, room = null, code = "", waitT = 0;
-var conns = {}, seen = {}, offAt = {}, joinSeq = 0;                                     // ホストだけが使う
-var hostConn = null, off = 0, rtts = [], lastPong = 0, lastPing = 0, pend = {}, tries = 0, lostNow = false, linkT = 0, linkAt = 0;   // ホスト以外が使う
+var bus = null, role = null, room = null, code = "", waitT = 0;
+var seen = {}, offAt = {}, joinSeq = 0, pushT = 0;                                                   // ホストだけが使う
+var hostId = "", off = 0, rtts = [], lastPong = 0, lastPing = 0, pend = {}, pendAt = {}, lostNow = false, gone = 0, helloAt = 0, helloN = 0;   // ホスト以外が使う
 var fx = {}, fxS = -1;   // 効果音などを1回だけにする印（1ゲームごとに消す）
 var myId = "", myName = "";
 
@@ -32,8 +35,43 @@ function rid() { var s = ""; while (s.length < 10) s += Math.random().toString(3
 function cleanName(s) { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); return Array.from ? Array.from(s).slice(0, 10).join("") : s.slice(0, 10); }
 function now() { return Date.now() + off; }
 function keys(o) { return Object.keys(o || {}); }
-function send(c, m) { try { if (c && c.open) c.send(m); } catch (e) {} }
-function peerOpts() { var o = { debug: 0 }, x = window.EIKEN_BATTLE_PEER, k; if (x) for (k in x) o[k] = x[k]; return o; }   // EIKEN_BATTLE_PEER は手元で試すとき用
+function base() { return TOP + code + "/"; }   // 部屋ごとの話題（topic）：m＝部屋の印、h＝ホストあて、a＝全員あて、d/ID＝その人あて
+function cleanId(s) { return String(s || "").replace(/[^a-z0-9]/gi, "").slice(0, 24); }
+var NG = function () { return T("つながりませんでした", "Could not connect"); };
+
+// ---------- 中継サーバーとのつながり ----------
+// 2つの中継サーバーに同時につなぐ。送るときは両方へ、受けとったものは送り主＋番号で1回だけ使う
+function Bus(will, onMsg) {
+  var b = { cs: [], subs: {}, tag: rid().slice(0, 5), seq: 0, got: {}, gotQ: [], dead: false, onConnect: null };
+  (window.EIKEN_BATTLE_MQTT || BROKERS).forEach(function (u) {   // EIKEN_BATTLE_MQTT は手元で試すとき用
+    var c;
+    try { c = window.mqtt.connect(u, { clientId: "mknp-" + rid(), keepalive: 20, reconnectPeriod: 2000, connectTimeout: 8000, clean: true, resubscribe: false, will: will || undefined }); } catch (e) { return; }
+    c.on("connect", function () {
+      if (b.dead) return;
+      var t = keys(b.subs); if (t.length) c.subscribe(t, { qos: 1 });
+      if (b.onConnect) b.onConnect();
+    });
+    c.on("message", function (topic, buf, pkt) {
+      if (b.dead) return;
+      var s = buf ? buf.toString() : "", m = null;
+      if (s) { try { m = JSON.parse(s); } catch (e) { return; } if (!m || typeof m !== "object") return; }
+      if (m && m.u) { var k = m.f + ":" + m.u; if (b.got[k]) return; b.got[k] = 1; b.gotQ.push(k); if (b.gotQ.length > 4000) delete b.got[b.gotQ.shift()]; }
+      onMsg(topic.slice(topic.lastIndexOf(code + "/") + code.length + 1), m, pkt && pkt.retain);
+    });
+    c.on("error", function () {});
+    b.cs.push(c);
+  });
+  b.sub = function (t) { b.subs[t] = 1; b.cs.forEach(function (c) { if (c.connected) c.subscribe(t, { qos: 1 }); }); };
+  // live＝いまつながっている中継だけに送る（ping など、おくれて届いても意味のないもの）
+  b.pub = function (t, m, o) {
+    o = o || {};
+    var s = typeof m === "string" ? m : JSON.stringify(Object.assign({ f: myId, u: b.tag + (++b.seq) }, m));
+    b.cs.forEach(function (c) { if (!o.live || c.connected) { try { c.publish(t, s, { qos: o.qos == null ? 1 : o.qos, retain: !!o.retain }); } catch (e) {} } });
+  };
+  b.up = function () { return b.cs.some(function (c) { return c.connected; }); };
+  b.end = function () { b.dead = true; b.cs.forEach(function (c) { try { c.end(false); } catch (e) {} setTimeout(function () { try { c.end(true); } catch (e) {} }, 3000); }); };
+  return b;
+}
 
 function bind() {
   G = window.EikenGame; if (!G) return false;
@@ -55,7 +93,7 @@ function bind() {
     if (!on || view !== "room" || !room || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     if (/^[1-4]$/.test(ev.key)) pick(+ev.key - 1);
   });
-  window.addEventListener("pagehide", function () { if (on) netOff(true); });
+  window.addEventListener("pagehide", function () { if (on) netOff(); });
   return true;
 }
 
@@ -76,24 +114,22 @@ function boot() { var m = /^#room=(\d{4})$/.exec(location.hash || ""); if (m) op
 function fail(msg, html) { netOff(); view = "entry"; err = msg || ""; errHtml = html || ""; lastKey = ""; paint(); }
 
 // つながりを切る（ホストなら部屋が閉じる）
-function netOff(fast) {
-  var p = peer, k;
-  clearTimeout(waitT); clearTimeout(linkT);
-  if (role === "host") for (k in conns) send(conns[k], { t: "bye" }); else send(hostConn, { t: "bye" });
-  peer = null; role = null; room = null; conns = {}; seen = {}; offAt = {}; hostConn = null; pend = {}; off = 0; rtts = []; tries = 0; lostNow = false; fx = {}; fxS = -1;
-  if (p) { if (fast) { try { p.destroy(); } catch (e) {} } else setTimeout(function () { try { p.destroy(); } catch (e) {} }, 300); }
+function netOff() {
+  var b = bus;
+  clearTimeout(waitT); clearTimeout(pushT); pushT = 0;
+  if (b) {
+    if (role === "host") { b.pub(base() + "a", { t: "bye" }); b.pub(base() + "m", "", { retain: true }); }   // 部屋の印を消す
+    else if (hostId) b.pub(base() + "h", { t: "bye" });
+    b.end();
+  }
+  bus = null; role = null; room = null; seen = {}; offAt = {}; hostId = ""; pend = {}; pendAt = {}; off = 0; rtts = []; lostNow = false; gone = 0; helloN = 0; fx = {}; fxS = -1;
 }
 function loadLib(cb) {
-  if (window.Peer) return cb();
+  if (window.mqtt) return cb();
   var s = document.createElement("script"); s.src = LIB;
-  s.onload = function () { if (window.Peer) cb(); else fail(T("つながりませんでした", "Could not connect")); };
-  s.onerror = function () { fail(T("つながりませんでした", "Could not connect")); };
+  s.onload = function () { if (window.mqtt) cb(); else fail(NG()); };
+  s.onerror = function () { fail(NG()); };
   document.head.appendChild(s);
-}
-function keepSignal(p) {   // 相手を見つけるサーバーとの線が切れたら、つなぎ直す（すでにつながっている相手とはそのまま遊べる）
-  p.on("disconnected", function () {
-    setTimeout(function () { if (peer === p && !p.destroyed && p.disconnected) { try { p.reconnect(); } catch (e) {} } }, 1500);
-  });
 }
 function readName() {
   var el = document.getElementById("ebname"), v = cleanName(el ? el.value : myName);
@@ -109,60 +145,59 @@ function create() {
   waiting();
   loadLib(function () { if (on && view === "wait") hostCreate(0); });
 }
+// コードを決めて、その部屋の印（m）がもう出ていないかを1.5秒見てから部屋をひらく。
+// ホストの端末が急に切れたときは、中継サーバーが印を消す（will）
 function hostCreate(k) {
   code = String(1000 + Math.floor(Math.random() * 9000));
-  var p, opened = false;
-  try { p = peer = new window.Peer(PREFIX + code, peerOpts()); } catch (e) { return fail(T("つながりませんでした", "Could not connect")); }
-  clearTimeout(waitT); waitT = setTimeout(function () { if (peer === p && !opened) fail(T("つながりませんでした", "Could not connect")); }, 15000);
-  p.on("open", function () {
-    if (peer !== p) return;
-    opened = true; clearTimeout(waitT);
-    role = "host"; joinSeq = 0; conns = {}; seen = {}; offAt = {};
-    room = { g: G.key, code: code, host: myId, st: "lobby", cfg: { n: 10, lim: 10, lv: -1 }, q: [], s: 0, adv: {}, p: {}, a: {} };
-    room.p[myId] = { n: myName, on: true, j: 0 };
-    view = "room"; paint();
-  });
-  p.on("error", function (e) {
-    if (peer !== p || opened) return;   // 部屋ができたあとのエラー（だれかがつなぎそこねた、など）は部屋を閉じない
-    if (e && e.type === "unavailable-id" && k < 8) { try { p.destroy(); } catch (x) {} return hostCreate(k + 1); }   // そのコードは使用中 → 別のコードで
-    fail(T("つながりませんでした", "Could not connect"));
-  });
-  keepSignal(p);
-  p.on("connection", function (c) {
-    if (peer !== p) return;
-    c.on("data", function (m) { if (peer === p) hostMsg(c, m); });
-    c.on("close", function () { var id = c.ebId; if (peer === p && id && conns[id] === c) { delete conns[id]; setOff(id); push(); } });
-    c.on("error", function () {});
-  });
+  var b = bus = Bus({ topic: base() + "m", payload: "", qos: 1, retain: true }, function (t, m) { if (bus === b) hostMsg(t, m); });
+  b.sub(base() + "m"); b.sub(base() + "h");
+  b.onConnect = function () {
+    if (bus !== b) return;
+    if (role === "host") return pubMeta();   // つなぎ直したら、部屋の印を出し直す
+    if (!b.chk) b.chk = setTimeout(function () {
+      if (bus !== b) return;
+      if (b.taken && k < 6) { bus = null; b.end(); return hostCreate(k + 1); }   // そのコードは使用中 → 別のコードで
+      clearTimeout(waitT);
+      role = "host"; joinSeq = 0; seen = {}; offAt = {};
+      room = { g: G.key, code: code, host: myId, v: 0, st: "lobby", cfg: { n: 10, lim: 10, lv: -1 }, q: [], s: 0, adv: {}, p: {}, a: {} };
+      room.p[myId] = { n: myName, on: true, j: 0 };
+      pubMeta();
+      view = "room"; paint();
+    }, 1500);
+  };
+  clearTimeout(waitT); waitT = setTimeout(function () { if (bus === b && !role) fail(NG()); }, 15000);
 }
-function refuse(c, why) { send(c, { t: "no", why: why, g: room.g }); setTimeout(function () { try { c.close(); } catch (e) {} }, 800); }
-function hostMsg(c, m) {
-  if (!m || typeof m !== "object" || !room) return;
-  var id, known, old;
+function pubMeta() { if (bus && room) bus.pub(base() + "m", { host: myId, g: room.g, t: Date.now() }, { retain: true }); }
+function toGuest(id, m, o) { if (bus) bus.pub(base() + "d/" + id, m, o); }
+function hostMsg(t, m) {
+  if (!m) return;
+  if (t === "m") { if (!role && m.host && m.host !== myId && Date.now() - (+m.t || 0) < 8 * 3600000) bus.taken = true; return; }
+  if (t !== "h" || !room) return;
+  var id = cleanId(m.f), known, x;
+  if (!id || id === myId) return;
+  known = room.p[id];
   if (m.t === "hello") {
-    id = String(m.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 24); if (!id || id === myId) return;
-    known = room.p[id];
-    if (m.g !== room.g) return refuse(c, "grade");
-    if (!known && keys(room.p).length >= MAXP) return refuse(c, "full");
-    if (!known && room.st === "play" && phase().k !== "end") return refuse(c, "play");
-    old = conns[id]; conns[id] = c; c.ebId = id; seen[id] = Date.now(); delete offAt[id];
-    if (old && old !== c) { try { old.close(); } catch (e) {} }
+    if (m.g !== room.g) return toGuest(id, { t: "no", why: "grade", g: room.g });
+    if (!known && keys(room.p).length >= MAXP) return toGuest(id, { t: "no", why: "full" });
+    if (!known && room.st === "play" && phase().k !== "end") return toGuest(id, { t: "no", why: "play" });
+    seen[id] = Date.now(); delete offAt[id];
     room.p[id] = { n: cleanName(m.n) || "?", on: true, j: known ? known.j : ++joinSeq };
-    if (m.pend && typeof m.pend === "object") keys(m.pend).forEach(function (i) { var x = m.pend[i]; if (x && x.length) hostAnswer(id, +i, x[0], x[1], true); });
-    return push();
+    if (m.pend && typeof m.pend === "object") keys(m.pend).forEach(function (i) { x = m.pend[i]; if (x && x.length) hostAnswer(id, +i, x[0], x[1], true); });
+    return push(true);
   }
-  id = c.ebId; if (!id || conns[id] !== c || !room.p[id]) return;
+  if (!known) { if (m.t === "ping") toGuest(id, { t: "who" }, { qos: 0, live: true }); return; }   // 消えた人からの ping → もう一度あいさつしてもらう
   seen[id] = Date.now();
-  if (m.t === "ping") { send(c, { t: "pong", t0: m.t0, th: Date.now() }); if (!room.p[id].on) { room.p[id].on = true; delete offAt[id]; push(); } }
+  if (m.t === "ping") { toGuest(id, { t: "pong", t0: m.t0, th: Date.now(), v: room.v }, { qos: 0, live: true }); if (!known.on) { known.on = true; delete offAt[id]; push(); } }
   else if (m.t === "ans") hostAnswer(id, +m.i, m.c, m.ms);
-  else if (m.t === "bye") { delete conns[id]; if (room.st === "play") setOff(id); else delete room.p[id]; checkAdv(); push(); }
+  else if (m.t === "sync") toGuest(id, { t: "st", room: room });
+  else if (m.t === "bye") { if (room.st === "play") setOff(id); else delete room.p[id]; checkAdv(); push(); }
 }
 function setOff(id) { if (room && room.p[id] && room.p[id].on) { room.p[id].on = false; offAt[id] = Date.now(); checkAdv(); } }
 // 答えを受けとる（ホスト自身の答えもここを通る）。点＝正解で 500 ＋ 速さで最大 500
 function hostAnswer(id, i, c, ms, quiet) {
   var ph = phase();
   if (!room || room.st !== "play" || (ph.k !== "q" && ph.k !== "rev") || ph.i !== i || !room.p[id]) return;
-  if (ph.k === "rev" && Date.now() > ph.qend + 1500) return;   // 答えが出たあとに届いた分は受けつけない（通信のおくれ 1.5 秒までは待つ）
+  if (ph.k === "rev" && Date.now() > ph.qend + 2000) return;   // 答えが出たあとに届いた分は受けつけない（通信のおくれ 2 秒までは待つ）
   var a = room.a[id] || (room.a[id] = {}); if (a[i]) return;
   c = c | 0; if (c < 0 || c > 3) return;
   var lim = room.cfg.lim * 1000, q = room.q[i];
@@ -178,10 +213,13 @@ function checkAdv() {
   var ids = keys(room.p).filter(function (id) { return room.p[id].on; });
   if (ids.length && ids.every(function (id) { return room.a[id] && room.a[id][ph.i]; })) room.adv[ph.i] = Date.now();
 }
-function push() {
+// 部屋のようすを全員に配る（短い間に何回も変わったら、まとめて1回）
+function push(soon) {
   if (role !== "host" || !room) return;
-  var k; for (k in conns) send(conns[k], { t: "st", room: room });
   paint();
+  if (pushT && !soon) return;
+  clearTimeout(pushT);
+  pushT = setTimeout(function () { pushT = 0; if (role !== "host" || !room || !bus) return; room.v++; bus.pub(base() + "a", { t: "st", room: room }); }, soon ? 0 : 80);
 }
 function hostStart() {
   if (role !== "host" || !room || room.st === "play" || online() < 2) return;
@@ -189,21 +227,21 @@ function hostStart() {
   if (!list.length) list = G.entries;
   room.q = G.shuffle(list).slice(0, room.cfg.n).map(function (e) { return { w: e.w, c: G.choicesFor(e).map(function (x) { return x.w; }) }; });
   room.a = {}; room.adv = {}; room.s = Date.now(); room.st = "play";
-  push();
+  push(true);
 }
 function hostAgain() {
   if (role !== "host" || !room) return;
   keys(room.p).forEach(function (id) { if (!room.p[id].on) delete room.p[id]; });
   room.st = "lobby"; room.q = []; room.a = {}; room.adv = {}; room.s = 0;
-  push();
+  push(true);
 }
 function hostTick() {
   var t = Date.now(), ch = false;
   keys(room.p).forEach(function (id) {
     if (id === myId) return;
     var p = room.p[id];
-    if (p.on && t - (seen[id] || 0) > 9000) { setOff(id); ch = true; }
-    else if (!p.on && room.st !== "play" && t - (offAt[id] || 0) > 15000) { delete room.p[id]; delete offAt[id]; ch = true; }
+    if (p.on && t - (seen[id] || 0) > 10000) { setOff(id); ch = true; }
+    else if (!p.on && room.st !== "play" && t - (offAt[id] || 0) > 20000) { delete room.p[id]; delete offAt[id]; ch = true; }
   });
   if (room.st === "play" && phase().k === "end") { room.st = "end"; ch = true; }
   if (ch) push();
@@ -218,70 +256,67 @@ function join() {
   waiting();
   loadLib(function () { if (on && view === "wait") guestJoin(); });
 }
+// 部屋の印（m）を受けとったらホストにあいさつ（hello）し、部屋のようす（st）が届いたら入れた
 function guestJoin() {
-  var p;
-  // 自分の ID を自分で決める（サーバーに聞く手間が1回へる）
-  try { p = peer = new window.Peer(PREFIX + "g-" + rid() + rid(), peerOpts()); } catch (e) { return fail(T("つながりませんでした", "Could not connect")); }
-  clearTimeout(waitT); waitT = setTimeout(function () { if (peer === p && !role) fail(T("つながりませんでした", "Could not connect")); }, 20000);
-  p.on("open", function () { if (peer === p) link(); });
-  p.on("error", function (e) {
-    if (peer !== p) return;
-    if (role) { if (e && e.type === "peer-unavailable") lost(); return; }   // 入ったあと：ホストが見つからないときだけ、つなぎ直しを数える
-    fail(e && e.type === "peer-unavailable" ? T("その部屋は見つかりません", "Room not found") : T("つながりませんでした", "Could not connect"));
-  });
-  keepSignal(p);
+  var b = bus = Bus(null, function (t, m) { if (bus === b) guestMsg(t, m); });
+  b.sub(base() + "m"); b.sub(base() + "a"); b.sub(base() + "d/" + myId);
+  b.onConnect = function () {
+    if (bus !== b) return;
+    if (!b.find) b.find = setTimeout(function () { if (bus === b && !hostId) fail(T("その部屋は見つかりません", "Room not found")); }, 5000);
+    else if (hostId) hello();   // つなぎ直したら、もう一度あいさつ
+  };
+  clearTimeout(waitT); waitT = setTimeout(function () { if (bus === b && !role) fail(NG()); }, 25000);
 }
-function link() {
-  var p = peer, c;
-  if (!p || p.destroyed) return;
-  if (p.disconnected) { try { p.reconnect(); } catch (e) {} clearTimeout(linkT); linkT = setTimeout(function () { if (peer === p) link(); }, 1500); return; }
-  linkAt = Date.now();
-  try { c = hostConn = p.connect(PREFIX + code, { reliable: true, serialization: "json" }); } catch (e) { return lost(); }
-  c.on("open", function () { if (hostConn !== c) return; lastPong = Date.now(); send(c, { t: "hello", id: myId, n: myName, g: G.key, pend: pend }); ping(); });
-  c.on("data", function (m) { if (hostConn === c) guestMsg(m); });
-  c.on("close", function () { if (hostConn === c) lost(); });
-  c.on("error", function () {});
-}
-function ping() { lastPing = Date.now(); send(hostConn, { t: "ping", t0: lastPing }); }
-function guestMsg(m) {
-  if (!m || typeof m !== "object") return;
+function hello() { helloAt = Date.now(); if (bus) bus.pub(base() + "h", { t: "hello", n: myName, g: G.key, pend: pend }); }
+function ping() { lastPing = Date.now(); if (bus) bus.pub(base() + "h", { t: "ping", t0: lastPing }, { qos: 0, live: true }); }
+function guestMsg(t, m) {
+  if (t === "m") {   // 部屋の印
+    if (!m) { if (role) gone = gone || Date.now(); return; }   // 消えた：ホストが切れたかもしれない（しばらく様子を見る）
+    if (m.g && m.g !== G.key) return wrongGrade(m.g);
+    if (!hostId && m.host) { hostId = cleanId(m.host); helloN = 0; hello(); }
+    else if (hostId && m.host !== hostId) return fail(T("部屋が閉じられました", "The room was closed"));
+    gone = 0; return;
+  }
+  if (!m || !hostId || cleanId(m.f) !== hostId) return;   // ホスト以外から届いたものは使わない
   if (m.t === "st" && m.room) {
     if (m.room.g !== G.key) return wrongGrade(m.room.g);
+    if (room && m.room.v < room.v) return;   // 古いもの
     clearTimeout(waitT);
-    role = "guest"; room = m.room; view = "room"; tries = 0; lostNow = false; lastPong = Date.now();
+    if (!role) { lastPong = Date.now(); rtts = []; }
+    role = "guest"; room = m.room; view = "room"; gone = 0;
     var a = room.a[myId] || {}; keys(pend).forEach(function (i) { if (a[i]) delete pend[i]; });
     paint();
   } else if (m.t === "no" && m.why === "grade") wrongGrade(m.g);
   else if (m.t === "no") fail(m.why === "full" ? T("この部屋は満員です", "This room is full") : T("対戦中です。終わってから入ってください", "A game is in progress. Join after it ends"));
   else if (m.t === "pong") {
-    var t1 = Date.now(), rtt = t1 - m.t0; lastPong = t1;
-    rtts.push([rtt, m.th - (m.t0 + rtt / 2)]); if (rtts.length > 6) rtts.shift();
+    var t1 = Date.now(), rtt = t1 - m.t0; lastPong = t1; gone = 0;
+    rtts.push([rtt, m.th - (m.t0 + rtt / 2)]); if (rtts.length > 8) rtts.shift();
     off = rtts.slice().sort(function (x, y) { return x[0] - y[0]; })[0][1];   // いちばん速く返ってきた回の時計のずれを使う
-  } else if (m.t === "bye") fail(T("部屋が閉じられました", "The room was closed"));
+    if (room && m.v > room.v) bus.pub(base() + "h", { t: "sync" });   // 部屋のようすを取りのがしていたら、もらい直す
+  } else if (m.t === "who") hello();
+  else if (m.t === "bye") fail(T("部屋が閉じられました", "The room was closed"));
 }
 function wrongGrade(g) {   // ちがう級の部屋：その級のページへのボタンを出す
   var gr = GRADES[g], c0 = code;
   fail(gr ? T("この部屋は" + gr.ja + "です", "This room is for " + gr.en) : T("その部屋は見つかりません", "Room not found"),
     gr ? '<a class="btn" href="' + gr.page + "#room=" + c0 + '">' + T(gr.ja + "のページで入る", "Join on the " + gr.en + " page") + " →</a>" : "");
 }
-// ホストとの線が切れた：何回かつなぎ直してみる
-function lost() {
-  if (!peer) return;
-  if (!role) return fail(T("つながりませんでした", "Could not connect"));
-  var p = peer, c = hostConn; hostConn = null;
-  if (c) { try { c.close(); } catch (e) {} }
-  lostNow = true; tries++;
-  if (tries > 6) return fail(T("接続が切れました", "Connection lost"));
-  clearTimeout(linkT); linkT = setTimeout(function () { if (peer === p && !hostConn) link(); }, 2500);
-  paint();
-}
 function guestTick() {
   var t = Date.now();
-  if (hostConn && hostConn.open) {
-    if (t - lastPing > (rtts.length < 4 ? 700 : 2500)) ping();
-    if (t - lastPong > 9000) lost();
-  } else if (hostConn && role && t - linkAt > 10000) lost();   // つなぎ直しが10秒たっても通らない
+  if (!hostId) return;
+  if (!role) {   // あいさつの返事を待っている
+    if (t - helloAt > 4000) { if (++helloN > 4) return fail(NG()); hello(); }
+    return;
+  }
+  if (t - lastPing > (rtts.length < 4 ? 600 : 2500)) ping();
+  lostNow = t - lastPong > 6000;
+  if (gone && t - gone > 6000 && t - lastPong > 6000) return fail(T("部屋が閉じられました", "The room was closed"));
+  if (t - lastPong > 40000) return fail(T("接続が切れました", "Connection lost"));
+  // 送った答えがホストに届いていないようなら、もう一度送る
+  var ph = phase();
+  if ((ph.k === "q" || ph.k === "rev") && pend[ph.i] && !(room.a[myId] && room.a[myId][ph.i]) && t - (pendAt[ph.i] || 0) > 1500) sendAns(ph.i);
 }
+function sendAns(i) { var x = pend[i]; pendAt[i] = Date.now(); if (bus) bus.pub(base() + "h", { t: "ans", i: i, c: x[0], ms: x[1] }); }
 
 // ---------- 進み方（全員が同じ時計で同じ画面になる） ----------
 // room.s（スタートした時刻）と room.adv（全員が答えた時刻）だけから、いま何問目のどの場面かが決まる
@@ -307,7 +342,7 @@ function pick(c) {
   var ph = phase(); if (ph.k !== "q" || myAns(ph.i)) return;
   var ms = Math.max(0, now() - ph.st);
   if (role === "host") hostAnswer(myId, ph.i, c, ms);
-  else { pend[ph.i] = [c, Math.round(ms)]; send(hostConn, { t: "ans", i: ph.i, c: c, ms: ms }); paint(); }
+  else { pend[ph.i] = [c, Math.round(ms)]; sendAns(ph.i); paint(); }
 }
 // 順位：点の多い順（同じ点なら入った順）。upto 問目までの合計と、その問題で入った点
 function ranks(upto) {
@@ -410,7 +445,7 @@ function endHtml() {
 function paint() {
   if (!on) return;
   var ph = view === "room" && room ? phase() : { k: view }, key, lang = T("j", "e");
-  if (room && fxS !== room.s) { fx = {}; fxS = room.s; if (role !== "host") pend = {}; }
+  if (room && fxS !== room.s) { fx = {}; fxS = room.s; if (role !== "host") { pend = {}; pendAt = {}; } }
   if (ph.k === "lobby") key = "lobby" + JSON.stringify([room.p, room.cfg, role]);
   else if (ph.k === "count") key = "count";
   else if (ph.k === "q") key = "q" + ph.i;
@@ -457,7 +492,7 @@ function effects(ph) {
 }
 function tick() {
   if (!on) return;
-  if (room && role === "host") hostTick(); else if (peer && role === "guest") guestTick();
+  if (room && role === "host") hostTick(); else if (bus && role !== "host") guestTick();
   paint();
 }
 function onClick(ev) {
