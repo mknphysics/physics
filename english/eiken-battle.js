@@ -514,11 +514,12 @@ function paint() {
   else key = ph.k + "|" + err + errHtml;
   key += lang;
   if (key !== lastKey || !document.getElementById("eb")) {
-    var pid = ph.k + (ph.i == null ? "" : ph.i), top = pid !== lastPh;
+    var pid = ph.k + (ph.i == null ? "" : ph.i), top = pid !== lastPh, cat = top ? null : app.querySelector(".word .catclip");   // 同じ場面の書きかえでは、出ている猫ミームを残す
     lastKey = key; lastPh = pid;
     app.innerHTML = '<div id="eb" class="eb">' +
       (ph.k === "lobby" ? lobbyHtml() : ph.k === "count" ? bar() + '<div class="eb-count en" id="ebcount"></div>' : ph.k === "q" ? qHtml(ph) : ph.k === "rev" ? revHtml(ph) : ph.k === "end" ? endHtml() : ph.k === "wait" ? waitHtml() : entryHtml()) +
       '<div class="eb-net" id="ebnet" role="status" hidden>' + T("つなぎ直しています", "Reconnecting") + "</div></div>";
+    if (cat) { var wb = app.querySelector(".word"); if (wb) wb.appendChild(cat); }
     if (top) window.scrollTo(0, 0);
     if (ph.k === "entry" && top && !("ontouchstart" in window)) { var f = document.getElementById(myName ? "ebcode" : "ebname"); if (f) f.focus(); }
     effects(ph);
@@ -539,11 +540,14 @@ function effects(ph) {
   var o = G.opt();
   if (ph.k === "q" && !fx["q" + ph.i]) { fx["q" + ph.i] = 1; if (room.q[ph.i].mi && G.dokkiri) G.dokkiri(); }   // どっきり問題の演出（ゲームと同じもの）
   if (ph.k !== "q" && G.dkBgmStop) G.dkBgmStop();
+  if (ph.k !== "rev" && G.stopCat) G.stopCat();
   if (ph.k === "rev" && !fx["r" + ph.i]) {
     fx["r" + ph.i] = 1;
     var q = room.q[ph.i], mine = myRec(ph.i), ok = mine && q.c[mine[0]] === q.w, e = G.byWord[q.w];
-    if (o.sfx) { if (ok) G.sfxOk(); else G.sfxNg(); }
-    if (o.auto && e) G.say(e, "w", false, 500);
+    var clip = false;
+    if (ok) { if (o.sfx) G.sfxOk(); }
+    else if (mine || !room.cfg.fa) clip = G.miss ? G.miss() : (o.sfx && G.sfxNg(), false);   // まちがい・時間切れ：ゲームと同じ猫ミーム（先をこされただけのときは出さない）
+    if (o.auto && e) { G.say(e, "w", false, 500); if (clip && o.sfx && G.catQuiet) G.catQuiet(500, 1500); }
   }
   if (ph.k === "end" && !fx.end) {
     fx.end = 1;
