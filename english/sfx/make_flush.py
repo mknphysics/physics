@@ -1,5 +1,5 @@
 # 7分以内に花畑を完成させたとき、うんちを水で流す音（オリジナル）：
-# ザバーッと水が押しよせる音＋ゴボゴボのあわ。使い方: python3 make_flush.py out.mp3 [長さ秒] [キラキラの時刻秒]
+# ザバーッと水が押しよせる音＋ゴボゴボのあわ＋最後のキラキラ。本番: python3 make_flush.py flush.mp3 4.4 2.95（うずが消える時刻にキラキラ）
 import numpy as np, wave, subprocess, sys
 SR = 44100
 L = float(sys.argv[2]) if len(sys.argv) > 2 else 3.0

@@ -206,7 +206,7 @@
   }
   // 全滅の瞬間：うんちが一気に降ってくる
   function dump() { var old = document.getElementById(ID); if (old) old.parentNode.removeChild(old); build(true); }
-  // 間に合ったとき：画面いっぱいのきれいな水で、うんちを流す。kind = "a" 横から大波 / "b" 上から滝 / "c" うず（トイレ）
+  // 間に合ったとき：画面いっぱいのきれいな水で、うんちを流す。本番は "c" うず（光さんが選んだもの）。"a" 横から大波 / "b" 上から滝 はサンプルで見せた候補
   var flushing = false;
   function flush(kind) {
     var box = document.getElementById(ID);
