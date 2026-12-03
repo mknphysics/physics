@@ -1,0 +1,534 @@
+// =====================================================================
+//  英検 単語ゲームの「対戦」（準1級・1級で共通のファイル）
+//  ・4桁のコードで部屋に入り、同じ問題（意味を選ぶ4択）を全員同時に解く。正解と速さで点が入る
+//  ・つなぎ方：WebRTC（ブラウザーどうしを直接つなぐ）。部屋をつくった人（ホスト）の端末が進行役で、ほかの人はホストにつながる
+//    相手を見つけるところだけ PeerJS の無料サーバー（0.peerjs.com）を使う。登録や設定はいらない
+//    ライブラリ：lib/peerjs.min.js（PeerJS 1.5.5、MIT ライセンス。lib/peerjs-LICENSE.txt）
+//  ・対戦の結果は花畑の記録には入らない
+//  ・ゲーム本体（eiken-*-quiz.html）とは window.EikenGame でつながる
+// =====================================================================
+(function () {
+"use strict";
+var PREFIX = "mknphysics-eiken-vs-", LIB = "lib/peerjs.min.js?v=1.5.5";
+var GRADES = {
+  "eiken-pre1-v1": { ja: "英検準1級", en: "Eiken Grade Pre-1", page: "eiken-pre1-quiz.html" },
+  "eiken-1-v1": { ja: "英検1級", en: "Eiken Grade 1", page: "eiken-1-quiz.html" }
+};
+var COUNT = 3000;      // スタートから1問目までのカウントダウン（ミリ秒）
+var REV = 5000;        // 答えと順位を見せる時間（ミリ秒）
+var MAXP = 12;         // 1部屋の人数
+var NAME_KEY = "eiken-battle-name", ID_KEY = "eiken-battle-id";
+
+var G = null, T, esc, app;
+var on = false, view = "entry", err = "", errHtml = "", lastKey = "", lastPh = "", tickT = 0, bound = false, preCode = "";
+var peer = null, role = null, room = null, code = "", waitT = 0;
+var conns = {}, seen = {}, offAt = {}, joinSeq = 0;                                     // ホストだけが使う
+var hostConn = null, off = 0, rtts = [], lastPong = 0, lastPing = 0, pend = {}, tries = 0, lostNow = false, linkT = 0, linkAt = 0;   // ホスト以外が使う
+var fx = {}, fxS = -1;   // 効果音などを1回だけにする印（1ゲームごとに消す）
+var myId = "", myName = "";
+
+function ls(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+function rid() { var s = ""; while (s.length < 10) s += Math.random().toString(36).slice(2); return s.slice(0, 10); }
+function cleanName(s) { s = String(s == null ? "" : s).replace(/\s+/g, " ").trim(); return Array.from ? Array.from(s).slice(0, 10).join("") : s.slice(0, 10); }
+function now() { return Date.now() + off; }
+function keys(o) { return Object.keys(o || {}); }
+function send(c, m) { try { if (c && c.open) c.send(m); } catch (e) {} }
+function peerOpts() { var o = { debug: 0 }, x = window.EIKEN_BATTLE_PEER, k; if (x) for (k in x) o[k] = x[k]; return o; }   // EIKEN_BATTLE_PEER は手元で試すとき用
+
+function bind() {
+  G = window.EikenGame; if (!G) return false;
+  T = G.T; esc = G.esc; app = G.app;
+  if (bound) return true;
+  bound = true;
+  try { myId = sessionStorage.getItem(ID_KEY) || ""; } catch (e) {}
+  if (!myId) { myId = rid(); try { sessionStorage.setItem(ID_KEY, myId); } catch (e) {} }
+  myName = cleanName(ls(NAME_KEY));
+  css();
+  app.addEventListener("click", onClick);
+  app.addEventListener("change", function (ev) { if (on && ev.target.id === "eblv" && role === "host" && room) { room.cfg.lv = +ev.target.value; push(); } });
+  app.addEventListener("input", function (ev) { if (on && ev.target.id === "ebcode") ev.target.value = ev.target.value.replace(/[０-９]/g, function (d) { return String.fromCharCode(d.charCodeAt(0) - 65248); }).replace(/\D/g, "").slice(0, 4); });
+  app.addEventListener("keydown", function (ev) {
+    if (!on || ev.key !== "Enter") return;
+    if (ev.target.id === "ebcode") { ev.preventDefault(); join(); }
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (!on || view !== "room" || !room || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    if (/^[1-4]$/.test(ev.key)) pick(+ev.key - 1);
+  });
+  window.addEventListener("pagehide", function () { if (on) netOff(true); });
+  return true;
+}
+
+// ---------- 開く・閉じる ----------
+function open(c) {
+  if (!bind()) return;
+  on = true; view = "entry"; err = ""; errHtml = ""; lastKey = ""; preCode = c || "";
+  clearInterval(tickT); tickT = setInterval(tick, 100);
+  paint();
+}
+function close() {
+  netOff(); on = false; clearInterval(tickT);
+  [].forEach.call(document.querySelectorAll(".petals"), function (c) { c.parentNode.removeChild(c); });
+  try { if (/^#room=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  G.stopVoice(); G.home();
+}
+function boot() { var m = /^#room=(\d{4})$/.exec(location.hash || ""); if (m) open(m[1]); }
+function fail(msg, html) { netOff(); view = "entry"; err = msg || ""; errHtml = html || ""; lastKey = ""; paint(); }
+
+// つながりを切る（ホストなら部屋が閉じる）
+function netOff(fast) {
+  var p = peer, k;
+  clearTimeout(waitT); clearTimeout(linkT);
+  if (role === "host") for (k in conns) send(conns[k], { t: "bye" }); else send(hostConn, { t: "bye" });
+  peer = null; role = null; room = null; conns = {}; seen = {}; offAt = {}; hostConn = null; pend = {}; off = 0; rtts = []; tries = 0; lostNow = false; fx = {}; fxS = -1;
+  if (p) { if (fast) { try { p.destroy(); } catch (e) {} } else setTimeout(function () { try { p.destroy(); } catch (e) {} }, 300); }
+}
+function loadLib(cb) {
+  if (window.Peer) return cb();
+  var s = document.createElement("script"); s.src = LIB;
+  s.onload = function () { if (window.Peer) cb(); else fail(T("つながりませんでした", "Could not connect")); };
+  s.onerror = function () { fail(T("つながりませんでした", "Could not connect")); };
+  document.head.appendChild(s);
+}
+function keepSignal(p) {   // 相手を見つけるサーバーとの線が切れたら、つなぎ直す（すでにつながっている相手とはそのまま遊べる）
+  p.on("disconnected", function () {
+    setTimeout(function () { if (peer === p && !p.destroyed && p.disconnected) { try { p.reconnect(); } catch (e) {} } }, 1500);
+  });
+}
+function readName() {
+  var el = document.getElementById("ebname"), v = cleanName(el ? el.value : myName);
+  if (!v) { if (el) { el.classList.remove("bad"); void el.offsetWidth; el.classList.add("bad"); el.focus(); } return false; }
+  myName = v; try { localStorage.setItem(NAME_KEY, v); } catch (e) {}
+  return true;
+}
+function waiting() { view = "wait"; err = ""; errHtml = ""; paint(); }
+
+// ---------- ホスト（部屋をつくった人） ----------
+function create() {
+  if (!readName()) return;
+  waiting();
+  loadLib(function () { if (on && view === "wait") hostCreate(0); });
+}
+function hostCreate(k) {
+  code = String(1000 + Math.floor(Math.random() * 9000));
+  var p, opened = false;
+  try { p = peer = new window.Peer(PREFIX + code, peerOpts()); } catch (e) { return fail(T("つながりませんでした", "Could not connect")); }
+  clearTimeout(waitT); waitT = setTimeout(function () { if (peer === p && !opened) fail(T("つながりませんでした", "Could not connect")); }, 15000);
+  p.on("open", function () {
+    if (peer !== p) return;
+    opened = true; clearTimeout(waitT);
+    role = "host"; joinSeq = 0; conns = {}; seen = {}; offAt = {};
+    room = { g: G.key, code: code, host: myId, st: "lobby", cfg: { n: 10, lim: 10, lv: -1 }, q: [], s: 0, adv: {}, p: {}, a: {} };
+    room.p[myId] = { n: myName, on: true, j: 0 };
+    view = "room"; paint();
+  });
+  p.on("error", function (e) {
+    if (peer !== p || opened) return;   // 部屋ができたあとのエラー（だれかがつなぎそこねた、など）は部屋を閉じない
+    if (e && e.type === "unavailable-id" && k < 8) { try { p.destroy(); } catch (x) {} return hostCreate(k + 1); }   // そのコードは使用中 → 別のコードで
+    fail(T("つながりませんでした", "Could not connect"));
+  });
+  keepSignal(p);
+  p.on("connection", function (c) {
+    if (peer !== p) return;
+    c.on("data", function (m) { if (peer === p) hostMsg(c, m); });
+    c.on("close", function () { var id = c.ebId; if (peer === p && id && conns[id] === c) { delete conns[id]; setOff(id); push(); } });
+    c.on("error", function () {});
+  });
+}
+function refuse(c, why) { send(c, { t: "no", why: why, g: room.g }); setTimeout(function () { try { c.close(); } catch (e) {} }, 800); }
+function hostMsg(c, m) {
+  if (!m || typeof m !== "object" || !room) return;
+  var id, known, old;
+  if (m.t === "hello") {
+    id = String(m.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 24); if (!id || id === myId) return;
+    known = room.p[id];
+    if (m.g !== room.g) return refuse(c, "grade");
+    if (!known && keys(room.p).length >= MAXP) return refuse(c, "full");
+    if (!known && room.st === "play" && phase().k !== "end") return refuse(c, "play");
+    old = conns[id]; conns[id] = c; c.ebId = id; seen[id] = Date.now(); delete offAt[id];
+    if (old && old !== c) { try { old.close(); } catch (e) {} }
+    room.p[id] = { n: cleanName(m.n) || "?", on: true, j: known ? known.j : ++joinSeq };
+    if (m.pend && typeof m.pend === "object") keys(m.pend).forEach(function (i) { var x = m.pend[i]; if (x && x.length) hostAnswer(id, +i, x[0], x[1], true); });
+    return push();
+  }
+  id = c.ebId; if (!id || conns[id] !== c || !room.p[id]) return;
+  seen[id] = Date.now();
+  if (m.t === "ping") { send(c, { t: "pong", t0: m.t0, th: Date.now() }); if (!room.p[id].on) { room.p[id].on = true; delete offAt[id]; push(); } }
+  else if (m.t === "ans") hostAnswer(id, +m.i, m.c, m.ms);
+  else if (m.t === "bye") { delete conns[id]; if (room.st === "play") setOff(id); else delete room.p[id]; checkAdv(); push(); }
+}
+function setOff(id) { if (room && room.p[id] && room.p[id].on) { room.p[id].on = false; offAt[id] = Date.now(); checkAdv(); } }
+// 答えを受けとる（ホスト自身の答えもここを通る）。点＝正解で 500 ＋ 速さで最大 500
+function hostAnswer(id, i, c, ms, quiet) {
+  var ph = phase();
+  if (!room || room.st !== "play" || (ph.k !== "q" && ph.k !== "rev") || ph.i !== i || !room.p[id]) return;
+  if (ph.k === "rev" && Date.now() > ph.qend + 1500) return;   // 答えが出たあとに届いた分は受けつけない（通信のおくれ 1.5 秒までは待つ）
+  var a = room.a[id] || (room.a[id] = {}); if (a[i]) return;
+  c = c | 0; if (c < 0 || c > 3) return;
+  var lim = room.cfg.lim * 1000, q = room.q[i];
+  ms = Math.max(0, Math.min(lim, +ms || 0));
+  a[i] = [c, Math.round(ms), q.c[c] === q.w ? 500 + Math.round(500 * (1 - ms / lim)) : 0];
+  checkAdv();
+  if (!quiet) push();
+}
+// いる人が全員答えたら、時間を待たずに答えを出す
+function checkAdv() {
+  if (!room || room.st !== "play") return;
+  var ph = phase(); if (ph.k !== "q" || room.adv[ph.i] != null) return;
+  var ids = keys(room.p).filter(function (id) { return room.p[id].on; });
+  if (ids.length && ids.every(function (id) { return room.a[id] && room.a[id][ph.i]; })) room.adv[ph.i] = Date.now();
+}
+function push() {
+  if (role !== "host" || !room) return;
+  var k; for (k in conns) send(conns[k], { t: "st", room: room });
+  paint();
+}
+function hostStart() {
+  if (role !== "host" || !room || room.st === "play" || online() < 2) return;
+  var list = room.cfg.lv < 0 ? G.entries : G.lvList(room.cfg.lv);
+  if (!list.length) list = G.entries;
+  room.q = G.shuffle(list).slice(0, room.cfg.n).map(function (e) { return { w: e.w, c: G.choicesFor(e).map(function (x) { return x.w; }) }; });
+  room.a = {}; room.adv = {}; room.s = Date.now(); room.st = "play";
+  push();
+}
+function hostAgain() {
+  if (role !== "host" || !room) return;
+  keys(room.p).forEach(function (id) { if (!room.p[id].on) delete room.p[id]; });
+  room.st = "lobby"; room.q = []; room.a = {}; room.adv = {}; room.s = 0;
+  push();
+}
+function hostTick() {
+  var t = Date.now(), ch = false;
+  keys(room.p).forEach(function (id) {
+    if (id === myId) return;
+    var p = room.p[id];
+    if (p.on && t - (seen[id] || 0) > 9000) { setOff(id); ch = true; }
+    else if (!p.on && room.st !== "play" && t - (offAt[id] || 0) > 15000) { delete room.p[id]; delete offAt[id]; ch = true; }
+  });
+  if (room.st === "play" && phase().k === "end") { room.st = "end"; ch = true; }
+  if (ch) push();
+}
+
+// ---------- ホスト以外（コードで入った人） ----------
+function join() {
+  var el = document.getElementById("ebcode"), v = el ? el.value : "";
+  if (!readName()) return;
+  if (!/^\d{4}$/.test(v)) { if (el) { el.classList.remove("bad"); void el.offsetWidth; el.classList.add("bad"); el.focus(); } return; }
+  code = v; preCode = v;
+  waiting();
+  loadLib(function () { if (on && view === "wait") guestJoin(); });
+}
+function guestJoin() {
+  var p;
+  // 自分の ID を自分で決める（サーバーに聞く手間が1回へる）
+  try { p = peer = new window.Peer(PREFIX + "g-" + rid() + rid(), peerOpts()); } catch (e) { return fail(T("つながりませんでした", "Could not connect")); }
+  clearTimeout(waitT); waitT = setTimeout(function () { if (peer === p && !role) fail(T("つながりませんでした", "Could not connect")); }, 20000);
+  p.on("open", function () { if (peer === p) link(); });
+  p.on("error", function (e) {
+    if (peer !== p) return;
+    if (role) { if (e && e.type === "peer-unavailable") lost(); return; }   // 入ったあと：ホストが見つからないときだけ、つなぎ直しを数える
+    fail(e && e.type === "peer-unavailable" ? T("その部屋は見つかりません", "Room not found") : T("つながりませんでした", "Could not connect"));
+  });
+  keepSignal(p);
+}
+function link() {
+  var p = peer, c;
+  if (!p || p.destroyed) return;
+  if (p.disconnected) { try { p.reconnect(); } catch (e) {} clearTimeout(linkT); linkT = setTimeout(function () { if (peer === p) link(); }, 1500); return; }
+  linkAt = Date.now();
+  try { c = hostConn = p.connect(PREFIX + code, { reliable: true, serialization: "json" }); } catch (e) { return lost(); }
+  c.on("open", function () { if (hostConn !== c) return; lastPong = Date.now(); send(c, { t: "hello", id: myId, n: myName, g: G.key, pend: pend }); ping(); });
+  c.on("data", function (m) { if (hostConn === c) guestMsg(m); });
+  c.on("close", function () { if (hostConn === c) lost(); });
+  c.on("error", function () {});
+}
+function ping() { lastPing = Date.now(); send(hostConn, { t: "ping", t0: lastPing }); }
+function guestMsg(m) {
+  if (!m || typeof m !== "object") return;
+  if (m.t === "st" && m.room) {
+    if (m.room.g !== G.key) return wrongGrade(m.room.g);
+    clearTimeout(waitT);
+    role = "guest"; room = m.room; view = "room"; tries = 0; lostNow = false; lastPong = Date.now();
+    var a = room.a[myId] || {}; keys(pend).forEach(function (i) { if (a[i]) delete pend[i]; });
+    paint();
+  } else if (m.t === "no" && m.why === "grade") wrongGrade(m.g);
+  else if (m.t === "no") fail(m.why === "full" ? T("この部屋は満員です", "This room is full") : T("対戦中です。終わってから入ってください", "A game is in progress. Join after it ends"));
+  else if (m.t === "pong") {
+    var t1 = Date.now(), rtt = t1 - m.t0; lastPong = t1;
+    rtts.push([rtt, m.th - (m.t0 + rtt / 2)]); if (rtts.length > 6) rtts.shift();
+    off = rtts.slice().sort(function (x, y) { return x[0] - y[0]; })[0][1];   // いちばん速く返ってきた回の時計のずれを使う
+  } else if (m.t === "bye") fail(T("部屋が閉じられました", "The room was closed"));
+}
+function wrongGrade(g) {   // ちがう級の部屋：その級のページへのボタンを出す
+  var gr = GRADES[g], c0 = code;
+  fail(gr ? T("この部屋は" + gr.ja + "です", "This room is for " + gr.en) : T("その部屋は見つかりません", "Room not found"),
+    gr ? '<a class="btn" href="' + gr.page + "#room=" + c0 + '">' + T(gr.ja + "のページで入る", "Join on the " + gr.en + " page") + " →</a>" : "");
+}
+// ホストとの線が切れた：何回かつなぎ直してみる
+function lost() {
+  if (!peer) return;
+  if (!role) return fail(T("つながりませんでした", "Could not connect"));
+  var p = peer, c = hostConn; hostConn = null;
+  if (c) { try { c.close(); } catch (e) {} }
+  lostNow = true; tries++;
+  if (tries > 6) return fail(T("接続が切れました", "Connection lost"));
+  clearTimeout(linkT); linkT = setTimeout(function () { if (peer === p && !hostConn) link(); }, 2500);
+  paint();
+}
+function guestTick() {
+  var t = Date.now();
+  if (hostConn && hostConn.open) {
+    if (t - lastPing > (rtts.length < 4 ? 700 : 2500)) ping();
+    if (t - lastPong > 9000) lost();
+  } else if (hostConn && role && t - linkAt > 10000) lost();   // つなぎ直しが10秒たっても通らない
+}
+
+// ---------- 進み方（全員が同じ時計で同じ画面になる） ----------
+// room.s（スタートした時刻）と room.adv（全員が答えた時刻）だけから、いま何問目のどの場面かが決まる
+function phase() {
+  if (!room) return { k: "none" };
+  if (room.st === "lobby") return { k: "lobby" };
+  if (room.st === "end") return { k: "end" };
+  var t = now(), st = room.s + COUNT, n = room.q.length, lim = room.cfg.lim * 1000, i, end, a;
+  if (t < st) return { k: "count", left: st - t };
+  for (i = 0; i < n; i++) {
+    end = st + lim; a = room.adv ? room.adv[i] : null;
+    if (a != null && a < end) end = Math.max(a, st);
+    if (t < end) return { k: "q", i: i, st: st, end: end };
+    if (t < end + REV) return { k: "rev", i: i, qend: end, end: end + REV };
+    st = end + REV;
+  }
+  return { k: "end" };
+}
+function online() { return keys(room.p).filter(function (id) { return room.p[id].on; }).length; }
+function myAns(i) { var a = room.a && room.a[myId]; return (a && a[i]) || pend[i] || null; }
+function pick(c) {
+  if (!room) return;
+  var ph = phase(); if (ph.k !== "q" || myAns(ph.i)) return;
+  var ms = Math.max(0, now() - ph.st);
+  if (role === "host") hostAnswer(myId, ph.i, c, ms);
+  else { pend[ph.i] = [c, Math.round(ms)]; send(hostConn, { t: "ans", i: ph.i, c: c, ms: ms }); paint(); }
+}
+// 順位：点の多い順（同じ点なら入った順）。upto 問目までの合計と、その問題で入った点
+function ranks(upto) {
+  var rows = keys(room.p).map(function (id) {
+    var a = (room.a && room.a[id]) || {}, sum = 0, ok = 0, i;
+    for (i in a) if (+i <= upto) { sum += a[i][2]; if (a[i][2]) ok++; }
+    return { id: id, n: room.p[id].n, on: room.p[id].on, j: room.p[id].j, sum: sum, ok: ok, gain: a[upto] ? a[upto][2] : 0, did: !!a[upto] };
+  }).sort(function (x, y) { return y.sum - x.sum || x.j - y.j; });
+  rows.forEach(function (r, k) { r.rank = k && rows[k - 1].sum === r.sum ? rows[k - 1].rank : k + 1; });
+  return rows;
+}
+
+// ---------- 画面 ----------
+function lab(w) { var e = G.byWord[w]; return e ? G.label(e) : w; }
+function bar(mid) { return '<div class="qbar"><button type="button" class="quit" data-eb="exit" aria-label="' + T("やめる", "Quit") + '">✕</button>' + (mid || '<b class="eb-ttl">' + T("対戦", "Battle") + "</b>") + "</div>"; }
+function seg(name, cur, items) {
+  return '<div class="seg">' + items.map(function (it) { return '<button type="button" data-ebcfg="' + name + '" data-val="' + it[0] + '" aria-pressed="' + (cur === it[0]) + '">' + it[1] + "</button>"; }).join("") + "</div>";
+}
+function cfgText() {
+  var c = room.cfg;
+  return (c.lv < 0 ? T("ぜんぶの単語", "All words") : G.lvName(c.lv)) + " ・ " + c.n + T("問", " questions") + " ・ " + c.lim + T("秒", "s");
+}
+function entryHtml() {
+  return bar() + '<div class="card eb-entry">' +
+    '<label class="eb-f"><span>' + T("名前", "Name") + '</span><input id="ebname" type="text" maxlength="10" autocomplete="off" value="' + esc(myName) + '"></label>' +
+    '<button type="button" class="btn primary" data-eb="create">' + T("部屋をつくる", "Create a room") + "</button>" +
+    '<div class="eb-or"><span>' + T("または", "or") + "</span></div>" +
+    '<div class="eb-join"><input id="ebcode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000" aria-label="' + T("4桁のコード", "4-digit code") + '" value="' + esc(preCode) + '">' +
+      '<button type="button" class="btn" data-eb="join">' + T("入る", "Join") + "</button></div>" +
+    '<div class="eb-err" role="alert">' + (err ? "<p>" + esc(err) + "</p>" : "") + errHtml + "</div></div>";
+}
+function waitHtml() { return bar() + '<div class="card eb-wait"><i class="eb-spin" aria-hidden="true"></i><p>' + T("つないでいます", "Connecting") + "</p></div>"; }
+function psHtml(i) {   // 参加している人。i があれば、その問題に答えた人に ✓
+  return keys(room.p).sort(function (x, y) { return room.p[x].j - room.p[y].j; }).map(function (id) {
+    var p = room.p[id], did = i != null && ((room.a[id] && room.a[id][i]) || (id === myId && pend[i]));
+    return '<li class="' + (id === myId ? "me" : "") + (p.on ? "" : " off") + (did ? " did" : "") + '">' + (id === room.host ? '<i aria-label="' + T("ホスト", "Host") + '">★</i>' : "") + "<span>" + esc(p.n) + "</span>" + (did ? "<b>✓</b>" : "") + "</li>";
+  }).join("");
+}
+function lobbyHtml() {
+  var c = room.cfg, n = keys(room.p).length, lvN = G.lvCount(), i, opts = '<option value="-1"' + (c.lv < 0 ? " selected" : "") + ">" + T("ぜんぶの単語", "All words") + "</option>";
+  for (i = 0; i < lvN; i++) opts += '<option value="' + i + '"' + (c.lv === i ? " selected" : "") + ">" + esc(G.lvName(i)) + "</option>";
+  return bar() + '<div class="card eb-lobby">' +
+    '<div class="eb-code"><small>' + T("部屋のコード", "Room code") + '</small><b class="en">' + esc(room.code) + "</b></div>" +
+    '<ul class="eb-ps">' + psHtml() + "</ul>" +
+    (role === "host"
+      ? '<div class="opts eb-opts"><div class="opt"><span>' + T("範囲", "Words") + '</span><select id="eblv">' + opts + "</select></div>" +
+        '<div class="opt"><span>' + T("問題数", "Questions") + "</span>" + seg("n", c.n, [[5, "5"], [10, "10"], [20, "20"]]) + "</div>" +
+        '<div class="opt"><span>' + T("1問の時間", "Time per question") + "</span>" + seg("lim", c.lim, [[5, T("5秒", "5s")], [10, T("10秒", "10s")], [15, T("15秒", "15s")]]) + "</div></div>" +
+        '<button type="button" class="btn primary eb-start" data-eb="start"' + (online() < 2 ? " disabled" : "") + ">" + T("スタート", "Start") + (online() < 2 ? " <small>" + T("（2人から）", "(2 or more players)") + "</small>" : "") + "</button>"
+      : '<p class="eb-cfg">' + esc(cfgText()) + '</p><p class="note eb-w">' + T("スタートを待っています", "Waiting for the host to start") + "</p>") +
+    "</div>";
+}
+function topBar(i, upto) {
+  var n = room.q.length, me = ranks(upto).filter(function (r) { return r.id === myId; })[0];
+  return bar('<div class="prog"><i style="width:' + (100 * i / n) + '%"></i></div><span class="qnum">' + (i + 1) + " / " + n + '</span><b class="eb-sc en">' + (me ? me.sum : 0) + "</b>");
+}
+function wordHtml(q) {
+  var e = G.byWord[q.w];
+  return '<div class="word"><div class="w en" lang="en">' + esc(q.w) + '</div><div class="meta">' + (e ? '<span class="pos">' + G.posText(e) + "</span>" : "") + "</div></div>";
+}
+function qHtml(ph) {
+  var q = room.q[ph.i], mine = myAns(ph.i), lim = room.cfg.lim, el = Math.max(0, (now() - ph.st) / 1000);
+  return topBar(ph.i, ph.i - 1) + wordHtml(q) +
+    '<p class="ask">' + T("意味として正しいものはどれ？", "Which is the correct meaning?") + "</p>" +
+    '<div class="dkt nm" id="ebt" role="timer"><div class="bar"><i style="animation-duration:' + lim + "s;animation-delay:-" + el.toFixed(2) + 's"></i></div><b id="ebts"></b></div>' +
+    '<div class="choices">' + q.c.map(function (w, k) {
+      return '<button type="button" class="choice' + (mine ? (mine[0] === k ? " pick" : " dim") : "") + '" data-ebc="' + k + '"' + (mine ? " disabled" : "") + '><span class="k">' + (k + 1) + "</span>" + esc(lab(w)) + "</button>";
+    }).join("") + "</div>" +
+    '<ul class="eb-ps sm" id="ebps">' + psHtml(ph.i) + "</ul>";
+}
+function rankHtml(rows, fin) {
+  return '<ol class="eb-rank' + (fin ? " eb-fin" : "") + '">' + rows.map(function (r) {
+    return '<li class="' + (r.id === myId ? "me" : "") + (r.on ? "" : " off") + (fin && r.rank <= 3 ? " pod r" + r.rank : "") + '"><i class="en">' + r.rank + "</i><span>" + esc(r.n) + "</span>" +
+      (fin ? "<small>" + r.ok + " / " + room.q.length + "</small>" : r.gain ? '<small class="up en">+' + r.gain + "</small>" : "") + '<b class="en">' + r.sum + "</b></li>";
+  }).join("") + "</ol>";
+}
+function revHtml(ph) {
+  var q = room.q[ph.i], mine = myAns(ph.i), ans = q.c.indexOf(q.w), rows = ranks(ph.i), cnt = [0, 0, 0, 0];
+  keys(room.a).forEach(function (id) { var x = room.a[id][ph.i]; if (x && room.p[id]) cnt[x[0]]++; });
+  var ok = mine && mine[0] === ans, gain = ok ? (mine[2] != null ? mine[2] : 500 + Math.round(500 * (1 - mine[1] / (room.cfg.lim * 1000)))) : 0;
+  return topBar(ph.i, ph.i) + wordHtml(q) +
+    '<p class="eb-res ' + (ok ? "ok" : "ng") + '">' + (ok ? "○ <b class=\"en\">+" + gain + "</b>" : mine ? "×" : T("時間切れ", "Time's up")) + "</p>" +
+    '<div class="choices">' + q.c.map(function (w, k) {
+      return '<button type="button" class="choice' + (k === ans ? " ok" : mine && mine[0] === k ? " ng" : " dim") + '" disabled><span class="k">' + (k + 1) + "</span>" + esc(lab(w)) + (cnt[k] ? '<em class="eb-n en" aria-label="' + T(cnt[k] + "人", cnt[k] + " picked") + '">' + cnt[k] + "</em>" : "") + "</button>";
+    }).join("") + "</div>" + rankHtml(rows);
+}
+function ord(n) { return n + (n % 10 === 1 && n % 100 !== 11 ? "st" : n % 10 === 2 && n % 100 !== 12 ? "nd" : n % 10 === 3 && n % 100 !== 13 ? "rd" : "th"); }
+function endHtml() {
+  var n = room.q.length, rows = ranks(n), me = rows.filter(function (r) { return r.id === myId; })[0], a = (room.a && room.a[myId]) || {};
+  return bar() + '<div class="card result eb-end' + (me && me.rank === 1 && me.sum > 0 ? " perfect" : "") + '">' +
+    (me ? '<div class="big">' + T(me.rank + "<small>位 / " + rows.length + "人</small>", ord(me.rank) + "<small> of " + rows.length + "</small>") + "</div>" : "") +
+    rankHtml(rows, true) +
+    '<div class="go">' + (role === "host" ? '<button type="button" class="btn primary" data-eb="again">' + T("もう1回", "Play again") + "</button>" : "") +
+      '<button type="button" class="btn" data-eb="exit">' + T("ホームにもどる", "Back to home") + "</button></div>" +
+    '<ul class="rlist">' + room.q.map(function (q, i) {
+      var x = a[i], ok = x && q.c[x[0]] === q.w;
+      return '<li><span class="mk ' + (ok ? "o" : "x") + '">' + (ok ? "○" : "×") + '</span><b lang="en">' + esc(q.w) + "</b><span>" + esc(lab(q.w)) + "</span></li>";
+    }).join("") + "</ul></div>";
+}
+function paint() {
+  if (!on) return;
+  var ph = view === "room" && room ? phase() : { k: view }, key, lang = T("j", "e");
+  if (room && fxS !== room.s) { fx = {}; fxS = room.s; if (role !== "host") pend = {}; }
+  if (ph.k === "lobby") key = "lobby" + JSON.stringify([room.p, room.cfg, role]);
+  else if (ph.k === "count") key = "count";
+  else if (ph.k === "q") key = "q" + ph.i;
+  else if (ph.k === "rev") key = "rev" + ph.i + JSON.stringify(keys(room.a).map(function (id) { return [id, room.a[id][ph.i]]; })) + JSON.stringify(room.p);
+  else if (ph.k === "end") key = "end" + JSON.stringify([room.p, role]);
+  else key = ph.k + "|" + err + errHtml;
+  key += lang;
+  if (key !== lastKey || !document.getElementById("eb")) {
+    var pid = ph.k + (ph.i == null ? "" : ph.i), top = pid !== lastPh;
+    lastKey = key; lastPh = pid;
+    app.innerHTML = '<div id="eb" class="eb">' +
+      (ph.k === "lobby" ? lobbyHtml() : ph.k === "count" ? bar() + '<div class="eb-count en" id="ebcount"></div>' : ph.k === "q" ? qHtml(ph) : ph.k === "rev" ? revHtml(ph) : ph.k === "end" ? endHtml() : ph.k === "wait" ? waitHtml() : entryHtml()) +
+      '<div class="eb-net" id="ebnet" role="status" hidden>' + T("つなぎ直しています", "Reconnecting") + "</div></div>";
+    if (top) window.scrollTo(0, 0);
+    if (ph.k === "entry" && top && !("ontouchstart" in window)) { var f = document.getElementById(myName ? "ebcode" : "ebname"); if (f) f.focus(); }
+    effects(ph);
+  }
+  // 細かいところだけ書きかえる（カウントダウン・残り時間・答えた人の印）
+  var el;
+  if (ph.k === "count" && (el = document.getElementById("ebcount"))) { var c = String(Math.max(1, Math.ceil(ph.left / 1000))); if (el.textContent !== c) { el.textContent = c; el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); } }
+  if (ph.k === "q") {
+    var left = Math.max(0, Math.ceil((ph.end - now()) / 1000)), mine = myAns(ph.i);
+    if ((el = document.getElementById("ebts"))) el.textContent = left + T("秒", "s");
+    if ((el = document.getElementById("ebt"))) el.classList.toggle("low", left <= 3);
+    if ((el = document.getElementById("ebps"))) { var h = psHtml(ph.i); if (el.__h !== h) { el.__h = h; el.innerHTML = h; } }
+    if (mine) [].forEach.call(app.querySelectorAll(".choice"), function (b, k) { if (!b.disabled) { b.disabled = true; b.classList.add(mine[0] === k ? "pick" : "dim"); } });
+  }
+  if ((el = document.getElementById("ebnet"))) el.hidden = !(role === "guest" && lostNow);
+}
+function effects(ph) {
+  var o = G.opt();
+  if (ph.k === "rev" && !fx["r" + ph.i]) {
+    fx["r" + ph.i] = 1;
+    var q = room.q[ph.i], mine = myAns(ph.i), ok = mine && q.c[mine[0]] === q.w, e = G.byWord[q.w];
+    if (o.sfx) { if (ok) G.sfxOk(); else G.sfxNg(); }
+    if (o.auto && e) G.say(e, "w", false, 500);
+  }
+  if (ph.k === "end" && !fx.end) {
+    fx.end = 1;
+    var me = ranks(room.q.length).filter(function (r) { return r.id === myId; })[0];
+    if (me && me.rank === 1 && me.sum > 0) G.celebrate(true);
+  }
+  if (ph.k === "lobby" || ph.k === "entry") { [].forEach.call(document.querySelectorAll(".petals"), function (c) { c.parentNode.removeChild(c); }); }
+}
+function tick() {
+  if (!on) return;
+  if (room && role === "host") hostTick(); else if (peer && role === "guest") guestTick();
+  paint();
+}
+function onClick(ev) {
+  if (!on) return;
+  var t = ev.target.closest ? ev.target.closest("button,a") : null; if (!t) return;
+  var a = t.dataset.eb;
+  if (t.dataset.ebc != null) return pick(+t.dataset.ebc);
+  if (t.dataset.ebcfg && role === "host" && room && room.st !== "play") { room.cfg[t.dataset.ebcfg] = +t.dataset.val; return push(); }
+  if (a === "create") return create();
+  if (a === "join") return join();
+  if (a === "start") return hostStart();
+  if (a === "again") return hostAgain();
+  if (a === "exit") {
+    if (view === "wait") return fail("");
+    if (role === "host" && room && keys(room.p).length > 1) return G.ask(T("部屋を閉じますか？", "Close the room?"), [T("ほかの人の対戦も終わります。", "The game ends for everyone.")], T("閉じる", "Close"), close);
+    return close();
+  }
+}
+
+function css() {
+  var s = document.createElement("style");
+  s.textContent =
+    ".eb-ttl{font-size:1.05rem;font-weight:900}" +
+    ".eb-entry{display:grid;gap:14px;max-width:440px;margin:8px auto 0}" +
+    ".eb-f{display:grid;gap:4px;font-size:.82rem;font-weight:700;color:var(--sub)}" +
+    ".eb input,.eb select{font:inherit;color:var(--text);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 14px;min-height:52px;width:100%;min-width:0}" +
+    ".eb input:focus,.eb select:focus{outline:none;border-color:var(--accent)}" +
+    ".eb input.bad{border-color:var(--ng);animation:shake .35s}" +
+    ".eb select{width:auto;min-height:42px;padding:6px 12px;font-size:.9rem;font-weight:700;max-width:60%}" +
+    ".eb-or{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:.78rem}.eb-or:before,.eb-or:after{content:\"\";flex:1;height:1px;background:var(--line)}" +
+    ".eb-join{display:grid;grid-template-columns:1fr auto;gap:10px}" +
+    "#ebcode{font-family:Inter,sans-serif;font-weight:800;font-size:1.5rem;letter-spacing:.35em;text-align:center;padding-left:calc(14px + .35em)}" +
+    "#ebcode::placeholder{color:var(--line)}" +
+    ".eb-err{display:grid;gap:10px}.eb-err:empty{display:none}.eb-err p{margin:0;color:var(--ng);font-weight:700;font-size:.9rem;text-align:center}" +
+    ".eb-wait{text-align:center;padding:40px 18px;color:var(--sub);max-width:440px;margin:8px auto 0}.eb-wait p{margin:14px 0 0;font-size:.9rem}" +
+    ".eb-spin{display:inline-block;width:34px;height:34px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--accent);animation:ebspin .8s linear infinite}" +
+    "@keyframes ebspin{to{transform:rotate(360deg)}}" +
+    ".eb-lobby{display:grid;gap:16px;max-width:520px;margin:8px auto 0}" +
+    ".eb-code{text-align:center}.eb-code small{display:block;color:var(--sub);font-size:.78rem;font-weight:700}" +
+    ".eb-code b{display:block;font-weight:800;font-size:clamp(3rem,16vw,4.4rem);line-height:1.1;letter-spacing:.14em;padding-left:.14em;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}" +
+    ".eb-ps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}" +
+    ".eb-ps li{display:inline-flex;align-items:center;gap:5px;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 14px;font-weight:700;font-size:.92rem;max-width:100%}" +
+    ".eb-ps li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+    ".eb-ps li.me{border-color:var(--accent);color:var(--accent)}.eb-ps li.off{opacity:.4}.eb-ps li i{font-style:normal;color:#f5b800;font-size:.8rem}" +
+    ".eb-ps li b{color:var(--ok);font-size:.82rem}.eb-ps li.did{border-color:var(--ok);background:var(--ok-bg)}" +
+    ".eb-ps.sm{margin-top:18px;gap:6px}.eb-ps.sm li{font-size:.78rem;padding:3px 10px}" +
+    ".eb-opts{border-top:1px solid var(--line);padding-top:14px}" +
+    ".eb-start{width:100%}" +
+    ".eb-cfg{margin:0;text-align:center;font-weight:700;font-size:.92rem}.eb-w{text-align:center;margin:0}" +
+    ".eb-count{text-align:center;font-weight:800;font-size:clamp(6rem,36vw,11rem);line-height:1;padding:12vh 0;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}" +
+    ".eb-count.pop{animation:ebpop .9s ease-out both}@keyframes ebpop{0%{transform:scale(1.6);opacity:0}25%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:.5}}" +
+    ".eb-sc{font-weight:800;font-size:.95rem;color:var(--accent);font-variant-numeric:tabular-nums;min-width:2.6em;text-align:right}" +
+    ".eb .choice.pick{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}.eb .choice.pick .k{background:var(--accent);border-color:var(--accent);color:#fff}" +
+    ".eb .choice{padding-right:44px}.eb-n{position:absolute;right:12px;top:50%;transform:translateY(-50%);min-width:24px;height:24px;border-radius:999px;background:var(--text);color:var(--surface);font-style:normal;font-size:.76rem;font-weight:800;display:grid;place-items:center;padding:0 7px}" +
+    ".eb-res{text-align:center;margin:-2px 0 12px;font-weight:900;font-size:1.05rem;min-height:1.7em}.eb-res.ok{color:var(--ok)}.eb-res.ng{color:var(--ng)}" +
+    ".eb-rank{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:6px;text-align:left}" +
+    ".eb-rank li{display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 14px;font-size:.92rem;font-weight:700}" +
+    ".eb-rank li>i{font-style:normal;font-weight:800;color:var(--sub);text-align:center}.eb-rank li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
+    ".eb-rank li b{font-weight:800;font-variant-numeric:tabular-nums;min-width:3.2em;text-align:right}.eb-rank small{color:var(--sub);font-weight:700;font-size:.78rem}.eb-rank small.up{color:var(--ok)}" +
+    ".eb-rank li.me{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface))}.eb-rank li.off{opacity:.45}" +
+    ".eb-rank li.pod>i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:.82rem}" +
+    ".eb-rank li.r1>i{background:#f5b800}.eb-rank li.r2>i{background:#9aa5bf}.eb-rank li.r3>i{background:#c98a4b}" +
+    ".eb-end .go{margin-top:18px}.eb-end .rlist{text-align:left}.eb-end .rlist li{grid-template-columns:18px minmax(0,auto) 1fr}" +
+    ".eb-net{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;background:var(--text);color:var(--surface);border-radius:999px;padding:8px 18px;font-size:.84rem;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25)}" +
+    "@media (prefers-reduced-motion:reduce){.eb-count.pop,.eb input.bad{animation:none}}";
+  document.head.appendChild(s);
+}
+
+window.EikenBattle = {
+  open: open, boot: boot,
+  active: function () { return on; },
+  render: function () { lastKey = ""; paint(); }
+};
+})();

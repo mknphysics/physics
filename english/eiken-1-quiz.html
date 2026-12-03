@@ -54,6 +54,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .btn{min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:1rem;padding:10px 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--text)}
 .btn.primary{border:0;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 20px rgba(79,124,255,.28)}
 .btn.weakb{border-color:var(--weak);color:var(--weak);background:var(--weak-bg)}
+.btn.battleb{grid-column:1/-1;border-color:var(--accent);color:var(--accent)}
 .btn[disabled]{opacity:.45;cursor:default;box-shadow:none}
 .btn small{font-weight:500;font-size:.78rem;opacity:.85}
 h2{font-size:1.02rem;margin:28px 0 10px}
@@ -525,6 +526,7 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 <script src="eiken-1-data.js"></script>
 <script src="eiken-1-cloze.js"></script>
 <script src="eiken-1-kyotsu.js?v=5"></script>
+<script src="eiken-battle.js?v=1"></script>
 <script>
 (function () {
 "use strict";
@@ -1048,7 +1050,8 @@ function home() {
       (CZ_ANY ? '<div class="modes"><span>' + T("問題の形", "Question type") + "</span>" + seg("mode", [["mean", T("意味を選ぶ", "Choose the meaning")], ["cloze", T("例文の空所に入る単語を選ぶ", "Fill in the blank")]]) + "</div>" : "") +
       (isCz() && czN < entries.length ? '<p class="note">' + T("空所テストは、いま " + czN + " 語ぶん（花畑の順に " + czN + " 語目まで）できています。残りも順に追加していきます。", "Fill-in-the-blank questions are ready for " + czN + " words so far; the rest are being added in order.") + "</p>" : "") +
       '<div class="go"><button type="button" class="btn primary" id="auto"' + (left ? "" : " disabled") + ">" + T("スタート", "Start") + " <small>" + (left ? T("（おまかせ " + Math.min(opt.num, left) + " 問）", "(" + Math.min(opt.num, left) + " questions)") : T("（ぜんぶ花になりました）", "(all flowers)")) + "</small></button>" +
-      '<button type="button" class="btn weakb" id="weak"' + (weak.length ? "" : " disabled") + ">" + T("苦手だけ", "Weak words only") + " <small>" + weak.length + T("語", "") + "</small></button></div>" +
+      '<button type="button" class="btn weakb" id="weak"' + (weak.length ? "" : " disabled") + ">" + T("苦手だけ", "Weak words only") + " <small>" + weak.length + T("語", "") + "</small></button>" +
+      (window.EikenBattle ? '<button type="button" class="btn battleb" id="battle">' + T("対戦", "Battle") + "</button>" : "") + "</div>" +
       '<p class="note">' + T("2回続けて正解すると花になり、花になった単語はもう出ません。", "Two correct answers in a row make a flower, and flowers are not asked again.") + "</p></div>" +
     "<h2>" + T("単語の花畑", "Word garden") + "</h2>" +
     '<p class="note gnote">' + T("1マスが1語。正解すると 種 → 芽 → つぼみ → 花 と育ちます。", "Each square is one word. Words grow seed → sprout → bud → flower as you answer correctly.") + "</p>" +
@@ -1147,6 +1150,7 @@ app.addEventListener("click", function (ev) {
     var y = window.scrollY; home(); window.scrollTo(0, y); return;
   }
   if (t.dataset.fin) return grandFinale(t.dataset.fin);
+  if (t.id === "battle") return window.EikenBattle.open();
   if (t.id === "auto") return start(pickAuto(opt.num), "auto");
   if (t.id === "weak") return start(shuffle(pool(entries).filter(isWeak)).slice(0, 20), "fixed");
   if (t.dataset.lv) {   // Level を開く・閉じる
@@ -1853,10 +1857,16 @@ function applyLang() {
 document.getElementById("lang").onclick = function () {
   lang = lang === "en" ? "ja" : "en";
   try { localStorage.setItem(LANG_KEY, lang); } catch (e) {}
-  applyLang(); if (!round) home(); else if (!round.cur) home(); else { var a = round.answered; if (!a) question(); }
+  applyLang(); if (window.EikenBattle && window.EikenBattle.active()) return window.EikenBattle.render();
+  if (!round) home(); else if (!round.cur) home(); else { var a = round.answered; if (!a) question(); }
 };
 applyLang();
+// 対戦（4桁のコードで部屋に入る）：中身は eiken-battle.js。ここはゲームの部品をわたすだけ
+window.EikenGame = { key: KEY, T: T, esc: esc, app: app, entries: entries, byWord: byWord, choicesFor: choicesFor, label: label, posText: posText, shuffle: shuffle, lvList: lvList, lvName: lvName,
+  lvCount: function () { return setIds.reduce(function (m, s) { return Math.max(m, lvOf(s) + 1); }, 0); },
+  opt: function () { return opt; }, sfxOk: sfxOk, sfxNg: sfxNg, say: say, stopVoice: stopVoice, celebrate: celebrate, ask: ask, home: home };
 home();
+if (window.EikenBattle) window.EikenBattle.boot();
 pooDoomCheck(); rushSync(); setInterval(function () { pooDoomCheck(); rushSync(); }, 250);
 })();
 </script>
