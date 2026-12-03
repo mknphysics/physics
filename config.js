@@ -13,6 +13,9 @@ const CONFIG = {
   // ↓↓↓ Googleスプレッドシートを「ウェブに公開（CSV）」したURL ↓↓↓
   sheetCsvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQc0YLa2m16LuWB4iHzAj3BDn2nthRvx7Bm7GwQcZsVfzEyHlWSDk2GLQsEhIqsmI9VdMXOMPoX6B70/pub?gid=1816583427&single=true&output=csv",
 
+  // 質問箱の「質問への回答」：スプレッドシートの「回答」タブ（ウェブに公開したCSV）
+  answersCsvUrl: "https://docs.google.com/spreadsheets/d/e/2PACX-1vQc0YLa2m16LuWB4iHzAj3BDn2nthRvx7Bm7GwQcZsVfzEyHlWSDk2GLQsEhIqsmI9VdMXOMPoX6B70/pub?gid=390186708&single=true&output=csv",
+
   // ↓↓↓ 質問箱：Apps Scriptを「ウェブアプリ」としてデプロイしたURLを貼ります ↓↓↓
   // 空のままだと「準備中」と表示されます。（やり方は 使い方ガイド.md の「質問箱」）
   questionUrl: "https://script.google.com/macros/s/AKfycbzTRMAtQgEXKkmxsSEvKpAjhOmPvIidU2UEJ8Z5sslN5gSkRO6vfw96nw0YQoX22LEc/exec",

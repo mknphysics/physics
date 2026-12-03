@@ -64,6 +64,14 @@ const ENTRY_ICONS = {
 const PLAY = `<svg viewBox="0 0 16 16" fill="currentColor"><path d="M3 1.5v13L14 8z"/></svg>`;
 
 const data = { items: [], loaded: false, error: false, commitTime: null, changelog: [] };
+// 質問の返信内容について（送るのは日本語のほう）
+const REPLY_CHOICES = [
+  ["匿名という形で公開してよい", "OK to publish anonymously"],
+  ["ニックネームをつけて公開してよい", "OK to publish with a nickname"],
+  ["実名で公開してよい", "OK to publish with my real name"],
+  ["直接またはメールで自分にだけ返してほしい", "Reply only to me (in person or by email)"],
+];
+let answersCache = null; // 質問への回答（loadAnswers）
 const $ = (id) => document.getElementById(id);
 // 保存場所の名前など（最初のページ表示より前に決めておく）
 const WORD_KEY = "physics-hp-word";
@@ -304,7 +312,7 @@ function route() {
   if (page === "exams") view.innerHTML = examsPage(arg);
   else if (page === "anime" && arg) view.innerHTML = animeCategoryPage(arg);
   else if (page === "anime") view.innerHTML = animePage();
-  else if (page === "ask") { view.innerHTML = askPage(); bindAsk(); }
+  else if (page === "ask") { view.innerHTML = askPage(); bindAsk(); loadAnswers(); }
   else if (page === "updates") view.innerHTML = updatesPage();
   else if (page === "links") view.innerHTML = linksPage();
   else if (page === "other") view.innerHTML = arg ? otherSubjectPage(arg) : otherPage();
@@ -721,13 +729,6 @@ function otherFieldsPage(c, fcfg, base, parts, otherSubs) {
 }
 
 // ---------- 質問箱 ----------
-// 質問の返信内容について（送るのは日本語のほう）
-const REPLY_CHOICES = [
-  ["匿名という形で公開してよい", "OK to publish anonymously"],
-  ["ニックネームをつけて公開してよい", "OK to publish with a nickname"],
-  ["実名で公開してよい", "OK to publish with my real name"],
-  ["直接またはメールで自分にだけ返してほしい", "Reply only to me (in person or by email)"],
-];
 function askPage() {
   const GRADES = ["中1", "中2", "中3", "高1", "高2", "高3", "浪人", "社会人", "その他"];
   const cats = [...CONFIG.categories, "その他"];
@@ -778,7 +779,41 @@ function askPage() {
       <div id="ask-result"></div>
       <div><button class="btn" type="submit" ${ready ? "" : "disabled"}>${L("送信する", "Send")}</button></div>
     </form>
+  </div></section>
+  <section class="section" id="answers" hidden><div class="wrap">
+    <div class="section-title"><h2>${L("質問への回答", "Answers")}</h2></div>
+    <div class="answers" id="answer-list"></div>
   </div></section>`;
+}
+
+// 質問への回答：スプレッドシートの「回答」タブ（日付・分野・質問・回答・名前）。1件もなければ項目ごと出さない
+async function loadAnswers() {
+  const url = (CONFIG.answersCsvUrl || "").trim();
+  if (!url) return;
+  try {
+    if (!answersCache) {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error(res.status);
+      const text = await res.text();
+      if (text.trim().startsWith("<")) throw new Error("not published");
+      const [head = [], ...rows] = parseCSV(text);
+      const col = (name) => head.findIndex((h) => h.trim() === name);
+      const c = { date: col("日付"), cat: col("分野"), q: col("質問"), a: col("回答"), name: col("名前") };
+      const v = (r, k) => (c[k] >= 0 ? String(r[c[k]] || "").trim() : "");
+      answersCache = rows.map((r) => ({ date: parseDate(v(r, "date")), dateText: v(r, "date"), cat: v(r, "cat"), q: v(r, "q"), a: v(r, "a"), name: v(r, "name") }))
+        .filter((x) => x.q && x.a)
+        .sort((x, y) => (y.date || 0) - (x.date || 0));
+    }
+  } catch (e) { console.warn("回答を読めませんでした", e); answersCache = []; }
+  const box = $("answers"), list = $("answer-list");
+  if (!box || !list || !answersCache.length) return;
+  const day = (x) => (x.date ? `${x.date.getFullYear()}/${x.date.getMonth() + 1}/${x.date.getDate()}` : x.dateText);
+  list.innerHTML = answersCache.map((x) => `<details class="answer">
+      <summary><span class="answer-q">${esc(x.q)}</span>
+        <span class="answer-meta">${[x.name || L("匿名", "Anonymous"), x.cat ? catName(x.cat) : "", day(x)].filter(Boolean).map(esc).join("　")}</span></summary>
+      <div class="answer-a">${esc(x.a)}</div>
+    </details>`).join("");
+  box.hidden = false;
 }
 
 function bindAsk() {
