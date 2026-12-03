@@ -65,7 +65,7 @@
     // 7分タイマー：大きめ・おどろおどろしい（黒っぽい血の色、赤く光る明朝の数字、下から血がしたたる、ときどきチラつく）
     "#" + TID + "{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:2147483000;pointer-events:none;display:flex;align-items:center;gap:8px;padding:6px 16px 7px 10px;border-radius:12px;background:radial-gradient(ellipse at 50% 0%,#5e0b0b,#1c0303 72%);border:2px solid #7a0e0e;color:#ff4636;font:900 30px/1 'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',Georgia,serif;font-variant-numeric:tabular-nums;letter-spacing:.05em;text-shadow:0 0 6px #ff2a1a,0 0 18px rgba(255,30,10,.85);box-shadow:0 0 0 1px #000,0 5px 20px rgba(110,0,0,.8),0 0 34px rgba(200,0,0,.5),inset 0 0 16px rgba(0,0,0,.85)}" +
     "#" + TID + " i{display:block;width:30px;height:30px;background:url(\"" + SVG + "\") center/contain no-repeat;filter:drop-shadow(0 0 5px rgba(255,40,20,.95)) saturate(.7) brightness(.85)}" +
-    "#" + TID + " em{font-style:normal;font-size:13px;line-height:1.15;letter-spacing:.14em;color:#ecc8b4;text-shadow:0 0 6px rgba(255,40,20,.95);text-align:center}" +
+    "#" + TID + " em{font-style:normal;font-size:13px;line-height:1.15;letter-spacing:.14em;color:#ecc8b4;text-shadow:0 0 6px rgba(255,40,20,.95);text-align:center;white-space:nowrap}" +
     "#" + TID + " b{display:block;min-width:2.6em;text-align:center}" +
     "#" + TID + "::before,#" + TID + "::after{content:'';position:absolute;top:calc(100% - 1px);width:7px;height:4px;background:linear-gradient(#7a0e0e,#b3140f);border-radius:0 0 5px 5px}" +
     "#" + TID + "::before{left:20%}#" + TID + "::after{left:71%;width:5px}" +
@@ -178,7 +178,7 @@
     var d = has() && due(), t = document.getElementById(TID);
     if (!d) { if (t) t.parentNode.removeChild(t); fx(AID, false); fx(CID, false); if (tick) { clearInterval(tick); tick = null; } return; }
     css();
-    if (!t) { t = document.createElement("div"); t.id = TID; t.setAttribute("aria-hidden", "true"); var en = false; try { en = localStorage.getItem("physics-hp-lang") === "en"; } catch (e) {} t.innerHTML = "<i></i><em>" + (en ? "WIPE<br>OUT IN" : "全滅<br>まで") + "</em><b></b>"; document.documentElement.appendChild(t); }
+    if (!t) { t = document.createElement("div"); t.id = TID; t.setAttribute("aria-hidden", "true"); var en = false; try { en = localStorage.getItem("physics-hp-lang") === "en"; } catch (e) {} t.innerHTML = "<i></i><em>" + (en ? "GARDEN<br>WIPEOUT IN" : "花畑<br>全滅まで") + "</em><b></b>"; document.documentElement.appendChild(t); }
     var left = Math.max(0, Math.ceil((d.t + LIMIT - Date.now()) / 1000)), tx = Math.floor(left / 60) + ":" + ("0" + left % 60).slice(-2);
     if (t.lastChild.textContent !== tx) t.lastChild.textContent = tx;
     var hot = left <= 60 ? "hot" : ""; if (t.className !== hot) t.className = hot;
