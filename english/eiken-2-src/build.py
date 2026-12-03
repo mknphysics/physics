@@ -52,7 +52,13 @@ def check_ex(where, w, en, ja, label):
     if not ja or re.search(r"[A-Za-z]{3,}", re.sub(JA_OK, "", ja)): err(where, label + "の訳がないか、英語が残っている: " + w)
     if re.search(r"Yoshida|ヨシダ|吉田", en + ja): err(where, "Yoshi / ヨッシー と書く: " + w)
     if re.search(r"Duo|Yoshi", en) and re.search(r"\b(he|him|his|himself|she|her|hers|herself)\b", en, re.I): err(where, "デュオとヨッシーに he / she を使わない（名前で書く）: " + w)
-for f in sorted(glob.glob(os.path.join(here, "p[0-9][0-9][0-9].txt"))):
+# ONLY=020-046 のように書くと、そのページのファイルだけを読んで調べる（手分けして書くとき用。python3 build.py --check といっしょに）
+ONLY = os.environ.get("ONLY")
+def _only(f):
+    if not ONLY: return True
+    a, b = (ONLY.split("-") + [ONLY])[:2]
+    return int(a) <= int(os.path.basename(f)[1:4]) <= int(b)
+for f in sorted(x for x in glob.glob(os.path.join(here, "p[0-9][0-9][0-9].txt")) if _only(x)):
     pg = int(os.path.basename(f)[1:4]); cur = None
     for n, line in enumerate(open(f, encoding="utf8"), 1):
         line = line.rstrip("\n")
@@ -158,7 +164,7 @@ for i, (ja, en) in enumerate(FIELDS):
 assert sum(L[2] for L in LV) == len(order)
 assert set(order[:n_main]) == set(w for w, _ in heads["main"])
 out += "window.EIKEN_2 = " + json.dumps({"words": order, "data": done, "ukTts": [], "lv": LV}, ensure_ascii=False, separators=(",", ":")) + ";\n"
-if "--check" not in sys.argv: open(os.path.join(here, "..", "eiken-2-data.js"), "w", encoding="utf8").write(out)
+if "--check" not in sys.argv and not ONLY: open(os.path.join(here, "..", "eiken-2-data.js"), "w", encoding="utf8").write(out)
 print("OK: %d / %d 語（本文 %d 語、分野別の専門用語 %d 語）" % (len(done), len(order), sum(1 for w in entries if page_of[w] < 300), sum(1 for w in entries if page_of[w] >= 300)))
 print("派生語・類義語・反意語: %d 個" % sum(len(e["rel"]) for e in entries.values()))
 nm2 = sum(1 for w in entries if len(entries[w]["mean"].split("；")) > 1)
