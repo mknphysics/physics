@@ -49,6 +49,7 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .bar .b-m{background:var(--ok)}.bar .b-l{background:var(--accent);opacity:.55}
 .bar-note{margin:8px 0 0;font-size:.78rem;color:var(--sub)}
 .go{display:grid;gap:10px;margin-top:16px}
+.result .nxset.top{width:100%;margin:2px 0 14px}
 @media(min-width:560px){.go{grid-template-columns:1.4fr 1fr}}
 .btn{min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--surface);font-weight:700;font-size:1rem;padding:10px 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;color:var(--text)}
 .btn.primary{border:0;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 20px rgba(79,124,255,.28)}
@@ -1071,6 +1072,12 @@ function home() {
 
 // ---------- 花畑のリセット（すべて・Level だけ・1つの花畑だけ） ----------
 var rsOpen = false, rsSet = null, rsLv = 0;
+// 花畑 s のあとで、まだ花になっていない単語がある花畑（最後まで行ったら1つ目から探す）。なければ -1
+function nextSet(s) {
+  var i = setIds.indexOf(s), k, c;
+  for (k = 1; k <= setIds.length; k++) { c = setIds[(i + k) % setIds.length]; if (c !== s && todo(pool(setList(c))).length) return c; }
+  return -1;
+}
 function setList(s) { return entries.filter(function (e) { return e.set === s; }); }
 function lvList(i) { return entries.filter(function (e) { return lvOf(e.set) === i; }); }
 function played(list) { return list.filter(function (e) { return rec(e)[2] > 0; }).length; }
@@ -1148,7 +1155,7 @@ app.addEventListener("click", function (ev) {
   }
   if (t.dataset.set) {   // 花畑：まだ花になっていない単語だけを出す。ぜんぶ花なら、リセットするかどうかを聞く
     var sid = +t.dataset.set, rest = todo(pool(setList(sid)));
-    if (rest.length) return start(shuffle(rest), "fixed");
+    if (rest.length) { start(shuffle(rest), "fixed"); round.set = sid; return; }
     if (!pool(setList(sid)).length) return ask(T("花畑 " + (sid + 1) + " の空所テストは準備中です", "Fill-in-the-blank questions for field " + (sid + 1) + " are not ready yet"), [T("いまは「問題の形」を「意味を選ぶ」にすると練習できます。", "Switch the question type to \"Choose the meaning\" to practice this field.")]);
     return ask(T("花畑 " + (sid + 1) + " は完成しています", "Field " + (sid + 1) + " is complete"),
       [T("花になった単語は出題されません。", "Words that have become flowers are not asked again."), T("もう一度練習したいときは、この花畑をリセットしてください（次の画面で確認してから消します）。", "To practice it again, reset this field (you will be asked to confirm on the next screen).")],
@@ -1157,7 +1164,11 @@ app.addEventListener("click", function (ev) {
   if (t.dataset.rs) return askReset(t.dataset.rs, t.dataset.rs === "set" ? rsSet : t.dataset.rs === "lv" ? rsLv : 0);
   if (t.dataset.say) return say(byWord[t.dataset.say], "w");
   if (t.id === "quit" || t.id === "home") return home();
-  if (t.id === "again") return start(round.kind === "auto" ? pickAuto(opt.num) : shuffle(todo(pool(round.base))), round.kind);
+  if (t.id === "again") { var ps = round.set; start(round.kind === "auto" ? pickAuto(opt.num) : shuffle(todo(pool(round.base))), round.kind); round.set = ps; return; }
+  if (t.dataset.nset) {   // 結果画面の「次の花畑へ」
+    var ns = +t.dataset.nset, r2 = todo(pool(setList(ns)));
+    if (r2.length) { start(shuffle(r2), "fixed"); round.set = ns; } return;
+  }
   if (t.dataset.choice) return answer(+t.dataset.choice);
   if (t.id === "next" || t.id === "next2") return next();
   if (t.id === "sayw" || t.id === "sayw2") return say(round.cur, "w");
@@ -1393,7 +1404,10 @@ function result() {
     poo = pooField(pooSets);
   }
   var perfect = rate === 1, flowers = entries.filter(function (e) { return stage(e) === 3; }).length;
-  var restN = todo(pool(cur.kind === "auto" ? entries : cur.base)).length;   // 「もう1回」で出せる単語の数（花になった単語は出ない）
+  var restN = todo(pool(cur.kind === "auto" ? entries : cur.base)).length;
+  // 花畑の回で、その花畑がぜんぶ花になったら「次の花畑へ」を上と下に出す
+  var nxs = cur.set != null && !todo(pool(setList(cur.set))).length ? nextSet(cur.set) : -1;
+  var nxBtn = function (cls) { return nxs < 0 ? "" : '<button type="button" class="btn primary nxset' + cls + '" data-nset="' + nxs + '">' + T("次の花畑へ", "Next field") + " <small>" + T("（花畑 " + (nxs + 1) + "）", "(Field " + (nxs + 1) + ")") + "</small> →</button>"; };   // 「もう1回」で出せる単語の数（花になった単語は出ない）
   // この回で新しく完成した花畑と Level
   var dn = doneNow(), newSets = setIds.filter(function (s) { return dn.set[s] && !cur.done0.set[s]; }), newLv = [];
   dn.lv.forEach(function (d, i) { if (d && !cur.done0.lv[i]) newLv.push(i); });
@@ -1407,13 +1421,13 @@ function result() {
   var crown = perfect ? '<div class="crown">' + [0, 1, 2, 3, 4].map(function (k) { return '<i class="g g3 c' + k + '" aria-hidden="true"></i>'; }).join("") + '</div><p class="ttl">' + T("全問正解！", "Perfect score!") + "</p>" : "";
   var pooSetTxt = Object.keys(pooSets).map(function (k) { return +k + 1; }).sort(function (a, b) { return a - b; });
   var pooHtml = poo ? pooBox(T("花畑 " + pooSetTxt.join("・") + " の " + poo + " 語が、まるごとうんちになった…", "All " + poo + " words in field " + pooSetTxt.join(", ") + " turned into poop…")) : "";
-  app.innerHTML = '<div class="card result' + (perfect ? " perfect" : "") + '">' + pooHtml + cmp + crown + '<div class="big">' + r + " <small>/ " + n + "</small></div>" + comboHtml(true) + "<p>" + msg + "</p>" +
+  app.innerHTML = '<div class="card result' + (perfect ? " perfect" : "") + '">' + pooHtml + cmp + nxBtn(" top") + crown + '<div class="big">' + r + " <small>/ " + n + "</small></div>" + comboHtml(true) + "<p>" + msg + "</p>" +
       '<div class="gsum">' + G.icon("acknowledge", round.bloom ? 3 : round.bud ? 2 : 1) + "<span>" + (round.bloom ? T("この回で " + round.bloom + " 本の花がさきました", round.bloom + " new flower" + (round.bloom > 1 ? "s" : "") + " this round") : round.bud ? T("この回で " + round.bud + " 本がつぼみになりました（次も正解すると花）", round.bud + " bud" + (round.bud > 1 ? "s" : "") + " this round (one more correct answer makes a flower)") : T("花畑を育てよう", "Keep growing your garden")) + "<small>" + T("花畑 " + flowers + " / " + D.words.length + " 本", "Garden: " + flowers + " / " + D.words.length + " flowers") + "</small></span></div></div>" +
     '<ul class="rlist">' + round.log.map(function (x) {
       return '<li><span class="mk ' + (x.ok ? "o" : "x") + '">' + (x.ok ? "○" : "×") + '</span><b lang="en">' + gIcon(x.e) + esc(x.e.w) + "</b><span>" + esc(label(x.e, x.mi)) + kyoTag(x.e.w) + (x.timeUp ? '<small class="pk">' + T("時間切れ", "Time's up") + "</small>" : "") + (!x.ok && x.pick ? '<small class="pk">' + T("選んだ答え：", "You chose: ") + '<b lang="en">' + esc(x.pick.w) + "</b>" + kyoTag(x.pick.w) + "</small>" : "") + "</span>" + favHtml(x.e.w, true) + "</li>";
     }).join("") + "</ul>" +
     (restN || cur.kind !== "auto" ? "" : '<p class="note">' + T("ぜんぶの単語が花になりました。もう一度練習したいときは、ホームの「花畑のリセット」を使ってください。", "Every word is a flower now. To practice again, use \"Reset the garden\" on the home screen.") + "</p>") +
-    '<div class="go">' + (restN ? '<button type="button" class="btn primary" id="again">' + T("もう1回", "Play again") + (cur.kind === "auto" ? "" : " <small>" + T("（残り " + restN + " 語）", "(" + restN + " left)") + "</small>") + "</button>" : "") + '<button type="button" class="btn' + (restN ? "" : " primary") + '" id="home">' + T("ホームにもどる", "Back to home") + "</button></div>";
+    '<div class="go">' + nxBtn("") + (restN ? '<button type="button" class="btn' + (nxs < 0 ? " primary" : "") + '" id="again">' + T("もう1回", "Play again") + (cur.kind === "auto" ? "" : " <small>" + T("（残り " + restN + " 語）", "(" + restN + " left)") + "</small>") + "</button>" : "") + '<button type="button" class="btn' + (restN || nxs >= 0 ? "" : " primary") + '" id="home">' + T("ホームにもどる", "Back to home") + "</button></div>";
   round.answered = true; round.flipped = false;
   window.scrollTo(0, 0);
   if (poo) pooRain();
