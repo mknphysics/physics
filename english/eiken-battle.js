@@ -161,7 +161,7 @@ function hostCreate(k) {
       if (b.taken && k < 6) { bus = null; b.end(); return hostCreate(k + 1); }   // そのコードは使用中 → 別のコードで
       clearTimeout(waitT);
       role = "host"; joinSeq = 0; seen = {}; offAt = {};
-      room = { g: G.key, code: code, host: myId, v: 0, st: "lobby", cfg: { n: 10, lim: 10, lv: -1, sd: 0, alt: 0 }, q: [], s: 0, adv: {}, nx: {}, p: {}, a: {} };
+      room = { g: G.key, code: code, host: myId, v: 0, st: "lobby", cfg: { n: 10, lim: 10, lv: -1, sd: 0, alt: 0, fa: 0 }, q: [], s: 0, adv: {}, nx: {}, p: {}, a: {} };
       room.p[myId] = { n: myName, on: true, j: 0 };
       pubMeta();
       view = "room"; paint();
@@ -204,17 +204,18 @@ function hostAnswer(id, i, c, ms, quiet) {
   c = c | 0; if (c < 0 || c > 3) return;
   var lim = room.cfg.lim * 1000, q = room.q[i];
   ms = Math.max(0, Math.min(lim, +ms || 0));
+  if (room.cfg.fa && room.adv[i] != null && keys(room.a).some(function (k) { return room.a[k][i] && room.a[k][i][1] < ms; })) return;   // 早押し：締め切ったあとは、締め切った人より先に押していた答え（通信でおくれて届いたもの）だけ受けつける
   a[i] = [c, Math.round(ms), q.c[c] === q.w ? 500 + Math.round(500 * (1 - ms / lim)) : 0];
   dq.push(["a", id, i, a[i]]);
   checkAdv();
   if (!quiet) pushD();
 }
-// いる人が全員答えたら、時間を待たずに答えを出す
+// いる人が全員答えたら（早押し＝cfg.fa なら、だれか1人が答えたら）、時間を待たずに答えを出す
 function checkAdv() {
   if (!room || room.st !== "play") return;
   var ph = phase(); if (ph.k !== "q" || room.adv[ph.i] != null) return;
   var ids = keys(room.p).filter(function (id) { return room.p[id].on; });
-  if (ids.length && ids.every(function (id) { return room.a[id] && room.a[id][ph.i]; })) { room.adv[ph.i] = Date.now(); dq.push(["adv", ph.i, room.adv[ph.i]]); }
+  if (ids.length && ids[room.cfg.fa ? "some" : "every"](function (id) { return room.a[id] && room.a[id][ph.i]; })) { room.adv[ph.i] = Date.now(); dq.push(["adv", ph.i, room.adv[ph.i]]); }
 }
 // 部屋のようすを全員に配る（短い間に何回も変わったら、まとめて1回）
 // push＝部屋のようすをまるごと（人の出入り・設定・スタートなど）。pushD＝変わったところだけ（答え・全員が答えた・次へ）。
@@ -362,13 +363,14 @@ function phase() {
     if (t < end) return { k: "q", i: i, st: st, end: end };
     var re = end + REV, nx = room.nx ? room.nx[i] : null;   // nx＝ホストが「次へ」を押した時刻
     if (nx != null && nx < re) re = Math.max(nx, end);
-    if (t < re) return { k: "rev", i: i, qend: end, end: re };
+    if (t < re) return { k: "rev", i: i, st: st, qend: end, end: re };
     st = re;
   }
   return { k: "end" };
 }
 function online() { return keys(room.p).filter(function (id) { return room.p[id].on; }).length; }
 function myAns(i) { var a = room.a && room.a[myId]; return (a && a[i]) || pend[i] || null; }
+function myRec(i) { return room.cfg.fa ? (room.a[myId] || {})[i] || null : myAns(i); }   // 早押しの答え合わせでは、ホストが受けつけた答えだけ
 function pick(c) {
   if (!room) return;
   var ph = phase(); if (ph.k !== "q" || myAns(ph.i)) return;
@@ -383,7 +385,7 @@ function ranks(upto) {
   var rows = keys(room.p).map(function (id) {
     var a = (room.a && room.a[id]) || {}, sum = 0, ok = 0, i, out = false;
     for (i in a) if (+i <= upto) { sum += a[i][2]; if (a[i][2]) ok++; }
-    if (room.cfg.sd) for (i = 0; i <= last; i++) if (!a[i] || !a[i][2]) { out = true; break; }
+    if (room.cfg.sd) for (i = 0; i <= last; i++) if (a[i] ? !a[i][2] : !room.cfg.fa) { out = true; break; }   // 早押しでは、答えなかった（先をこされた）だけでは 0 点にしない
     if (out) sum = 0;
     return { id: id, n: room.p[id].n, on: room.p[id].on, j: room.p[id].j, sum: sum, ok: ok, out: out, gain: a[upto] && !out ? a[upto][2] : 0, did: !!a[upto] };
   }).sort(function (x, y) { return y.sum - x.sum || x.j - y.j; });
@@ -399,7 +401,7 @@ function seg(name, cur, items) {
 }
 function cfgText() {
   var c = room.cfg;
-  return (c.lv < 0 ? T("ぜんぶの単語", "All words") : G.lvName(c.lv)) + " ・ " + c.n + T("問", " questions") + " ・ " + c.lim + T("秒", "s") + (c.sd ? " ・ " + T("まちがえたら0点", "One miss = 0") : "") + (c.alt ? " ・ " + T("どっきり問題 " + c.alt + "%", "Surprise questions " + c.alt + "%") : "");
+  return (c.lv < 0 ? T("ぜんぶの単語", "All words") : G.lvName(c.lv)) + " ・ " + c.n + T("問", " questions") + " ・ " + c.lim + T("秒", "s") + (c.sd ? " ・ " + T("まちがえたら0点", "One miss = 0") : "") + (c.fa ? " ・ " + T("早押し", "First answer wins") : "") + (c.alt ? " ・ " + T("どっきり問題 " + c.alt + "%", "Surprise questions " + c.alt + "%") : "");
 }
 function entryHtml() {
   return bar() + '<div class="card eb-entry">' +
@@ -433,6 +435,7 @@ function lobbyHtml() {
         '<div class="opt"><span>' + T("問題数", "Questions") + "</span>" + seg("n", c.n, [[5, "5"], [10, "10"], [20, "20"]]) + "</div>" +
         '<div class="opt"><span>' + T("1問の時間", "Time per question") + "</span>" + seg("lim", c.lim, [[5, T("5秒", "5s")], [10, T("10秒", "10s")], [15, T("15秒", "15s")]]) + "</div>" +
         '<div class="opt"><span>' + T("1回でもまちがえたら0点", "One miss and your score is 0") + "</span>" + seg("sd", c.sd ? 1 : 0, [[1, "ON"], [0, "OFF"]]) + "</div>" +
+        '<div class="opt"><span>' + T("早押し（だれか1人が答えたら締め切り）", "First answer closes the question") + "</span>" + seg("fa", c.fa ? 1 : 0, [[1, "ON"], [0, "OFF"]]) + "</div>" +
         '<div class="opt"><span>' + T("どっきり問題（2・3番目の意味）", "Surprise questions (2nd/3rd meaning)") + '</span><select id="ebalt">' +
           [0, 20, 30, 40, 50, 60, 70].map(function (v) { return '<option value="' + v + '"' + ((c.alt || 0) === v ? " selected" : "") + ">" + (v ? v + "%" : T("なし", "None")) + "</option>"; }).join("") + "</select></div></div>" +
         '<button type="button" class="btn primary eb-start" data-eb="start"' + (online() < 2 ? " disabled" : "") + ">" + T("スタート", "Start") + (online() < 2 ? " <small>" + T("（2人から）", "(2 or more players)") + "</small>" : "") + "</button>"
@@ -468,12 +471,12 @@ function rankHtml(rows, fin) {
   }).join("") + "</ol>";
 }
 function revHtml(ph) {
-  var q = room.q[ph.i], mine = myAns(ph.i), ans = q.c.indexOf(q.w), rows = ranks(ph.i), cnt = [0, 0, 0, 0];
+  var q = room.q[ph.i], mine = myRec(ph.i), ans = q.c.indexOf(q.w), rows = ranks(ph.i), cnt = [0, 0, 0, 0];
   keys(room.a).forEach(function (id) { var x = room.a[id][ph.i]; if (x && room.p[id]) cnt[x[0]]++; });
   var ok = mine && mine[0] === ans, gain = ok ? (mine[2] != null ? mine[2] : 500 + Math.round(500 * (1 - mine[1] / (room.cfg.lim * 1000)))) : 0;
   var me = rows.filter(function (r) { return r.id === myId; })[0], out = me && me.out;
   return topBar(ph.i, ph.i) + wordHtml(q) +
-    '<p class="eb-res ' + (ok ? "ok" : "ng") + '">' + (ok ? "○" + (out ? "" : " <b class=\"en\">+" + gain + "</b>") : (mine ? "×" : T("時間切れ", "Time's up")) + (out ? ' <b class="en">0</b>' + T("点", "") : "")) + "</p>" +
+    '<p class="eb-res ' + (ok ? "ok" : "ng") + '">' + (ok ? "○" + (out ? "" : " <b class=\"en\">+" + gain + "</b>") : (mine ? "×" : room.cfg.fa && ph.qend < ph.st + room.cfg.lim * 1000 ? T("先をこされた", "Too slow") : T("時間切れ", "Time's up")) + (out ? ' <b class="en">0</b>' + T("点", "") : "")) + "</p>" +
     '<div class="choices">' + q.c.map(function (w, k) {
       return '<button type="button" class="choice' + (k === ans ? " ok" : mine && mine[0] === k ? " ng" : " dim") + '" disabled><span class="k">' + (k + 1) + "</span>" + esc(lab(w, q)) + (cnt[k] ? '<em class="eb-n en" aria-label="' + T(cnt[k] + "人", cnt[k] + " picked") + '">' + cnt[k] + "</em>" : "") + "</button>";
     }).join("") + "</div>" +
@@ -538,7 +541,7 @@ function effects(ph) {
   if (ph.k !== "q" && G.dkBgmStop) G.dkBgmStop();
   if (ph.k === "rev" && !fx["r" + ph.i]) {
     fx["r" + ph.i] = 1;
-    var q = room.q[ph.i], mine = myAns(ph.i), ok = mine && q.c[mine[0]] === q.w, e = G.byWord[q.w];
+    var q = room.q[ph.i], mine = myRec(ph.i), ok = mine && q.c[mine[0]] === q.w, e = G.byWord[q.w];
     if (o.sfx) { if (ok) G.sfxOk(); else G.sfxNg(); }
     if (o.auto && e) G.say(e, "w", false, 500);
   }
