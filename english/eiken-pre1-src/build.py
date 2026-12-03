@@ -309,8 +309,8 @@ for w in entries:
         entries[w].append("")
         if nm > 1: mex_left += 1
 # 16番目は空（1級の「派生語・類義語・反意語」の場所）。17番目：つながり（tg-NN.txt）。意味が2つ以上ある単語の、語源から見た意味のつながり
-#   単語|語源と中心のイメージ|意味1のつながり|意味2のつながり|…   （意味の数と同じだけ。2つを1行にまとめるときは「2・3:…」と番号を先に書く）
-#   入れる形は [語源の行, [[番号の文字, 説明], …]] か 空
+#   単語|語源ともとの意味|意味1の名前：説明|意味2の名前：説明|…|>まとめ   （意味の数と同じだけ。2つを1行にまとめるときは「2・3:…」と番号を先に書く）
+#   入れる形は [語源の文, [[番号の文字, 名前：説明], …], まとめ] か 空
 tgs = {}
 for f in sorted(glob.glob(os.path.join(here, "tg-*.txt"))):
     for n, line in enumerate(open(f, encoding="utf8"), 1):
@@ -322,16 +322,19 @@ for f in sorted(glob.glob(os.path.join(here, "tg-*.txt"))):
         if w not in entries: errors.append(where + " 単語データにない単語: " + w); continue
         if w in tgs: errors.append(where + " 2回出てくる単語: " + w)
         if len(parts) < 3 or not all(parts): errors.append(where + " 項目が足りません: " + line[:40]); continue
-        nm = len(entries[w][2].split("；")); items = []; k = 1; seen = []
+        nm = len(entries[w][2].split("；")); items = []; k = 1; seen = []; summ = ""
+        if parts[-1].startswith(">"): summ = parts.pop()[1:].strip()
         for x in parts[2:]:
             m4 = re.match(r"^(\d+(?:・\d+)*):(.+)$", x)
             nums = [int(a) for a in m4.group(1).split("・")] if m4 else [k]
             if m4: x = m4.group(2).strip()
+            if "：" not in x: errors.append(where + " 「意味の名前：説明」の：がありません: " + w)
             items.append(["・".join(str(a) for a in nums), x]); seen += nums; k = nums[-1] + 1
         if sorted(seen) != list(range(1, nm + 1)): errors.append(where + " 意味の番号が意味の数（%d）と合いません: %s" % (nm, w))
-        for x in [parts[1]] + [i[1] for i in items]:
-            if len(x) > 70: errors.append(where + " 1行が長すぎます（70字まで）: " + w)
-        tgs[w] = [parts[1], items]
+        for x in [parts[1], summ] + [i[1] for i in items]:
+            if len(x) > 100: errors.append(where + " 1行が長すぎます（100字まで）: " + w)
+            if re.search(r"だ。|です|ます", x): errors.append(where + " 語尾（だ。／です・ます）: " + w)
+        tgs[w] = [parts[1], items, summ]
 for w in entries:
     entries[w].append("")
     entries[w].append(tgs.get(w, ""))
