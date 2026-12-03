@@ -375,6 +375,7 @@ function pick(c) {
   if (!room) return;
   var ph = phase(); if (ph.k !== "q" || myAns(ph.i)) return;
   var ms = Math.max(0, now() - ph.st);
+  if (G.sfxTap) G.sfxTap();   // ぷにっ
   if (role === "host") hostAnswer(myId, ph.i, c, ms);
   else { pend[ph.i] = [c, Math.round(ms)]; sendAns(ph.i); paint(); }
 }
