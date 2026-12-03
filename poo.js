@@ -62,9 +62,17 @@
     "#" + ID + "-msg p{margin:0;max-width:16em;text-align:center;font:900 clamp(1.5rem,7.4vw,3rem)/1.6 'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif;letter-spacing:.08em;color:#fff3e6;text-shadow:0 0 18px rgba(255,60,30,.85),0 0 46px rgba(255,40,20,.6);opacity:0;transform:scale(1.25);transition:opacity .5s ease .25s,transform 1.6s cubic-bezier(.2,.8,.2,1) .25s}" +
     "#" + ID + "-msg.on p{opacity:1;transform:scale(1)}" +
     "#" + ID + "-msg.shake p{animation:pcshake .5s linear 2}" +
-    "#" + TID + "{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:2147483000;pointer-events:none;display:flex;align-items:center;gap:4px;padding:3px 10px 3px 6px;border-radius:999px;background:rgba(255,246,232,.96);border:1.5px solid #8a5a2b;color:#5a3a16;font:800 13px/1.25 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 2px 8px rgba(0,0,0,.28)}" +
-    "#" + TID + " i{display:block;width:16px;height:16px;background:url(\"" + SVG + "\") center/contain no-repeat}" +
-    "#" + TID + ".hot{background:#fdeaea;border-color:#e5484d;color:#c81e1e}" +
+    // 7分タイマー：大きめ・おどろおどろしい（黒っぽい血の色、赤く光る明朝の数字、下から血がしたたる、ときどきチラつく）
+    "#" + TID + "{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:2147483000;pointer-events:none;display:flex;align-items:center;gap:8px;padding:6px 16px 7px 10px;border-radius:12px;background:radial-gradient(ellipse at 50% 0%,#5e0b0b,#1c0303 72%);border:2px solid #7a0e0e;color:#ff4636;font:900 30px/1 'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',Georgia,serif;font-variant-numeric:tabular-nums;letter-spacing:.05em;text-shadow:0 0 6px #ff2a1a,0 0 18px rgba(255,30,10,.85);box-shadow:0 0 0 1px #000,0 5px 20px rgba(110,0,0,.8),0 0 34px rgba(200,0,0,.5),inset 0 0 16px rgba(0,0,0,.85)}" +
+    "#" + TID + " i{display:block;width:30px;height:30px;background:url(\"" + SVG + "\") center/contain no-repeat;filter:drop-shadow(0 0 5px rgba(255,40,20,.95)) saturate(.7) brightness(.85)}" +
+    "#" + TID + " em{font-style:normal;font-size:13px;line-height:1.15;letter-spacing:.14em;color:#ecc8b4;text-shadow:0 0 6px rgba(255,40,20,.95);text-align:center}" +
+    "#" + TID + " b{display:block;min-width:2.6em;text-align:center}" +
+    "#" + TID + "::before,#" + TID + "::after{content:'';position:absolute;top:calc(100% - 1px);width:7px;height:4px;background:linear-gradient(#7a0e0e,#b3140f);border-radius:0 0 5px 5px}" +
+    "#" + TID + "::before{left:20%}#" + TID + "::after{left:71%;width:5px}" +
+    "#" + TID + ".hot{background:radial-gradient(ellipse at 50% 0%,#b10f0f,#3a0303 75%);border-color:#ff2a1a;color:#fff1ea;text-shadow:0 0 8px #ff2a1a,0 0 24px #ff1a0a,0 0 44px rgba(255,20,0,.8);box-shadow:0 0 0 1px #000,0 6px 26px rgba(160,0,0,.9),0 0 60px rgba(255,0,0,.65),inset 0 0 14px rgba(0,0,0,.7)}" +
+    "@media (prefers-reduced-motion:no-preference){#" + TID + " b{animation:pcflick 4.3s linear infinite}#" + TID + "::before{animation:pcdrip 3.4s ease-in infinite}#" + TID + "::after{animation:pcdrip 4.6s ease-in 1.7s infinite}}" +
+    "@keyframes pcflick{0%,90%,100%{opacity:1}91%{opacity:.3}92%{opacity:1}95%{opacity:.55}96%{opacity:1}}" +
+    "@keyframes pcdrip{0%{height:3px;translate:0 0;opacity:1}68%{height:15px;translate:0 0;opacity:1}100%{height:12px;translate:0 26px;opacity:0}}" +
     // 時計はずっとバクバク脈打つ。のこりが少ないほど大きく速く（--a ふくらむ大きさ、--d 1回の長さ。clock() が決める）
     "@media (prefers-reduced-motion:no-preference){#" + TID + "{transform-origin:50% 50%;animation:pctick var(--d,1.4s) ease-in-out infinite}}" +
     "#" + AID + "{position:fixed;inset:0;z-index:2147482999;pointer-events:none;box-shadow:inset 0 0 90px 12px rgba(229,72,77,.62);opacity:.6}" +
@@ -170,7 +178,7 @@
     var d = has() && due(), t = document.getElementById(TID);
     if (!d) { if (t) t.parentNode.removeChild(t); fx(AID, false); fx(CID, false); if (tick) { clearInterval(tick); tick = null; } return; }
     css();
-    if (!t) { t = document.createElement("div"); t.id = TID; t.setAttribute("aria-hidden", "true"); t.innerHTML = "<i></i><b></b>"; document.documentElement.appendChild(t); }
+    if (!t) { t = document.createElement("div"); t.id = TID; t.setAttribute("aria-hidden", "true"); var en = false; try { en = localStorage.getItem("physics-hp-lang") === "en"; } catch (e) {} t.innerHTML = "<i></i><em>" + (en ? "WIPE<br>OUT IN" : "全滅<br>まで") + "</em><b></b>"; document.documentElement.appendChild(t); }
     var left = Math.max(0, Math.ceil((d.t + LIMIT - Date.now()) / 1000)), tx = Math.floor(left / 60) + ":" + ("0" + left % 60).slice(-2);
     if (t.lastChild.textContent !== tx) t.lastChild.textContent = tx;
     var hot = left <= 60 ? "hot" : ""; if (t.className !== hot) t.className = hot;
