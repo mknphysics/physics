@@ -136,6 +136,7 @@ for pg in sorted(pages_done):
     if miss: errors.append("p.%03d のうすい数字の語が入っていません: %s" % (pg, ", ".join(miss)))
 import extras
 X_EX2, X_USE, X_SX, X_SYN, X_MEX = extras.load(here, {w: (e["pos"], e["mean"]) for w, e in entries.items()}, errors)
+X_TG, X_TGSKIP = extras.load_tg(here, {w: (e["pos"], e["mean"]) for w, e in entries.items()}, errors)
 for w in X_EX2:
     if w in entries and entries[w]["ex2"][0]: errors.append("例文2が pNNN.txt の f 行と more/ex2 の両方にあります: " + w)
     elif w in entries: entries[w]["ex2"] = X_EX2[w]
@@ -147,10 +148,10 @@ def row(e):
     pic = 1 if os.path.exists(os.path.join(here, "..", "img", "g2", e["w"] + ".svg")) else 0
     w = e["w"]
     syn = X_SYN.get(w) or ([e["def"], []] if e["def"] else "")
-    return [w, e["pos"], e["mean"], e["ex"][0], e["ex"][1], e["col"], e["ety"], pic, e["ex2"][0], e["ex2"][1], X_USE.get(w, ""), X_SX.get(w, ""), syn, e["ipa"], X_MEX.get(w, ""), e["rel"]]
+    return [w, e["pos"], e["mean"], e["ex"][0], e["ex"][1], e["col"], e["ety"], pic, e["ex2"][0], e["ex2"][1], X_USE.get(w, ""), X_SX.get(w, ""), syn, e["ipa"], X_MEX.get(w, ""), e["rel"], X_TG.get(w, "")]
 done = [row(entries[w]) for w in order if w in entries]
 out = "// 英検2級 単語データ（english/eiken-2-src/build.py が自動で作るファイル。直接書きかえないでください）\n"
-out += "// 形は準1級（eiken-pre1-data.js）と同じ。16番目は 派生語・類義語・反意語 [[単語, 種類 派/類/反/関, 品詞, 意味, ひとこと], …]\n"
+out += "// 形は準1級（eiken-pre1-data.js）と同じ。16番目は 派生語・類義語・反意語 [[単語, 種類 派/類/反/関, 品詞, 意味, ひとこと], …]、17番目は つながり（[語源の文, [[番号, 名前：説明], …], まとめ] か 空）\n"
 # Level の分け方：メイン（本文 p.010〜218 の見出し語 1,260 語）は Level 1〜7（1 Level = 花畑9個 = 180語、1つの花畑 = 20語）
 # そのあとに「分野別の専門用語」（p.306〜315、1ページ＝1分野＝1つの花畑 20語）（光さん 2026-12-03「306以降の数字はテクニカルタームとして最後の方の花畑としてまとめる」）
 FIELDS = [("動物・植物", "Animals & plants"), ("体と健康", "Body & health"), ("医療・自然", "Medicine & nature"), ("環境・宇宙", "Environment & space"),
@@ -173,3 +174,4 @@ print("派生語・類義語・反意語: %d 個" % sum(len(e["rel"]) for e in e
 nm2 = sum(1 for w in entries if len(entries[w]["mean"].split("；")) > 1)
 print("例文2: %d 語 / 使われる場面: %d 語 / 場面の例文: %d 語（%d 文）" % (sum(1 for e in entries.values() if e["ex2"][0]), len(X_USE), len(X_SX), sum(len(v) for v in X_SX.values())))
 print("英語での説明と類義語: %d 語（類義語 %d 個） / 意味ごとの例文: %d / %d 語（足した例文 %d 文）" % (len(X_SYN), sum(len(v[1]) for v in X_SYN.values()), len(X_MEX), nm2, sum(len(v[1]) for v in X_MEX.values())))
+print("つながり: %d 語（書かない語 %d、意味が2つ以上でまだの単語 %d 語）" % (len(X_TG), len(X_TGSKIP), sum(1 for w in entries if w not in X_TG and w not in X_TGSKIP and len(entries[w]["mean"].split("；")) > 1)))

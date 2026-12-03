@@ -13,8 +13,18 @@ SX_FORMS = set()   # (見出し語, 例文の中の形)：*…* の中が見出�
 SCENE = "会日新論"
 
 
+MORE = os.environ.get("MORE")  # MORE=04,05,06 のとき、その番号のファイルだけ読む（自分の分だけ確かめる）
+
+
+def mine(f):
+    if not MORE: return True
+    m = re.search(r"-(\d+)\.txt$", f)
+    return bool(m) and "%02d" % int(m.group(1)) in ["%02d" % int(x) for x in MORE.split(",")]
+
+
 def lines(here, pat):
     for f in sorted(glob.glob(os.path.join(here, "more", pat))):
+        if not mine(f): continue
         for n, line in enumerate(open(f, encoding="utf8"), 1):
             line = line.rstrip("\n")
             if not line.strip() or line.startswith("#"): continue
@@ -133,3 +143,34 @@ def load(here, ents, errors):
         if nm < 2: errors.append("意味が1つの単語に mex があります: " + w)
         mex[w] = [a, new]
     return ex2, uses, sxs, syns, mex
+
+
+def load_tg(here, ents, errors):
+    """つながり（more/tg-NN.txt）と、書かない語（more/tgskip.txt）。返り値 = ({単語: [語源の文, [[番号, 名前：説明], …], まとめ]}, set(書かない語))
+    1行 = 単語|語源ともとの意味|意味1の名前：説明|意味2の名前：説明|…|>まとめ（2つを1つにまとめるときは「2・3:…」）"""
+    tgs = {}
+    for where, parts in lines(here, "tg-*.txt"):
+        w = parts[0]
+        if w not in ents: errors.append(where + " 単語データにない単語: " + w); continue
+        if w in tgs: errors.append(where + " 2回出てくる単語: " + w)
+        if len(parts) < 3 or not all(parts): errors.append(where + " 項目が足りません: " + "|".join(parts)[:40]); continue
+        nm = len(ents[w][1].split("；")); items = []; k = 1; seen = []; summ = ""
+        if parts[-1].startswith(">"): summ = parts.pop()[1:].strip()
+        for x in parts[2:]:
+            m4 = re.match(r"^(\d+(?:・\d+)*):(.+)$", x)
+            nums = [int(a) for a in m4.group(1).split("・")] if m4 else [k]
+            if m4: x = m4.group(2).strip()
+            if "：" not in x: errors.append(where + " 「意味の名前：説明」の：がありません: " + w)
+            items.append(["・".join(str(a) for a in nums), x]); seen += nums; k = nums[-1] + 1
+        if sorted(seen) != list(range(1, nm + 1)): errors.append(where + " 意味の番号が意味の数（%d）と合いません: %s" % (nm, w))
+        for x in [parts[1], summ] + [i[1] for i in items]:
+            if len(x) > 100: errors.append(where + " 1行が長すぎます（100字まで）: " + w)
+            if re.search(r"だ。|(です|でした|ました)(。|、|$)|[しきみりいけえれせてねべげ]ます(。|、|$)", re.sub(r"「[^」]*」", "", x)): errors.append(where + " 語尾（だ。／です・ます）: " + w)
+        tgs[w] = [parts[1], items, summ]
+    skip = set()
+    for where, p in lines(here, "tgskip*.txt"):
+        w = p[0]
+        if w not in ents: errors.append(where + " 単語データにない単語: " + w)
+        elif w in tgs: errors.append(where + " つながりもある単語: " + w)
+        skip.add(w)
+    return tgs, skip
