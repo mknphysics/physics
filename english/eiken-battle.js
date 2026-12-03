@@ -6,6 +6,8 @@
 //    中継サーバーは2つ（BROKERS）に同時につなぎ、どちらか片方が通れば遊べる（同じ知らせが2回届いたら1回だけ使う）
 //    ライブラリ：lib/mqtt.min.js（MQTT.js 5.17.0、MIT ライセンス。lib/mqtt-LICENSE.txt）
 //  ・やりとりする中身は「名前・答え・点」だけ。公開の中継なので、名前はあだ名でよい
+//  ・ランダム対戦：級ごとの待合室（q/<級>）で待っている人どうしを2人ずつ組ませる。組んだ2人のうち ID の小さい方が部屋をつくり、
+//    コードを相手に送る。2人そろったら自動でスタート。待合室の人数と、対戦画面を開いている人の数（hall）も出す
 //  ・対戦の結果は花畑の記録には入らない
 //  ・ゲーム本体（eiken-*-quiz.html）とは window.EikenGame でつながる
 // =====================================================================
@@ -28,6 +30,8 @@ var bus = null, role = null, room = null, code = "", waitT = 0;
 var seen = {}, offAt = {}, joinSeq = 0, pushT = 0, dq = [], full = false;                                                   // ホストだけが使う
 var hostId = "", off = 0, rtts = [], lastPong = 0, lastPing = 0, pend = {}, pendAt = {}, lostNow = false, gone = 0, helloAt = 0, helloN = 0;   // ホスト以外が使う
 var fx = {}, fxS = -1;   // 効果音などを1回だけにする印（1ゲームごとに消す）
+// ランダム対戦・人数表示（H＝対戦画面を開いているあいだずっとつないでおくロビーのつながり）
+var H = null, here = {}, hereAt = 0, qw = {}, qs = null, qBan = {}, qSince = 0, rndOn = false, rndPeer = "", rndGo = 0, libCbs = null;
 var myId = "", myName = "";
 
 function ls(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
@@ -48,6 +52,7 @@ function Bus(will, onMsg) {
     try { c = window.mqtt.connect(u, { clientId: "mknp-" + rid(), keepalive: 20, reconnectPeriod: 2000, connectTimeout: 8000, clean: true, resubscribe: false, will: will || undefined }); } catch (e) { return; }
     c.on("connect", function () {
       if (b.dead) return;
+      if (!b.upAt) b.upAt = Date.now();
       var t = keys(b.subs); if (t.length) c.subscribe(t, { qos: 1 });
       if (b.onConnect) b.onConnect();
     });
@@ -56,7 +61,7 @@ function Bus(will, onMsg) {
       var s = buf ? buf.toString() : "", m = null;
       if (s) { try { m = JSON.parse(s); } catch (e) { return; } if (!m || typeof m !== "object") return; }
       if (m && m.u) { var k = m.f + ":" + m.u; if (b.got[k]) return; b.got[k] = 1; b.gotQ.push(k); if (b.gotQ.length > 4000) delete b.got[b.gotQ.shift()]; }
-      onMsg(topic.slice(topic.lastIndexOf(code + "/") + code.length + 1), m, pkt && pkt.retain);
+      onMsg(topic.slice(topic.lastIndexOf(code + "/") + code.length + 1), m, pkt && pkt.retain, topic);
     });
     c.on("error", function () {});
     b.cs.push(c);
@@ -94,7 +99,7 @@ function bind() {
     if (!on || view !== "room" || !room || ev.metaKey || ev.ctrlKey || ev.altKey) return;
     if (/^[1-4]$/.test(ev.key)) pick(+ev.key - 1);
   });
-  window.addEventListener("pagehide", function () { if (on) netOff(); });
+  window.addEventListener("pagehide", function () { if (on) { qStop(true); netOff(); hallOff(); } });
   return true;
 }
 
@@ -106,15 +111,26 @@ function open(c) {
   if (G.catOnly) G.catOnly("kitten");   // 対戦でまちがえたときの猫ミームは子猫だけ（光さん 2026-12-03）
   clearInterval(tickT); tickT = setInterval(tick, 100);
   paint();
+  loadLib(hallOn, true);
 }
 function close() {
-  netOff(); on = false; clearInterval(tickT); if (G.dkBgmStop) G.dkBgmStop(); if (G.stopCat) G.stopCat(); if (G.catOnly) G.catOnly(null);
+  qStop(true); rndOn = false; netOff(); hallOff(); on = false; clearInterval(tickT); if (G.dkBgmStop) G.dkBgmStop(); if (G.stopCat) G.stopCat(); if (G.catOnly) G.catOnly(null);
   [].forEach.call(document.querySelectorAll(".petals"), function (c) { c.parentNode.removeChild(c); });
   try { if (/^#room=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
   G.stopVoice(); G.home();
 }
 function boot() { var m = /^#room=(\d{6})$/.exec(location.hash || ""); if (m) open(m[1]); }
-function fail(msg, html) { netOff(); view = "entry"; err = msg || ""; errHtml = html || ""; lastKey = ""; paint(); }
+function fail(msg, html) {
+  if (rndPeer) { qBan[rndPeer] = Date.now() + 8000; rndPeer = ""; }
+  if (rndOn && on && !(room && room.st !== "lobby")) return qStart();   // ランダム対戦で、始まる前につながらなかった → 待合室にもどる
+  rndOn = false; netOff(); view = "entry"; err = msg || ""; errHtml = html || ""; lastKey = ""; paint();
+}
+// 終わったあとにホストが抜けた：結果の画面はそのまま残す（それより前なら、部屋が閉じたと出す）
+function hostLeft() {
+  if (!room || phase().k !== "end") return fail(room && room.rnd ? T("相手がぬけました", "Your opponent left") : T("部屋が閉じられました", "The room was closed"));
+  var r = room, f = fx, fs = fxS; rndPeer = ""; netOff();
+  room = r; room.st = "end"; role = "gone"; fx = f; fxS = fs; view = "room"; paint();
+}
 
 // つながりを切る（ホストなら部屋が閉じる）
 function netOff() {
@@ -127,11 +143,13 @@ function netOff() {
   }
   bus = null; role = null; room = null; seen = {}; offAt = {}; hostId = ""; pend = {}; pendAt = {}; off = 0; rtts = []; lostNow = false; gone = 0; helloN = 0; fx = {}; fxS = -1;
 }
-function loadLib(cb) {
+function loadLib(cb, quiet) {
   if (window.mqtt) return cb();
+  if (libCbs) return libCbs.push([cb, quiet]);
+  libCbs = [[cb, quiet]];
   var s = document.createElement("script"); s.src = LIB;
-  s.onload = function () { if (window.mqtt) cb(); else fail(NG()); };
-  s.onerror = function () { fail(NG()); };
+  function done() { var l = libCbs; libCbs = null; l.forEach(function (x) { if (window.mqtt) x[0](); else if (!x[1] && on) { rndOn = false; qs = null; fail(NG()); } }); }
+  s.onload = done; s.onerror = done;
   document.head.appendChild(s);
 }
 function readName() {
@@ -165,7 +183,9 @@ function hostCreate(k) {
       room = { g: G.key, code: code, host: myId, v: 0, st: "lobby", cfg: { n: 10, lim: 10, lv: -1, sd: 0, alt: 0, fa: 0 }, q: [], s: 0, adv: {}, nx: {}, p: {}, a: {} };
       room.p[myId] = { n: myName, on: true, j: 0 };
       pubMeta();
-      view = "room"; paint();
+      if (qs && qs.me === 1) room.rnd = 1;   // ランダム対戦：相手が入るまで待合室の画面のまま（コードは qTick で相手に送る）
+      else view = "room";
+      paint();
     }, 1500);
   };
   clearTimeout(waitT); waitT = setTimeout(function () { if (bus === b && !role) fail(NG()); }, 15000);
@@ -183,6 +203,7 @@ function hostMsg(t, m) {
     if (m.g !== room.g) return toGuest(id, { t: "no", why: "grade", g: room.g });
     if (!known && keys(room.p).length >= MAXP) return toGuest(id, { t: "no", why: "full" });
     if (!known && room.st === "play" && phase().k !== "end") return toGuest(id, { t: "no", why: "play" });
+    if (!known && room.rnd && id !== rndPeer) return toGuest(id, { t: "no", why: "full" });   // ランダム対戦の部屋は組んだ相手だけ
     seen[id] = Date.now(); delete offAt[id];
     room.p[id] = { n: cleanName(m.n) || "?", on: true, j: known ? known.j : ++joinSeq };
     if (m.pend && typeof m.pend === "object") keys(m.pend).forEach(function (i) { x = m.pend[i]; if (x && x.length) hostAnswer(id, +i, x[0], x[1], true); });
@@ -268,6 +289,10 @@ function hostTick() {
   });
   if (room.st === "play" && phase().k === "end") { room.st = "end"; ch = true; }
   if (ch) push();
+  if (room.rnd && room.st === "lobby" && !qs && view === "room") {   // ランダム対戦：2人そろったら自動でスタート。相手がいなくなったら待合室へ
+    if (online() >= 2) { if (!rndGo) rndGo = t; else if (t - rndGo > 1000) { rndGo = 0; hostStart(); } }
+    else { rndGo = 0; if (!room.p[rndPeer]) fail(""); }
+  }
 }
 
 // ---------- ホスト以外（コードで入った人） ----------
@@ -297,7 +322,7 @@ function guestMsg(t, m) {
     if (!m) { if (role) gone = gone || Date.now(); return; }   // 消えた：ホストが切れたかもしれない（しばらく様子を見る）
     if (m.g && m.g !== G.key) return wrongGrade(m.g);
     if (!hostId && m.host) { hostId = cleanId(m.host); helloN = 0; hello(); }
-    else if (hostId && m.host !== hostId) return fail(T("部屋が閉じられました", "The room was closed"));
+    else if (hostId && m.host !== hostId) return hostLeft();
     gone = 0; return;
   }
   if (!m || !hostId || cleanId(m.f) !== hostId) return;   // ホスト以外から届いたものは使わない
@@ -326,7 +351,7 @@ function guestMsg(t, m) {
     off = rtts.slice().sort(function (x, y) { return x[0] - y[0]; })[0][1];   // いちばん速く返ってきた回の時計のずれを使う
     if (room && m.v > room.v) bus.pub(base() + "h", { t: "sync" });   // 部屋のようすを取りのがしていたら、もらい直す
   } else if (m.t === "who") hello();
-  else if (m.t === "bye") fail(T("部屋が閉じられました", "The room was closed"));
+  else if (m.t === "bye") hostLeft();
 }
 function wrongGrade(g) {   // ちがう級の部屋：その級のページへのボタンを出す
   var gr = GRADES[g], c0 = code;
@@ -342,13 +367,93 @@ function guestTick() {
   }
   if (t - lastPing > (rtts.length < 4 ? 600 : 2500)) ping();
   lostNow = t - lastPong > 6000;
-  if (gone && t - gone > 6000 && t - lastPong > 6000) return fail(T("部屋が閉じられました", "The room was closed"));
-  if (t - lastPong > 40000) return fail(T("接続が切れました", "Connection lost"));
+  if (gone && t - gone > 6000 && t - lastPong > 6000) return hostLeft();
+  if (t - lastPong > 40000) return phase().k === "end" ? hostLeft() : fail(T("接続が切れました", "Connection lost"));
   // 送った答えがホストに届いていないようなら、もう一度送る
   var ph = phase();
   if ((ph.k === "q" || ph.k === "rev") && pend[ph.i] && !(room.a[myId] && room.a[myId][ph.i]) && t - (pendAt[ph.i] || 0) > 1500) sendAns(ph.i);
 }
 function sendAns(i) { var x = pend[i]; pendAt[i] = Date.now(); if (bus) bus.pub(base() + "h", { t: "ans", i: i, c: x[0], ms: x[1] }); }
+
+// ---------- ロビー：対戦画面を開いている人の数（hall）と、ランダム対戦の待合室（q/<級>） ----------
+// hall：10秒ごとに「いるよ」（p）を出し、25秒以内に聞こえた人を数える。新しく来た人（hi）には、みんながすぐ返す
+// 待合室：待っている人は2秒ごとに「待ってるよ」（w）。ID のいちばん小さい人が2番目の人に「組もう」（pair）→「いいよ」（ok）
+//   → 小さい方が部屋をつくってコード（inv）を送る → 相手が部屋に入ったら2人とも待合室を出る（x）。うまくいかなければ待合室にもどる
+function hallT() { return TOP + "hall"; }
+function qT() { return TOP + "q/" + G.key; }
+function hallOn() {
+  if (!on || H) return;
+  var b = H = Bus({ topic: qT(), payload: JSON.stringify({ t: "x", f: myId, q: 1 }), qos: 0, retain: false }, function (t, m, r, tp) { if (H === b) hallMsg(tp, m); });
+  b.sub(hallT()); b.sub(qT());
+  b.onConnect = function () { if (H === b) { hereAt = 0; b.hi = 0; if (qs) qs.ann = 0; } };
+}
+function hallOff() { if (H) { H.pub(hallT(), { t: "o" }, { qos: 0, live: true }); H.end(); } H = null; here = {}; qw = {}; }
+function hpub(m, live) { if (H) H.pub(m.t === "p" || m.t === "o" ? hallT() : qT(), m, live ? { qos: 0, live: true } : null); }
+function hallUp() { return H && H.up() && Date.now() - (H.upAt || 0) > 1500; }
+function hereN() { var t = Date.now(); return 1 + keys(here).filter(function (id) { return t - here[id] < 25000; }).length; }
+function waitN() { var t = Date.now(); return (qs && !qs.with ? 1 : 0) + keys(qw).filter(function (id) { return t - qw[id] < 5000; }).length; }
+function hallMsg(tp, m) {
+  if (!m) return;
+  var id = cleanId(m.f), t = Date.now(); if (!id || id === myId) return;
+  if (tp === hallT()) {
+    if (m.t === "p") { here[id] = t; if (m.hi) setTimeout(function () { hpub({ t: "p" }, true); }, Math.random() * 1500); }
+    else if (m.t === "o") delete here[id];
+    return;
+  }
+  if (tp !== qT()) return;
+  if (m.t === "w") { qw[id] = t; return; }
+  if (m.t === "x") { delete qw[id]; if (qs && qs.with === id && m.q) qDrop(); return; }
+  if (!qs || m.to !== myId) return;
+  if (m.t === "pair") {
+    // 組もうと言われた：まだだれとも組んでいなければ OK（おたがいに同時に言ったときは、ID の小さい方が部屋をつくる）
+    if (!qs.with || (qs.with === id && (qs.me === 2 || (id < myId && !qs.ok)))) {
+      if (qs.with !== id || qs.me !== 2) { qs.with = id; qs.me = 2; qs.at = t; qs.ok = 0; hpub({ t: "x" }); paint(); }
+      hpub({ t: "ok", to: id });
+    } else if (qs.with !== id) hpub({ t: "no", to: id });
+  } else if (m.t === "ok" && qs.with === id && qs.me === 1 && !qs.ok) { qs.ok = 1; qs.at = t; rndPeer = id; hostCreate(0); }
+  else if (m.t === "no" && qs.with === id && qs.me === 1) qDrop();
+  else if (m.t === "inv" && qs.with === id && qs.me === 2 && !bus && /^\d{6}$/.test(m.code || "")) {
+    code = preCode = m.code; rndPeer = id; qStop(); waiting(); guestJoin();
+  }
+}
+function qStart() {
+  netOff();
+  qs = { with: "", me: 0, ok: 0, at: Date.now(), since: Date.now(), ann: 0, inv: 0 };
+  rndOn = true; view = "find"; err = ""; errHtml = ""; lastKey = ""; paint();
+  loadLib(hallOn);
+}
+function qStop(quit) { if (qs && H) hpub(quit ? { t: "x", q: 1 } : { t: "x" }); qs = null; }
+function qQuit() { qStop(true); rndOn = false; rndPeer = ""; netOff(); view = "entry"; err = ""; errHtml = ""; lastKey = ""; paint(); }
+function qDrop() {   // 組めなかった：その相手は少しのあいだ選ばない
+  if (!qs) return;
+  if (qs.with) { qBan[qs.with] = Date.now() + 8000; hpub({ t: "x", q: 1 }); }
+  rndPeer = ""; netOff();
+  qs.with = ""; qs.me = 0; qs.ok = 0; qs.inv = 0; qs.ann = 0; qs.at = Date.now();
+  view = "find"; lastKey = ""; paint();
+}
+function qDone() { qStop(); view = "room"; lastKey = ""; paint(); }   // 相手が部屋に入った
+function hallTick(t) {
+  if (!H || !H.up()) return;
+  if (t - hereAt > 10000) { hereAt = t; hpub(H.hi ? { t: "p" } : { t: "p", hi: 1 }, true); H.hi = 1; }
+  if (!qs) return;
+  if (!qs.with) {
+    if (t - qs.ann > 2000) { qs.ann = t; hpub({ t: "w" }, true); }
+    if (!hallUp() || t - qs.since < 1500) return;
+    var c = keys(qw).filter(function (id) { return t - qw[id] < 5000 && !(qBan[id] > t); }).concat(myId).sort();
+    if (c.length > 1 && c[0] === myId) { qs.with = c[1]; qs.me = 1; qs.at = t; qs.ok = 0; hpub({ t: "pair", to: c[1] }); paint(); }
+    return;
+  }
+  if (qs.me === 1 && !qs.ok) { if (t - qs.at > 4000) qDrop(); return; }   // 返事がない
+  if (qs.me === 1) {
+    if (role === "host" && room) {
+      if (room.p[qs.with] && room.p[qs.with].on) return qDone();
+      if (t - qs.inv > 2000) { qs.inv = t; hpub({ t: "inv", to: qs.with, code: code }); }
+    }
+    if (t - qs.at > 20000) qDrop();
+    return;
+  }
+  if (t - qs.at > 15000) qDrop();   // 組んだのに部屋のコードが来ない
+}
 
 // ---------- 進み方（全員が同じ時計で同じ画面になる） ----------
 // room.s（スタートした時刻）と room.adv（全員が答えた時刻）だけから、いま何問目のどの場面かが決まる
@@ -397,7 +502,7 @@ function ranks(upto) {
 
 // ---------- 画面 ----------
 function lab(w, q) { var e = G.byWord[w]; return e ? G.label(e, q && q.mi && w === q.w ? q.mi : 0) : w; }
-function bar(mid) { return '<div class="qbar"><button type="button" class="quit" data-eb="exit" aria-label="' + T("やめる", "Quit") + '">✕</button>' + (mid || '<b class="eb-ttl">' + T("対戦", "Battle") + "</b>") + "</div>"; }
+function bar(mid) { return '<div class="qbar"><button type="button" class="quit" data-eb="exit" aria-label="' + T("やめる", "Quit") + '">✕</button>' + (mid || '<b class="eb-ttl">' + T("対戦", "Battle") + '</b><span class="eb-here" id="ebhere" hidden></span>') + "</div>"; }
 function seg(name, cur, items) {
   return '<div class="seg">' + items.map(function (it) { return '<button type="button" data-ebcfg="' + name + '" data-val="' + it[0] + '" aria-pressed="' + (cur === it[0]) + '">' + it[1] + "</button>"; }).join("") + "</div>";
 }
@@ -409,10 +514,16 @@ function entryHtml() {
   return bar() + '<div class="card eb-entry">' +
     '<label class="eb-f"><span>' + T("名前", "Name") + '</span><input id="ebname" type="text" maxlength="10" autocomplete="off" value="' + esc(myName) + '"></label>' +
     '<button type="button" class="btn primary" data-eb="create">' + T("部屋をつくる", "Create a room") + "</button>" +
+    '<button type="button" class="btn" data-eb="rnd">' + T("ランダム対戦", "Random match") + ' <small id="ebqw"></small></button>' +
     '<div class="eb-or"><span>' + T("または", "or") + "</span></div>" +
     '<div class="eb-join"><input id="ebcode" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="000000" aria-label="' + T("6桁のコード", "6-digit code") + '" value="' + esc(preCode) + '">' +
       '<button type="button" class="btn" data-eb="join">' + T("入る", "Join") + "</button></div>" +
     '<div class="eb-err" role="alert">' + (err ? "<p>" + esc(err) + "</p>" : "") + errHtml + "</div></div>";
+}
+function findHtml() {
+  return bar() + '<div class="card eb-wait"><i class="eb-spin" aria-hidden="true"></i><p>' + (qs && qs.with ? T("相手が見つかりました", "Opponent found") : T("相手をさがしています", "Looking for an opponent")) + "</p>" +
+    '<p class="eb-qn" id="ebqn"></p><p class="eb-qs en" id="ebqs"></p>' +
+    (Date.now() - qSince > 20000 ? '<button type="button" class="btn" data-eb="solo">' + T("ひとりで遊ぶ", "Play alone") + "</button>" : "") + "</div>";
 }
 function waitHtml() { return bar() + '<div class="card eb-wait"><i class="eb-spin" aria-hidden="true"></i><p>' + T("つないでいます", "Connecting") + "</p></div>"; }
 function psHtml(i, q) {   // 参加している人。i があれば、その問題に答えた人に ✓（問題中で13人以上なら「答えた人数」だけ）
@@ -429,6 +540,7 @@ function psHtml(i, q) {   // 参加している人。i があれば、その問�
 function lobbyHtml() {
   var c = room.cfg, n = keys(room.p).length, lvN = G.lvCount(), i, opts = '<option value="-1"' + (c.lv < 0 ? " selected" : "") + ">" + T("ぜんぶの単語", "All words") + "</option>";
   for (i = 0; i < lvN; i++) opts += '<option value="' + i + '"' + (c.lv === i ? " selected" : "") + ">" + esc(G.lvName(i)) + "</option>";
+  if (room.rnd) return bar() + '<div class="card eb-wait"><ul class="eb-ps">' + psHtml() + "</ul></div>";   // ランダム対戦：そろったらすぐ始まる
   return bar() + '<div class="card eb-lobby">' +
     '<div class="eb-code"><small>' + T("部屋のコード", "Room code") + '</small><b class="en">' + esc(room.code) + "</b></div>" +
     '<ul class="eb-ps">' + psHtml() + "</ul>" +
@@ -497,7 +609,8 @@ function endHtml() {
   return bar() + '<div class="card result eb-end' + (me && me.rank === 1 && me.sum > 0 ? " perfect" : "") + '">' +
     (me ? '<div class="big">' + T(me.rank + "<small>位 / " + rows.length + "人</small>", ord(me.rank) + "<small> of " + rows.length + "</small>") + "</div>" : "") +
     rankHtml(rows, true) +
-    '<div class="go">' + (role === "host" ? '<button type="button" class="btn primary" data-eb="again">' + T("もう1回", "Play again") + "</button>" : "") +
+    '<div class="go">' + (room.rnd ? '<button type="button" class="btn primary" data-eb="rnd">' + T("もう一度さがす", "Find another") + "</button>"
+      : role === "host" ? '<button type="button" class="btn primary" data-eb="again">' + T("もう1回", "Play again") + "</button>" : "") +
       '<button type="button" class="btn" data-eb="exit">' + T("ホームにもどる", "Back to home") + "</button></div>" +
     '<ul class="rlist">' + room.q.map(function (q, i) {
       var x = a[i], ok = x && q.c[x[0]] === q.w;
@@ -513,13 +626,14 @@ function paint() {
   else if (ph.k === "q") key = "q" + ph.i;
   else if (ph.k === "rev") key = "rev" + ph.i + JSON.stringify(keys(room.a).map(function (id) { return [id, room.a[id][ph.i]]; })) + JSON.stringify(room.p);
   else if (ph.k === "end") key = "end" + JSON.stringify([room.p, role]);
+  else if (ph.k === "find") key = "find" + (qs && qs.with ? 1 : 0) + (Date.now() - qSince > 20000 ? 1 : 0);
   else key = ph.k + "|" + err + errHtml;
   key += lang;
   if (key !== lastKey || !document.getElementById("eb")) {
     var pid = ph.k + (ph.i == null ? "" : ph.i), top = pid !== lastPh, cat = top ? null : app.querySelector(".word .catclip");   // 同じ場面の書きかえでは、出ている猫ミームを残す
     lastKey = key; lastPh = pid;
     app.innerHTML = '<div id="eb" class="eb">' +
-      (ph.k === "lobby" ? lobbyHtml() : ph.k === "count" ? bar() + '<div class="eb-count en" id="ebcount"></div>' : ph.k === "q" ? qHtml(ph) : ph.k === "rev" ? revHtml(ph) : ph.k === "end" ? endHtml() : ph.k === "wait" ? waitHtml() : entryHtml()) +
+      (ph.k === "lobby" ? lobbyHtml() : ph.k === "count" ? bar() + '<div class="eb-count en" id="ebcount"></div>' : ph.k === "q" ? qHtml(ph) : ph.k === "rev" ? revHtml(ph) : ph.k === "end" ? endHtml() : ph.k === "wait" ? waitHtml() : ph.k === "find" ? findHtml() : entryHtml()) +
       '<div class="eb-net" id="ebnet" role="status" hidden>' + T("つなぎ直しています", "Reconnecting") + "</div></div>";
     if (cat) { var wb = app.querySelector(".word"); if (wb) wb.appendChild(cat); }
     if (top) window.scrollTo(0, 0);
@@ -537,6 +651,14 @@ function paint() {
     if (mine) [].forEach.call(app.querySelectorAll(".choice"), function (b, k) { if (!b.disabled) { b.disabled = true; b.classList.add(mine[0] === k ? "pick" : "dim"); } });
   }
   if ((el = document.getElementById("ebnet"))) el.hidden = !(role === "guest" && lostNow);
+  // 人数（接続中・待合室）
+  var up = hallUp();
+  if ((el = document.getElementById("ebhere"))) { var hs = up ? T("接続中 ", "Online ") + hereN() + T("人", "") : ""; if (el.textContent !== hs) { el.textContent = hs; el.hidden = !hs; } }
+  if ((el = document.getElementById("ebqw"))) { var wn = up ? waitN() : 0, ws = wn ? T("（" + wn + "人が待っています）", "(" + wn + " waiting)") : ""; if (el.textContent !== ws) el.textContent = ws; }
+  if (ph.k === "find") {
+    if ((el = document.getElementById("ebqn"))) { var qn = up && qs && !qs.with ? T("いま " + waitN() + "人が待っています", waitN() + " waiting now") : ""; if (el.textContent !== qn) el.textContent = qn; }
+    if ((el = document.getElementById("ebqs"))) { var sec = Math.floor((Date.now() - qSince) / 1000), ss = Math.floor(sec / 60) + ":" + ("0" + sec % 60).slice(-2); if (el.textContent !== ss) el.textContent = ss; }
+  }
 }
 function effects(ph) {
   var o = G.opt();
@@ -556,11 +678,12 @@ function effects(ph) {
     var me = ranks(room.q.length).filter(function (r) { return r.id === myId; })[0];
     if (me && me.rank === 1 && me.sum > 0) G.celebrate(true);
   }
-  if (ph.k === "lobby" || ph.k === "entry") { [].forEach.call(document.querySelectorAll(".petals"), function (c) { c.parentNode.removeChild(c); }); }
+  if (ph.k === "lobby" || ph.k === "entry" || ph.k === "find") { [].forEach.call(document.querySelectorAll(".petals"), function (c) { c.parentNode.removeChild(c); }); }
 }
 function tick() {
   if (!on) return;
   if (room && role === "host") hostTick(); else if (bus && role !== "host") guestTick();
+  if (on) hallTick(Date.now());
   paint();
 }
 function onClick(ev) {
@@ -570,13 +693,16 @@ function onClick(ev) {
   if (t.dataset.ebc != null) return pick(+t.dataset.ebc);
   if (t.dataset.ebcfg && role === "host" && room && room.st !== "play") { room.cfg[t.dataset.ebcfg] = +t.dataset.val; return push(); }
   if (a === "create") return create();
+  if (a === "rnd") { if (!readName()) return; qSince = Date.now(); return qStart(); }
+  if (a === "solo") { close(); return G.solo && G.solo(); }
   if (a === "join") return join();
   if (a === "start") return hostStart();
   if (a === "again") return hostAgain();
   if (a === "nx") return hostNext();
   if (a === "exit") {
+    if (view === "find" || (view === "wait" && rndOn)) return qQuit();
     if (view === "wait") return fail("");
-    if (role === "host" && room && keys(room.p).length > 1) return G.ask(T("部屋を閉じますか？", "Close the room?"), [T("ほかの人の対戦も終わります。", "The game ends for everyone.")], T("閉じる", "Close"), close);
+    if (role === "host" && room && keys(room.p).length > 1 && phase().k !== "end") return G.ask(T("部屋を閉じますか？", "Close the room?"), [T("ほかの人の対戦も終わります。", "The game ends for everyone.")], T("閉じる", "Close"), close);
     return close();
   }
 }
@@ -633,6 +759,8 @@ function css() {
     ".eb-rank li.pod>i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:.82rem}" +
     ".eb-rank li.r1>i{background:#f5b800}.eb-rank li.r2>i{background:#9aa5bf}.eb-rank li.r3>i{background:#c98a4b}" +
     ".eb-end .go{margin-top:18px}.eb-end .rlist{text-align:left}.eb-end .rlist li{grid-template-columns:18px minmax(0,auto) 1fr}" +
+    ".eb-here{margin-left:auto;font-size:.76rem;font-weight:700;color:var(--sub);white-space:nowrap}.eb-here:before{content:\"\";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:6px;vertical-align:1px}" +
+    ".eb-qn{font-weight:700;color:var(--text)}.eb-qn:empty,.eb-qs:empty{display:none}.eb-wait p.eb-qs{margin-top:6px;font-variant-numeric:tabular-nums}.eb-wait .btn{margin-top:18px}.eb-wait .eb-ps{margin-top:4px}" +
     ".eb-net{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:50;background:var(--text);color:var(--surface);border-radius:999px;padding:8px 18px;font-size:.84rem;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.25)}" +
     "@media (prefers-reduced-motion:reduce){.eb-count.pop,.eb input.bad{animation:none}}";
   document.head.appendChild(s);
