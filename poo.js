@@ -17,6 +17,18 @@
     '<path d="M5 14.6q5 1.3 10 0M5.8 12.2q4.2 1 8.4 0" stroke="#6b4220" stroke-width=".7" fill="none" stroke-linecap="round"/>' +
     '<circle cx="7.9" cy="14.9" r="1.05" fill="#fff"/><circle cx="12.1" cy="14.9" r="1.05" fill="#fff"/><circle cx="8.1" cy="15.05" r=".55" fill="#2a1a0c"/><circle cx="12.3" cy="15.05" r=".55" fill="#2a1a0c"/>' +
     '<path d="M9.1 16.4q.9.7 1.8 0" stroke="#2a1a0c" stroke-width=".6" fill="none" stroke-linecap="round"/><ellipse cx="7.6" cy="11.3" rx="1" ry=".45" fill="#b07a45" opacity=".8"/></svg>');
+  // 水の波がしら（よこ向き・たて向き）と、うずのすじ
+  var CREST = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 90" preserveAspectRatio="none"><path d="M0 0H18C44 6 52 30 30 45C52 60 44 84 18 90H0Z" fill="#bfe6ff" fill-opacity=".9"/><path d="M0 4H14C34 10 38 30 22 45C38 60 34 80 14 86H0Z" fill="#fff" fill-opacity=".95"/><circle cx="36" cy="22" r="4" fill="#fff"/><circle cx="40" cy="66" r="3" fill="#fff"/></svg>');
+  var CRESTB = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 90 50" preserveAspectRatio="none"><path d="M0 0V18C6 44 30 52 45 30C60 52 84 44 90 18V0Z" fill="#bfe6ff" fill-opacity=".9"/><path d="M4 0V14C10 34 30 38 45 22C60 38 80 34 86 14V0Z" fill="#fff" fill-opacity=".95"/><circle cx="22" cy="36" r="4" fill="#fff"/><circle cx="66" cy="40" r="3" fill="#fff"/></svg>');
+  var SPIRAL = (function () {
+    var g = "", n = 7, a, k, t, r, th, d;
+    for (a = 0; a < n; a++) {
+      d = "";
+      for (k = 0; k <= 40; k++) { t = k / 40; r = 5 + 95 * t; th = a * 2 * Math.PI / n - t * 2.6 * Math.PI; d += (k ? "L" : "M") + (r * Math.cos(th)).toFixed(1) + " " + (r * Math.sin(th)).toFixed(1); }
+      g += '<path d="' + d + '" stroke-width="' + (3 + a % 3) + '"/>';
+    }
+    return "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200"><g fill="none" stroke="#fff" stroke-linecap="round" stroke-opacity=".55">' + g + "</g></svg>");
+  })();
   var CSS =
     "#" + ID + "{position:fixed;inset:0;z-index:2147483000;pointer-events:none;overflow:hidden;contain:strict;box-shadow:inset 0 0 70px rgba(122,82,34,.42),inset 0 -40px 60px rgba(122,82,34,.3)}" +
     "#" + ID + " *{pointer-events:none}" +
@@ -82,6 +94,29 @@
     "@keyframes pcalarm{0%,100%{opacity:.12}50%{opacity:1}}" +
     "@keyframes pccount{0%{transform:scale(1.9);opacity:0}16%{opacity:1}100%{transform:scale(.8);opacity:.3}}" +
     "@keyframes pctick{0%,50%,100%{scale:1}10%{scale:calc(1 + var(--a,.06))}22%{scale:1}34%{scale:calc(1 + var(--a,.06) * .6)}}" +
+    // 間に合ったとき：きれいな水でうんちを流す（flush）
+    "#" + ID + " .fw{position:absolute;pointer-events:none;z-index:0}" +
+    "#" + ID + " i{z-index:1}" +
+    "#" + ID + " .fw-a{top:-5vh;bottom:-5vh;left:0;width:150vw;transform:translateX(-155vw);background:linear-gradient(90deg,rgba(150,215,255,0) 0%,rgba(140,210,255,.45) 14%,rgba(90,185,250,.62) 60%,rgba(120,205,255,.8) 88%,rgba(190,235,255,.9) 96.6%,rgba(190,235,255,0) 96.7%);animation:fwa 2.5s linear forwards}" +
+    "#" + ID + " .fw-a::after{content:'';position:absolute;top:0;bottom:0;right:0;width:5%;min-width:46px;background:url(\"" + CREST + "\") 0 0/100% 90px repeat-y;animation:fwcrest .5s linear infinite}" +
+    "@keyframes fwa{to{transform:translateX(105vw)}}" +
+    "@keyframes fwcrest{to{background-position:0 90px}}" +
+    "#" + ID + " .fw-b{left:-5vw;right:-5vw;top:0;height:140vh;transform:translateY(-145vh);background:linear-gradient(180deg,rgba(150,215,255,0) 0%,rgba(140,210,255,.45) 14%,rgba(90,185,250,.62) 60%,rgba(120,205,255,.8) 88%,rgba(190,235,255,.9) 96.6%,rgba(190,235,255,0) 96.7%);animation:fwb 2.1s linear forwards}" +
+    "#" + ID + " .fw-b::before{content:'';position:absolute;inset:0 0 4% 0;background:repeating-linear-gradient(90deg,rgba(255,255,255,0) 0 22px,rgba(255,255,255,.22) 22px 25px,rgba(255,255,255,0) 25px 61px);-webkit-mask:linear-gradient(transparent,#000 40%);mask:linear-gradient(transparent,#000 40%)}" +
+    "#" + ID + " .fw-b::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3.5%;min-height:40px;background:url(\"" + CRESTB + "\") 0 0/90px 100% repeat-x;animation:fwcrestb .5s linear infinite}" +
+    "@keyframes fwb{to{transform:translateY(105vh)}}" +
+    "@keyframes fwcrestb{to{background-position:90px 0}}" +
+    "#" + ID + " .fw-c{left:50%;top:50%;width:170vmax;height:170vmax;margin:-85vmax 0 0 -85vmax;border-radius:50%;background:radial-gradient(circle,rgba(20,90,190,.9) 0,rgba(50,150,240,.75) 7%,rgba(110,195,255,.6) 28%,rgba(160,220,255,.5) 50%,rgba(160,220,255,0) 71%);transform:scale(0);animation:fwcin .7s cubic-bezier(.3,.8,.4,1) forwards,fwcout .8s cubic-bezier(.6,0,.9,.4) 2.3s forwards}" +
+    "#" + ID + " .fw-c::before{content:'';position:absolute;inset:0;background:url(\"" + SPIRAL + "\") center/contain no-repeat;animation:fwspin 1.1s linear infinite}" +
+    "@keyframes fwcin{to{transform:scale(1)}}" +
+    "@keyframes fwcout{from{transform:scale(1)}to{transform:scale(0)}}" +
+    "@keyframes fwspin{to{transform:rotate(360deg)}}" +
+    "#" + ID + " .fwbub{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.85);background:rgba(255,255,255,.15);animation:fwbub 1.1s ease-out forwards}" +
+    "@keyframes fwbub{0%{opacity:0;transform:scale(.3)}20%{opacity:1}100%{opacity:0;transform:translate(var(--bx),var(--by)) scale(1)}}" +
+    "#" + ID + " .fwshine{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.85),rgba(220,245,255,.35) 45%,rgba(255,255,255,0) 75%);opacity:0;animation:fwshine 1.1s ease-out forwards}" +
+    "@keyframes fwshine{0%{opacity:0}25%{opacity:1}100%{opacity:0}}" +
+    "#" + ID + " .fwstar{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;background:#fff;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);filter:drop-shadow(0 0 6px #9fe1ff);opacity:0;animation:fwstar 1s ease-out forwards}" +
+    "@keyframes fwstar{0%{opacity:0;transform:scale(.2) rotate(0)}30%{opacity:1;transform:scale(1.2) rotate(40deg)}100%{opacity:0;transform:scale(.6) rotate(90deg)}}" +
     "@keyframes pcshake{0%,100%{translate:0 0}20%{translate:-5px 3px}40%{translate:5px -3px}60%{translate:-4px -2px}80%{translate:4px 2px}}";
 
   function has() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } }
@@ -171,6 +206,66 @@
   }
   // 全滅の瞬間：うんちが一気に降ってくる
   function dump() { var old = document.getElementById(ID); if (old) old.parentNode.removeChild(old); build(true); }
+  // 間に合ったとき：画面いっぱいのきれいな水で、うんちを流す。kind = "a" 横から大波 / "b" 上から滝 / "c" うず（トイレ）
+  var flushing = false;
+  function flush(kind) {
+    var box = document.getElementById(ID);
+    clock();
+    if (!box || flushing) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { remove(); return; }
+    flushing = true; kind = kind || "a";
+    var W = window.innerWidth || 400, H = window.innerHeight || 700, kids = [].slice.call(box.children), info = [];
+    kids.forEach(function (e) {   // まず今の位置と形を読む（動きを止める前に）
+      var r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+      info.push({ e: e, x: r.left + r.width / 2, y: r.top + r.height / 2, tf: cs.transform === "none" ? "" : cs.transform, op: cs.opacity });
+    });
+    box.classList.remove("in", "out");
+    box.style.transition = "box-shadow .8s ease"; box.style.boxShadow = "none";
+    info.forEach(function (o) { o.e.style.animation = "none"; o.e.style.transform = o.tf; o.e.style.opacity = o.op; });
+    var w = document.createElement("div"); w.className = "fw fw-" + kind; box.insertBefore(w, box.firstChild);
+    void box.offsetWidth;
+    info.forEach(function (o) {
+      var e = o.e, dl, du, to;
+      if (kind === "a") {        // 左から大波：波の先が来たところから右へ流れていく
+        var sp = 2.6 * W / 2.5;    // 波の速さ（px/秒）
+        dl = Math.max(0, (o.x + 0.05 * W) / sp); du = (W - o.x + 160) / sp * 0.8 + 0.15;
+        to = "translate(" + (W - o.x + 160) + "px," + rnd(-70, 50).toFixed(0) + "px) rotate(" + rnd(300, 800).toFixed(0) + "deg) ";
+      } else if (kind === "b") { // 上から滝：上のものから順に下へ
+        var sv = 2.5 * H / 2.1;
+        dl = Math.max(0, (o.y + 0.05 * H) / sv); du = (H - o.y + 160) / sv * 0.75 + 0.12;
+        to = "translate(" + rnd(-50, 50).toFixed(0) + "px," + (H - o.y + 160) + "px) rotate(" + rnd(-500, 500).toFixed(0) + "deg) ";
+      } else {                   // うず：まわりながら、まんなかへ吸いこまれて消える
+        if (e.animate) {
+          var cx = W / 2, cy = H / 2, r0 = Math.hypot(o.x - cx, o.y - cy), th0 = Math.atan2(o.y - cy, o.x - cx), turns = rnd(1.2, 1.8), kf = [], q;
+          for (q = 0; q <= 12; q++) {
+            var u = q / 12, rr = r0 * Math.pow(1 - u, 1.3), tt = th0 + u * turns * 2 * Math.PI;
+            kf.push({ transform: "translate(" + (cx + rr * Math.cos(tt) - o.x).toFixed(1) + "px," + (cy + rr * Math.sin(tt) - o.y).toFixed(1) + "px) rotate(" + (u * 900).toFixed(0) + "deg) scale(" + (1 - 0.95 * u * u).toFixed(3) + ") " + o.tf, opacity: u > 0.85 ? 0 : 1 });
+          }
+          e.animate(kf, { duration: rnd(1300, 1800), delay: rnd(300, 800), easing: "cubic-bezier(.4,0,.9,.7)", fill: "forwards" });
+          return;
+        }
+        dl = rnd(0.35, 1.0); du = rnd(0.8, 1.15);
+        to = "translate(" + (W / 2 - o.x).toFixed(0) + "px," + (H / 2 - o.y).toFixed(0) + "px) rotate(" + (rnd(2, 3) * 360).toFixed(0) + "deg) scale(.05) ";
+      }
+      e.style.transition = "transform " + du.toFixed(2) + "s cubic-bezier(.45,0,.75,.55) " + dl.toFixed(2) + "s,opacity .35s ease " + (dl + du * 0.75).toFixed(2) + "s";
+      e.style.transform = to + o.tf; e.style.opacity = "0";
+    });
+    // あわ
+    for (var i = 0; i < 26; i++) {
+      var bsz = rnd(8, 26), b = document.createElement("u"), t0 = kind === "c" ? rnd(0.3, 1.8) : rnd(0.1, 1.6);
+      b.className = "fwbub";
+      var bx = kind === "a" ? (t0 / 2.5) * W * 1.2 : rnd(0, W), by = kind === "b" ? (t0 / 2.1) * H * 1.2 : rnd(0, H);
+      b.style.cssText = "left:" + bx.toFixed(0) + "px;top:" + by.toFixed(0) + "px;width:" + bsz + "px;height:" + bsz + "px;--bx:" + rnd(-20, 40).toFixed(0) + "px;--by:" + rnd(-60, -20).toFixed(0) + "px;animation-delay:" + t0.toFixed(2) + "s;opacity:0";
+      box.appendChild(b);
+    }
+    // 最後にピカーン
+    var end = kind === "c" ? 2900 : kind === "b" ? 2100 : 2500;
+    setTimeout(function () {
+      var sh = document.createElement("div"); sh.className = "fwshine"; box.appendChild(sh);
+      for (var j = 0; j < 9; j++) { var st = document.createElement("u"); st.className = "fwstar"; st.style.cssText = "left:" + rnd(10, 90).toFixed(0) + "%;top:" + rnd(12, 82).toFixed(0) + "%;animation-delay:" + rnd(0, 0.5).toFixed(2) + "s"; box.appendChild(st); }
+    }, end);
+    setTimeout(function () { if (box.parentNode) box.parentNode.removeChild(box); flushing = false; }, end + 1500);
+  }
   // 7分タイマー（小さな時計）。印と physics-hp-poo-due の両方があるあいだだけ出す
   var tick = null;
   function due() { try { var d = JSON.parse(localStorage.getItem(DUE) || "null"); return d && d.t ? d : null; } catch (e) { return null; } }
@@ -190,8 +285,8 @@
     if (!tick) tick = setInterval(clock, 250);
   }
   var timer;
-  function sync() { if (has()) build(); else remove(); clock(); }
-  window.PooCurse = { sync: sync, strike: strike, dump: dump };
+  function sync() { if (has()) build(); else if (!flushing) remove(); clock(); }
+  window.PooCurse = { sync: sync, strike: strike, dump: dump, flush: flush };
   window.addEventListener("storage", function (ev) { if (ev.key === DUE) clock(); });
   window.addEventListener("resize", function () {   // 画面の大きさが変わったら作りなおす
     clearTimeout(timer); timer = setTimeout(function () { var box = document.getElementById(ID); if (box && has()) { box.parentNode.removeChild(box); build(); } }, 400);
