@@ -1328,6 +1328,7 @@ function answer(i) {
   if (boom) {   // サイト全体がうんちまみれになる（poo.js）。一言 → うんちが一気に降る。花畑を1つ完成させると元にもどる
     try { pooSound.prime(); } catch (e) {}
     if (opt.sfx) tenseSound.play();   // 一言が出ているあいだは、不穏なうなり
+    rushQuiet = Date.now() + 4000;    // 焦るBGM は、うんちが降りはじめてから
     pooStrike(function () { if (opt.sfx) { try { pooSound.stop(); } catch (e) {} pooSound.play(); } }); wait = 3600;
   }
   else if (opt.sfx && clip) wait = 1500;   // 動画の音が鳴るので、効果音は鳴らさない
@@ -1653,6 +1654,34 @@ function pooDoomCheck() {
   }, 2900);
   return true;
 }
+// うんちまみれでタイマーが動いているあいだの焦るBGM：sfx/rush.mp3（オリジナル「サスペンスの弦」。sfx/make_rush.py で作りました）
+// 同じ13.7秒を2回ならべたファイルを Web Audio で読み、0.5秒〜0.5+13.71秒 をつなぎ目なしでくり返す。のこり1分から少し速くなる。
+// 効果音がオフ・どっきり問題の曲が鳴っている・一言が出ている・ページが見えていないときは止める。
+var RUSH_LOOP = 8 * 4 * 60 / 140, rushBuf = null, rushLoading = false, rushSrc = null, rushGain = null, rushQuiet = 0;
+function rushStop() { if (rushSrc) { try { rushSrc.stop(); } catch (e) {} rushSrc = null; } }
+function rushSync() {
+  var d = pooDue(), left = d ? (d.t + POOLIMIT - Date.now()) / 1000 : 0;
+  var want = opt.sfx && d && left > 0 && pooOn() && !document.hidden && Date.now() > rushQuiet && !(dkBgm && !dkBgm.paused);
+  if (!want) return rushStop();
+  var c = audioCtx(); if (!c || !window.fetch) return;
+  if (!rushBuf) {
+    if (!rushLoading) {
+      rushLoading = true;
+      fetch("sfx/rush.mp3").then(function (r) { return r.arrayBuffer(); }).then(function (a) { c.decodeAudioData(a, function (b) { rushBuf = b; }, function () {}); }, function () {});
+    }
+    return;
+  }
+  if (c.state !== "running") return;   // スマホでは、画面をさわったあとに鳴りはじめる
+  var rate = left <= 60 ? 1.15 : 1;
+  if (!rushSrc) {
+    if (!rushGain) { rushGain = c.createGain(); rushGain.connect(c.destination); }
+    rushGain.gain.setValueAtTime(0.0001, c.currentTime); rushGain.gain.exponentialRampToValueAtTime(0.5, c.currentTime + 0.8);
+    rushSrc = c.createBufferSource(); rushSrc.buffer = rushBuf; rushSrc.loop = true; rushSrc.loopStart = 0.5; rushSrc.loopEnd = 0.5 + RUSH_LOOP;
+    rushSrc.playbackRate.value = rate; rushSrc.connect(rushGain); rushSrc.start();
+  } else if (rushSrc.playbackRate.value !== rate) rushSrc.playbackRate.value = rate;
+}
+document.addEventListener("pointerdown", function () { if (pooDue() && opt.sfx) audioCtx(); }, true);
+document.addEventListener("visibilitychange", rushSync);
 function pooStrike(cb) {
   try { localStorage.setItem(POOKEY, String(Date.now())); if (!pooDue()) localStorage.setItem(POODUE, JSON.stringify({ t: Date.now(), k: KEY, m: wKey() })); } catch (e) {}
   if (window.PooCurse) return window.PooCurse.strike(cb);
@@ -1780,7 +1809,7 @@ document.getElementById("lang").onclick = function () {
 };
 applyLang();
 home();
-pooDoomCheck(); setInterval(pooDoomCheck, 250);
+pooDoomCheck(); rushSync(); setInterval(function () { pooDoomCheck(); rushSync(); }, 250);
 })();
 </script>
 </body>
