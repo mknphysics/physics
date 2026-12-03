@@ -745,11 +745,13 @@ function askPage() {
         "どの問題か（大学・年・問題番号など）を書いてください。",
         "どこまでわかって、どこでつまずいたかを書くと、答えやすくなります。",
         "返信がほしい場合はメールアドレスを入れてください。",
+        "メアドは学校のアカウントだとブロックされるので使わないでください。",
         "大学入試以外の質問でもOKです。",
       ], [
         "Say which problem it is (university, year, problem number, etc.).",
         "Tell us how far you got and where you got stuck. That makes it easier to answer.",
         "If you would like a reply, enter your email address.",
+        "Please don't use a school email account. Replies to it get blocked.",
         "Questions that are not about entrance exams are welcome too.",
       ]).map((t) => `<li>${t}</li>`).join("")}</ul>
     </div>
