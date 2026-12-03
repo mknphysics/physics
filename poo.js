@@ -273,7 +273,7 @@
     var d = has() && due(), t = document.getElementById(TID);
     if (!d) { if (t) t.parentNode.removeChild(t); fx(AID, false); fx(CID, false); if (tick) { clearInterval(tick); tick = null; } return; }
     css();
-    if (!t) { t = document.createElement("div"); t.id = TID; t.setAttribute("aria-hidden", "true"); var en = false; try { en = localStorage.getItem("physics-hp-lang") === "en"; } catch (e) {} t.innerHTML = "<i></i><em>" + (d.k === "eiken-2-v1" ? (en ? "FOREST<br>WIPEOUT IN" : "森<br>全滅まで") : en ? "GARDEN<br>WIPEOUT IN" : "花畑<br>全滅まで") + "</em><b></b>"; document.documentElement.appendChild(t); }
+    if (!t) { t = document.createElement("div"); t.id = TID; t.setAttribute("aria-hidden", "true"); var en = false; try { en = localStorage.getItem("physics-hp-lang") === "en"; } catch (e) {} t.innerHTML = "<i></i><em>" + (d.k === "eiken-2-v1" ? (en ? "FOREST<br>WIPEOUT IN" : "森<br>全滅まで") : d.k === "eiken-1-v1" ? (en ? "NIGHT SKY<br>WIPEOUT IN" : "夜空<br>全滅まで") : en ? "GARDEN<br>WIPEOUT IN" : "花畑<br>全滅まで") + "</em><b></b>"; document.documentElement.appendChild(t); }
     var left = Math.max(0, Math.ceil((d.t + LIMIT - Date.now()) / 1000)), tx = Math.floor(left / 60) + ":" + ("0" + left % 60).slice(-2);
     if (t.lastChild.textContent !== tx) t.lastChild.textContent = tx;
     var hot = left <= 60 ? "hot" : ""; if (t.className !== hot) t.className = hot;

@@ -49,33 +49,9 @@ OWL_FIX = [
 ]
 OWL_EN = {"garden": "forest", "gardens": "forests", "Garden": "Forest", "field": "forest", "fields": "forests", "Field": "Forest", "Fields": "Forests",
           "flower": "owl", "flowers": "owls", "Flower": "Owl", "Flowers": "Owls"}
-def owl_theme(s, name):
-    for a, b in OWL_FIX:
-        if a not in s and name.endswith("quiz.html"): print("注意: " + name + " に見つからない: " + a[:50])
-        s = s.replace(a, b)
-    s = re.sub(r"花(?!火|びら)", "フクロウ", s)
-    # 英語：" … " の中の文だけ（コードの名前 round.bloom・pooField・EikenGarden などは変えない）
-    out = []
-    for line in s.split("\n"):
-        res, i, q = [], 0, None
-        while i < len(line):
-            c = line[i]
-            if q is None:
-                if c in "\"'": q, start = c, i
-                elif line.startswith("//", i) and not line[max(0, i - 1)] == ":": res.append(line[i:]); i = len(line); continue
-                res.append(c) if q is None else None
-            else:
-                if c == "\\": i += 2; continue
-                if c == q:
-                    lit = line[start:i + 1]
-                    if q == '"' and " " in lit or (q == '"' and re.search(r"[A-Z]", lit[1:2] or "")):
-                        lit = re.sub(r"(?<![\w.\-])(" + "|".join(OWL_EN) + r")(?![\w\-]|\.\w)", lambda m: OWL_EN[m.group(1)], lit)
-                        lit = re.sub(r"\b([Aa]) owl", r"\1n owl", lit)
-                    res.append(lit); q = None
-            i += 1
-        if q is not None: res.append(line[start:])
-        out.append("".join(res))
-    return "\n".join(out)
+sys.path.insert(0, eng)
+import eiken_theme
+def owl_theme(s, name): return eiken_theme.apply(s, name, OWL_FIX, "フクロウ", OWL_EN, an="owl")
 
 for src, dst in (("eiken-pre1-quiz.html", "eiken-2-quiz.html"), ("eiken-pre1-list.html", "eiken-2-list.html")):
     s = open(os.path.join(eng, src), encoding="utf8").read()
