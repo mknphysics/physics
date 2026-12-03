@@ -11,6 +11,8 @@
 #     d|英語での説明                     英英辞典ふう。自分のことばで（なくてもよい）
 #     r|関連語|種類|品詞|意味|ひとこと     種類は 派（派生語）・類（類義語）・反（反意語）・関（関連語）。ひとことは空でもよい
 #   索引で「うすい数字」だった語（heads.json の rel）は、そのページのどれかの見出し語の r 行に必ず入れる
+#   カードの裏の解説（例文2・使われる場面・場面の例文・英語での説明と類義語・意味ごとの例文）は more/ のファイル（extras.py を見てください）
+#   python3 build.py --check で、ファイルを書き出さずにまちがいだけ調べる
 import json, re, glob, os, sys, unicodedata
 here = os.path.dirname(os.path.abspath(__file__))
 heads = json.load(open(os.path.join(here, "heads.json"), encoding="utf8"))
@@ -122,12 +124,20 @@ for pg in sorted(pages_done):
     got = relseen.get(pg, [])
     miss = [x for x in need if x not in got]
     if miss: errors.append("p.%03d のうすい数字の語が入っていません: %s" % (pg, ", ".join(miss)))
+import extras
+X_EX2, X_USE, X_SX, X_SYN, X_MEX = extras.load(here, {w: (e["pos"], e["mean"]) for w, e in entries.items()}, errors)
+for w in X_EX2:
+    if w in entries and entries[w]["ex2"][0]: errors.append("例文2が pNNN.txt の f 行と more/ex2 の両方にあります: " + w)
+    elif w in entries: entries[w]["ex2"] = X_EX2[w]
+for w in X_SYN:
+    if w in entries and entries[w]["def"]: errors.append("英語での説明が pNNN.txt の d 行と more/syn の両方にあります: " + w)
 if errors:
     print("\n".join(errors)); sys.exit(1)
 def row(e):
     pic = 1 if os.path.exists(os.path.join(here, "..", "img", "g1", e["w"] + ".svg")) else 0
-    syn = [e["def"], []] if e["def"] else ""
-    return [e["w"], e["pos"], e["mean"], e["ex"][0], e["ex"][1], e["col"], e["ety"], pic, e["ex2"][0], e["ex2"][1], "", "", syn, e["ipa"], "", e["rel"]]
+    w = e["w"]
+    syn = X_SYN.get(w) or ([e["def"], []] if e["def"] else "")
+    return [w, e["pos"], e["mean"], e["ex"][0], e["ex"][1], e["col"], e["ety"], pic, e["ex2"][0], e["ex2"][1], X_USE.get(w, ""), X_SX.get(w, ""), syn, e["ipa"], X_MEX.get(w, ""), e["rel"]]
 done = [row(entries[w]) for w in order if w in entries]
 out = "// 英検1級 単語データ（english/eiken-1-src/build.py が自動で作るファイル。直接書きかえないでください）\n"
 out += "// 形は準1級（eiken-pre1-data.js）と同じ。16番目は 派生語・類義語・反意語 [[単語, 種類 派/類/反/関, 品詞, 意味, ひとこと], …]\n"
@@ -145,6 +155,9 @@ for i, (ja, en) in enumerate(FIELDS):
 assert sum(L[2] for L in LV) == len(order)
 assert set(order[:n_main]) == set(w for w, _ in heads["main"])
 out += "window.EIKEN_1 = " + json.dumps({"words": order, "data": done, "ukTts": [], "lv": LV}, ensure_ascii=False, separators=(",", ":")) + ";\n"
-open(os.path.join(here, "..", "eiken-1-data.js"), "w", encoding="utf8").write(out)
+if "--check" not in sys.argv: open(os.path.join(here, "..", "eiken-1-data.js"), "w", encoding="utf8").write(out)
 print("OK: %d / %d 語（本文 %d 語、テーマ別 %d 語）" % (len(done), len(order), sum(1 for w in entries if page_of[w] < 400), sum(1 for w in entries if page_of[w] >= 400)))
 print("派生語・類義語・反意語: %d 個" % sum(len(e["rel"]) for e in entries.values()))
+nm2 = sum(1 for w in entries if len(entries[w]["mean"].split("；")) > 1)
+print("例文2: %d 語 / 使われる場面: %d 語 / 場面の例文: %d 語（%d 文）" % (sum(1 for e in entries.values() if e["ex2"][0]), len(X_USE), len(X_SX), sum(len(v) for v in X_SX.values())))
+print("英語での説明と類義語: %d 語（類義語 %d 個） / 意味ごとの例文: %d / %d 語（足した例文 %d 文）" % (len(X_SYN), sum(len(v[1]) for v in X_SYN.values()), len(X_MEX), nm2, sum(len(v[1]) for v in X_MEX.values())))
