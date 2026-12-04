@@ -737,7 +737,7 @@ function askPage() {
   const req = `<span class="req">${L("必須", "Required")}</span>`;
   const opt = (ja, english) => `<span class="opt">${L(ja, english)}</span>`;
   const none = `<option value="なし" selected>${L("なし", "None")}</option>`;
-  return pageHead("Q &amp; A", L(...NAV_TEXT.ask), L("物理のわからないところ、過去問の解き方など、なんでも送ってください。", "Send us anything: physics you don't understand, how to solve a past exam problem, and more.")) + `
+  return pageHead("Q &amp; A", L(...NAV_TEXT.ask), L("お気軽に何でもどうぞ。", "Feel free to ask anything.")) + `
   <section class="section"><div class="wrap ask-grid">
     <div class="ask-info">
       <h2>${L("質問について", "About questions")}</h2>
