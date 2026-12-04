@@ -78,51 +78,17 @@ if "--check" not in sys.argv:
     open(os.path.join(here, "..", "eiken-yshk-data.js"), "w", encoding="utf8").write(out)
     open(os.path.join(here, "..", "eiken-yshk-cloze.js"), "w", encoding="utf8").write("// Grade YSHK 空所テストのデータ（eiken-yshk-src/build.py が more.py の cz から作ります。直接書きかえないでください）\nwindow.EIKEN_YSHK_CLOZE = " + json.dumps(cz, ensure_ascii=False, separators=(",", ":")) + ";\n")
 print("OK: %d 語" % len(words))
-# 例文などの中の、2級・準1級・1級の単語（押すと意味と単語リストへのリンクが出る。eiken-yshk-links.js が使う）→ ../eiken-yshk-xref.js
-def grade_words():
-    G = {}
-    for gid, f, var in (("g2", "eiken-2-data.js", "EIKEN_2"), ("pre1", "eiken-pre1-data.js", "EIKEN_PRE1"), ("g1", "eiken-1-data.js", "EIKEN_1")):
-        t = open(os.path.join(here, "..", f), encoding="utf8").read(); t = t[t.index("{"):t.rstrip().rindex(";")]
-        for r in json.loads(t)["data"]:
-            w = r[0]
-            if " " in w or w.lower() in G: continue   # 低い級を優先
-            G[w.lower()] = None if gid == "g2" else [w, gid, re.split("[；、]", r[2])[0]]   # 2級の語はしるしをつけない（多すぎて読みにくいので。光さん 2026-12-04）
-    return G
-def forms(t):
-    c = [t]
-    if t.endswith("ies") or t.endswith("ied"): c.append(t[:-3] + "y")
-    if t.endswith("es"): c.append(t[:-2])
-    if t.endswith("s") and not t.endswith("ss"): c.append(t[:-1])
-    for suf in ("ed", "ing", "er", "est"):
-        if t.endswith(suf) and len(t) > len(suf) + 2:
-            b = t[:-len(suf)]; c += [b, b + "e"]
-            if len(b) > 2 and b[-1] == b[-2]: c.append(b[:-1])
-            if b.endswith("i"): c.append(b[:-1] + "y")
-    return c
-def texts(r, x):
-    out = [r[3], r[8]] + [t[1] for t in x.get("sx", [])] + [x.get("df", "") or (r[12][0] if r[12] else "")] + [t[2] for t in x.get("syn", [])] + [t[0] for t in x.get("syn", [])]
-    if x.get("mex"): out += [t[1] for t in x["mex"][1]]
-    return out
+# 例文などの中の準1級・1級の単語（押すと意味と単語リストへのリンクが出る。../eiken-links.js が使う）→ ../eiken-yshk-xref.js（しくみは ../make_xref.py と同じ）
 if "--check" not in sys.argv:
-    GW = grade_words(); mine = set(w.lower() for w in words); idx, W, F = {}, [], {}
-    for w in words:
-        r = row(entries[w]); x = MORE.get(w, {})
-        for tx in texts(r, x):
-            for tok in re.findall(r"[A-Za-z][A-Za-z'-]*", re.sub(r"\*[^*]+\*", " ", tx)):
-                k = tok.lower()
-                if k.endswith("'s"): k = k[:-2]
-                if k in F or k in mine or k in ("minute", "minutes"): continue   # minute（準1級は「ごく小さな」）など、意味がちがう語はつなげない
-                for c in forms(k):
-                    if c in GW and c not in mine:
-                        if GW[c] is None: break
-                        if c not in idx: idx[c] = len(W); W.append(GW[c])
-                        F[k] = idx[c]; break
-    open(os.path.join(here, "..", "eiken-yshk-xref.js"), "w", encoding="utf8").write("// Grade YSHK：例文などの中の、2級〜1級の単語（eiken-yshk-src/build.py が作ります。直接書きかえないでください）\n// w：[単語, 級, 意味]、f：{文の中の形: w の番号}\nwindow.EIKEN_YSHK_XREF = " + json.dumps({"w": W, "f": F}, ensure_ascii=False, separators=(",", ":")) + ";\n")
-    print("例文の中の2級〜1級の単語: %d 語（%d 形）" % (len(W), len(F)))
+    sys.path.insert(0, os.path.join(here, ".."))
+    import make_xref
+    XR = make_xref.build([row(entries[w]) for w in words], make_xref.grade_words(), own=words)
+    open(os.path.join(here, "..", "eiken-yshk-xref.js"), "w", encoding="utf8").write("// Grade YSHK：例文などの中の準1級・1級の単語（eiken-yshk-src/build.py が作ります。直接書きかえないでください）\n// w：[単語, 級, 意味]、f：{文の中の形: w の番号}\nwindow.EIKEN_XREF = " + json.dumps(XR, ensure_ascii=False, separators=(",", ":")) + ";\n")
+    print("例文の中の準1級・1級の単語: %d 語（%d 形）" % (len(XR["w"]), len(XR["f"])))
 # ページの <script src="eiken-yshk-data.js?v=…"> を書きかえて、ブラウザに古いデータが残らないようにする
 if "--check" not in sys.argv:
     import hashlib
-    v = hashlib.md5(out.encode("utf8")).hexdigest()[:8]
+    v = hashlib.md5((out + json.dumps(XR, ensure_ascii=False)).encode("utf8")).hexdigest()[:8]   # データか、押せる単語が変わったら変わる
     for name in ("eiken-yshk-quiz.html", "eiken-yshk-list.html"):
         fp = os.path.join(here, "..", name); s = open(fp, encoding="utf8").read()
         s = re.sub(r'src="eiken-yshk-data\.js(\?v=[0-9a-f]+)?"', 'src="eiken-yshk-data.js?v=' + v + '"', s)

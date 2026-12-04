@@ -9,6 +9,7 @@ eng = os.path.join(here, "..")
 REP = [
     ("eiken-1-data.js", "eiken-yshk-data.js"),
     ("eiken-1-cloze.js", "eiken-yshk-cloze.js"),
+    ("eiken-1-xref.js", "eiken-yshk-xref.js"),
     ("eiken-1-kyotsu.js", "eiken-yshk-kyotsu.js"),
     ("eiken-1-quiz.html", "eiken-yshk-quiz.html"),
     ("eiken-1-list.html", "eiken-yshk-list.html"),
@@ -35,8 +36,6 @@ for src, dst in (("eiken-1-quiz.html", "eiken-yshk-quiz.html"), ("eiken-1-list.h
         s = s.replace(a, b)
     # 品詞に「句」（熟語・口語の表現。words.txt では phr）を足す
     s = re.sub(r'((?:var POS|var P) = \{ ?(?:v|n): \[[^}]*?)( ?\};)', r'\1, phr: ["句", "phr."]\2', s)
-    # 例文などの中の2級〜1級の単語を押せるようにする（eiken-yshk-links.js。ためし）
-    s = s.replace("</body>", '<script src="eiken-yshk-xref.js"></script>\n<script src="eiken-yshk-links.js?v=2"></script>\n</body>', 1)
     left = re.findall(r"[^\n]{0,40}(?:eiken-1-|EIKEN_1\b|(?<!準)1級|Grade 1\b|g1/)[^\n]{0,40}", s)
     if left: print(dst + " に1級の名前が残っています:\n  " + "\n  ".join(left))
     open(os.path.join(eng, dst), "w", encoding="utf8").write(s)

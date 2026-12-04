@@ -1,9 +1,9 @@
-// Grade YSHK：例文・英語での説明などの中に、2級・準1級・1級の単語リストにある単語があれば、押せるようにする（ためし。YSHK だけ）
+// 英検 単語リスト・ゲーム（2級・準1級・1級・Grade YSHK）：例文・英語での説明・類義語などの中に、準1級・1級の単語リストにある単語があれば、押せるようにする
 //   しるしは準1級・1級の語だけ（2級は多すぎるので出さない）。色は変えず、うすい点線の下線だけ。押すと意味が吹き出しでぽよっと出て、となりの「リストに飛ぶ」で全部の級の単語リスト（eiken-all-list.html#級/単語）のその単語に飛ぶ（ゲームの画面からは別のタブで開く）
-//   どの語がどの級のどの単語か（変化形 -s・-ed・-ing などもふくむ）は eiken-yshk-xref.js（eiken-yshk-src/build.py が作る）
+//   どの語がどの級のどの単語か（変化形 -s・-ed・-ing などもふくむ）は eiken-<級>-xref.js（make_xref.py・YSHK は eiken-yshk-src/build.py が作る）
 (function () {
 "use strict";
-var X = window.EIKEN_YSHK_XREF;
+var X = window.EIKEN_XREF;
 if (!X) return;
 var SEL = "p.ex, p.en, p.sen, p.edef";
 var inQuiz = /quiz\.html/.test(location.pathname);

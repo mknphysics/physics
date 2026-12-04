@@ -8,6 +8,7 @@ eng = os.path.join(here, "..")
 REP = [
     ("eiken-pre1-data.js", "eiken-1-data.js"),
     ("eiken-pre1-cloze.js", "eiken-1-cloze.js"),
+    ("eiken-pre1-xref.js", "eiken-1-xref.js"),
     ("eiken-pre1-kyotsu.js", "eiken-1-kyotsu.js"),
     ("eiken-pre1-quiz.html", "eiken-1-quiz.html"),
     ("eiken-pre1-list.html", "eiken-1-list.html"),
