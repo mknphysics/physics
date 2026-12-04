@@ -1,10 +1,9 @@
-// 英検 単語リスト・ゲーム（2級・準1級・1級・Grade YSHK）：例文・英語での説明・類義語などの中に、準1級・1級の単語リストにある単語があれば、押せるようにする
-//   しるしは準1級・1級の語だけ（2級は多すぎるので出さない）。色は変えず、うすい点線の下線だけ。押すと意味が吹き出しでぽよっと出て、となりの「リストに飛ぶ」で全部の級の単語リスト（eiken-all-list.html#級/単語）のその単語に飛ぶ（ゲームの画面からは別のタブで開く）
+// 英検 単語リスト・ゲーム（2級・準1級・1級・Grade YSHK）：例文・英語での説明・類義語などの中に、2級・準1級・1級の単語リストにある単語があれば、押せるようにする
+//   しるしは2級・準1級・1級の語。色は変えず、うすい点線の下線だけ。押すと意味が吹き出しでぽよっと出て、となりの「リストに飛ぶ」で全部の級の単語リスト（eiken-all-list.html#級/単語）のその単語に飛ぶ（ゲームの画面からは別のタブで開く）
 //   どの語がどの級のどの単語か（変化形 -s・-ed・-ing などもふくむ）は eiken-<級>-xref.js（make_xref.py・YSHK は eiken-yshk-src/build.py が作る）
 (function () {
 "use strict";
-var X = window.EIKEN_XREF;
-if (!X) return;
+var X = null;   // その時点の window.EIKEN_XREF を使う（全部の級の単語リストはタブで級が変わる）
 var SEL = "p.ex, p.en, p.sen, p.edef";
 var inQuiz = /quiz\.html/.test(location.pathname);
 var css = document.createElement("style");
@@ -19,6 +18,8 @@ css.textContent = ".xw{cursor:pointer;text-decoration:underline dotted;text-deco
 document.head.appendChild(css);
 var RE = /[A-Za-z][A-Za-z'’-]*/g;
 function mark(el) {
+  X = window.EIKEN_XREF; if (!X) return;
+  if (el.closest("details:not([open])")) return;   // 閉じている単語のカードは、開いたときにしるしをつける（全部に一度につけると重いので）
   if (el.dataset.xw) return;
   el.dataset.xw = "1";
   var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), nodes = [], n;
@@ -41,7 +42,7 @@ function mark(el) {
   });
 }
 // 類義語の見出し（<li><b lang="en">単語</b>…）は、その語ごと押せるようにする
-function markB(b) { if (b.dataset.xw) return; b.dataset.xw = "1"; var k = b.textContent.trim().toLowerCase(); if (X.f[k] !== undefined) { b.classList.add("xw"); b.dataset.x = k; } }
+function markB(b) { X = window.EIKEN_XREF; if (!X || b.dataset.xw || b.closest("details:not([open])")) return; b.dataset.xw = "1"; var k = b.textContent.trim().toLowerCase(); if (X.f[k] !== undefined) { b.classList.add("xw"); b.dataset.x = k; } }
 function scan(root) { if (root.querySelectorAll) [].forEach.call(root.querySelectorAll('li > b[lang="en"]'), markB);
   (root.querySelectorAll ? [].slice.call(root.querySelectorAll(SEL)) : []).concat(root.matches && root.matches(SEL) ? [root] : []).forEach(mark); }
 var pop = null;
@@ -52,6 +53,7 @@ document.addEventListener("click", function (ev) {
   if (!sp) { if (pop && !pop.contains(ev.target)) close(); return; }
   ev.preventDefault(); ev.stopPropagation();
   var same = pop && pop.dataset.x === sp.dataset.x; close(); if (same) return;   // 同じ語をもう一度押したら閉じる
+  X = window.EIKEN_XREF; if (!X) return;
   var h = X.w[X.f[sp.dataset.x]], E = false;   // h = [単語, 級, 意味]
   try { E = localStorage.getItem("physics-hp-lang") === "en"; } catch (e) {}
   pop = document.createElement("div"); pop.className = "xpop"; pop.dataset.x = sp.dataset.x;
@@ -67,6 +69,7 @@ document.addEventListener("click", function (ev) {
   pop.style.top = (window.scrollY + r.bottom + 9) + "px";
   pop.style.setProperty("--ox", Math.max(14, Math.min(w - 14, r.left + r.width / 2 - left)) + "px");
 }, true);
+document.addEventListener("toggle", function (ev) { if (ev.target.open) scan(ev.target); }, true);
 new MutationObserver(function (ms) { ms.forEach(function (m) { [].forEach.call(m.addedNodes, function (x) { if (x.nodeType === 1) scan(x); }); }); }).observe(document.body, { childList: true, subtree: true });
 scan(document.body);
 })();

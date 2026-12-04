@@ -78,12 +78,12 @@ if "--check" not in sys.argv:
     open(os.path.join(here, "..", "eiken-yshk-data.js"), "w", encoding="utf8").write(out)
     open(os.path.join(here, "..", "eiken-yshk-cloze.js"), "w", encoding="utf8").write("// Grade YSHK 空所テストのデータ（eiken-yshk-src/build.py が more.py の cz から作ります。直接書きかえないでください）\nwindow.EIKEN_YSHK_CLOZE = " + json.dumps(cz, ensure_ascii=False, separators=(",", ":")) + ";\n")
 print("OK: %d 語" % len(words))
-# 例文などの中の準1級・1級の単語（押すと意味と単語リストへのリンクが出る。../eiken-links.js が使う）→ ../eiken-yshk-xref.js（しくみは ../make_xref.py と同じ）
+# 例文などの中の2級・準1級・1級の単語（押すと意味と単語リストへのリンクが出る。../eiken-links.js が使う）→ ../eiken-yshk-xref.js（しくみは ../make_xref.py と同じ）
 if "--check" not in sys.argv:
     sys.path.insert(0, os.path.join(here, ".."))
     import make_xref
     XR = make_xref.build([row(entries[w]) for w in words], make_xref.grade_words(), own=words)
-    open(os.path.join(here, "..", "eiken-yshk-xref.js"), "w", encoding="utf8").write("// Grade YSHK：例文などの中の準1級・1級の単語（eiken-yshk-src/build.py が作ります。直接書きかえないでください）\n// w：[単語, 級, 意味]、f：{文の中の形: w の番号}\nwindow.EIKEN_XREF = " + json.dumps(XR, ensure_ascii=False, separators=(",", ":")) + ";\n")
+    open(os.path.join(here, "..", "eiken-yshk-xref.js"), "w", encoding="utf8").write("// Grade YSHK：例文などの中の2級・準1級・1級の単語（eiken-yshk-src/build.py が作ります。直接書きかえないでください）\n// w：[単語, 級, 意味]、f：{文の中の形: w の番号}\nwindow.EIKEN_XREF = " + json.dumps(XR, ensure_ascii=False, separators=(",", ":")) + ";\n")
     print("例文の中の準1級・1級の単語: %d 語（%d 形）" % (len(XR["w"]), len(XR["f"])))
 # ページの <script src="eiken-yshk-data.js?v=…"> を書きかえて、ブラウザに古いデータが残らないようにする
 if "--check" not in sys.argv:

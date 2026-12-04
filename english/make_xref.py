@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# 英検 単語リスト・ゲームの解説の中の「準1級・1級の単語」を押せるようにするためのデータを作る（使い方： python3 make_xref.py）
-#   例文・場面の例文・英語での説明・類義語（見出しと例文）・意味ごとの例文の中の語を、準1級・1級の見出し語と照らし合わせる（-s・-ed・-ing などの形もふくむ）
-#   2級の見出し語にある語はしるしをつけない（多すぎて読みにくいので。光さん 2026-12-04）
+# 英検 単語リスト・ゲームの解説の中の「2級・準1級・1級の単語」を押せるようにするためのデータを作る（使い方： python3 make_xref.py）
+#   例文・場面の例文・英語での説明・類義語（見出しと例文）・意味ごとの例文の中の語を、2級・準1級・1級の見出し語と照らし合わせる（-s・-ed・-ing などの形もふくむ）
+#   2級・準1級・1級の見出し語すべて（はじめは2級をのぞいていたが、光さん 2026-12-04「2級の単語にも線引いて」）
 #   書き出すもの：eiken-2-xref.js・eiken-pre1-xref.js・eiken-1-xref.js（window.EIKEN_XREF = {w: [[単語, 級, 意味], …], f: {文の中の形: w の番号}}）
 #   ページ（eiken-*-quiz.html・eiken-*-list.html）の <script src="eiken-*-xref.js?v=…"> の ?v= も書きかえる。押したときの動きは eiken-links.js
 #   Grade YSHK は eiken-yshk-src/build.py が同じしくみで eiken-yshk-xref.js を作る（forms・grade_words はここのものを使う）
@@ -20,7 +20,7 @@ def grade_words():
         for r in load(f)["data"]:
             w = r[0]
             if " " in w or w.lower() in G: continue   # 低い級を優先
-            G[w.lower()] = None if gid == "g2" else [w, gid, re.split("[；、]", r[2])[0]]
+            G[w.lower()] = [w, gid, re.split("[；、]", r[2])[0]]
     return G
 
 def forms(t):
@@ -63,7 +63,7 @@ def set_v(pages, name, out):
         fp = os.path.join(here, p)
         if not os.path.exists(fp): continue
         s = open(fp, encoding="utf8").read()
-        s2 = re.sub(r'src="' + re.escape(name) + r'(\?v=[0-9a-f]+)?"', 'src="' + name + "?v=" + v + '"', s)
+        s2 = re.sub(r'"' + re.escape(name) + r'(\?v=[0-9a-f]+)?"', '"' + name + "?v=" + v + '"', s)
         if s2 != s: open(fp, "w", encoding="utf8").write(s2)
 
 if __name__ == "__main__":
@@ -71,7 +71,7 @@ if __name__ == "__main__":
     for gid, g, f in GRADES:
         X = build(load(f)["data"], GW)
         name = "eiken-" + g + "-xref.js"
-        out = "// 英検" + {"g2": "2級", "pre1": "準1級", "g1": "1級"}[gid] + "：解説の中の準1級・1級の単語（make_xref.py が作ります。直接書きかえないでください）\n// w：[単語, 級, 意味]、f：{文の中の形: w の番号}\nwindow.EIKEN_XREF = " + json.dumps(X, ensure_ascii=False, separators=(",", ":")) + ";\n"
+        out = "// 英検" + {"g2": "2級", "pre1": "準1級", "g1": "1級"}[gid] + "：解説の中の2級・準1級・1級の単語（make_xref.py が作ります。直接書きかえないでください）\n// w：[単語, 級, 意味]、f：{文の中の形: w の番号}\nwindow.EIKEN_XREF = " + json.dumps(X, ensure_ascii=False, separators=(",", ":")) + ";\n"
         open(os.path.join(here, name), "w", encoding="utf8").write(out)
-        set_v(["eiken-" + g + "-quiz.html", "eiken-" + g + "-list.html"], name, out)
+        set_v(["eiken-" + g + "-quiz.html", "eiken-" + g + "-list.html", "eiken-all-list.html"], name, out)
         print("%s: %d 語（%d 形）" % (name, len(X["w"]), len(X["f"])))
