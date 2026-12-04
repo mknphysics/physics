@@ -4,7 +4,7 @@
 //  どのページを開いても画面がうんちまみれになる。花畑を1つ完成させると印が消えて元にもどる。
 //  ・印をつける／消すのは単語ゲーム（english/eiken-pre1-quiz.html）。読みこむのは gate.js。
 //  ・うんちの層は pointer-events:none なので、下のボタンやリンクはそのまま押せる。
-//  ・7分タイマー：印がついてから7分以内に花畑を1つ完成させないと、その級の花畑がまるごとうんちになる（全滅）。
+//  ・時間制限（7・8・9・10分のどれか、due の L）：印がついてからその時間内に花畑を1つ完成させないと、その級の花畑がまるごとうんちになる（全滅）。
 //    のこり時間は physics-hp-poo-due（{t: はじまった時刻, k: 級の記録の名前, m: 問題の形}）から出し、画面の上に小さく出す。
 //    全滅させるのは単語ゲームの側（pooDoomCheck）。ここは時計を出すだけ。
 //    のこり1分で画面のふちが赤く脈打ち、のこり10秒は大きな数字でカウントダウンする。
@@ -274,10 +274,10 @@
     if (!d) { if (t) t.parentNode.removeChild(t); fx(AID, false); fx(CID, false); if (tick) { clearInterval(tick); tick = null; } return; }
     css();
     if (!t) { t = document.createElement("div"); t.id = TID; t.setAttribute("aria-hidden", "true"); var en = false; try { en = localStorage.getItem("physics-hp-lang") === "en"; } catch (e) {} t.innerHTML = "<i></i><em>" + (d.k === "eiken-2-v1" ? (en ? "FOREST<br>WIPEOUT IN" : "森<br>全滅まで") : d.k === "eiken-1-v1" ? (en ? "NIGHT SKY<br>WIPEOUT IN" : "夜空<br>全滅まで") : en ? "GARDEN<br>WIPEOUT IN" : "花畑<br>全滅まで") + "</em><b></b>"; document.documentElement.appendChild(t); }
-    var left = Math.max(0, Math.ceil((d.t + LIMIT - Date.now()) / 1000)), tx = Math.floor(left / 60) + ":" + ("0" + left % 60).slice(-2);
+    var left = Math.max(0, Math.ceil((d.t + (d.L > 0 ? d.L : LIMIT) - Date.now()) / 1000)), tx = Math.floor(left / 60) + ":" + ("0" + left % 60).slice(-2);
     if (t.lastChild.textContent !== tx) t.lastChild.textContent = tx;
     var hot = left <= 60 ? "hot" : ""; if (t.className !== hot) t.className = hot;
-    var k = 1 - Math.min(1, left / (LIMIT / 1000)), bd = (1.4 - 1.05 * k).toFixed(2) + "s", ba = (0.06 + 0.5 * Math.pow(k, 1.6)).toFixed(2);   // のこり0に近いほど大きく速く
+    var k = 1 - Math.min(1, left / ((d.L > 0 ? d.L : LIMIT) / 1000)), bd = (1.4 - 1.05 * k).toFixed(2) + "s", ba = (0.06 + 0.5 * Math.pow(k, 1.6)).toFixed(2);   // のこり0に近いほど大きく速く
     if (t.style.getPropertyValue("--d") !== bd) t.style.setProperty("--d", bd);
     if (t.style.getPropertyValue("--a") !== ba) t.style.setProperty("--a", ba);
     var a = fx(AID, left <= 60 && left > 0); if (a) { var ac = left <= 10 ? "fast" : ""; if (a.className !== ac) a.className = ac; }   // のこり1分：画面のふちが赤く脈打つ

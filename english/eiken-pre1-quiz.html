@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script src="../config.js"></script>
-<script src="../gate.js?v=20261203-12"></script>
+<script src="../gate.js?v=20261204-13"></script>
 <title>英検準1級 単語ゲーム</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1772,11 +1772,12 @@ var POOKEY = "physics-hp-poo";
 function pooOn() { try { return !!localStorage.getItem(POOKEY); } catch (e) { return false; } }
 // 7分タイマー：うんちまみれになってから7分以内に花畑を1つ完成させないと、その級の花畑（そのときの問題の形の記録）がまるごとうんちになる（全滅）。
 // physics-hp-poo-due = {t: はじまった時刻, k: 級の記録の名前, m: 問題の形}。小さな時計は poo.js が出す。
-var POODUE = "physics-hp-poo-due", POOLIMIT = 420000;
+var POODUE = "physics-hp-poo-due", POOLIMIT = 420000;   // 時間制限は始まるたびに7・8・9・10分のどれか（d.L）。L がない古い記録は7分
+function pooLim(d) { return d && d.L > 0 ? d.L : POOLIMIT; }
 function pooDue() { try { var d = JSON.parse(localStorage.getItem(POODUE) || "null"); return d && d.t ? d : null; } catch (e) { return null; } }
 function pooDueOff() { try { localStorage.removeItem(POODUE); } catch (e) {} if (window.PooCurse) window.PooCurse.sync(); }
 function pooClear() {
-  var d = pooDue(), inTime = d && Date.now() < d.t + POOLIMIT;
+  var d = pooDue(), inTime = d && Date.now() < d.t + pooLim(d);
   if (inTime) { try { localStorage.removeItem(POODUE); } catch (e) {} }   // 間に合ったらタイマーも消える（時間切れのあとは、その級を開いたときに全滅する）
   try { localStorage.removeItem(POOKEY); } catch (e) {}
   // 間に合ったとき：画面いっぱいのきれいな水がうずを巻いて、うんちを流す
@@ -1788,7 +1789,7 @@ var pooLeft0 = -1;
 function pooDoomCheck() {
   var d = pooDue();
   if (!d) return false;
-  var left = Math.ceil((d.t + POOLIMIT - Date.now()) / 1000);
+  var left = Math.ceil((d.t + pooLim(d) - Date.now()) / 1000);
   if (left > 0) {
     if (left <= 10 && left !== pooLeft0 && pooOn() && opt.sfx) { var c = audioCtx(); if (c) { tone(left <= 3 ? 1320 : 880, c.currentTime + 0.01, 0.1, "square", 0.07); tone(left <= 3 ? 660 : 440, c.currentTime + 0.01, 0.16, "triangle", 0.1); } }
     pooLeft0 = left;
@@ -1824,7 +1825,7 @@ function pooDoomCheck() {
 var RUSH_LOOP = 8 * 4 * 60 / 140, rushBuf = null, rushLoading = false, rushSrc = null, rushGain = null, rushQuiet = 0;
 function rushStop() { if (rushSrc) { try { rushSrc.stop(); } catch (e) {} rushSrc = null; } }
 function rushSync() {
-  var d = pooDue(), left = d ? (d.t + POOLIMIT - Date.now()) / 1000 : 0;
+  var d = pooDue(), left = d ? (d.t + pooLim(d) - Date.now()) / 1000 : 0;
   var want = opt.sfx && d && left > 0 && pooOn() && !document.hidden && Date.now() > rushQuiet && !(dkBgm && !dkBgm.paused);
   if (!want) return rushStop();
   var c = audioCtx(); if (!c || !window.fetch) return;
@@ -1847,11 +1848,11 @@ function rushSync() {
 document.addEventListener("pointerdown", function () { if (pooDue() && opt.sfx) audioCtx(); }, true);
 document.addEventListener("visibilitychange", rushSync);
 function pooStrike(cb) {
-  try { localStorage.setItem(POOKEY, String(Date.now())); if (!pooDue()) localStorage.setItem(POODUE, JSON.stringify({ t: Date.now(), k: KEY, m: wKey() })); } catch (e) {}
+  try { localStorage.setItem(POOKEY, String(Date.now())); if (!pooDue()) localStorage.setItem(POODUE, JSON.stringify({ t: Date.now(), k: KEY, m: wKey(), L: (7 + Math.floor(Math.random() * 4)) * 60000 })); } catch (e) {}
   if (window.PooCurse) return window.PooCurse.strike(cb);
   window.__pooStrike = cb || true;
   if (document.getElementById("poo-js")) return;
-  var sc = document.createElement("script"); sc.id = "poo-js"; sc.src = "../poo.js?v=12"; sc.onerror = function () { pooRain(); if (cb) cb(); };
+  var sc = document.createElement("script"); sc.id = "poo-js"; sc.src = "../poo.js?v=13"; sc.onerror = function () { pooRain(); if (cb) cb(); };
   (document.head || document.documentElement).appendChild(sc);
 }
 function pooRain() {
