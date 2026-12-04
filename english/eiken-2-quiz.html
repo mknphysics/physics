@@ -828,16 +828,34 @@ function links(e) {
   var o = {}; (e.syn && e.syn[1] || []).forEach(function (x) { o[x[0].toLowerCase()] = 1; }); (e.rel || []).forEach(function (x) { o[x[0].toLowerCase()] = 1; });
   return (e.lk = o);
 }
+// 意味に出てくる漢字1字ずつ（かっこの中と、どの語にもよく出る字は数えない）。erode「浸食する」と soak「浸す」のように、1字でも同じなら近い語とみなす（光さん 2026-12-04）
+var KSTOP = "的不無非未性化";
+function kanjis(e) {
+  if (e.kj) return e.kj;
+  var o = {}; (e.means.join("").replace(/（[^）]*）/g, "").match(/[一-鿿]/g) || []).forEach(function (c) { if (KSTOP.indexOf(c) < 0) o[c] = 1; });
+  return (e.kj = o);
+}
+// 英語での説明の中身の語（よく出る語は数えない）。2つ以上同じなら近い語
+var ESTOP = {}; ("a an the to of in on at for from by with and or not that this it its be is are was were been being something someone somebody person people thing things way very more most much make makes made do does done have has get gets go goes so as into out up about over than when what which who your their them they you his her he she we us our also can could would will should may might one ones become becomes kind type used use using often usually especially too only just after before because if then there such other another all any some no each many few lot well good bad").split(" ").forEach(function (w) { ESTOP[w] = 1; });
+function edef(e) {
+  if (e.ed) return e.ed;
+  var o = {}; ((e.syn && e.syn[0] || "").toLowerCase().match(/[a-z]+/g) || []).forEach(function (w) { if (w.length > 2 && !ESTOP[w]) o[w.replace(/ies$/, "y").replace(/(ing|ed|es|s|ly)$/, "")] = 1; });
+  return (e.ed = o);
+}
 // 正解と意味が重なる・近い語は、まちがいの選択肢に出さない（例：intentionally に deliberately。光さん 2026-12-03）
 function similar(a, b) {
   if (links(a)[b.w.toLowerCase()] || links(b)[a.w.toLowerCase()]) return true;
-  var x = grams(a), y = grams(b), k; for (k in x) if (y[k]) return true;
+  var la = links(a), lb = links(b), k; for (k in la) if (lb[k]) return true;   // 同じ類義語をもつ（どちらも weaken をのせている など）
+  var x = grams(a), y = grams(b); for (k in x) if (y[k]) return true;
+  x = kanjis(a); y = kanjis(b); for (k in x) if (y[k]) return true;
+  x = edef(a); y = edef(b); var n = 0; for (k in x) if (y[k] && ++n >= 2) return true;
   var p = terms(a), q = terms(b);
   return p.some(function (s) { return q.some(function (t) { return s === t || (s.length >= 3 && t.indexOf(s) >= 0) || (t.length >= 3 && s.indexOf(t) >= 0); }); });
 }
 function choicesFor(e) {
   // 同じ品詞で、意味が似すぎていないものから3つ
   var pool = entries.filter(function (x) { return x !== e && x.pos[0] === e.pos[0] && !similar(e, x); });
+  if (pool.length < 3) pool = pool.concat(shuffle(entries.filter(function (x) { return x !== e && x.pos[0] !== e.pos[0] && !similar(e, x); })).slice(0, 30));   // 同じ品詞が少ない語（前置詞など）は、ほかの品詞からも（似た語ははじく）
   if (pool.length < 3) pool = entries.filter(function (x) { return x !== e && label(x) !== label(e); });
   var picked = [], cand = shuffle(pool);
   for (var i = 0; i < cand.length && picked.length < 3; i++) {
