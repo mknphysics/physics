@@ -296,7 +296,10 @@ function youtubeId(text) {
 }
 
 // Googleドライブの共有リンクを、画像として表示できる形に変える
+// 動くサムネ：同じ名前の .webp（アニメーション）があるものはそちらを出す
+const ANIMATED_THUMBS = { "english/eiken-1-quiz.png": "english/eiken-1-quiz.webp?v=1" };
 function imageUrl(url) {
+  for (const k in ANIMATED_THUMBS) if (url.split("?")[0].endsWith(k)) return url.split("?")[0].slice(0, -k.length) + ANIMATED_THUMBS[k];
   const m = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?.*id=)([\w-]+)/);
   return m ? `https://drive.google.com/thumbnail?id=${m[1]}&sz=w1200` : url;
 }
