@@ -365,6 +365,7 @@ function homePage() {
       <h1>${heroTitle}</h1>
       <p>${esc(L(CONFIG.heroText, CONFIG.heroTextEn || CONFIG.heroText))}</p>
       ${lastUpdatedHtml()}
+      <span class="online-now" id="online-now" hidden></span>
     </div>
     <div class="hero-anim">
       <canvas tabindex="0" role="button" aria-label="${L("アニメーションを切りかえる", "Switch animation")}"></canvas>
