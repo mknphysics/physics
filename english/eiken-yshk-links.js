@@ -1,5 +1,5 @@
 // Grade YSHK：例文・英語での説明などの中に、2級・準1級・1級の単語リストにある単語があれば、押せるようにする（ためし。YSHK だけ）
-//   しるしは準1級・1級の語だけ（2級は多すぎるので出さない）。色は変えず、うすい点線の下線だけ。押すと全部の級の単語リスト（eiken-all-list.html#級/単語）のその単語に飛ぶ（ゲームの画面からは別のタブで開く）
+//   しるしは準1級・1級の語だけ（2級は多すぎるので出さない）。色は変えず、うすい点線の下線だけ。押すと意味が吹き出しでぽよっと出て、となりの「リストに飛ぶ」で全部の級の単語リスト（eiken-all-list.html#級/単語）のその単語に飛ぶ（ゲームの画面からは別のタブで開く）
 //   どの語がどの級のどの単語か（変化形 -s・-ed・-ing などもふくむ）は eiken-yshk-xref.js（eiken-yshk-src/build.py が作る）
 (function () {
 "use strict";
@@ -9,7 +9,13 @@ var SEL = "p.ex, p.en, p.sen, p.edef";
 var inQuiz = /quiz\.html/.test(location.pathname);
 var css = document.createElement("style");
 css.textContent = ".xw{cursor:pointer;text-decoration:underline dotted;text-decoration-color:rgba(128,128,128,.55);text-underline-offset:3px;text-decoration-thickness:1.5px}" +
-  ".xw:hover{text-decoration-color:currentColor}";
+  ".xw:hover{text-decoration-color:currentColor}" +
+  ".xpop{position:absolute;z-index:60;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 16px);padding:8px 8px 8px 12px;border-radius:14px;background:#1b2140;color:#eef1fa;font:14px/1.45 Inter,\"Noto Sans JP\",sans-serif;box-shadow:0 8px 22px rgba(0,0,0,.3);transform-origin:var(--ox,20px) 0;animation:xpoyo .42s cubic-bezier(.3,1.6,.5,1)}" +
+  ".xpop::before{content:\"\";position:absolute;top:-6px;left:var(--ox,20px);width:12px;height:12px;margin-left:-6px;background:#1b2140;transform:rotate(45deg);border-radius:2px}" +
+  ".xpop .m{position:relative}.xpop .m b{margin-right:6px;font-size:13px;color:#aab4dd;font-weight:600}" +
+  ".xpop a{position:relative;flex:none;padding:6px 10px;border-radius:10px;background:#4f6bff;color:#fff;font-weight:700;font-size:13px;text-decoration:none;white-space:nowrap}" +
+  "@keyframes xpoyo{0%{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.08)}80%{transform:scale(.97)}100%{transform:scale(1)}}" +
+  "@media (prefers-reduced-motion:reduce){.xpop{animation:none}}";
 document.head.appendChild(css);
 var RE = /[A-Za-z][A-Za-z'’-]*/g;
 function mark(el) {
@@ -38,12 +44,28 @@ function mark(el) {
 function markB(b) { if (b.dataset.xw) return; b.dataset.xw = "1"; var k = b.textContent.trim().toLowerCase(); if (X.f[k] !== undefined) { b.classList.add("xw"); b.dataset.x = k; } }
 function scan(root) { if (root.querySelectorAll) [].forEach.call(root.querySelectorAll('li > b[lang="en"]'), markB);
   (root.querySelectorAll ? [].slice.call(root.querySelectorAll(SEL)) : []).concat(root.matches && root.matches(SEL) ? [root] : []).forEach(mark); }
+var pop = null;
+function close() { if (pop) { pop.remove(); pop = null; } }
+var GR = { g2: ["2級", "Grade 2"], pre1: ["準1級", "Pre-1"], g1: ["1級", "Grade 1"] };
 document.addEventListener("click", function (ev) {
   var sp = ev.target.closest && ev.target.closest(".xw");
-  if (!sp) return;
+  if (!sp) { if (pop && !pop.contains(ev.target)) close(); return; }
   ev.preventDefault(); ev.stopPropagation();
-  var h = X.w[X.f[sp.dataset.x]], url = "eiken-all-list.html#" + h[1] + "/" + encodeURIComponent(h[0]);   // h = [単語, 級, 意味]
-  if (inQuiz) window.open(url, "_blank"); else location.href = url;
+  var same = pop && pop.dataset.x === sp.dataset.x; close(); if (same) return;   // 同じ語をもう一度押したら閉じる
+  var h = X.w[X.f[sp.dataset.x]], E = false;   // h = [単語, 級, 意味]
+  try { E = localStorage.getItem("physics-hp-lang") === "en"; } catch (e) {}
+  pop = document.createElement("div"); pop.className = "xpop"; pop.dataset.x = sp.dataset.x;
+  pop.innerHTML = '<span class="m"><b></b><span></span></span><a></a>';
+  pop.querySelector(".m b").textContent = GR[h[1]][E ? 1 : 0];
+  pop.querySelector(".m span").textContent = h[2];
+  var a = pop.querySelector("a"); a.href = "eiken-all-list.html#" + h[1] + "/" + encodeURIComponent(h[0]); a.textContent = E ? "Open list" : "リストに飛ぶ";
+  if (inQuiz) a.target = "_blank";
+  document.body.appendChild(pop);
+  var r = sp.getBoundingClientRect(), w = pop.offsetWidth, vw = document.documentElement.clientWidth;
+  var left = Math.max(8, Math.min(r.left + r.width / 2 - 24, vw - w - 8));
+  pop.style.left = (window.scrollX + left) + "px";
+  pop.style.top = (window.scrollY + r.bottom + 9) + "px";
+  pop.style.setProperty("--ox", Math.max(14, Math.min(w - 14, r.left + r.width / 2 - left)) + "px");
 }, true);
 new MutationObserver(function (ms) { ms.forEach(function (m) { [].forEach.call(m.addedNodes, function (x) { if (x.nodeType === 1) scan(x); }); }); }).observe(document.body, { childList: true, subtree: true });
 scan(document.body);
