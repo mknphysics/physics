@@ -36,6 +36,11 @@ for src, dst in (("eiken-1-quiz.html", "eiken-yshk-quiz.html"), ("eiken-1-list.h
         s = s.replace(a, b)
     # 品詞に「句」（熟語・口語の表現。words.txt では phr）を足す
     s = re.sub(r'((?:var POS|var P) = \{ ?(?:v|n): \[[^}]*?)( ?\};)', r'\1, phr: ["句", "phr."]\2', s)
+    if dst == "eiken-yshk-quiz.html":   # BGM（YSHK だけ。eiken-bgm.js）：鳴っている音を教える口と、読みこみ
+        a = "  solo: function () {"
+        assert s.count(a) == 1
+        s = s.replace(a, "  bgmState: function () { return { stop: !!catNow || !!(dkBgm && !dkBgm.paused) || !!rushSrc, duck: !!(voiceEl && !voiceEl.paused && !voiceEl.muted) || !!(synth && synth.speaking) }; },\n" + a)
+        s = s.replace("</body>", '<script src="eiken-bgm.js?v=1" data-src="sfx/yshk_bgm.m4a?v=1" data-key="eiken-bgm-yshk"></script>\n</body>', 1)
     left = re.findall(r"[^\n]{0,40}(?:eiken-1-|EIKEN_1\b|(?<!準)1級|Grade 1\b|g1/)[^\n]{0,40}", s)
     if left: print(dst + " に1級の名前が残っています:\n  " + "\n  ".join(left))
     open(os.path.join(eng, dst), "w", encoding="utf8").write(s)
