@@ -578,7 +578,7 @@ function catTile(c, small, base = "#anime", unit = "本") {
 }
 
 function animePage() {
-  return pageHead("Animations", L(...NAV_TEXT.anime), L("分野を選ぶと、その分野のアニメーションが一覧で見られます。", "Choose a field to see its animations.")) + `
+  return pageHead("Animations", L(...NAV_TEXT.anime)) + `
   <section class="section"><div class="wrap">
     ${data.error ? errorHtml() : ""}
     <div class="cats">${animeCategories().map((c) => catTile(c)).join("")}</div>
