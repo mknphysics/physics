@@ -1,6 +1,6 @@
 # Grade YSHK：カードの裏の解説（準1級と同じ項目）。build.py が読む。
 #   1語ごとに次のキーを書く（なくてもよいものは書かなくてよい）
-#   ex2 = (英文, 訳)                         2つ目の例文（ヨッシー。*…* で見出し語をはさむ）
+#   ex2 = (英文, 訳)                         2つ目の例文（デュオ。例文1のヨッシーと半々にする。*…* で見出し語をはさむ）
 #   use = (かたさ1〜5, "◎○△を4つ", ひとこと)   4つは 会話・日常の文章・新聞ニュース・論文専門書。かたさ 1＝くだけた 5＝かたい
 #   sx  = [(場面, 英文, 訳), …]               場面の例文 2〜4つ。場面は 会・日・新・論（ヨッシーは出さない。会話は A: … / B: …）
 #   df  = 英語での説明                        英英辞典ふう（見出し語そのものは使わない）
@@ -11,7 +11,7 @@
 #   cz  = (英文（*…*）, 訳, 正解の理由, [(まちがいの語, 文の中の形, 不適な理由, ひとこと), ×3])   空所テスト
 MORE = {
 "gaslight": dict(
-    ex2=("Yoshi tried to *gaslight* the teacher into thinking the homework had been collected.", "ヨッシーは、宿題はもう集めたはずだと先生に思いこませようとした。"),
+    ex2=("Duo tried to *gaslight* the teacher into thinking the homework had been collected.", "デュオは、宿題はもう集めたはずだと先生に思いこませようとした。"),
     use=(2, "◎◎◎○", "2016年ごろから一気に広まった語。会話・ネット・ニュースでよく見る。心理学の文章でも使う。"),
     sx=[(0, "A: I never said that. You're imagining things. / B: Stop trying to *gaslight* me. I heard you.", "A：そんなこと言ってないよ。気のせいだって。 / B：ごまかさないで。ちゃんと聞いたんだから。"),
         (2, "The report says the company *gaslit* workers who complained about safety.", "報告書によると、その会社は安全について訴えた従業員に「気のせいだ」と思わせようとした。"),
@@ -25,7 +25,7 @@ MORE = {
          ("quibble", "quibble", "quibble は「ささいなことに文句を言う」。quibble me とは言わず（quibble about 〜）、記憶を疑わせる話とも合わない。", "文句を言うなと言いつつ、自分が一番文句を言っている。"),
          ("hoodwink", "hoodwink", "hoodwink は「だます」で形はとれるが、「言ったことを覚えている」と記憶を持ち出しているので、記憶を疑わせる gaslight の方がぴったり。", "だまされない宣言としてはアリ。でも記憶の話ならこっち。")])),
 "quibble": dict(
-    ex2=("The waiter gave up when Yoshi started to *quibble* over the size of each fry.", "ヨッシーがポテト1本ずつの大きさに文句を言いはじめたので、店員はあきらめた。"),
+    ex2=("The waiter gave up when Duo started to *quibble* over the size of each fry.", "デュオがポテト1本ずつの大きさに文句を言いはじめたので、店員はあきらめた。"),
     use=(3, "○○◎○", "会話では quibble about/over 〜 の形。文章では「小さな不満」の名詞 a minor quibble をよく見る。"),
     sx=[(2, "Critics *quibbled* over small details but praised the film overall.", "評論家たちは細かい点にけちをつけたが、映画全体はほめた。"),
         (1, "My only *quibble* with the hotel was the slow Wi-Fi.", "そのホテルで唯一気になったのは、Wi-Fi がおそいことだった。"),
@@ -42,7 +42,7 @@ MORE = {
          ("hoodwink", "hoodwink", "hoodwink は「だます」で、だます相手が必要（hoodwink someone）。about が続く形にならない。", "だます相手がいない。ケーキもない。"),
          ("schmooze", "schmooze", "schmooze は「愛想よくおしゃべりする」。大きいほうをとり合う場面とは合わない。", "愛想をふりまいても、もうケーキはない。")])),
 "kerfuffle": dict(
-    ex2=("A small *kerfuffle* broke out when Yoshi tried to cut in line at the buffet.", "ヨッシーがバイキングで列に割りこもうとして、ちょっとした騒ぎになった。"),
+    ex2=("A small *kerfuffle* broke out when Duo tried to cut in line at the buffet.", "デュオがバイキングで列に割りこもうとして、ちょっとした騒ぎになった。"),
     use=(1, "◎○◎△", "イギリス英語でよく使う、くだけたユーモラスな語。新聞の見出しでもときどき見る。"),
     sx=[(0, "A: What was all that noise? / B: Just a *kerfuffle* over the last parking spot.", "A：今のさわぎは何？ / B：最後の1台の駐車場をめぐって、ちょっともめてただけ。"),
         (2, "The minister's comment caused a *kerfuffle* in parliament.", "大臣の発言が議会でちょっとした騒動を起こした。"),
@@ -57,7 +57,7 @@ MORE = {
          ("quibble", "quibble", "quibble は名詞なら「ささいな文句」。最後のパンをめぐる大さわぎを a big quibble とは言わない。", "大きなささいな文句。矛盾している。"),
          ("gaslight", "gaslight", "gaslight は動詞「思いこませる」。There was a big 〜 の名詞の位置には入らない。", "メロンパンは最初からなかった、と言い張るのは無理がある。")])),
 "schmooze": dict(
-    ex2=("Yoshi *schmoozed* the coach all week, hoping to skip the long run.", "ヨッシーは長距離走をさぼりたくて、1週間ずっとコーチにごまをすった。"),
+    ex2=("Duo *schmoozed* the coach all week, hoping to skip the long run.", "デュオは長距離走をさぼりたくて、1週間ずっとコーチにごまをすった。"),
     use=(2, "◎○◎△", "アメリカ英語のくだけた語。仕事の人脈づくりの話でよく出る。少し皮肉っぽい。"),
     sx=[(0, "A: Where's Ken? / B: Over there, *schmoozing* with the boss again.", "A：ケンはどこ？ / B：あそこ。また上司にごまをすってる。"),
         (2, "Candidates spent the evening *schmoozing* with wealthy donors.", "候補者たちは、その夜をお金持ちの献金者との歓談に費やした。"),
@@ -72,7 +72,7 @@ MORE = {
          ("gaslit", "gaslit", "gaslight は「記憶がおかしいと思いこませる」。多めにもらいたいという目的とつながらない。", "「さっきも大盛りって言いましたよね」作戦。成功率は低い。"),
          ("hoodwinked", "hoodwinked", "hoodwink は「だます」で形はとれるが、hoping for（期待して）とあるので、だますより愛想よく近づく schmooze が自然。", "だましてカレー。食堂の平和がこわれる。")])),
 "cagey": dict(
-    ex2=("Yoshi became very *cagey* when asked about the empty cookie jar.", "空っぽのクッキーのびんについて聞かれると、ヨッシーは急に口が重くなった。"),
+    ex2=("Duo became very *cagey* when asked about the empty cookie jar.", "空っぽのクッキーのびんについて聞かれると、デュオは急に口が重くなった。"),
     use=(2, "◎○◎△", "会話でもニュースでもよく使う。be cagey about 〜 の形が多い。"),
     sx=[(2, "The company was *cagey* about how many jobs would be cut.", "その会社は、何人が削減されるかについてはっきり言わなかった。"),
         (0, "A: So, who's your date? / B: Why so curious? / A: Why so *cagey*?", "A：で、デートの相手はだれ？ / B：なんでそんなに知りたいの？ / A：なんでそんなに隠すの？"),
@@ -89,7 +89,7 @@ MORE = {
          ("persnickety", "persnickety", "persnickety は「細かいことにうるさい」。話をそらすこととはつながらない。", "記者の質問の言葉づかいにうるさい社長。"),
          ("wishy-washy", "wishy-washy", "wishy-washy は「煮えきらない」で近いが、決められないのではなく、わざと話をそらしているので cagey。", "決められない社長。それはそれでニュースになる。")])),
 "smarmy": dict(
-    ex2=("Yoshi put on a *smarmy* smile and asked the teacher for \"just one tiny hint.\"", "ヨッシーは愛想笑いをうかべて、先生に「ほんの小さなヒントだけ」とたのんだ。"),
+    ex2=("Duo put on a *smarmy* smile and asked the teacher for \"just one tiny hint.\"", "デュオは愛想笑いをうかべて、先生に「ほんの小さなヒントだけ」とたのんだ。"),
     use=(2, "◎○○△", "主にイギリス英語のくだけた語。人や態度をけなすときに使う。"),
     sx=[(0, "A: He keeps calling me \"my dear.\" / B: Ugh, he's so *smarmy*.", "A：あの人、私のこと「きみ」って呼ぶんだけど。 / B：うわ、ほんとに調子がいいよね。"),
         (2, "Viewers found the host's *smarmy* manner hard to watch.", "視聴者は、司会者のこびるような態度を見ていられなかった。"),
@@ -104,7 +104,7 @@ MORE = {
          ("flabbergasted", "flabbergasted", "flabbergasted は人が「あぜんとした」状態。compliments を説明する語ではない。", "おどろきすぎてほめ言葉が出ている。"),
          ("persnickety", "persnickety", "persnickety は「細かくてうるさい」。役に立つ人だけをほめる、という話とつながらない。", "細かすぎるほめ言葉。「まつげの角度が完ぺきです」。")])),
 "sanctimonious": dict(
-    ex2=("Yoshi gave a *sanctimonious* talk about saving money right after buying three cakes.", "ヨッシーはケーキを3つ買った直後に、節約についてえらそうに語った。"),
+    ex2=("Duo gave a *sanctimonious* talk about saving money right after buying three cakes.", "デュオはケーキを3つ買った直後に、節約についてえらそうに語った。"),
     use=(4, "○○◎○", "やや かたい語。評論・コラムで人の態度を批判するときによく使う。"),
     sx=[(2, "Critics called the senator's speech *sanctimonious* and out of touch.", "評論家たちは、その上院議員の演説を、聖人ぶっていて世間知らずだと評した。"),
         (0, "A: You really shouldn't eat meat, you know. / B: Spare me the *sanctimonious* lecture.", "A：お肉は食べないほうがいいよ。 / B：えらそうなお説教はやめて。"),
@@ -119,7 +119,7 @@ MORE = {
          ("wishy-washy", "wishy-washy", "wishy-washy は「煮えきらない」。はっきり人に注意している場面には合わない。", "「食べる量…へらしても…いいかも…？」"),
          ("flabbergasted", "flabbergasted", "flabbergasted は「あぜんとした」。あぜんとするのは、言われた周りの人のほう。", "あぜんとするのはこっちのセリフ。")])),
 "wishy-washy": dict(
-    ex2=("Yoshi's *wishy-washy* coffee tasted like warm water with a little sadness.", "ヨッシーのいれたうすいコーヒーは、ぬるま湯に少しの悲しみをまぜた味がした。"),
+    ex2=("Duo's *wishy-washy* coffee tasted like warm water with a little sadness.", "デュオのいれたうすいコーヒーは、ぬるま湯に少しの悲しみをまぜた味がした。"),
     use=(1, "◎○○△", "くだけた語。会話で人の態度や答えをけなすときによく使う。"),
     sx=[(0, "A: Do you want pizza or sushi? / B: Either is fine, I guess. / A: Don't be so *wishy-washy*!", "A：ピザとおすし、どっちがいい？ / B：どっちでもいいかな。 / A：はっきりしてよ！"),
         (2, "The government's *wishy-washy* response satisfied no one.", "政府の煮えきらない対応は、だれも満足させなかった。"),
@@ -151,7 +151,7 @@ MORE = {
          ("quibbled", "quibbled", "quibble は「文句を言う」。〜 people into buying の形はとれない。", "文句を言われて買ってしまう。よくわからない。"),
          ("gaslit", "gaslit", "gaslight は「自分の記憶がおかしいと思いこませる」。物を買わせるための「だます」なら hoodwink。", "「あなたは前から欲しかったはず」…それはそれでこわい。")])),
 "flabbergasted": dict(
-    ex2=("Yoshi was *flabbergasted* to find that the \"all-you-can-eat\" sign had a 10-minute limit.", "「食べ放題」の看板に10分の時間制限があると知って、ヨッシーはあぜんとした。"),
+    ex2=("Duo was *flabbergasted* to find that the \"all-you-can-eat\" sign had a 10-minute limit.", "「食べ放題」の看板に10分の時間制限があると知って、デュオはあぜんとした。"),
     use=(2, "◎◎◎△", "くだけた語。「びっくりした」の強い言い方として会話でよく使う。"),
     sx=[(0, "A: She quit after just one day? / B: I know, I was *flabbergasted*.", "A：彼女、1日でやめたの？ / B：そうなの、あぜんとしたよ。"),
         (2, "Fans were *flabbergasted* by the team's sudden collapse.", "ファンは、チームの突然のくずれ方にあぜんとした。"),
@@ -166,7 +166,7 @@ MORE = {
          ("sanctimonious", "sanctimonious", "sanctimonious は「聖人ぶった」。おどろいた気持ちを表さない。", "人の優勝で聖人ぶる。意味がわからない。"),
          ("persnickety", "persnickety", "persnickety は「細かくてうるさい」。優勝へのおどろきとはつながらない。", "発音の細かいところにうるさい審査員なら、いたかも。")])),
 "persnickety": dict(
-    ex2=("Yoshi is lazy about everything except ramen, where Yoshi becomes extremely *persnickety*.", "ヨッシーは何ごとにもだらしないが、ラーメンだけは例外で、ものすごくうるさくなる。"),
+    ex2=("Duo is lazy about everything except ramen, where Duo becomes extremely *persnickety*.", "デュオは何ごとにもだらしないが、ラーメンだけは例外で、ものすごくうるさくなる。"),
     use=(2, "◎○△△", "アメリカのくだけた語（イギリスでは pernickety）。会話でよく使う。"),
     sx=[(0, "A: You folded the towels wrong again. / B: Don't be so *persnickety*.", "A：またタオルのたたみ方がちがう。 / B：そんなに細かいこと言わないでよ。"),
         (1, "Repairing old clocks is *persnickety* work that needs patience.", "古い時計の修理は、忍耐のいる細かくて手間のかかる仕事だ。"),
@@ -183,7 +183,7 @@ MORE = {
          ("smarmy", "smarmy", "smarmy は「へつらって感じが悪い」。部下の報告書を細かく見る上司の様子ではない。", "コンマをほめちぎる上司。逆にこわい。"),
          ("wishy-washy", "wishy-washy", "wishy-washy は「煮えきらない」。全部のコンマをチェックするのは、むしろ逆。", "このコンマ…まあ…いいか…どうかな…")])),
 "shenanigans": dict(
-    ex2=("The teacher caught Yoshi's *shenanigans* on camera: three snacks hidden in one pencil case.", "先生はヨッシーの悪ふざけをカメラでとらえた。筆箱1つにおやつが3つかくしてあった。"),
+    ex2=("The teacher caught Duo's *shenanigans* on camera: three snacks hidden in one pencil case.", "先生はデュオの悪ふざけをカメラでとらえた。筆箱1つにおやつが3つかくしてあった。"),
     use=(2, "◎○◎△", "くだけた語。ふつう複数形。友だちのいたずらにも、政治やお金のいんちきにも使う。"),
     sx=[(0, "A: Why is there a rubber duck in my bag? / B: More of Tom's *shenanigans*, I bet.", "A：なんでかばんにアヒルのおもちゃが入ってるの？ / B：どうせまたトムのいたずらでしょ。"),
         (2, "The report exposed financial *shenanigans* at the bank.", "その報告書は、銀行でのお金のいんちきをあばいた。"),
@@ -200,7 +200,7 @@ MORE = {
          ("quibble", "quibbles", "quibble は「ささいな文句」。文句を言ったくらいで追い出されはしない。", "本の並べ方への文句で退場。きびしすぎる。"),
          ("hoodwink", "hoodwinks", "hoodwink は動詞「だます」。No more 〜 の名詞の位置には入らない。", "図書館で人をだます。それは別の問題。")])),
 "crystal clear": dict(
-    ex2=("Yoshi swam in the *crystal-clear* lake and pretended not to see the snack shop.", "ヨッシーはすきとおった湖で泳ぎながら、売店に気づかないふりをした。"),
+    ex2=("Duo swam in the *crystal-clear* lake and pretended not to see the snack shop.", "デュオはすきとおった湖で泳ぎながら、売店に気づかないふりをした。"),
     use=(2, "◎◎◎○", "会話でとてもよく使う。be crystal clear（ハイフンなし）と、名詞の前の a crystal-clear 〜（ハイフンあり）の2つの形。"),
     sx=[(0, "A: Do you understand the rules? / B: Yes, *crystal clear*.", "A：ルールはわかった？ / B：うん、はっきりわかった。"),
         (2, "The minister made it *crystal clear* that taxes would not rise.", "大臣は、税金は上がらないとはっきり言った。"),
