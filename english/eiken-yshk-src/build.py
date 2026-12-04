@@ -2,10 +2,19 @@
 # Grade YSHK の単語データを作るスクリプト（使い方： python3 build.py）
 #   words.txt を読んで ../eiken-yshk-data.js を書き出す（書き方は words.txt の頭）。並びは書いた順。
 #   形は2級・準1級・1級（eiken-2-data.js など）と同じ。空所テスト・共通テストのデータは まだ空（eiken-yshk-cloze.js / eiken-yshk-kyotsu.js）
-import json, re, os, sys
+import json, re, os, sys, unicodedata
 here = os.path.dirname(os.path.abspath(__file__))
 POS = {"v", "n", "adj", "adv", "prep", "conj", "pron", "phr"}
 entries, errors, cur = {}, [], None
+IPA_V, IPA_C = "ɑæɔaeɪoʊəʌiuɜɒ", "bdfɡhjklmnŋprsʃtθðvwzʒ"
+def ipa(t):   # 2級の build.py と同じ：' ` を母音のすぐ前へ動かして、アクセント記号つきの母音にする
+    t = t.replace("g", "ɡ").replace("ˈ", "'").replace("ˌ", "`")
+    t = re.sub(r"(['`])([" + IPA_C + r"]+)", lambda m: m.group(2) + m.group(1), t)
+    out, i = "", 0
+    while i < len(t):
+        if t[i] in "'`" and i + 1 < len(t): out += t[i + 1] + ("\u0301" if t[i] == "'" else "\u0300"); i += 2
+        else: out += t[i]; i += 1
+    return unicodedata.normalize("NFC", out)
 for n, line in enumerate(open(os.path.join(here, "words.txt"), encoding="utf8"), 1):
     line = line.rstrip("\n")
     if not line.strip() or line.startswith("#"): continue
@@ -28,7 +37,7 @@ for n, line in enumerate(open(os.path.join(here, "words.txt"), encoding="utf8"),
         else: cur["ex2"] = parts
     elif k == "c": cur["col"] = rest.strip()
     elif k == "o": cur["ety"] = rest.strip()
-    elif k == "p": cur["ipa"] = "|".join(parts)
+    elif k == "p": cur["ipa"] = "|".join(ipa(x) for x in parts)
     elif k == "d": cur["def"] = rest.strip()
     elif k == "r":
         if len(parts) != 5: errors.append(where + " r の行は 関連語|種類|品詞|意味|ひとこと"); continue
