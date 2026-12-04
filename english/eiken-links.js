@@ -62,6 +62,7 @@ document.addEventListener("click", function (ev) {
   pop.querySelector(".m span").textContent = h[2];
   var a = pop.querySelector("a"); a.href = "eiken-all-list.html#" + h[1] + "/" + encodeURIComponent(h[0]); a.textContent = E ? "Open list" : "リストに飛ぶ";
   if (inQuiz) a.target = "_blank";
+  a.addEventListener("click", function (e) { var gid = h[1], w = h[0]; if (window.EikenJump) { e.preventDefault(); close(); window.EikenJump(gid, w); } else setTimeout(close, 0); });   // 単語リストのページの中では、そのまま飛ぶ
   document.body.appendChild(pop);
   var r = sp.getBoundingClientRect(), w = pop.offsetWidth, vw = document.documentElement.clientWidth;
   var left = Math.max(8, Math.min(r.left + r.width / 2 - 24, vw - w - 8));
