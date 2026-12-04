@@ -18,7 +18,8 @@ var BROKERS = ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/m
 var GRADES = {
   "eiken-pre1-v1": { ja: "英検準1級", en: "Eiken Grade Pre-1", page: "eiken-pre1-quiz.html" },
   "eiken-1-v1": { ja: "英検1級", en: "Eiken Grade 1", page: "eiken-1-quiz.html" },
-  "eiken-2-v1": { ja: "英検2級", en: "Eiken Grade 2", page: "eiken-2-quiz.html" }
+  "eiken-2-v1": { ja: "英検2級", en: "Eiken Grade 2", page: "eiken-2-quiz.html" },
+  "eiken-yshk-v1": { ja: "Grade YSHK", en: "Grade YSHK", page: "eiken-yshk-quiz.html" }
 };
 var COUNT = 3000;      // スタートから1問目までのカウントダウン（ミリ秒）
 var REV = 10000;       // 答え・解説・順位を見せる時間（ミリ秒）。ホストは「次へ」で先に進められる
