@@ -46,15 +46,37 @@ for n, line in enumerate(open(os.path.join(here, "words.txt"), encoding="utf8"),
 for w, e in entries.items():
     if not e["ex"]: errors.append("例文（e）がない: " + w)
 if errors: print("\n".join(errors)); sys.exit(1)
+sys.path.insert(0, here)
+from more import MORE   # カードの裏の解説（more.py）
+for w, x in MORE.items():
+    if w not in entries: errors.append("more.py にあるが words.txt にない: " + w); continue
+    nm = len(entries[w]["mean"].split("；"))
+    if nm > 1 and ("mex" not in x or "tg" not in x): errors.append("意味が2つ以上なので mex と tg がいる: " + w)
+    for k in ("ex2",) + tuple(t[1] for t in x.get("syn", [])) * 0:
+        pass
+    if "ex2" in x and x["ex2"][0].count("*") != 2: errors.append("例文2の *…* : " + w)
+    for sc in x.get("sx", []):
+        if sc[1].count("*") != 2 or re.search(r"Yoshi|Duo", sc[1]): errors.append("場面の例文（*…* が1か所、ヨッシー・デュオなし）: " + w)
+    if "cz" in x and (x["cz"][0].count("*") != 2 or len(x["cz"][3]) != 3): errors.append("空所テスト: " + w)
+if errors: print("\n".join(errors)); sys.exit(1)
 def row(e):
     pic = 1 if os.path.exists(os.path.join(here, "..", "img", "yshk", e["w"] + ".svg")) else 0
-    return [e["w"], e["pos"], e["mean"], e["ex"][0], e["ex"][1], e["col"], e["ety"], pic, e["ex2"][0], e["ex2"][1], "", "", [e["def"], []] if e["def"] else "", e["ipa"], "", e["rel"], ""]
+    x = MORE.get(e["w"], {})
+    ex2 = x.get("ex2") or e["ex2"]
+    syn = [x["df"], [list(t) for t in x.get("syn", [])]] if x.get("df") else ([e["def"], []] if e["def"] else "")
+    mex = [list(x["mex"][0]), [list(t) for t in x["mex"][1]]] if x.get("mex") else ""
+    tg = [x["tg"][0], [list(t) for t in x["tg"][1]], x["tg"][2]] if x.get("tg") else ""
+    rel = e["rel"] + [list(t) for t in x.get("rel", []) if t[0] not in [r[0] for r in e["rel"]]]
+    return [e["w"], e["pos"], e["mean"], e["ex"][0], e["ex"][1], e["col"], e["ety"], pic, ex2[0], ex2[1], list(x["use"]) if x.get("use") else "", [list(t) for t in x.get("sx", [])], syn, e["ipa"], mex, rel, tg]
 words = list(entries)
 # Level：100語（夜空5つ）ごと
 LV = [["", "", min(100, len(words) - i), 20] for i in range(0, len(words), 100)]
 out = "// Grade YSHK 単語データ（english/eiken-yshk-src/build.py が words.txt から作るファイル。直接書きかえないでください）\n"
 out += "window.EIKEN_YSHK = " + json.dumps({"words": words, "data": [row(entries[w]) for w in words], "ukTts": [], "lv": LV}, ensure_ascii=False, separators=(",", ":")) + ";\n"
-if "--check" not in sys.argv: open(os.path.join(here, "..", "eiken-yshk-data.js"), "w", encoding="utf8").write(out)
+cz = {w: [x["cz"][0], x["cz"][1], x["cz"][2], [list(t) for t in x["cz"][3]]] for w, x in MORE.items() if x.get("cz") and w in entries}
+if "--check" not in sys.argv:
+    open(os.path.join(here, "..", "eiken-yshk-data.js"), "w", encoding="utf8").write(out)
+    open(os.path.join(here, "..", "eiken-yshk-cloze.js"), "w", encoding="utf8").write("// Grade YSHK 空所テストのデータ（eiken-yshk-src/build.py が more.py の cz から作ります。直接書きかえないでください）\nwindow.EIKEN_YSHK_CLOZE = " + json.dumps(cz, ensure_ascii=False, separators=(",", ":")) + ";\n")
 print("OK: %d 語" % len(words))
 # ページの <script src="eiken-yshk-data.js?v=…"> を書きかえて、ブラウザに古いデータが残らないようにする
 if "--check" not in sys.argv:
@@ -62,4 +84,5 @@ if "--check" not in sys.argv:
     v = hashlib.md5(out.encode("utf8")).hexdigest()[:8]
     for name in ("eiken-yshk-quiz.html", "eiken-yshk-list.html"):
         fp = os.path.join(here, "..", name); s = open(fp, encoding="utf8").read()
-        open(fp, "w", encoding="utf8").write(re.sub(r'src="eiken-yshk-data\.js(\?v=[0-9a-f]+)?"', 'src="eiken-yshk-data.js?v=' + v + '"', s))
+        s = re.sub(r'src="eiken-yshk-data\.js(\?v=[0-9a-f]+)?"', 'src="eiken-yshk-data.js?v=' + v + '"', s)
+        open(fp, "w", encoding="utf8").write(re.sub(r'src="eiken-yshk-cloze\.js(\?v=[0-9a-f]+)?"', 'src="eiken-yshk-cloze.js?v=' + v + '"', s))
