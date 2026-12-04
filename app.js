@@ -1642,13 +1642,11 @@ function bindAdmin() {
       </div>
       <div class="form admin-box admin-sec" id="ad-gate-sec">
         <h2 class="admin-h">${L("パスワード画面の一言", "Note on the password screen")}</h2>
-        <p class="admin-note">${L("サイトを開いたときのパスワード画面で、入力欄の上に出る一言です。パスワードを入れる前に見えるので、だれに見られてもいいことだけを書いてください。",
-          "Shown above the box on the password screen. Anyone can see it before logging in, so write nothing private.")}</p>
         <div class="field"><label for="ad-gate">${L("一言", "Note")}<span class="opt">${L("空にすると表示しません・改行もそのまま出ます", "Leave empty to hide")}</span></label>
           <textarea id="ad-gate" maxlength="200" style="min-height:90px">${esc(gw.word || "")}</textarea></div>
         <div class="field"><label for="ad-gate-en">${L("英語表示のときの一言", "Note in English")}<span class="opt">${L("空なら日本語のまま", "Optional")}</span></label>
           <input id="ad-gate-en" maxlength="200" value="${esc(gw.wordEn || "")}"></div>
-        <p class="admin-sub">${L("プレビュー（右上のボタンで English 表示も見られます）", "Preview (use the button at the top right to switch language)")}</p>
+        <p class="admin-sub">${L("プレビュー", "Preview")}</p>
         <div id="ad-gate-preview"></div>
         <div id="ad-gate-result"></div>
         <div class="admin-btns"><button class="btn" id="ad-gate-save" type="button">${L("保存する", "Save")}</button></div>
@@ -1663,15 +1661,11 @@ function bindAdmin() {
       </div>
       <div class="form admin-box admin-sec" id="ad-sim-sec">
         <h2 class="admin-h">${L("類題", "Similar problems")}</h2>
-        <p class="admin-note">${L("① 類題を決めたい問題を選ぶ → ② 類題にする問題にチェック → ③ 保存。問題を開いたときの画面に「類題」ボタンが出ます（1問も選ばなければボタンは出ません）。",
-          "1) Choose a problem, 2) tick its similar problems, 3) save. A “Similar problems” button then appears on that problem.")}</p>
         <div id="ad-sim"></div>
         <div id="ad-sim-result"></div>
       </div>
       <div class="form admin-box admin-sec" id="ad-pass-sec">
         <h2 class="admin-h">${L("サイトを見るためのパスワード", "Password to view the site")}</h2>
-        <p class="admin-note">${L("サイトを開いたときに聞かれるパスワードを変えます（管理パスワードは変わりません）。変えると、見に来た人はもう一度新しいパスワードを入れることになります。",
-          "Changes the password asked when opening the site (not the admin password). Visitors will need to enter the new one.")}</p>
         <div class="field"><label for="ad-pass1">${L("新しいパスワード", "New password")}<span class="opt">${L("4文字以上", "4+ characters")}</span></label><input id="ad-pass1" type="password" autocomplete="new-password"></div>
         <div class="field"><label for="ad-pass2">${L("もう一度（確認）", "Again (to confirm)")}</label><input id="ad-pass2" type="password" autocomplete="new-password"></div>
         <label class="admin-check"><input type="checkbox" id="ad-pass-show"> ${L("入力した文字を見る", "Show what I typed")}</label>
@@ -1735,9 +1729,7 @@ function bindAdmin() {
         <div class="field"><span class="ad-label">${L("画像", "Images")}<span class="opt">${L(`なくてもOK・${MAX_IMGS}枚まで`, `Optional, up to ${MAX_IMGS}`)}</span></span>
           <div class="ad-imgs" id="ad-d-imgs"></div>
           <label class="btn ghost small ad-img-add" id="ad-d-add"><input type="file" id="ad-d-file" accept="image/*" multiple hidden>＋ ${L("画像を追加", "Add images")}</label>
-          <input type="file" id="ad-d-swap" accept="image/*" hidden>
-          <p class="admin-note">${L("大きい画像は自動で小さくしてから保存します。保存するとGoogleドライブの「物理のHP 日記の画像」フォルダに入ります。",
-            "Large images are resized before saving. They are stored in a Google Drive folder.")}</p></div>
+          <input type="file" id="ad-d-swap" accept="image/*" hidden></div>
         <details class="admin-en"${d.titleEn || d.bodyEn ? " open" : ""}><summary>${L("英語表示のとき（なくてもOK）", "English version (optional)")}</summary>
           <div class="field"><label for="ad-d-title-en">${L("タイトル（英語）", "Title (English)")}</label><input id="ad-d-title-en" maxlength="100" value="${esc(d.titleEn)}"></div>
           <div class="field"><label for="ad-d-body-en">${L("本文（英語）", "Text (English)")}</label><textarea id="ad-d-body-en" maxlength="20000" style="min-height:120px">${esc(d.bodyEn)}</textarea></div>
@@ -1853,8 +1845,7 @@ function bindAdmin() {
       // 返信なら、もとのコメント。コメントなら、ついている返信の数
       const topOf = (c, d) => (c.parent ? commentsOf(d.id).find((x) => !x.parent && String(x.id) === String(c.parent)) : null);
       const repliesOf = (c, d) => (c.parent ? 0 : commentsOf(d.id).filter((x) => String(x.parent || "") === String(c.id)).length);
-      el.innerHTML = `<h3 class="admin-sub">${L("コメントと返信", "Comments and replies")}（${all.length}）</h3>
-        <p class="admin-note">${L("コメントを消すと、そのコメントへの返信も一緒に消えます。返信の「消す」は、その返信だけを消します。", "Deleting a comment also deletes its replies. Deleting a reply removes only that reply.")}</p>` + (all.length ? `<ul class="admin-diary admin-comments">${all.map(({ c, d }) => `
+      el.innerHTML = `<h3 class="admin-sub">${L("コメントと返信", "Comments and replies")}（${all.length}）</h3>` + (all.length ? `<ul class="admin-diary admin-comments">${all.map(({ c, d }) => `
         <li data-id="${esc(c.id)}" data-replies="${repliesOf(c, d)}"${topOf(c, d) ? ` class="is-reply"` : ""}><span class="ad-d-info"><span class="ad-d-date">${esc(commentTime(c.time))}・${esc(diaryDate(d.date))}${L("の日記", "")}${d.title ? `「${esc(d.title)}」` : ""}</span>
           ${topOf(c, d) ? `<span class="ad-c-to">↳ ${L(`${esc(topOf(c, d).name || "名前なし")} さんのコメント「${esc([...topOf(c, d).text].slice(0, 24).join(""))}${[...topOf(c, d).text].length > 24 ? "…" : ""}」への返信`,
             `Reply to ${esc(topOf(c, d).name || "No name")}: “${esc([...topOf(c, d).text].slice(0, 24).join(""))}${[...topOf(c, d).text].length > 24 ? "…" : ""}”`)}</span>`
