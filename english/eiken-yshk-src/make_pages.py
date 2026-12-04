@@ -6,6 +6,8 @@
 import os, re, sys
 here = os.path.dirname(os.path.abspath(__file__))
 eng = os.path.join(here, "..")
+# BGM（eiken-bgm.js ＋ sfx/yshk_bgm.m4a）：いまは外している（本人の指定 2026-12-04）。また付けるときは True にして動かす
+BGM = False
 REP = [
     ("eiken-1-data.js", "eiken-yshk-data.js"),
     ("eiken-1-cloze.js", "eiken-yshk-cloze.js"),
@@ -36,7 +38,7 @@ for src, dst in (("eiken-1-quiz.html", "eiken-yshk-quiz.html"), ("eiken-1-list.h
         s = s.replace(a, b)
     # 品詞に「句」（熟語・口語の表現。words.txt では phr）を足す
     s = re.sub(r'((?:var POS|var P) = \{ ?(?:v|n): \[[^}]*?)( ?\};)', r'\1, phr: ["句", "phr."]\2', s)
-    if dst == "eiken-yshk-quiz.html":   # BGM（YSHK だけ。eiken-bgm.js）：鳴っている音を教える口と、読みこみ
+    if BGM and dst == "eiken-yshk-quiz.html":   # BGM（YSHK だけ。eiken-bgm.js）：鳴っている音を教える口と、読みこみ
         a = "  solo: function () {"
         assert s.count(a) == 1
         s = s.replace(a, "  bgmState: function () { return { stop: !!catNow || !!(dkBgm && !dkBgm.paused) || !!rushSrc, duck: !!(voiceEl && !voiceEl.paused && !voiceEl.muted) || !!(synth && synth.speaking) }; },\n" + a)
