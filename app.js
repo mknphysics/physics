@@ -1521,11 +1521,27 @@ function openPhotos(ids, i) {
 
 // ---------- 管理（今日の一言・パスワード画面の一言・日記・サイトのパスワード） ----------
 // 管理パスワードは Apps Script 側で確かめます（このファイルには書きません）
-async function adminCall(params) {
-  const body = new URLSearchParams(params);
-  const res = await fetch(CONFIG.questionUrl, { method: "POST", body });
-  const text = await res.text();
-  try { return JSON.parse(text); } catch (e) { return { ok: false, error: "script" }; }
+// 返事が来ないときは時間切れにして、ボタンが「確認中…」のまま止まらないようにする
+// （ログインは何度送っても同じなので、時間切れなら1回だけ自動でやり直す）
+async function adminCall(params, ms) {
+  const act = params._action;
+  ms = ms || (act === "diaryImage" ? 90000 : act === "login" ? 15000 : 30000);
+  const once = async () => {
+    const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+    let timer;
+    const late = new Promise((resolve) => { timer = setTimeout(() => { if (ctrl) ctrl.abort(); resolve({ ok: false, error: "timeout" }); }, ms); });
+    const call = (async () => {
+      let res;
+      try { res = await fetch(CONFIG.questionUrl, { method: "POST", body: new URLSearchParams(params), cache: "no-store", signal: ctrl ? ctrl.signal : undefined }); }
+      catch (e) { return { ok: false, error: ctrl && ctrl.signal.aborted ? "timeout" : "network" }; }
+      const text = await res.text();
+      try { return JSON.parse(text); } catch (e) { return { ok: false, error: "script" }; }
+    })();
+    try { return await Promise.race([call, late]); } catch (e) { return { ok: false, error: "network" }; } finally { clearTimeout(timer); }
+  };
+  let r = await once();
+  if (act === "login" && (r.error === "timeout" || r.error === "network")) r = await once();
+  return r;
 }
 async function sha256Hex(text) {
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
@@ -1568,6 +1584,8 @@ function bindAdmin() {
     : r.error === "type" || r.error === "size" || r.error === "data" ? L("この画像は保存できませんでした（JPEG・PNG などで、15MBまで）。", "This image could not be saved.")
     : r.error === "notfound" ? L("シートでこの問題が見つかりませんでした。タイトルが変わっていないか確かめてください。", "This problem was not found in the sheet.")
     : r.error === "drive" ? L("Googleドライブを使う許可がまだのようです（使い方ガイドの「B7」の setupDiaryImages を見てください）。", "Google Drive is not authorized yet.")
+    : r.error === "timeout" ? L("サーバーから返事が来ませんでした（時間切れ）。電波のよいところで、もう一度押してください。", "No response from the server (timed out). Please try again.")
+    : r.error === "network" ? L("つながりませんでした。インターネットにつながっているか確かめて、もう一度押してください。", "Could not connect. Check your connection and try again.")
     : r.error === "script" || r.error === "action" ? L("Apps Script の更新がまだのようです（使い方ガイドの「B7. 管理ページ」を見てください）。", "The Apps Script has not been updated yet.")
     : L("うまくいきませんでした。時間をおいてもう一度お試しください。", "Something went wrong. Please try again later.");
   const show = (id, ok, msg) => { $(id).innerHTML = `<p class="notice ${ok ? "ok" : "ng"}">${msg}</p>`; };
