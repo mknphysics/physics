@@ -39,3 +39,4 @@ for src, dst in (("eiken-1-quiz.html", "eiken-yshk-quiz.html"), ("eiken-1-list.h
     if left: print(dst + " に1級の名前が残っています:\n  " + "\n  ".join(left))
     open(os.path.join(eng, dst), "w", encoding="utf8").write(s)
     print("OK: " + dst)
+os.system(sys.executable + " " + os.path.join(here, "build.py"))   # データの ?v= を入れ直す

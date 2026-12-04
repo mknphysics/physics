@@ -56,3 +56,10 @@ out = "// Grade YSHK 単語データ（english/eiken-yshk-src/build.py が words
 out += "window.EIKEN_YSHK = " + json.dumps({"words": words, "data": [row(entries[w]) for w in words], "ukTts": [], "lv": LV}, ensure_ascii=False, separators=(",", ":")) + ";\n"
 if "--check" not in sys.argv: open(os.path.join(here, "..", "eiken-yshk-data.js"), "w", encoding="utf8").write(out)
 print("OK: %d 語" % len(words))
+# ページの <script src="eiken-yshk-data.js?v=…"> を書きかえて、ブラウザに古いデータが残らないようにする
+if "--check" not in sys.argv:
+    import hashlib
+    v = hashlib.md5(out.encode("utf8")).hexdigest()[:8]
+    for name in ("eiken-yshk-quiz.html", "eiken-yshk-list.html"):
+        fp = os.path.join(here, "..", name); s = open(fp, encoding="utf8").read()
+        open(fp, "w", encoding="utf8").write(re.sub(r'src="eiken-yshk-data\.js(\?v=[0-9a-f]+)?"', 'src="eiken-yshk-data.js?v=' + v + '"', s))
