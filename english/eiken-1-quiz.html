@@ -748,7 +748,7 @@ function favBtn(b) {
 // rec = [s 連続正解, k 苦手ポイント（0 で苦手リストから出る）, n 出題回数, t 最後に出た時刻]
 // 夜空の記録は問題の形ごとに別：「意味を選ぶ」は store.w、空所テストは store.wc
 function wKey() { return opt.mode === "cloze" ? "wc" : "w"; }
-function W() { return store[wKey()] || (store[wKey()] = {}); }
+function W() { if (round && round.pw) return round.pw; return store[wKey()] || (store[wKey()] = {}); }
 function rec(e) { return W()[e.w] || [0, 0, 0, 0]; }
 var G = window.EikenGarden;
 // 夜空：0 = 種、1 = 芽、2 = つぼみ、3 = 一等星（くわしくは eiken-pre1-garden.js）
@@ -771,7 +771,7 @@ function mark(e, ok) {
     r[5] = r[4] >= 2 ? 1 : 0;
   }
   W()[e.w] = r;
-  if (round) {   // 直前にやっていた夜空（この回でいちばん多く答えた夜空）をおぼえておく → ホームで軽く光らせる
+  if (round && !round.pw) {   // 直前にやっていた夜空（この回でいちばん多く答えた夜空）をおぼえておく → ホームで軽く光らせる
     var sc = round.sc || (round.sc = {}), top = round.top;
     sc[e.set] = (sc[e.set] || 0) + 1;
     if (top === undefined || sc[e.set] >= sc[top]) round.top = top = e.set;
@@ -1219,17 +1219,18 @@ function resetBox(lvIds) {
 // 確認の画面。yes があるときは赤いボタンを出す（開いてすぐは押せない＝2度押しでうっかり消さないため）
 var askEl = null, askBack = null;
 function closeAsk() { if (askEl) { askEl.parentNode.removeChild(askEl); askEl = null; if (askBack && askBack.focus && document.contains(askBack)) askBack.focus(); askBack = null; } }
-function ask(title, lines, yesLabel, yes) {
+function ask(title, lines, yesLabel, yes, alt) {
   closeAsk();
   askBack = document.activeElement;
   var d = askEl = document.createElement("div"); d.className = "dlg"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-labelledby", "askT");
   d.innerHTML = '<div class="dlgbox"><h3 id="askT">' + title + "</h3>" + lines.map(function (x, i) { return "<p" + (i ? ' class="sub"' : "") + ">" + x + "</p>"; }).join("") +
-    '<div class="dlgb"><button type="button" class="btn" data-ask="no">' + (yes ? T("やめる", "Cancel") : T("とじる", "Close")) + "</button>" +
+    '<div class="dlgb">' + (alt ? '<button type="button" class="btn primary" data-ask="alt" style="flex-basis:100%">' + alt[0] + "</button>" : "") + '<button type="button" class="btn" data-ask="no">' + (yes ? T("やめる", "Cancel") : T("とじる", "Close")) + "</button>" +
     (yes ? '<button type="button" class="btn danger" data-ask="yes" disabled>' + yesLabel + "</button>" : "") + "</div></div>";
   d.addEventListener("click", function (ev) {
     var t = ev.target.closest ? ev.target.closest("button") : null;
     if (ev.target === d || (t && t.dataset.ask === "no")) return closeAsk();
     if (t && t.dataset.ask === "yes" && !t.disabled) { closeAsk(); yes(); }
+    if (t && t.dataset.ask === "alt") { closeAsk(); alt[1](); }
   });
   document.body.appendChild(d);
   d.querySelector('[data-ask="no"]').focus();
@@ -1279,12 +1280,14 @@ app.addEventListener("click", function (ev) {
     if (rest.length) { start(shuffle(rest), "fixed"); round.set = sid; return; }
     if (!pool(setList(sid)).length) return ask(T("夜空 " + (sid + 1) + " の空所テストは準備中です", "Fill-in-the-blank questions for sky " + (sid + 1) + " are not ready yet"), [T("いまは「問題の形」を「意味を選ぶ」にすると練習できます。", "Switch the question type to \"Choose the meaning\" to practice this sky.")]);
     return ask(T("夜空 " + (sid + 1) + " は完成しています", "Sky " + (sid + 1) + " is complete"),
-      [T("一等星になった単語は出題されません。", "Words that have become stars are not asked again."), T("もう一度練習したいときは、この夜空をリセットしてください（次の画面で確認してから消します）。", "To practice it again, reset this sky (you will be asked to confirm on the next screen).")],
-      T("この夜空をリセット", "Reset this sky"), function () { askReset("set", sid); });
+      [T("一等星になった単語は出題されません。", "Words that have become stars are not asked again."), T("リセットせずにプレイすると、夜空はそのままで練習できます。", "Play without resetting to practice and keep the sky as it is.")],
+      T("この夜空をリセット", "Reset this sky"), function () { askReset("set", sid); },
+      [T("リセットせずにプレイ", "Play without resetting"), function () { start(shuffle(pool(setList(sid))), "fixed", true); round.set = sid; }]);
   }
   if (t.dataset.rs) return askReset(t.dataset.rs, t.dataset.rs === "set" ? rsSet : t.dataset.rs === "lv" ? rsLv : 0);
   if (t.dataset.say) return say(byWord[t.dataset.say], "w");
   if (t.id === "quit" || t.id === "home") return home();
+  if (t.id === "again" && round.pw) { var pp = round.set; start(shuffle(round.base), "fixed", true); round.set = pp; return; }
   if (t.id === "again") { var ps = round.set; start(round.kind === "auto" ? pickAuto(opt.num) : shuffle(todo(pool(round.base))), round.kind); round.set = ps; return; }
   if (t.dataset.nset) {   // 結果画面の「次の夜空へ」
     var ns = +t.dataset.nset, r2 = todo(pool(setList(ns)));
@@ -1315,13 +1318,14 @@ document.addEventListener("keydown", function (ev) {
   else if (round.answered && round.flipped && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); next(); }
 });
 
-function start(list, kind) {
+function start(list, kind, prac) {
   if (!list.length) return;
   rsOpen = false;   // 夜空のリセットの箱は、ゲームからもどったら閉じておく
   perfectSound.stop(); allClearSound.stop(); pooSound.stop(); tenseSound.stop(); var fin0 = document.querySelector(".fin"); if (fin0) fin0.parentNode.removeChild(fin0);
   catPrepare();
   if (opt.alt && opt.sfx) dkBgmLoad();
   round = { base: list.slice(), queue: list.slice(), pos: 0, total: list.length, log: [], again: {}, right: 0, bloom: 0, bud: 0, kind: kind || "fixed", cz: isCz() };
+  if (prac) round.pw = JSON.parse(JSON.stringify(store[wKey()] || {}));   // 練習：記録の写しで遊ぶ（本物の記録は変わらない）
   round.done0 = doneNow();
   question();
 }
@@ -1449,7 +1453,7 @@ function answer(i) {
   if (s1 === 3 && s0 < 3) round.bloom++; else if (s1 === 2 && s0 < 2) round.bud++;
   if (ok) { store.combo = (store.combo || 0) + 1; if (first) round.right++; round.missRun = 0; round.missSets = {}; } else { store.combo = 0; round.missRun = (round.missRun || 0) + 1; (round.missSets = round.missSets || {})[e.set] = true; }
   // 3問続けてまちがえたら、その時点でその夜空がまるごとうんちになり、この回は終わり（夜空を選ぶ画面にもどる）
-  var boom = !ok && round.missRun >= 3;
+  var boom = !ok && !round.pw && round.missRun >= 3;
   if (boom) { round.restart = true; round.pooN = pooField(round.missSets); s1 = stage(e); }
   if (first) round.log.push({ e: e, ok: ok, pick: pick, mi: round.mi || 0, timeUp: timeUp, dt: timeUp ? 0 : dt });
   [].forEach.call(app.querySelectorAll(".choice"), function (b, k) {
@@ -1472,6 +1476,7 @@ function answer(i) {
     var bs = Object.keys(round.missSets).map(function (k) { return +k + 1; }).sort(function (a, b) { return a - b; });
     var fr0 = document.querySelector("#ans .favrow"); fr0.insertAdjacentHTML("afterend", pooBox(T("うんちまみれになってしまった…", "Covered in poop…")));
   }
+  if (round.pw) s1 = s0;   // 練習中は育たない（表示もしない）
   if (gr && s1 !== s0) gr.innerHTML = gIcon(e, s1) + (s1 === 4 ? T("うんちになった…", "Turned into poop…") : s1 === 3 ? G.grow(3, lang === "en") : s1 > s0 ? G.grow(s1, lang === "en") : G.back(s1, lang === "en"));
   if (G.fx) G.fx(document.getElementById("ans"), s1, s0, e.w);   // テーマによっては、育った瞬間の演出（1級の星空。夜空には無い）
   if (timeUp) document.getElementById("yours").textContent = T("時間切れ（" + qLimit() + "秒）", "Time's up (" + qLimit() + " seconds)");
@@ -1529,16 +1534,17 @@ function result() {
   var msg = rate === 1 ? T("1問もまちがえませんでした。この調子で夜空を広げよう。", "Not a single miss. Keep lighting up your sky.") : rate >= 0.8 ? T("いい調子。まちがえた単語は苦手リストに入りました。", "Nice work. The words you missed are now in your weak list.")
     : rate >= 0.5 ? T("あと少し。まちがえた単語は次も多めに出ます。", "Getting there. Missed words will come up more often.") : T("最初はこんなもの。裏返ったカードの例文を声に出して読むと残りやすいです。", "That is normal at first. Reading the example sentences aloud helps them stick.");
   var cur = round; cur.cur = null;
+  if (cur.pw) msg = T("練習なので、夜空と苦手リストはそのままです。", "Practice only: your sky and weak list are unchanged.");
   // 1回で4割以上まちがえたら（5問以上の回だけ）、その回に出た単語の夜空が、種・芽・つぼみ・一等星も出なかった単語もふくめて、まるごとうんちになる（いまの問題の形の記録だけ）
   var poo = 0, pooSets = {};
-  if (n >= 5 && (n - r) / n >= 0.4) {
+  if (!cur.pw && n >= 5 && (n - r) / n >= 0.4) {
     cur.log.forEach(function (x) { pooSets[x.e.set] = true; });
     poo = pooField(pooSets);
   }
   var perfect = rate === 1, flowers = entries.filter(function (e) { return stage(e) === 3; }).length;
-  var restN = todo(pool(cur.kind === "auto" ? entries : cur.base)).length;
+  var restN = cur.pw ? 0 : todo(pool(cur.kind === "auto" ? entries : cur.base)).length;
   // 夜空の回で、その夜空がぜんぶ一等星になったら「次の夜空へ」を上と下に出す
-  var nxs = cur.set != null && !todo(pool(setList(cur.set))).length ? nextSet(cur.set) : -1;
+  var nxs = !cur.pw && cur.set != null && !todo(pool(setList(cur.set))).length ? nextSet(cur.set) : -1;
   var nxBtn = function (cls) { return nxs < 0 ? "" : '<button type="button" class="btn primary nxset' + cls + '" data-nset="' + nxs + '">' + T("次の夜空へ", "Next sky") + " <small>" + T("（夜空 " + (nxs + 1) + "）", "(Sky " + (nxs + 1) + ")") + "</small> →</button>"; };   // 「もう1回」で出せる単語の数（一等星になった単語は出ない）
   // この回で新しく完成した夜空と Level
   var dn = doneNow(), newSets = setIds.filter(function (s) { return dn.set[s] && !cur.done0.set[s]; }), newLv = [];
@@ -1554,12 +1560,12 @@ function result() {
   var pooSetTxt = Object.keys(pooSets).map(function (k) { return +k + 1; }).sort(function (a, b) { return a - b; });
   var pooHtml = poo ? pooBox(T("夜空 " + pooSetTxt.join("・") + " の " + poo + " 語が、まるごとうんちになった…", "All " + poo + " words in sky " + pooSetTxt.join(", ") + " turned into poop…")) : "";
   app.innerHTML = '<div class="card result' + (perfect ? " perfect" : "") + '">' + pooHtml + cmp + nxBtn(" top") + crown + '<div class="big">' + r + " <small>/ " + n + "</small></div>" + comboHtml(true) + "<p>" + msg + "</p>" +
-      '<div class="gsum">' + G.icon("acknowledge", round.bloom ? 3 : round.bud ? 2 : 1) + "<span>" + (round.bloom ? T("この回で " + round.bloom + " 個が一等星になりました", round.bloom + " new first-magnitude star" + (round.bloom > 1 ? "s" : "") + " this round") : round.bud ? T("この回で " + round.bud + " 個が明るい星になりました（次も正解すると一等星）", round.bud + " bright star" + (round.bud > 1 ? "s" : "") + " this round (one more correct answer makes a first-magnitude star)") : T("夜空を光らせよう", "Keep lighting up your sky")) + "<small>" + T("夜空 " + flowers + " / " + D.words.length + " 個", "Sky: " + flowers + " / " + D.words.length + " stars") + "</small></span></div></div>" +
+      (cur.pw ? "</div>" : '<div class="gsum">' + G.icon("acknowledge", round.bloom ? 3 : round.bud ? 2 : 1) + "<span>" + (round.bloom ? T("この回で " + round.bloom + " 個が一等星になりました", round.bloom + " new first-magnitude star" + (round.bloom > 1 ? "s" : "") + " this round") : round.bud ? T("この回で " + round.bud + " 個が明るい星になりました（次も正解すると一等星）", round.bud + " bright star" + (round.bud > 1 ? "s" : "") + " this round (one more correct answer makes a first-magnitude star)") : T("夜空を光らせよう", "Keep lighting up your sky")) + "<small>" + T("夜空 " + flowers + " / " + D.words.length + " 個", "Sky: " + flowers + " / " + D.words.length + " stars") + "</small></span></div></div>") +
     '<ul class="rlist">' + round.log.map(function (x) {
-      return '<li><span class="mk ' + (x.ok ? "o" : "x") + '">' + (x.ok ? "○" : "×") + '</span><b lang="en">' + gIcon(x.e) + esc(x.e.w) + "</b><span>" + esc(label(x.e, x.mi)) + (x.dt ? '<span class="rt">' + secTxt(x.dt) + "</span>" : "") + kyoTag(x.e.w) + (x.timeUp ? '<small class="pk">' + T("時間切れ", "Time's up") + "</small>" : "") + (!x.ok && x.pick ? '<small class="pk">' + T("選んだ答え：", "You chose: ") + '<b lang="en">' + esc(x.pick.w) + "</b>" + kyoTag(x.pick.w) + "</small>" : "") + "</span>" + favHtml(x.e.w, true) + "</li>";
+      return '<li><span class="mk ' + (x.ok ? "o" : "x") + '">' + (x.ok ? "○" : "×") + '</span><b lang="en">' + gIcon(x.e, cur.pw ? G.stage((store[wKey()] || {})[x.e.w]) : undefined) + esc(x.e.w) + "</b><span>" + esc(label(x.e, x.mi)) + (x.dt ? '<span class="rt">' + secTxt(x.dt) + "</span>" : "") + kyoTag(x.e.w) + (x.timeUp ? '<small class="pk">' + T("時間切れ", "Time's up") + "</small>" : "") + (!x.ok && x.pick ? '<small class="pk">' + T("選んだ答え：", "You chose: ") + '<b lang="en">' + esc(x.pick.w) + "</b>" + kyoTag(x.pick.w) + "</small>" : "") + "</span>" + favHtml(x.e.w, true) + "</li>";
     }).join("") + "</ul>" +
     (restN || cur.kind !== "auto" ? "" : '<p class="note">' + T("ぜんぶの単語が一等星になりました。もう一度練習したいときは、ホームの「夜空のリセット」を使ってください。", "Every word is a star now. To practice again, use \"Reset the sky\" on the home screen.") + "</p>") +
-    '<div class="go">' + nxBtn("") + (restN ? '<button type="button" class="btn' + (nxs < 0 ? " primary" : "") + '" id="again">' + T("もう1回", "Play again") + (cur.kind === "auto" ? "" : " <small>" + T("（残り " + restN + " 語）", "(" + restN + " left)") + "</small>") + "</button>" : "") + '<button type="button" class="btn' + (restN || nxs >= 0 ? "" : " primary") + '" id="home">' + T("ホームにもどる", "Back to home") + "</button></div>";
+    '<div class="go">' + nxBtn("") + (cur.pw ? '<button type="button" class="btn primary" id="again">' + T("もう1回", "Play again") + "</button>" : "") + (restN ? '<button type="button" class="btn' + (nxs < 0 ? " primary" : "") + '" id="again">' + T("もう1回", "Play again") + (cur.kind === "auto" ? "" : " <small>" + T("（残り " + restN + " 語）", "(" + restN + " left)") + "</small>") + "</button>" : "") + '<button type="button" class="btn' + (restN || nxs >= 0 || cur.pw ? "" : " primary") + '" id="home">' + T("ホームにもどる", "Back to home") + "</button></div>";
   round.answered = true; round.flipped = false;
   window.scrollTo(0, 0);
   if (poo) pooRain();
