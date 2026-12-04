@@ -548,7 +548,7 @@ function examsPage(arg) {
       <div class="grid">${list.filter((i) => yearOf(i) === y).map((i) => card(i, !!uni)).join("")}</div>
     </div>`).join("");
 
-  return pageHead("Past Exams", L(...NAV_TEXT.exams), L("大学名のタブを押すと、その大学の問題だけが表示されます。", "Tap a university tab to show only that university's problems.")) + `
+  return pageHead("Past Exams", L(...NAV_TEXT.exams)) + `
   <section class="section"><div class="wrap">
     ${loadingOr(exams.length
       ? `<div class="tabs" role="tablist">${uniTabs}</div>${yearTabs}${groups}`
