@@ -512,7 +512,7 @@ function ranks(upto) {
 }
 
 // ---------- 画面 ----------
-function lab(w, q) { var e = G.byWord[w]; return e ? G.label(e, q && q.mi && w === q.w ? q.mi : 0) : w; }
+function lab(w, q) { var e = G.byWord[w]; if (!e) return w; var s = G.label(e, q && q.mi && w === q.w ? q.mi : 0); return window.kanaStrip ? window.kanaStrip(s, e.w) : s; }   // 選択肢では英単語のカタカナ読みをけずる
 function bar(mid) { return '<div class="qbar"><button type="button" class="quit" data-eb="exit" aria-label="' + T("やめる", "Quit") + '">✕</button>' + (mid || '<b class="eb-ttl">' + T("対戦", "Battle") + '</b><span class="eb-here" id="ebhere" hidden></span>') + "</div>"; }
 function seg(name, cur, items) {
   return '<div class="seg">' + items.map(function (it) { return '<button type="button" data-ebcfg="' + name + '" data-val="' + it[0] + '" aria-pressed="' + (cur === it[0]) + '">' + it[1] + "</button>"; }).join("") + "</div>";
