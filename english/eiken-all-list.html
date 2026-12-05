@@ -33,10 +33,12 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
 .filters::-webkit-scrollbar{display:none}
 .f{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 13px;font-size:.8rem;font-weight:700;color:var(--sub);min-height:36px}
 .f[aria-pressed=true]{background:var(--text);border-color:var(--text);color:var(--surface)}
-.gtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 0;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
+.gtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:14px 0 0;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:14px}
 .gt{border:0;background:transparent;border-radius:10px;min-height:44px;font-weight:800;color:var(--sub);font-size:.95rem}
 .gt[aria-selected=true]{color:#fff;background:var(--gc)}
-.gt[data-g="g2"]{--gc:linear-gradient(135deg,#7a5230,#c08a4a)}.gt[data-g="pre1"]{--gc:linear-gradient(135deg,#e0609a,#f2a33a)}.gt[data-g="g1"]{--gc:linear-gradient(135deg,#1b2a6b,#6a3fd1)}
+.gt[data-g="g2"]{--gc:linear-gradient(135deg,#7a5230,#c08a4a)}.gt[data-g="pre1"]{--gc:linear-gradient(135deg,#e0609a,#f2a33a)}.gt[data-g="g1"]{--gc:linear-gradient(135deg,#1b2a6b,#6a3fd1)}.gt[data-g="all"]{--gc:linear-gradient(135deg,#7a5230,#e0609a 50%,#6a3fd1)}
+.row{content-visibility:auto;contain-intrinsic-size:auto 76px}
+.gb{font-size:.66rem;font-weight:800;color:#fff;border-radius:5px;padding:0 6px;margin-left:6px;vertical-align:middle;white-space:nowrap;font-family:"Noto Sans JP",sans-serif}.gb-g2{background:#9a6a3a}.gb-pre1{background:#d9568e}.gb-g1{background:#4b3bb0}
 .loading{color:var(--sub);text-align:center;padding:40px 0}
 .count{font-size:.8rem;color:var(--sub);margin:2px 0 8px}
 .list{display:grid;gap:8px}
@@ -170,6 +172,8 @@ var GRADES = [
   { id: "pre1", ja: "準1級", en: "Pre-1", data: "eiken-pre1-data.js", dv: "EIKEN_PRE1", kyo: "eiken-pre1-kyotsu.js?v=5", kv: "EIKEN_PRE1_KYOTSU", cen: "eiken-pre1-center.js?v=1", cv: "EIKEN_PRE1_CENTER", garden: "eiken-pre1-garden.js", xref: "eiken-pre1-xref.js?v=22b47094", key: "eiken-pre1-v1", dir: "pre1", quiz: "eiken-pre1-quiz.html" },
   { id: "g1", ja: "1級", en: "Grade 1", data: "eiken-1-data.js", dv: "EIKEN_1", kyo: "eiken-1-kyotsu.js?v=5", kv: "EIKEN_1_KYOTSU", cen: "eiken-1-center.js?v=1", cv: "EIKEN_1_CENTER", garden: "eiken-sky-garden.js?v=1", xref: "eiken-1-xref.js?v=1e06cc4c", key: "eiken-1-v1", dir: "g1", quiz: "eiken-1-quiz.html" }
 ];
+var ALLG = { id: "all", ja: "全ての級", en: "All" };   // 「全ての級」タブ：3つの級の単語をまとめて出す
+var SEL = null, ALL = false, CTX = [];   // SEL：選んでいるタブ。ALL のときは、単語ごとにその級の記録（CTX）に切りかえて使う
 var G = null, GD = null, D = { words: [], data: [] }, GARDENS = {}, TAB_KEY = "eiken-all-list-tab";
 var SET = 20, KEY = "", LANG_KEY = "physics-hp-lang", lang = "ja";
 try { if (localStorage.getItem(LANG_KEY) === "en") lang = "en"; } catch (e) {}
@@ -260,6 +264,10 @@ byWord = {}; entries.forEach(function (e) { byWord[e.w] = e; });
 K = window[G.kv] || { years: [], words: {} };
 C = window[G.cv] || { years: [], words: {} };
 }
+// 全ての級：級ごとの中身（entries・記録・共テ・センター…）をしまっておき、単語を出すときにその級へ切りかえる
+function snap() { return { G: G, KEY: KEY, D: D, GD: GD, store: store, K: K, C: C, voiceOpt: voiceOpt, byWord: byWord, entries: entries }; }
+function use(c) { if (!c) return; G = c.G; KEY = c.KEY; D = c.D; GD = c.GD; store = c.store; K = c.K; C = c.C; voiceOpt = c.voiceOpt; byWord = c.byWord; }
+function ctxOf(el) { var r = el && el.closest(".row"); return r && r.dataset.gc ? CTX.filter(function (c) { return c.G.id === r.dataset.gc; })[0] : null; }
 function rec(e) { return store.w[e.w] || [0, 0, 0, 0]; }
 // お気に入り（☆）：ゲームと同じ記録 store.fav = { 単語: つけた時刻 }。書くときは端末の記録を読みなおしてから（ゲームの記録を消さないため）
 function reload() { try { var r = JSON.parse(localStorage.getItem(KEY) || "null"); if (r && r.w) store = r; } catch (e) {} }
@@ -356,37 +364,21 @@ function frame() {
   app.innerHTML = "<h1>" + T("英検 <span>単語リスト</span>", "Eiken <span>Word List</span>") + '</h1>' + tabsHtml() +
     '<div class="tools"><input class="search" id="q" type="search" autocomplete="off" placeholder="' + T("単語・意味でさがす", "Search words or meanings") + '" aria-label="' + T("単語・意味でさがす", "Search words or meanings") + '">' +
     '<div class="filters" id="filters"></div></div><p class="count" id="count"></p><div class="list" id="list"></div>' +
-    (rest.length ? '<details class="rest"><summary>' + T("これから追加する単語（" + rest.length + " 語）", "Words to be added (" + rest.length + ")") + "</summary><p>" +
+    (!ALL && rest.length ? '<details class="rest"><summary>' + T("これから追加する単語（" + rest.length + " 語）", "Words to be added (" + rest.length + ")") + "</summary><p>" +
       T("意味と例文を作っている途中の単語です。順に上のリストとゲームに入ります。", "Meanings and example sentences for these words are still being written. They will move into the list above and the game step by step.") +
       '</p><div class="ws" lang="en">' + rest.map(function (w) { return "<span>" + esc(w) + "</span>"; }).join("") + "</div></details>" : "") +
-    '<a class="btn" href="' + G.quiz + '">' + T("単語ゲームで練習する", "Practice with the word game") + " →</a>";
+    (ALL ? "" : '<a class="btn" href="' + G.quiz + '">' + T("単語ゲームで練習する", "Practice with the word game") + " →</a>");
   document.getElementById("q").value = q;
   document.getElementById("q").oninput = function () { q = this.value; draw(); };
   filters(); draw();
 }
 function filters() {
-  var items = [["all", T("すべて", "All")]].concat(K.years.length ? [["kyo", T("共テ", "CT")]] : [], C.years.length ? [["cen", T("センター", "Center")]] : [], [["fav", "★ " + T("お気に入り", "Favorites")], ["weak", T("苦手", "Weak")], ["ok", T("覚えた", "Learned")]]).concat(setIds.map(function (s) { return ["s" + s, setLabel(s)]; }));
+  var items = [["all", T("すべて", "All")]].concat(K.years.length ? [["kyo", T("共テ", "CT")]] : [], C.years.length ? [["cen", T("センター", "Center")]] : [], K.years.length && C.years.length ? [["kc", T("共テ・センター", "CT + Center")]] : [], [["fav", "★ " + T("お気に入り", "Favorites")], ["weak", T("苦手", "Weak")], ["ok", T("覚えた", "Learned")]]).concat(ALL ? [] : setIds.map(function (s) { return ["s" + s, setLabel(s)]; }));
   document.getElementById("filters").innerHTML = items.map(function (it) { return '<button type="button" class="f" data-f="' + it[0] + '" aria-pressed="' + (filter === it[0]) + '">' + it[1] + "</button>"; }).join("");
 }
-function draw() {
-  var k = q.trim().toLowerCase();
-  var list = entries.filter(function (e) {
-    var r = rec(e);
-    if (filter === "weak" && !(r[1] > 0)) return false;
-    if (filter === "ok" && !(r[0] >= 3 && r[1] === 0)) return false;
-    if (filter === "kyo" && !K.words[e.w]) return false;
-    if (filter === "cen" && !C.words[e.w]) return false;
-    if (filter === "fav" && !isFav(e.w)) return false;
-    if (filter[0] === "s" && filter !== "all" && e.set !== +filter.slice(1)) return false;
-    return !k || e.w.toLowerCase().indexOf(k) >= 0 || e.means.join("；").indexOf(k) >= 0 || e.cols.some(function (c) { return c[0].toLowerCase().indexOf(k) >= 0 || c[1].indexOf(k) >= 0; }) || (e.rel || []).some(function (x) { return x[0].toLowerCase().indexOf(k) >= 0 || x[3].indexOf(k) >= 0; });
-  });
-  document.getElementById("count").textContent = T(list.length + " 語", list.length + " words");
-  document.getElementById("list").innerHTML = list.length ? list.map(function (e) {
-    var r = rec(e), st = r[1] > 0 ? '<span class="st weak">' + T("苦手", "Weak") + "</span>" : r[0] >= 3 ? '<span class="st ok">' + T("覚えた", "Learned") + "</span>" : "";
-    var cn = store.cnt && store.cnt[e.w]; if (cn && (cn[0] || cn[1])) st += '<span class="cnt" title="' + T("ゲームで正解 " + cn[0] + " 回・まちがい " + cn[1] + " 回", "Game: " + cn[0] + " right, " + cn[1] + " wrong") + '"><i>○' + cn[0] + "</i><i>×" + cn[1] + "</i></span>";
-    return '<details class="row"><summary>' + '<button type="button" class="spk" data-say="w" data-w="' + esc(e.w) + '" aria-label="' + T("発音を聞く", "Hear it") + '">' + SPK + "</button>" +
-      '<span class="w" lang="en">' + (GD && GD.icon ? GD.icon(e.w, GD.stage(store.w[e.w]), "gi") : "") + esc(e.w) + (e.ipa ? '<span class="ipa">' + ipaHtml(e) + "</span>" : "") + "<small>" + e.pos.map(function (p) { return (POS[p] || [p, p])[lang === "en" ? 1 : 0]; }).join("・") + "</small>" + st + kyoTag(e.w) + cenTag(e.w) + '</span><span class="m">' + esc(e.means[0]) + "</span>" + favHtml(e.w) + "</summary>" +
-      '<div class="more"><p class="lab">' + T("意味（よく使う順）", "Meanings (most common first)") + "</p><ol>" + e.means.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + '</ol>' + tgHtml(e, "p") + (window.EikenFreq ? EikenFreq.html(e.w, T, "p") : "") + (e.mex ? '<p class="lab">' + T("例文", "Example") + mexTag(e, 0) + "</p>" : "") + '<div class="exrow"><div><p class="ex" lang="en">' + esc(e.ex).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="ja">' + esc(e.ja) + "</p></div>" + (e.pic ? '<img class="pic" src="img/' + G.dir + '/' + encodeURIComponent(e.w) + '.svg" width="96" height="96" loading="lazy" alt="' + esc(T(e.w + " のイメージ", "Picture for " + e.w)) + '">' : "") + "</div>" +
+// 開いたときに中身を作る（全ての級は単語が多いので、開くまで作らない）
+function moreHtml(e) {
+  return '<p class="lab">' + T("意味（よく使う順）", "Meanings (most common first)") + "</p><ol>" + e.means.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + '</ol>' + tgHtml(e, "p") + (window.EikenFreq ? EikenFreq.html(e.w, T, "p") : "") + (e.mex ? '<p class="lab">' + T("例文", "Example") + mexTag(e, 0) + "</p>" : "") + '<div class="exrow"><div><p class="ex" lang="en">' + esc(e.ex).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="ja">' + esc(e.ja) + "</p></div>" + (e.pic ? '<img class="pic" src="img/' + G.dir + '/' + encodeURIComponent(e.w) + '.svg" width="96" height="96" loading="lazy" alt="' + esc(T(e.w + " のイメージ", "Picture for " + e.w)) + '">' : "") + "</div>" +
       (e.ex2 ? '<p class="lab">' + T("例文2", "Example 2") + mexTag(e, 1) + '</p><p class="ex ex2" lang="en">' + esc(e.ex2).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="ja">' + esc(e.ex2ja) + "</p>" : "") +
       mexHtml(e, "p", "ja", false) +
       (e.cols.length ? '<p class="lab">' + T("よく使う組み合わせ", "Common collocations") + '</p><ul class="cols">' + e.cols.map(function (c) { return '<li><b lang="en">' + esc(c[0]) + "</b><span>" + esc(c[1]) + "</span></li>"; }).join("") + "</ul>" : "") +
@@ -395,14 +387,47 @@ function draw() {
       useHtml(e, "p") +
         synHtml(e, "p") +
       (K.words[e.w] ? '<p class="lab">' + T("共通テストに出題", "In the Common Test") + '</p><p class="kyo">' + kyoLine(e.w) + "</p>" + kyoEx(e.w) : "") + cenHtml(e.w) +
-      '<button type="button" class="spk wide" data-say="s" data-w="' + esc(e.w) + '">' + SPK + T("例文を聞く", "Hear the sentence") + "</button></div></details>";
+      '<button type="button" class="spk wide" data-say="s" data-w="' + esc(e.w) + '">' + SPK + T("例文を聞く", "Hear the sentence") + "</button>";
+}
+var LIST = [], LAZY = false;
+function fillRow(row) {
+  var m = row && row.querySelector(".more"); if (!m || m.firstChild) return;
+  var e = LIST[+row.dataset.i]; if (!e) return;
+  if (ALL) use(e.c);
+  m.innerHTML = moreHtml(e);
+}
+function draw() {
+  var k = q.trim().toLowerCase();
+  var list = entries.filter(function (e) {
+    if (ALL) use(e.c);
+    var r = rec(e);
+    if (filter === "weak" && !(r[1] > 0)) return false;
+    if (filter === "ok" && !(r[0] >= 3 && r[1] === 0)) return false;
+    if (filter === "kyo" && !K.words[e.w]) return false;
+    if (filter === "cen" && !C.words[e.w]) return false;
+    if (filter === "kc" && !K.words[e.w] && !C.words[e.w]) return false;
+    if (filter === "fav" && !isFav(e.w)) return false;
+    if (filter[0] === "s" && filter !== "all" && e.set !== +filter.slice(1)) return false;
+    return !k || e.w.toLowerCase().indexOf(k) >= 0 || e.means.join("；").indexOf(k) >= 0 || e.cols.some(function (c) { return c[0].toLowerCase().indexOf(k) >= 0 || c[1].indexOf(k) >= 0; }) || (e.rel || []).some(function (x) { return x[0].toLowerCase().indexOf(k) >= 0 || x[3].indexOf(k) >= 0; });
+  });
+  document.getElementById("count").textContent = T(list.length + " 語", list.length + " words");
+  LIST = list; LAZY = ALL;
+  document.getElementById("list").innerHTML = list.length ? list.map(function (e, li) {
+    if (ALL) use(e.c);
+    var r = rec(e), st = r[1] > 0 ? '<span class="st weak">' + T("苦手", "Weak") + "</span>" : r[0] >= 3 ? '<span class="st ok">' + T("覚えた", "Learned") + "</span>" : "";
+    var cn = store.cnt && store.cnt[e.w]; if (cn && (cn[0] || cn[1])) st += '<span class="cnt" title="' + T("ゲームで正解 " + cn[0] + " 回・まちがい " + cn[1] + " 回", "Game: " + cn[0] + " right, " + cn[1] + " wrong") + '"><i>○' + cn[0] + "</i><i>×" + cn[1] + "</i></span>";
+    return '<details class="row gr-' + G.id + '" data-i="' + li + '"' + (ALL ? ' data-gc="' + G.id + '"' : "") + "><summary>" + '<button type="button" class="spk" data-say="w" data-w="' + esc(e.w) + '" aria-label="' + T("発音を聞く", "Hear it") + '">' + SPK + "</button>" +
+      '<span class="w" lang="en">' + (GD && GD.icon ? GD.icon(e.w, GD.stage(store.w[e.w]), "gi") : "") + esc(e.w) + (e.ipa ? '<span class="ipa">' + ipaHtml(e) + "</span>" : "") + "<small>" + e.pos.map(function (p) { return (POS[p] || [p, p])[lang === "en" ? 1 : 0]; }).join("・") + "</small>" + (ALL ? '<span class="gb gb-' + G.id + '">' + T(G.ja, G.en) + "</span>" : "") + st + kyoTag(e.w) + cenTag(e.w) + '</span><span class="m">' + esc(e.means[0]) + "</span>" + favHtml(e.w) + "</summary>" +
+      (LAZY ? '<div class="more"></div>' : '<div class="more">' + moreHtml(e) + "</div>") + "</details>";
   }).join("") : '<p class="empty">' + (filter === "fav" && !q.trim() ? T("まだお気に入りの単語がありません。単語の右の ☆ を押すか、単語ゲームで答えたあとの「☆ お気に入りに入れる」を押すと、ここに集まります。", "No favorites yet. Tap the ☆ next to a word here, or \"☆ Add to favorites\" after answering in the word game.") : T("あてはまる単語がありません。", "No matching words.")) + "</p>";
 }
 app.addEventListener("click", function (ev) {
+  if (ALL) use(ctxOf(ev.target));
+  var sm = ev.target.closest(".row > summary"); if (sm && !ev.target.closest("[data-say],[data-fav]")) fillRow(sm.parentNode);
   var b = ev.target.closest("[data-say]"); if (b) { ev.preventDefault(); ev.stopPropagation(); say(byWord[b.dataset.w], b.dataset.say); return; }
   var fv = ev.target.closest("[data-fav]");
   if (fv) {   // ☆：押してもその単語は開かない。お気に入りの絞りこみ中に外したときは、そのまま行を残す（押しまちがえてもすぐ戻せる）
-    ev.preventDefault(); ev.stopPropagation(); toggleFav(fv.dataset.fav);
+    ev.preventDefault(); ev.stopPropagation(); toggleFav(fv.dataset.fav); if (ALL) { var fc = ctxOf(fv); if (fc) fc.store = store; }
     var tmp = document.createElement("div"); tmp.innerHTML = favHtml(fv.dataset.fav); fv.parentNode.replaceChild(tmp.firstChild, fv); return;
   }
   var gt = ev.target.closest("[data-g]"); if (gt) { pick(gt.dataset.g); return; }
@@ -410,42 +435,77 @@ app.addEventListener("click", function (ev) {
 });
 function applyLang() {
   document.documentElement.lang = lang === "en" ? "en" : "ja";
-  document.title = T("英検 単語リスト" + (G ? "（" + G.ja + "）" : ""), "Eiken Word List" + (G ? " (" + G.en + ")" : ""));
+  document.title = T("英検 単語リスト" + (SEL ? "（" + SEL.ja + "）" : ""), "Eiken Word List" + (SEL ? " (" + SEL.en + ")" : ""));
   document.getElementById("back").textContent = T("← 物理のHPに戻る", "← Back to Physics HP");
   document.getElementById("lang").textContent = lang === "en" ? "日本語" : "EN";
 }
-document.getElementById("lang").onclick = function () { lang = lang === "en" ? "ja" : "en"; try { localStorage.setItem(LANG_KEY, lang); } catch (e) {} applyLang(); if (G && G.ready) frame(); else loadingView(); };
+document.getElementById("lang").onclick = function () { lang = lang === "en" ? "ja" : "en"; try { localStorage.setItem(LANG_KEY, lang); } catch (e) {} applyLang(); if (SEL && SEL.ready) frame(); else loadingView(); };
 // 級のタブ
 function tabsHtml() {
-  return '<div class="gtabs" role="tablist">' + GRADES.map(function (g) { return '<button type="button" class="gt" role="tab" data-g="' + g.id + '" aria-selected="' + (G === g) + '">' + T(g.ja, g.en) + "</button>"; }).join("") + "</div>";
+  return '<div class="gtabs" role="tablist">' + GRADES.concat([ALLG]).map(function (g) { return '<button type="button" class="gt" role="tab" data-g="' + g.id + '" aria-selected="' + (SEL === g) + '">' + T(g.ja, g.en) + "</button>"; }).join("") + "</div>";
 }
 function loadingView() { app.innerHTML = "<h1>" + T("英検 <span>単語リスト</span>", "Eiken <span>Word List</span>") + '</h1>' + tabsHtml() + '<p class="loading">' + T("読みこみ中…", "Loading…") + "</p>"; }
 function loadJs(src) { return new Promise(function (ok) { var t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = ok; document.body.appendChild(t); }); }
 // 各級の「EikenGarden」（単語の横の小さな絵）は名前が同じなので、読んだらすぐ級ごとにしまう
 var loading = Promise.resolve();
+// 絵（.g0 など）の色や形は級ごとにちがうのに名前が同じなので、その級の行（.gr-級）の中だけに効くようにする
+function scopeGarden(g, n0) {
+  [].slice.call(document.head.querySelectorAll("style"), n0).forEach(function (st) {
+    if (st.textContent.indexOf(".g{display") < 0 || !st.sheet) return;
+    (function walk(rules) {
+      [].forEach.call(rules, function (r) {
+        if (r.cssRules && !r.selectorText) return walk(r.cssRules);
+        if (r.selectorText && /\.g(\d|\.|\b)/.test(r.selectorText)) r.selectorText = r.selectorText.split(",").map(function (x) { return ".gr-" + g.id + " " + x.trim(); }).join(",");
+      });
+    })(st.sheet.cssRules);
+  });
+}
 function loadGrade(g) {
   if (g.p) return g.p;
-  g.p = loading = loading.then(function () { return loadJs(g.garden); }).then(function () { GARDENS[g.id] = window.EikenGarden; return Promise.all([loadJs(g.data), loadJs(g.kyo), loadJs(g.cen)]); }).then(function () { window.EIKEN_XREF = null; return loadJs(g.xref).then(function () { g.xr = window.EIKEN_XREF; }, function () {}); }).then(function () { g.ready = true; });
+  g.p = loading = loading.then(function () { var n0 = document.head.querySelectorAll("style").length; return loadJs(g.garden).then(function () { scopeGarden(g, n0); }); }).then(function () { GARDENS[g.id] = window.EikenGarden; return Promise.all([loadJs(g.data), loadJs(g.kyo), loadJs(g.cen)]); }).then(function () { window.EIKEN_XREF = null; return loadJs(g.xref).then(function () { g.xr = window.EIKEN_XREF; }, function () {}); }).then(function () { g.ready = true; });
   return g.p;
 }
 function pick(id) {
+  if (id === "all") return pickAll();
   var g = GRADES.filter(function (x) { return x.id === id; })[0] || GRADES[0];
-  G = g; KEY = g.key; if (filter.charAt(0) === "s") filter = "all";   // 「すべて・共テ・お気に入り…」と検索はそのまま、セットだけ戻す
+  SEL = G = g; KEY = g.key; ALL = false; if (filter.charAt(0) === "s") filter = "all";   // 「すべて・共テ・お気に入り…」と検索はそのまま、セットだけ戻す
   try { localStorage.setItem(TAB_KEY, g.id); } catch (e) {}
   if (history.replaceState) history.replaceState(null, "", "#" + g.id);
   applyLang();
   if (!g.ready) loadingView();
   loadGrade(g).then(function () {
-    if (G !== g) return;
-    D = window[g.dv] || { words: [], data: [] }; GD = GARDENS[g.id];
+    if (SEL !== g) return;
+    G = g; KEY = g.key; D = window[g.dv] || { words: [], data: [] }; GD = GARDENS[g.id];
     window.EIKEN_XREF = g.xr || null;   // 解説の中の準1級・1級の単語を押せるようにする（eiken-links.js）
     setup(); frame(); applyLang();
     if (jumpW) { var jw = jumpW; jumpW = ""; q = jw; filter = "all"; var qi = document.getElementById("q"); if (qi) qi.value = jw; draw();   // 「#g1/単語」で来たとき（YSHK の例文の単語から）：その単語を検索して開く
-      var b = document.querySelector('.row [data-fav="' + jw.replace(/"/g, "") + '"]'); if (b) { var r = b.closest(".row"); r.open = true; r.scrollIntoView({ block: "start" }); } }
+      var b = document.querySelector('.row [data-fav="' + jw.replace(/"/g, "") + '"]'); if (b) { var r = b.closest(".row"); fillRow(r); r.open = true; r.scrollIntoView({ block: "start" }); } }
+  });
+}
+// 全ての級：3つの級を読んで、単語を 2級→準1級→1級 の順にまとめる
+function pickAll() {
+  SEL = ALLG; ALL = true; if (filter.charAt(0) === "s") filter = "all";
+  try { localStorage.setItem(TAB_KEY, "all"); } catch (e) {}
+  if (history.replaceState) history.replaceState(null, "", "#all");
+  applyLang();
+  if (!ALLG.ready) loadingView();
+  Promise.all(GRADES.map(loadGrade)).then(function () {
+    if (SEL !== ALLG) return;
+    CTX = GRADES.map(function (g) {
+      G = g; KEY = g.key; D = window[g.dv] || { words: [], data: [] }; GD = GARDENS[g.id];
+      setup(); var c = snap(); c.entries.forEach(function (e) { e.c = c; }); return c;
+    });
+    // 解説の中の単語のしるし（eiken-links.js）：3つの級の分をあわせる
+    var X = { w: [], f: {} };
+    GRADES.forEach(function (g) { var x = g.xr; if (!x) return; var o = X.w.length; X.w = X.w.concat(x.w); for (var k in x.f) if (X.f[k] === undefined) X.f[k] = x.f[k] + o; });
+    window.EIKEN_XREF = X;
+    entries = [].concat.apply([], CTX.map(function (c) { return c.entries; }));
+    rest = []; setIds = []; ALLG.ready = true;
+    use(CTX[0]); frame(); applyLang();
   });
 }
 // ゲームを別のタブで開いて ☆ をつけたときも、このページにもどったら反映する
-window.addEventListener("storage", function (ev) { if (G && G.ready && ev.key === KEY) { reload(); var y = window.scrollY, open = [].map.call(document.querySelectorAll(".row[open] [data-fav]"), function (b) { return b.dataset.fav; }); draw(); open.forEach(function (w) { var b = document.querySelector('.row [data-fav="' + w + '"]'); if (b) b.closest(".row").open = true; }); window.scrollTo(0, y); } });
+window.addEventListener("storage", function (ev) { var hit = ALL ? CTX.filter(function (c) { return c.KEY === ev.key; })[0] : null; if (hit) { use(hit); reload(); hit.store = store; } if (SEL && SEL.ready && (hit || (!ALL && ev.key === KEY))) { if (!hit) reload(); var y = window.scrollY, open = [].map.call(document.querySelectorAll(".row[open] [data-fav]"), function (b) { return b.dataset.fav; }); draw(); open.forEach(function (w) { var b = document.querySelector('.row [data-fav="' + w + '"]'); if (b) { fillRow(b.closest(".row")); b.closest(".row").open = true; } }); window.scrollTo(0, y); } });
 var h = decodeURIComponent(location.hash.slice(1)).replace(/^([12])(?=$|\/)/, "g$1"), st = "", jumpW = "";
 if (h.indexOf("/") > 0) { jumpW = h.slice(h.indexOf("/") + 1); h = h.slice(0, h.indexOf("/")); }   // #g1/abhor のように単語つきで来たら、その単語を開く（各級のリストからは #2・#pre1・#1 で来る）
 try { st = localStorage.getItem(TAB_KEY) || ""; } catch (e) {}
