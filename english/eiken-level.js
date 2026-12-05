@@ -29,6 +29,13 @@
       ".mylv .lvbar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}.mylv small{white-space:nowrap}" +
       ".mylv .myic,.icopt .myic{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none;background:var(--line);border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line)}" +
       ".icopt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.icopt .myic{width:40px;height:40px}.icopt label,.icopt button{font:inherit;font-size:.8rem;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}" +
+      ".iccrop{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-family:\"Noto Sans JP\",sans-serif}" +
+      ".icbox{background:var(--surface,#fff);color:var(--text,#111);border-radius:18px;padding:16px;width:280px;text-align:center}.icbox p{margin:0 0 10px;font-size:.85rem}" +
+      ".icv{position:relative;width:240px;height:240px;margin:0 auto;overflow:hidden;border-radius:12px;background:#222;touch-action:none;cursor:grab}" +
+      ".icv img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}" +
+      ".icv i{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 400px rgba(0,0,0,.5);border:2px solid #fff;pointer-events:none}" +
+      ".icbox input{width:100%;margin:12px 0 6px}.icbtn{display:flex;gap:8px;justify-content:center}.icbtn button{font:inherit;font-size:.9rem;padding:7px 18px;border-radius:999px;border:1px solid var(--line,#ddd);background:var(--surface,#fff);color:var(--text,#111);cursor:pointer}" +
+      ".icbtn .ok{background:var(--accent,#4f7cff);border-color:var(--accent,#4f7cff);color:#fff}" +
       ".lvup{position:fixed;left:50%;top:18%;transform:translate(-50%,0) scale(.6);opacity:0;z-index:9999;padding:12px 22px;border-radius:16px;font:800 1.15rem \"Noto Sans JP\",sans-serif;color:#fff;background:linear-gradient(135deg,var(--accent,#4f7cff),var(--accent2,#9b5cff));box-shadow:0 8px 30px rgba(0,0,0,.3);pointer-events:none;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .35s;white-space:nowrap}" +
       ".lvup.on{opacity:1;transform:translate(-50%,0) scale(1)}";
     document.head.appendChild(st);
@@ -43,21 +50,52 @@
   function icon() { try { return localStorage.getItem(IKEY) || ""; } catch (e) { return ""; } }
   function icImg() { return '<img class="myic" src="' + (icon() || DEF) + '" alt="" style="' + (icon() ? "" : "object-fit:contain;padding:3px") + '">'; }
   function refresh() { [].forEach.call(document.querySelectorAll(".myic"), function (im) { var v = icon(); im.src = v || DEF; im.style.objectFit = v ? "" : "contain"; im.style.padding = v ? "" : "3px"; }); var d = document.getElementById("myicon-del"); if (d) d.hidden = !icon(); }
+  var TT = function (a) { return a; };
   function iconOpt(T) {
-    addCss();
+    addCss(); TT = T;
     return '<div class="opt"><span>' + T("アイコン", "Icon") + '</span><span class="icopt">' + icImg() + '<label>' + T("画像を選ぶ", "Choose image") + '<input id="myicon" type="file" accept="image/*" hidden></label><button type="button" id="myicon-del"' + (icon() ? "" : " hidden") + ">" + T("もとにもどす", "Reset") + "</button></span></div>";
+  }
+  // 写す範囲をえらぶ画面：ドラッグで動かす・ピンチ／ホイール／スライダーで拡大縮小。決定で丸の中を 128px にして保存
+  function crop(im, url) {
+    var V = 240, w = im.width, h = im.height, min = V / Math.min(w, h), max = min * 6, s = min, ox = (V - w * s) / 2, oy = (V - h * s) / 2;
+    var bg = document.createElement("div"); bg.className = "iccrop";
+    bg.innerHTML = '<div class="icbox"><p>' + TT("動かす・拡大して、丸に写す範囲をえらぶ", "Drag and zoom to fit the circle") + '</p><div class="icv"><img alt=""><i></i></div><input type="range" min="0" max="1000" value="0" aria-label="' + TT("拡大", "Zoom") + '"><div class="icbtn"><button type="button" data-a="no">' + TT("キャンセル", "Cancel") + '</button><button type="button" data-a="ok" class="ok">' + TT("決定", "OK") + "</button></div></div>";
+    document.body.appendChild(bg);
+    var v = bg.querySelector(".icv"), pic = v.querySelector("img"), rg = bg.querySelector("input");
+    pic.src = url;
+    function clamp() { ox = Math.min(0, Math.max(V - w * s, ox)); oy = Math.min(0, Math.max(V - h * s, oy)); }
+    function draw() { clamp(); pic.style.transform = "translate(" + ox + "px," + oy + "px) scale(" + s + ")"; rg.value = Math.round(1000 * Math.log(s / min) / Math.log(max / min)); }
+    function zoom(s2, cx, cy) { s2 = Math.min(max, Math.max(min, s2)); ox = cx - (cx - ox) * s2 / s; oy = cy - (cy - oy) * s2 / s; s = s2; draw(); }
+    function vp(e) { var r = v.getBoundingClientRect(), k = V / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; }
+    var pts = {}, last = null;
+    function state() { var a = Object.keys(pts).map(function (k) { return pts[k]; }); if (!a.length) return null; if (a.length === 1) return { x: a[0][0], y: a[0][1], d: 0 }; return { x: (a[0][0] + a[1][0]) / 2, y: (a[0][1] + a[1][1]) / 2, d: Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) }; }
+    v.addEventListener("pointerdown", function (e) { v.setPointerCapture(e.pointerId); pts[e.pointerId] = vp(e); last = state(); e.preventDefault(); });
+    v.addEventListener("pointermove", function (e) {
+      if (!pts[e.pointerId]) return; pts[e.pointerId] = vp(e); var c = state();
+      if (last && c) { if (c.d && last.d) zoom(s * c.d / last.d, c.x, c.y); ox += c.x - last.x; oy += c.y - last.y; draw(); }
+      last = c;
+    });
+    function lift(e) { delete pts[e.pointerId]; last = state(); }
+    v.addEventListener("pointerup", lift); v.addEventListener("pointercancel", lift);
+    v.addEventListener("wheel", function (e) { e.preventDefault(); var p = vp(e); zoom(s * Math.exp(-e.deltaY / 400), p[0], p[1]); }, { passive: false });
+    rg.addEventListener("input", function () { zoom(min * Math.pow(max / min, rg.value / 1000), V / 2, V / 2); });
+    bg.addEventListener("click", function (e) {
+      var a = e.target && e.target.getAttribute && e.target.getAttribute("data-a"); if (!a) return;
+      if (a === "ok") {
+        var N = 128, c = document.createElement("canvas"); c.width = c.height = N;
+        var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, N, N);
+        x.drawImage(im, -ox / s, -oy / s, V / s, V / s, 0, 0, N, N);
+        try { localStorage.setItem(IKEY, c.toDataURL("image/jpeg", 0.85)); } catch (er) {}
+        refresh();
+      }
+      URL.revokeObjectURL(url); bg.parentNode.removeChild(bg);
+    });
+    draw();
   }
   document.addEventListener("change", function (ev) {
     var f = ev.target && ev.target.id === "myicon" && ev.target.files && ev.target.files[0]; if (!f) return;
     var url = URL.createObjectURL(f), im = new Image();
-    im.onload = function () {
-      var N = 128, c = document.createElement("canvas"); c.width = c.height = N;
-      var k = Math.min(im.width, im.height), x = c.getContext("2d");
-      x.drawImage(im, (im.width - k) / 2, (im.height - k) / 2, k, k, 0, 0, N, N);   // まん中を正方形に切る
-      URL.revokeObjectURL(url);
-      try { localStorage.setItem(IKEY, c.toDataURL("image/jpeg", 0.85)); } catch (e) {}
-      refresh();
-    };
+    im.onload = function () { crop(im, url); };
     im.onerror = function () { URL.revokeObjectURL(url); };
     im.src = url; ev.target.value = "";
   });
