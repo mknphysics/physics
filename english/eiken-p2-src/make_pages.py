@@ -55,6 +55,7 @@ CHICK_FIX = [
     ('Words grow egg → cracked egg → chick → chicken as you answer correctly.', 'Words grow egg → chick → chicken as you answer correctly.'),
     ('function isMastered(e) { var r = rec(e); return r[0] >= 3 && r[1] === 0; }', 'function isMastered(e) { var r = rec(e); return r[0] >= 2 && r[1] === 0; }'),
     ('T("3回続けて正解すると花になり、花になった単語はもう出ません。", "Three correct answers in a row make a flower, and flowers are not asked again.")', 'T("2回続けて正解するとにわとりになり、にわとりになった単語はもう出ません。", "Two correct answers in a row make a chicken, and chickens are not asked again.")'),
+    ('return s === 4 && !n ? "" : "<span>" + G.icon("acknowledge", s)', 'return (s === 4 && !n) || s === 1 ? "" : "<span>" + G.icon("acknowledge", s)'),   # ひび（1）は使わないので数の行に出さない
     # かくし要素：2秒以内の正解は、いっぱつでにわとり（苦手・うんちの単語も。光さん 2026-12-05）。説明には書かない
     ('if (ok && round.t0 && dt <= FAST_BUD) { var fr = rec(e).slice(); if (fr[5] === 2 && !fr[0]) { fr[0] = 2; fr[5] = 0; } else fr[0] = Math.min(fr[0] + 1, 9); W()[e.w] = fr; save(); }', 'if (ok && round.t0 && dt <= FAST_BUD) { var fr = rec(e).slice(); fr[0] = Math.max(fr[0], 2); fr[1] = 0; fr[5] = 0; W()[e.w] = fr; save(); }'),
     ('if (filter === "ok" && !(r[0] >= 3 && r[1] === 0)) return false;', 'if (filter === "ok" && !(r[0] >= 2 && r[1] === 0)) return false;'),
