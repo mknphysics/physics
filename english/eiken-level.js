@@ -2,7 +2,7 @@
 //   1問正解の経験値は級ごとにちがう（XP）。次のレベルまでに必要な経験値は「今のレベル × STEP」で、上がるほど多くなる
 //   ゲームのホームに小さく出し、正解でレベルが上がったら「レベルアップ！」を出す
 (function () {
-  var XP = { "eiken-2-v1": 3, "eiken-pre1-v1": 7, "eiken-1-v1": 20, "eiken-yshk-v1": 30 };
+  var XP = { "eiken-2-v1": 3, "eiken-pre1-v1": 7, "eiken-1-v1": 20, "eiken-yshk-v1": 1 };
   var STEP = 10;   // Lv.1→2 は 10、Lv.2→3 は 20 …（今のレベル × 10）
   function total() {
     var sum = 0;
@@ -10,8 +10,16 @@
       var s = null; try { s = JSON.parse(localStorage.getItem(k) || "null"); } catch (e) {}
       var c = (s && s.cnt) || {};
       Object.keys(c).forEach(function (w) { sum += (c[w][0] || 0) * XP[k]; });
+      sum += Math.max(0, +(s && s.bonus) || 0);   // コンボボーナス（記録の bonus）
     });
-    return sum;
+    return Math.floor(sum);
+  }
+  // コンボボーナス：続けて正解しているとき、1問ぶんに足すおまけの経験値（数字は画面に出さない）
+  //   3コンボから 1.5倍、10コンボから 2倍。1級は高めで 3コンボから 2倍、10コンボから 3倍（光さんの希望）
+  var COMBO = { "eiken-1-v1": [2, 3], "eiken-yshk-v1": [1, 1] }, COMBO_DEF = [1.5, 2];   // YSHK は語が少ないので経験値1・コンボボーナスなし（光さんの希望）
+  function comboExtra(key, combo) {
+    var x = XP[key] || 3, m = COMBO[key] || COMBO_DEF;
+    return combo >= 10 ? x * (m[1] - 1) : combo >= 3 ? x * (m[0] - 1) : 0;
   }
   // レベル L になるまでの合計 = STEP × (1 + 2 + … + (L-1))
   function info() {
@@ -197,5 +205,5 @@
     setTimeout(function () { d.classList.remove("on"); }, 2400);
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 2900);
   }
-  window.EikenLevel = { info: info, html: html, up: up, iconOpt: iconOpt, level: function () { return info().lv; } };
+  window.EikenLevel = { comboExtra: comboExtra, info: info, html: html, up: up, iconOpt: iconOpt, level: function () { return info().lv; } };
 })();
