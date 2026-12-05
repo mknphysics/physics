@@ -26,7 +26,7 @@
     var st = document.createElement("style");
     st.textContent = ".mylv{display:flex;align-items:center;gap:8px;margin:2px 0 10px;font-size:.78rem;color:var(--sub);font-family:\"Noto Sans JP\",sans-serif}" +
       ".mylv b{font-size:.95rem;color:var(--text);white-space:nowrap}.mylv .lvbar{flex:1;max-width:180px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}" +
-      ".mylv .lvbar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}.mylv small{white-space:nowrap}" +
+      ".mylv .lvbar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}.mylv small{white-space:nowrap}.rklink{margin-left:auto;white-space:nowrap;color:var(--accent);text-decoration:none;font-weight:700}" +
       ".mylv .myic,.icopt .myic{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none;background:var(--line);border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line)}" +
       ".icopt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.icopt .myic{width:40px;height:40px}.icopt label,.icopt button{font:inherit;font-size:.8rem;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}" +
       ".iccrop{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-family:\"Noto Sans JP\",sans-serif}" +
@@ -41,20 +41,50 @@
     document.head.appendChild(st);
   }
   function html(T, key) {
-    addCss();
+    addCss(); sync();
     var i = info(), p = Math.floor(100 * i.cur / i.need);
-    return '<div class="mylv" title="' + T("正解すると経験値がたまります（この級は1問 " + (XP[key] || 3) + "）", "Correct answers give EXP (" + (XP[key] || 3) + " per word here)") + '">' + icImg() + '<b>Lv.' + i.lv + '</b><span class="lvbar"><i style="width:' + p + '%"></i></span><small>' + T("次まで " + (i.need - i.cur) + " EXP", (i.need - i.cur) + " EXP to next") + "</small></div>";
+    return '<div class="mylv" title="' + T("正解すると経験値がたまります（この級は1問 " + (XP[key] || 3) + "）", "Correct answers give EXP (" + (XP[key] || 3) + " per word here)") + '">' + icImg() + '<b>Lv.' + i.lv + '</b><span class="lvbar"><i style="width:' + p + '%"></i></span><small>' + T("次まで " + (i.need - i.cur) + " EXP", (i.need - i.cur) + " EXP to next") + '</small><a class="rklink" href="eiken-ranking.html">' + T("ランキング", "Ranking") + " →</a></div>";
   }
   // 自分のアイコン：設定から画像を選ぶと、丸く切って小さくしてこの端末に保存（IKEY）。未設定はフクロウ
   var IKEY = "eiken-my-icon", DEF = "sfx/owl.svg";
   function icon() { try { return localStorage.getItem(IKEY) || ""; } catch (e) { return ""; } }
   function icImg() { return '<img class="myic" src="' + (icon() || DEF) + '" alt="" style="' + (icon() ? "" : "object-fit:contain;padding:3px") + '">'; }
-  function refresh() { [].forEach.call(document.querySelectorAll(".myic"), function (im) { var v = icon(); im.src = v || DEF; im.style.objectFit = v ? "" : "contain"; im.style.padding = v ? "" : "3px"; }); var d = document.getElementById("myicon-del"); if (d) d.hidden = !icon(); }
+  function refresh() { [].forEach.call(document.querySelectorAll(".myic"), function (im) { var v = icon(); im.src = v || DEF; im.style.objectFit = v ? "" : "contain"; im.style.padding = v ? "" : "3px"; }); var d = document.getElementById("myicon-del"); if (d) d.hidden = !icon(); sync(); }
   var TT = function (a) { return a; };
   function iconOpt(T) {
     addCss(); TT = T;
     return '<div class="opt"><span>' + T("アイコン", "Icon") + '</span><span class="icopt">' + icImg() + '<label>' + T("画像を選ぶ", "Choose image") + '<input id="myicon" type="file" accept="image/*" hidden></label><button type="button" id="myicon-del"' + (icon() ? "" : " hidden") + ">" + T("もとにもどす", "Reset") + "</button></span></div>";
   }
+  // ランキング：名前（ゲームの設定の「名前」）を入れた人だけ、レベル・アイコン・名前を光さんの Apps Script（スプレッドシート）に送る
+  //   送り先は config.js の rankUrl。コードは english/rank-apps-script.gs。一覧は eiken-ranking.html
+  var RID = "eiken-rank-id", NAME = "eiken-battle-name";
+  function rankUrl() { return (typeof CONFIG !== "undefined" && String(CONFIG.rankUrl || "").trim()) || ""; }
+  function myId() { var v = ""; try { v = localStorage.getItem(RID) || ""; if (!/^[a-z0-9]{10,16}$/.test(v)) { v = Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 6); localStorage.setItem(RID, v); } } catch (e) {} return v; }
+  function myName() { try { return String(localStorage.getItem(NAME) || "").replace(/\s+/g, " ").trim().slice(0, 10); } catch (e) { return ""; } }
+  function small(cb) {
+    var v = icon(); if (!v) return cb("");
+    var im = new Image();
+    im.onload = function () { var c = document.createElement("canvas"); c.width = c.height = 64; c.getContext("2d").drawImage(im, 0, 0, 64, 64); cb(c.toDataURL("image/jpeg", 0.8)); };
+    im.onerror = function () { cb(""); }; im.src = v;
+  }
+  var syncT = 0;
+  function sync() {
+    clearTimeout(syncT);
+    syncT = setTimeout(function () {
+      var id = myId(), n = myName(); if (!id) return;
+      small(function (ic) {
+        var i = info(), same = n ? JSON.stringify([n, i.xp, ic]) : "";   // 名前を消したらランキングからも消す（名前が空で送ると消える）
+        var key = "eiken-rank-sent", sent = "";
+        try { sent = localStorage.getItem(key); } catch (e) {}
+        if (sent !== null && same === sent) return;   // 前と同じなら送らない
+        if (!n && sent === null) return;   // 名前を入れたことがない人は何も送らない
+        var url = rankUrl(); if (!url) return;
+        fetch(url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ id: id, n: n, lv: info().lv, xp: info().xp, ic: ic }) })
+          .then(function () { try { localStorage.setItem(key, same); } catch (e) {} }).catch(function () {});
+      });
+    }, 1500);
+  }
+  document.addEventListener("change", function (ev) { if (ev.target && ev.target.id === "myname") setTimeout(sync, 100); });
   // 写す範囲をえらぶ画面：ドラッグで動かす・ピンチ／ホイール／スライダーで拡大縮小。決定で丸の中を 128px にして保存
   function crop(im, url) {
     var V = 240, w = im.width, h = im.height, min = V / Math.min(w, h), max = min * 6, s = min, ox = (V - w * s) / 2, oy = (V - h * s) / 2;

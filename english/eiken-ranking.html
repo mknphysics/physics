@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js?v=20261204-13"></script>
+<title>英検 レベルランキング</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Inter:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--accent:#4f7cff;--accent2:#9b5cff;--bg:#f4f6fb;--surface:#ffffff;--text:#0f1729;--sub:#5d6880;--line:#e3e7f0;--hero:#0a0f1f;--gold:#d4a017;--silver:#9aa3b2;--bronze:#b8733a;
+  --radius:18px;--shadow:0 1px 2px rgba(15,23,41,.04),0 8px 24px rgba(15,23,41,.06)}
+@media (prefers-color-scheme:dark){:root{--bg:#0b1020;--surface:#131a2e;--text:#e9edf7;--sub:#9aa5bf;--line:#232c45;--hero:#060a16;--shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans JP","Hiragino Sans",Meiryo,sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{background:var(--hero);color:#fff}
+.top-in{max-width:640px;margin:0 auto;padding:0 16px;height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top a{color:#cfd7ee;text-decoration:none;font-size:.86rem;font-weight:500}
+.lang-btn{border:1px solid rgba(255,255,255,.22);background:transparent;color:#fff;border-radius:999px;padding:4px 12px;font-size:.78rem;font-weight:700;font-family:Inter,"Noto Sans JP",sans-serif}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 64px}
+h1{margin:8px 0 4px;font-size:clamp(1.5rem,5.5vw,2.1rem);line-height:1.25;font-weight:900}
+h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{margin:0 0 16px;color:var(--sub);font-size:.88rem}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;box-shadow:var(--shadow)}
+li.me{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
+.rk{width:2em;text-align:center;font:800 1.05rem Inter,sans-serif;color:var(--sub)}
+li:nth-child(1) .rk{color:var(--gold);font-size:1.3rem}li:nth-child(2) .rk{color:var(--silver);font-size:1.2rem}li:nth-child(3) .rk{color:var(--bronze);font-size:1.15rem}
+.ic{width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--line);flex:none}
+.ic.def{object-fit:contain;padding:4px}
+.nm{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv{font:800 1.05rem Inter,sans-serif;white-space:nowrap}.lv small{font-size:.7rem;color:var(--sub);margin-right:2px}
+.msg{color:var(--sub);text-align:center;padding:24px 0}
+.back{display:inline-block;margin-top:20px;color:var(--accent);font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<div class="top"><div class="top-in">
+  <a id="back" href="../#other/%E8%8B%B1%E8%AA%9E/%E5%8D%98%E8%AA%9E">← 物理のHPに戻る</a>
+  <button class="lang-btn" id="lang" type="button">EN</button>
+</div></div>
+<main class="wrap">
+  <h1 id="h"></h1>
+  <p class="lead" id="lead"></p>
+  <ol id="list"></ol>
+  <p class="msg" id="msg"></p>
+  <a class="back" id="game" href="eiken-pre1-quiz.html"></a>
+</main>
+<script>
+// レベルのランキング：光さんの Apps Script（config.js の rankUrl。コードは rank-apps-script.gs）から一覧を読んで、経験値の多い順に出す
+(function () {
+  var LANG_KEY = "physics-hp-lang", lang = "ja", myId = "", meK = "";
+  try { lang = localStorage.getItem(LANG_KEY) === "en" ? "en" : "ja"; myId = localStorage.getItem("eiken-rank-id") || ""; } catch (e) {}
+  var URL_ = (typeof CONFIG !== "undefined" && String(CONFIG.rankUrl || "").trim()) || "";
+  function T(j, e) { return lang === "en" ? e : j; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  var list = null, err = false;
+  function draw() {
+    document.documentElement.lang = lang;
+    document.getElementById("h").innerHTML = T("英検 <span>レベルランキング</span>", "Eiken <span>Level Ranking</span>");
+    document.getElementById("lead").textContent = T("単語ゲームの正解でたまるレベルの順位。ゲームの設定で名前を入れるとのります。", "Levels from correct answers in the word games. Enter a name in the game settings to join.");
+    document.getElementById("game").textContent = T("← 単語ゲームにもどる", "← Back to the word game");
+    document.getElementById("lang").textContent = lang === "en" ? "日本語" : "EN";
+    var a = list || [];
+    document.getElementById("list").innerHTML = a.map(function (p, i) {
+      var ok = typeof p.ic === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.ic);
+      var ic = ok ? '<img class="ic" src="' + p.ic + '" alt="">' : '<img class="ic def" src="sfx/owl.svg" alt="">';
+      return '<li' + (meK && p.k === meK ? ' class="me"' : "") + '><span class="rk">' + (i + 1) + "</span>" + ic + '<span class="nm">' + esc(p.n) + '</span><span class="lv"><small>Lv.</small>' + (Math.floor(+p.lv) || 1) + "</span></li>";
+    }).join("");
+    document.getElementById("msg").textContent = !URL_ ? T("ランキングは準備中です。", "The ranking is coming soon.") : err ? T("読みこめませんでした。あとでもう一度開いてください。", "Could not load. Please try again later.") : !list ? T("読みこみ中…", "Loading…") : a.length ? "" : T("まだだれもいません。", "No one yet.");
+  }
+  document.getElementById("lang").onclick = function () { lang = lang === "en" ? "ja" : "en"; try { localStorage.setItem(LANG_KEY, lang); } catch (e) {} draw(); };
+  var ref = /eiken-[a-z0-9]+-quiz\.html/.exec(document.referrer || ""); if (ref) document.getElementById("game").href = ref[0];   // 来たゲームにもどる
+  draw();
+  // 自分の行に印：端末IDの SHA-256 の先頭8バイト（Apps Script と同じ）
+  if (myId && window.crypto && crypto.subtle) crypto.subtle.digest("SHA-256", new TextEncoder().encode(myId)).then(function (b) { meK = Array.prototype.map.call(new Uint8Array(b).slice(0, 8), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); draw(); }).catch(function () {});
+  if (URL_) fetch(URL_).then(function (r) { return r.json(); }).then(function (d) { list = (d && d.list) || []; draw(); }).catch(function () { err = true; draw(); });
+})();
+</script>
+<script src="../online.js?v=1"></script>
+</body>
+</html>
