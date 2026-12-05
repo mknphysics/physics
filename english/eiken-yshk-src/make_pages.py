@@ -25,9 +25,8 @@ REP = [
     ("img/g1/", "img/yshk/"),
     ("%E8%8B%B1%E8%AA%9E/%E5%8D%98%E8%AA%9E/1%E7%B4%9A", "%E8%8B%B1%E8%AA%9E/%E5%8D%98%E8%AA%9E/YSHK"),
     ("英検1級", "Grade YSHK"),
-    # 単語リストの説明の頭に「まだそろっていません」（本人の指定 2026-12-05。そろったらこの2行をけす）
-    ('T("単語を押すと、意味（よく使う順）', 'T("まだ全然単語が揃っていません。しばらくお待ちください。単語を押すと、意味（よく使う順）'),
-    ('"Tap a word to open its meanings (most common first)', '"Not many words yet. Please wait a while. Tap a word to open its meanings (most common first)'),
+    # 単語リストの説明は「まだそろっていません」だけ（本人の指定 2026-12-05。そろったらこの行をけす）
+    ('T("単語を押すと、意味（よく使う順）・例文・よく使う組み合わせ・語源が開きます。スピーカーのボタンで単語と例文の発音が聞けます。", "Tap a word to open its meanings (most common first), an example sentence, common collocations, and the word origin. Use the speaker buttons to hear the word and the sentence.")', 'T("まだ全然単語が揃っていません。しばらくお待ちください。", "Not many words yet. Please wait a while.")'),
     ("Eiken Grade 1", "Grade YSHK"),
     ("1級の星空", "星空"),
     ("（1級）", ""),
