@@ -41,7 +41,7 @@
     document.head.appendChild(st);
   }
   function html(T, key) {
-    addCss(); sync();
+    addCss(); sync(); setTimeout(lockName, 0);
     var i = info(), p = Math.floor(100 * i.cur / i.need);
     return '<div class="mylv">' + icImg() + '<b>Lv.' + i.lv + '</b><span class="lvbar"><i style="width:' + p + '%"></i></span><a class="rklink" href="eiken-ranking.html">' + T("ランキング", "Ranking") + " →</a></div>";
   }
@@ -57,7 +57,14 @@
   }
   // ランキング：名前（ゲームの設定の「名前」）を入れた人だけ、レベル・アイコン・名前を光さんの Apps Script（スプレッドシート）に送る
   //   送り先は config.js の questionUrl（質問箱・日記と同じ Apps Script。_action=rankSet）。一覧は eiken-ranking.html（?rank=1）
-  var RID = "eiken-rank-id", NAME = "eiken-battle-name";
+  var RID = "eiken-rank-id", NAME = "eiken-battle-name", RNAME = "eiken-rank-name";
+  // 名前は一度ランキングにのったら変えられない（光さんの希望）。設定の名前の欄（対戦と共通）もそこで固定する
+  function lockedName() { try { return localStorage.getItem(RNAME) || ""; } catch (e) { return ""; } }
+  function lockName() {
+    var v = lockedName(), el = document.getElementById("myname"); if (!v) return;
+    try { if (localStorage.getItem(NAME) !== v) localStorage.setItem(NAME, v); } catch (e) {}
+    if (el) { el.value = v; el.readOnly = true; el.style.opacity = ".7"; el.title = TT("名前は変えられません", "Your name can't be changed"); }
+  }
   function rankUrl() { return (typeof CONFIG !== "undefined" && String(CONFIG.questionUrl || "").trim()) || ""; }
   function myId() { var v = ""; try { v = localStorage.getItem(RID) || ""; if (!/^[a-z0-9]{10,16}$/.test(v)) { v = Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 6); localStorage.setItem(RID, v); } } catch (e) {} return v; }
   function myName() { try { return String(localStorage.getItem(NAME) || "").replace(/\s+/g, " ").trim().slice(0, 10); } catch (e) { return ""; } }
@@ -71,16 +78,15 @@
   function sync() {
     clearTimeout(syncT);
     syncT = setTimeout(function () {
-      var id = myId(), n = myName(); if (!id) return;
+      var id = myId(), n = lockedName() || myName(); if (!id || !n) return;
       small(function (ic) {
-        var i = info(), same = n ? JSON.stringify([n, i.xp, ic]) : "";   // 名前を消したらランキングからも消す（名前が空で送ると消える）
+        var i = info(), same = JSON.stringify([n, i.xp, ic]);
         var key = "eiken-rank-sent", sent = "";
         try { sent = localStorage.getItem(key); } catch (e) {}
-        if (sent !== null && same === sent) return;   // 前と同じなら送らない
-        if (!n && sent === null) return;   // 名前を入れたことがない人は何も送らない
+        if (sent !== null && same === sent) { if (!lockedName()) { try { localStorage.setItem(RNAME, n); } catch (e) {} lockName(); } return; }   // 前と同じなら送らない
         var url = rankUrl(); if (!url) return;
         fetch(url, { method: "POST", body: new URLSearchParams({ _action: "rankSet", id: id, n: n, lv: String(i.lv), xp: String(i.xp), ic: ic }) })
-          .then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { try { localStorage.setItem(key, same); } catch (e) {} } }).catch(function () {});   // 保存できたときだけ「送った」にする
+          .then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { try { localStorage.setItem(key, same); if (!lockedName()) localStorage.setItem(RNAME, n); } catch (e) {} lockName(); } }).catch(function () {});   // 保存できたときだけ「送った」にする
       });
     }, 1500);
   }

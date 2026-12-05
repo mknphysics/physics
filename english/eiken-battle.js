@@ -164,6 +164,8 @@ function loadLib(cb, quiet) {
   s.onload = done; s.onerror = done;
   document.head.appendChild(s);
 }
+// ランキングにのった名前は変えられない（eiken-level.js の eiken-rank-name）。対戦の名前もそれに固定
+function rankName() { try { return localStorage.getItem("eiken-rank-name") || ""; } catch (e) { return ""; } }
 function readName() {
   var el = document.getElementById("ebname"), v = cleanName(el ? el.value : myName);
   if (!v) { if (el) { el.classList.remove("bad"); void el.offsetWidth; el.classList.add("bad"); el.focus(); } return false; }
@@ -524,7 +526,7 @@ function cfgText() {
 }
 function entryHtml() {
   return bar() + '<div class="card eb-entry">' +
-    '<label class="eb-f"><span>' + T("名前", "Name") + '</span><input id="ebname" type="text" maxlength="10" autocomplete="off" value="' + esc(myName) + '"></label>' +
+    '<label class="eb-f"><span>' + T("名前", "Name") + '</span><input id="ebname" type="text" maxlength="10" autocomplete="off" value="' + esc(rankName() || myName) + '"' + (rankName() ? ' readonly style="opacity:.7"' : "") + "></label>" +
     '<button type="button" class="btn primary" data-eb="create">' + T("部屋をつくる", "Create a room") + "</button>" +
     '<button type="button" class="btn" data-eb="rnd">' + T("ランダム対戦", "Random match") + ' <small id="ebqw"></small></button>' +
     '<div class="eb-or"><span>' + T("または", "or") + "</span></div>" +
