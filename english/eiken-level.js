@@ -36,12 +36,14 @@
       ".icv i{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 400px rgba(0,0,0,.5);border:2px solid #fff;pointer-events:none}" +
       ".icbox input{width:100%;margin:12px 0 6px}.icbtn{display:flex;gap:8px;justify-content:center}.icbtn button{font:inherit;font-size:.9rem;padding:7px 18px;border-radius:999px;border:1px solid var(--line,#ddd);background:var(--surface,#fff);color:var(--text,#111);cursor:pointer}" +
       ".icbtn .ok{background:var(--accent,#4f7cff);border-color:var(--accent,#4f7cff);color:#fff}" +
+      ".nmbox{width:300px}.nmbox .nmt{font-weight:800;font-size:1.05rem;margin:0 0 10px}.nmbox input{width:100%;font:inherit;font-size:1rem;padding:8px 12px;border-radius:10px;border:2px solid var(--line,#ddd);background:var(--bg,#fff);color:var(--text,#111);margin-bottom:8px}" +
+      ".nmbox .nmn{font-size:.72rem;color:var(--sub,#666);text-align:left;margin:0 0 12px}" +
       ".lvup{position:fixed;left:50%;top:18%;transform:translate(-50%,0) scale(.6);opacity:0;z-index:9999;padding:12px 22px;border-radius:16px;font:800 1.15rem \"Noto Sans JP\",sans-serif;color:#fff;background:linear-gradient(135deg,var(--accent,#4f7cff),var(--accent2,#9b5cff));box-shadow:0 8px 30px rgba(0,0,0,.3);pointer-events:none;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .35s;white-space:nowrap}" +
       ".lvup.on{opacity:1;transform:translate(-50%,0) scale(1)}";
     document.head.appendChild(st);
   }
   function html(T, key) {
-    addCss(); sync(); setTimeout(lockName, 0);
+    addCss(); TT = T; sync(); setTimeout(lockName, 0); setTimeout(askName, 0);
     var i = info(), p = Math.floor(100 * i.cur / i.need);
     return '<div class="mylv">' + icImg() + '<b>Lv.' + i.lv + '</b><span class="lvbar"><i style="width:' + p + '%"></i></span><a class="rklink" href="eiken-ranking.html">' + T("ランキング", "Ranking") + " →</a></div>";
   }
@@ -94,6 +96,36 @@
     }, 1500);
   }
   document.addEventListener("change", function (ev) { if (ev.target && ev.target.id === "myname") setTimeout(sync, 100); });
+  // はじめてゲームを開いた人：まず名前を入れてもらう（入れるまで閉じない）。決めたら変えられないので確認する
+  function askName() {
+    if (lockedName() || document.querySelector(".nmask")) return;
+    var bg = document.createElement("div"); bg.className = "iccrop nmask";
+    function first(v) {
+      bg.innerHTML = '<div class="icbox nmbox"><p class="nmt">' + TT("まず名前を入力してね", "First, enter your name") + '</p><input class="nmin2" type="text" maxlength="10" autocomplete="off" value="' + String(v || "").replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }) + '" aria-label="' + TT("名前", "Name") + '">' +
+        '<p class="nmn">' + TT("本名でもニックネームでもいいですが、他者を不快にする名前だけはやめてください。過度な下ネタもNGです。名前を変更する場合は管理者に聞いてください。", "Your real name or a nickname is fine, but please don't use names that make others uncomfortable. No crude jokes, either. To change your name, ask the admin.") + "</p>" +
+        '<div class="icbtn"><button type="button" data-a="go" class="ok">' + TT("決定", "OK") + "</button></div></div>";
+      var inp = bg.querySelector("input"); setTimeout(function () { try { inp.focus(); } catch (e) {} }, 50);
+      inp.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
+      bg.querySelector("[data-a=go]").onclick = go;
+      function go() {
+        var n = inp.value.replace(/\s+/g, " ").trim().slice(0, 10);
+        if (!n) { inp.style.borderColor = "#e5484d"; inp.focus(); return; }
+        confirmIt(n);
+      }
+    }
+    function confirmIt(n) {
+      var e = n.replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; });
+      bg.innerHTML = '<div class="icbox nmbox"><p class="nmt">「' + e + "」</p><p>" + TT("名前は変更できません。本当によろしいですか？", "Your name can't be changed later. Are you sure?") + "</p>" +
+        '<div class="icbtn"><button type="button" data-a="back">' + TT("もどる", "Back") + '</button><button type="button" data-a="yes" class="ok">' + TT("はい", "Yes") + "</button></div></div>";
+      bg.querySelector("[data-a=back]").onclick = function () { first(n); };
+      bg.querySelector("[data-a=yes]").onclick = function () {
+        try { localStorage.setItem(NAME, n); localStorage.setItem(RNAME, n); localStorage.removeItem("eiken-rank-sent"); } catch (er) {}
+        bg.parentNode.removeChild(bg); lockName(); sync();
+      };
+    }
+    first(myName());
+    document.body.appendChild(bg);
+  }
   // 写す範囲をえらぶ画面：ドラッグで動かす・ピンチ／ホイール／スライダーで拡大縮小。決定で丸の中を 128px にして保存
   function crop(im, url) {
     var V = 240, w = im.width, h = im.height, min = V / Math.min(w, h), max = min * 6, s = min, ox = (V - w * s) / 2, oy = (V - h * s) / 2;
