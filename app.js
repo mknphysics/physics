@@ -1632,6 +1632,7 @@ function bindAdmin() {
         <a href="#ad-gate-sec" data-jump>${L("パスワード画面の一言", "Password screen note")}</a>
         <a href="#ad-diary-sec" data-jump>${L("日記", "Diary")}</a>
         <a href="#ad-sim-sec" data-jump>${L("類題", "Similar problems")}</a>
+        <a href="#ad-rank-sec" data-jump>${L("英検ランキング", "Eiken ranking")}</a>
         <a href="#ad-pass-sec" data-jump>${L("サイトのパスワード", "Site password")}</a>
         <button class="btn ghost" id="ad-logout" type="button">${L("ログアウト", "Log out")}</button>
       </nav>
@@ -1668,6 +1669,11 @@ function bindAdmin() {
         <div id="ad-sim"></div>
         <div id="ad-sim-result"></div>
       </div>
+      <div class="form admin-box admin-sec" id="ad-rank-sec">
+        <h2 class="admin-h">${L("英検ランキング", "Eiken ranking")}</h2>
+        <div id="ad-rank-result"></div>
+        <div id="ad-rank"><p class="status">${L("読み込み中…", "Loading…")}</p></div>
+      </div>
       <div class="form admin-box admin-sec" id="ad-pass-sec">
         <h2 class="admin-h">${L("サイトを見るためのパスワード", "Password to view the site")}</h2>
         <div class="field"><label for="ad-pass1">${L("新しいパスワード", "New password")}<span class="opt">${L("4文字以上", "4+ characters")}</span></label><input id="ad-pass1" type="password" autocomplete="new-password"></div>
@@ -1678,6 +1684,36 @@ function bindAdmin() {
       </div>`;
     box.querySelectorAll("[data-jump]").forEach((a) => { a.onclick = (e) => { e.preventDefault(); $(a.getAttribute("href").slice(1)).scrollIntoView({ behavior: "smooth" }); }; });
     $("ad-logout").onclick = () => { pw = ""; try { sessionStorage.removeItem(ADMIN_KEY); } catch (e) {} login(); };
+
+    // 英検ランキング：名前を変える・消す（消した人はランキングに出なくなる）・もどす
+    function rankAdmin(list) {
+      const el = $("ad-rank");
+      if (!list.length) { el.innerHTML = `<p class="status">${L("まだだれもいません。", "No one yet.")}</p>`; return; }
+      el.innerHTML = `<ul class="admin-diary">${list.map((r) => `
+        <li data-id="${esc(r.id)}"${r.hidden ? ' style="opacity:.55"' : ""}><span class="ad-d-info"><span class="ad-d-date">Lv.${Number(r.lv) || 1}${r.hidden ? " ・ " + L("消した人", "Removed") : ""}</span>
+          <input class="ad-rank-name" maxlength="10" value="${esc(r.n)}" aria-label="${L("名前", "Name")}" style="width:9em"></span>
+          <span class="ad-d-btns"><button class="btn ghost small" data-rename type="button">${L("名前を変える", "Rename")}</button>
+            <button class="btn ghost small${r.hidden ? "" : " danger"}" data-hide="${r.hidden ? 0 : 1}" type="button">${r.hidden ? L("もどす", "Restore") : L("消す", "Remove")}</button></span></li>`).join("")}</ul>`;
+      el.querySelectorAll("li").forEach((li) => {
+        const id = li.dataset.id;
+        li.querySelector("[data-rename]").onclick = async (e) => {
+          const name = li.querySelector(".ad-rank-name").value.trim();
+          if (!name) return show("ad-rank-result", false, L("名前を入れてください。", "Enter a name."));
+          const res = await busy(e.target, L("保存中…", "Saving…"), () => adminCall({ _action: "rankRename", _password: pw, _id: id, _name: name }));
+          if (res.ok) { show("ad-rank-result", true, L("名前を変えました。", "Renamed.")); rankAdmin(res.list || []); } else failed("ad-rank-result", res);
+        };
+        li.querySelector("[data-hide]").onclick = async (e) => {
+          const hide = e.target.dataset.hide;
+          if (hide === "1" && !confirm(L("この人をランキングから消しますか？", "Remove this person from the ranking?"))) return;
+          const res = await busy(e.target, L("保存中…", "Saving…"), () => adminCall({ _action: "rankHide", _password: pw, _id: id, _hide: hide }));
+          if (res.ok) { show("ad-rank-result", true, hide === "1" ? L("消しました。", "Removed.") : L("もどしました。", "Restored.")); rankAdmin(res.list || []); } else failed("ad-rank-result", res);
+        };
+      });
+    }
+    adminCall({ _action: "rankList", _password: pw }).then((res) => {
+      if (res && res.ok) rankAdmin(res.list || []);
+      else $("ad-rank").innerHTML = `<p class="status">${L("読みこめませんでした（Apps Script を新しくすると使えます）。", "Could not load.")}</p>`;
+    }).catch(() => { $("ad-rank").innerHTML = `<p class="status">${L("読みこめませんでした。", "Could not load.")}</p>`; });
 
     // 今日の一言
     $("ad-save").onclick = async () => {

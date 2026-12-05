@@ -86,7 +86,7 @@
         if (sent !== null && same === sent) { if (!lockedName()) { try { localStorage.setItem(RNAME, n); } catch (e) {} lockName(); } return; }   // 前と同じなら送らない
         var url = rankUrl(); if (!url) return;
         fetch(url, { method: "POST", body: new URLSearchParams({ _action: "rankSet", id: id, n: n, lv: String(i.lv), xp: String(i.xp), ic: ic }) })
-          .then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { try { localStorage.setItem(key, same); if (!lockedName()) localStorage.setItem(RNAME, n); } catch (e) {} lockName(); } }).catch(function () {});   // 保存できたときだけ「送った」にする
+          .then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { try { localStorage.setItem(key, same); var nm = typeof d.name === "string" && d.name ? d.name : n; if (lockedName() !== nm) { localStorage.setItem(RNAME, nm); localStorage.setItem(key, JSON.stringify([nm, i.xp, ic])); } } catch (e) {} lockName(); } }).catch(function () {});   // 保存できたときだけ「送った」にする
       });
     }, 1500);
   }
