@@ -101,8 +101,9 @@
     if (lockedName() || document.querySelector(".nmask")) return;
     var bg = document.createElement("div"); bg.className = "iccrop nmask";
     function first(v) {
-      bg.innerHTML = '<div class="icbox nmbox"><p class="nmt">' + TT("まず名前を入力してね", "First, enter your name") + '</p><input class="nmin2" type="text" maxlength="10" autocomplete="off" value="' + String(v || "").replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }) + '" aria-label="' + TT("名前", "Name") + '">' +
+      bg.innerHTML = '<div class="icbox nmbox"><p class="nmt">' + TT("まず名前を入力してね", "First, enter your name") + '</p>' +
         '<p class="nmn">' + TT("本名でもニックネームでもいいですが、他者を不快にする名前だけはやめてください。過度な下ネタもNGです。名前を変更する場合は管理者に聞いてください。", "Your real name or a nickname is fine, but please don't use names that make others uncomfortable. No crude jokes, either. To change your name, ask the admin.") + "</p>" +
+        '<input class="nmin2" type="text" maxlength="10" autocomplete="off" value="' + String(v || "").replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }) + '" aria-label="' + TT("名前", "Name") + '">' +
         '<div class="icbtn"><button type="button" data-a="go" class="ok">' + TT("決定", "OK") + "</button></div></div>";
       var inp = bg.querySelector("input"); setTimeout(function () { try { inp.focus(); } catch (e) {} }, 50);
       inp.addEventListener("keydown", function (e) { if (e.key === "Enter") go(); });
