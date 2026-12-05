@@ -7,7 +7,7 @@
 // =============================================
 // サイト全体の「うんちまみれ」（かくし要素）：この端末に印があるときだけ poo.js を読みこむ。くわしくは poo.js
 (function () {
-  var K = "physics-hp-poo", src = ((document.currentScript && document.currentScript.src) || "").replace(/gate\.js.*$/, "poo.js?v=14");
+  var K = "physics-hp-poo", src = ((document.currentScript && document.currentScript.src) || "").replace(/gate\.js.*$/, "poo.js?v=15");
   function has() { try { return !!localStorage.getItem(K); } catch (e) { return false; } }
   function load() {
     if (window.PooCurse) return window.PooCurse.sync();

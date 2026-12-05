@@ -276,10 +276,10 @@
     var m = document.getElementById(MID);
     if (!d) { if (t) t.parentNode.removeChild(t); if (m) m.parentNode.removeChild(m); fx(AID, false); fx(CID, false); if (tick) { clearInterval(tick); tick = null; } return; }
     css();
-    if (!t) { t = document.createElement("div"); t.id = TID; t.setAttribute("aria-hidden", "true"); var en = false; try { en = localStorage.getItem("physics-hp-lang") === "en"; } catch (e) {} t.innerHTML = "<i></i><em>" + (d.k === "eiken-2-v1" ? (en ? "FOREST<br>WIPEOUT IN" : "森<br>全滅まで") : (d.k === "eiken-1-v1" || d.k === "eiken-yshk-v1") ? (en ? "NIGHT SKY<br>WIPEOUT IN" : "夜空<br>全滅まで") : en ? "GARDEN<br>WIPEOUT IN" : "花畑<br>全滅まで") + "</em><b></b>"; document.documentElement.appendChild(t); }
+    if (!t) { t = document.createElement("div"); t.id = TID; t.setAttribute("aria-hidden", "true"); var en = false; try { en = localStorage.getItem("physics-hp-lang") === "en"; } catch (e) {} t.innerHTML = "<i></i><em>" + (d.k === "eiken-p2-v1" ? (en ? "COOP<br>WIPEOUT IN" : "小屋<br>全滅まで") : d.k === "eiken-2-v1" ? (en ? "FOREST<br>WIPEOUT IN" : "森<br>全滅まで") : (d.k === "eiken-1-v1" || d.k === "eiken-yshk-v1") ? (en ? "NIGHT SKY<br>WIPEOUT IN" : "夜空<br>全滅まで") : en ? "GARDEN<br>WIPEOUT IN" : "花畑<br>全滅まで") + "</em><b></b>"; document.documentElement.appendChild(t); }
     if (!m) {   // ミッション：その級の花畑（森・夜空）を1つ完成させてうんちを流せ
       m = document.createElement("div"); m.id = MID; m.setAttribute("aria-hidden", "true"); var en2 = false; try { en2 = localStorage.getItem("physics-hp-lang") === "en"; } catch (e) {}
-      var u = d.k === "eiken-2-v1" ? ["森", "forest"] : (d.k === "eiken-1-v1" || d.k === "eiken-yshk-v1") ? ["夜空", "night sky"] : ["花畑", "garden"];
+      var u = d.k === "eiken-p2-v1" ? ["にわとり小屋", "chicken coop"] : d.k === "eiken-2-v1" ? ["森", "forest"] : (d.k === "eiken-1-v1" || d.k === "eiken-yshk-v1") ? ["夜空", "night sky"] : ["花畑", "garden"];
       m.textContent = en2 ? "Complete one " + u[1] + " and flush the poop!" : u[0] + "を1つ完成させて、うんちを流せ！"; document.documentElement.appendChild(m);
     }
     var left = Math.max(0, Math.ceil((d.t + (d.L > 0 ? d.L : LIMIT) - Date.now()) / 1000)), tx = Math.floor(left / 60) + ":" + ("0" + left % 60).slice(-2);

@@ -19,6 +19,7 @@ var GRADES = {
   "eiken-pre1-v1": { ja: "英検準1級", en: "Eiken Grade Pre-1", page: "eiken-pre1-quiz.html" },
   "eiken-1-v1": { ja: "英検1級", en: "Eiken Grade 1", page: "eiken-1-quiz.html" },
   "eiken-2-v1": { ja: "英検2級", en: "Eiken Grade 2", page: "eiken-2-quiz.html" },
+  "eiken-p2-v1": { ja: "英検準2級", en: "Eiken Grade Pre-2", page: "eiken-p2-quiz.html" },
   "eiken-yshk-v1": { ja: "Grade YSHK", en: "Grade YSHK", page: "eiken-yshk-quiz.html" }
 };
 var COUNT = 3000;      // スタートから1問目までのカウントダウン（ミリ秒）

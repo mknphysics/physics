@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # 英検 単語リスト・ゲームの解説の中の「2級・準1級・1級の単語」を押せるようにするためのデータを作る（使い方： python3 make_xref.py）
 #   例文・場面の例文・英語での説明・類義語（見出しと例文）・意味ごとの例文の中の語を、2級・準1級・1級の見出し語と照らし合わせる（-s・-ed・-ing などの形もふくむ）
-#   2級・準1級・1級の見出し語すべて（はじめは2級をのぞいていたが、光さん 2026-12-04「2級の単語にも線引いて」）
+#   準2級（2026-12-05 追加）・2級・準1級・1級の見出し語すべて（はじめは2級をのぞいていたが、光さん 2026-12-04「2級の単語にも線引いて」）
 #   書き出すもの：eiken-2-xref.js・eiken-pre1-xref.js・eiken-1-xref.js（window.EIKEN_XREF = {w: [[単語, 級, 意味], …], f: {文の中の形: w の番号}}）
 #   ページ（eiken-*-quiz.html・eiken-*-list.html）の <script src="eiken-*-xref.js?v=…"> の ?v= も書きかえる。押したときの動きは eiken-links.js
 #   Grade YSHK は eiken-yshk-src/build.py が同じしくみで eiken-yshk-xref.js を作る（forms・grade_words はここのものを使う）
 import json, os, re, hashlib
 here = os.path.dirname(os.path.abspath(__file__))
-GRADES = (("g2", "2", "eiken-2-data.js"), ("pre1", "pre1", "eiken-pre1-data.js"), ("g1", "1", "eiken-1-data.js"))
+GRADES = (("p2", "p2", "eiken-p2-data.js"), ("g2", "2", "eiken-2-data.js"), ("pre1", "pre1", "eiken-pre1-data.js"), ("g1", "1", "eiken-1-data.js"))
 SKIP = {"minute", "minutes"}   # minute（準1級は「ごく小さな」）など、意味がちがうことが多い語はつなげない
 
 def load(f):
@@ -71,7 +71,7 @@ if __name__ == "__main__":
     for gid, g, f in GRADES:
         X = build(load(f)["data"], GW)
         name = "eiken-" + g + "-xref.js"
-        out = "// 英検" + {"g2": "2級", "pre1": "準1級", "g1": "1級"}[gid] + "：解説の中の2級・準1級・1級の単語（make_xref.py が作ります。直接書きかえないでください）\n// w：[単語, 級, 意味]、f：{文の中の形: w の番号}\nwindow.EIKEN_XREF = " + json.dumps(X, ensure_ascii=False, separators=(",", ":")) + ";\n"
+        out = "// 英検" + {"p2": "準2級", "g2": "2級", "pre1": "準1級", "g1": "1級"}[gid] + "：解説の中の2級・準1級・1級の単語（make_xref.py が作ります。直接書きかえないでください）\n// w：[単語, 級, 意味]、f：{文の中の形: w の番号}\nwindow.EIKEN_XREF = " + json.dumps(X, ensure_ascii=False, separators=(",", ":")) + ";\n"
         open(os.path.join(here, name), "w", encoding="utf8").write(out)
         set_v(["eiken-" + g + "-quiz.html", "eiken-" + g + "-list.html", "eiken-all-list.html"], name, out)
         print("%s: %d 語（%d 形）" % (name, len(X["w"]), len(X["f"])))

@@ -48,7 +48,7 @@ function scan(root) { if (root.querySelectorAll) [].forEach.call(root.querySelec
   (root.querySelectorAll ? [].slice.call(root.querySelectorAll(SEL)) : []).concat(root.matches && root.matches(SEL) ? [root] : []).forEach(mark); }
 var pop = null;
 function close() { if (pop) { pop.remove(); pop = null; } }
-var GR = { g2: ["2級", "Grade 2"], pre1: ["準1級", "Pre-1"], g1: ["1級", "Grade 1"] };
+var GR = { p2: ["準2級", "Pre-2"], g2: ["2級", "Grade 2"], pre1: ["準1級", "Pre-1"], g1: ["1級", "Grade 1"] };
 document.addEventListener("click", function (ev) {
   var sp = ev.target.closest && ev.target.closest(".xw");
   if (!sp) { if (pop && !pop.contains(ev.target)) close(); return; }
