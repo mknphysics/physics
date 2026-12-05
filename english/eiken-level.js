@@ -63,6 +63,15 @@
   //   送り先は config.js の questionUrl（質問箱・日記と同じ Apps Script。_action=rankSet）。一覧は eiken-ranking.html（?rank=1）
   var RID = "eiken-rank-id", NAME = "eiken-battle-name", RNAME = "eiken-rank-name";
   // 名前は一度ランキングにのったら変えられない（光さんの希望）。設定の名前の欄（対戦と共通）もそこで固定する
+  // 名前の作り直し：NAME_EPOCH を1つ上げると、全員の端末の名前（設定・対戦）と端末IDが消え、次に開いたとき名前の入力からやり直しになる
+  //   （レベル・経験値・ゲームの記録・アイコンはそのまま）。2026-12-05 に1回目（光さんの希望で全員クリア）
+  var NAME_EPOCH = "2";
+  try {
+    if (localStorage.getItem("eiken-name-epoch") !== NAME_EPOCH) {
+      ["eiken-rank-name", "eiken-battle-name", "eiken-rank-id", "eiken-rank-sent", "eiken-rank-chk"].forEach(function (k) { localStorage.removeItem(k); });
+      localStorage.setItem("eiken-name-epoch", NAME_EPOCH);
+    }
+  } catch (e) {}
   function lockedName() { try { return localStorage.getItem(RNAME) || ""; } catch (e) { return ""; } }
   function lockName() {
     var v = lockedName(), el = document.getElementById("myname"); if (!v) return;
