@@ -40,6 +40,8 @@ for src, dst in (("eiken-1-quiz.html", "eiken-yshk-quiz.html"), ("eiken-1-list.h
         s = s.replace(a, b)
     # 品詞に「句」（熟語・口語の表現。words.txt では phr）を足す
     s = re.sub(r'((?:var POS|var P) = \{ ?(?:v|n): \[[^}]*?)( ?\};)', r'\1, phr: ["句", "phr."]\2', s)
+    # とても長い単語（pneumonoultramicro… など）が画面からはみ出さないように、どこでも折り返す
+    s = s.replace("</style>", "#app{overflow-wrap:anywhere}.ipa .nb{white-space:normal;max-width:100%}\n</style>", 1)
     if BGM and dst == "eiken-yshk-quiz.html":   # BGM（YSHK だけ。eiken-bgm.js）：鳴っている音を教える口と、読みこみ
         a = "  solo: function () {"
         assert s.count(a) == 1
