@@ -877,7 +877,25 @@ function edef(e) {
   return (e.ed = o);
 }
 // 正解と意味が重なる・近い語は、まちがいの選択肢に出さない（例：intentionally に deliberately。光さん 2026-12-03）
+// 英語の説明と類義語から、意味の近さを数で出す（共通の語が多いほど近い。めずらしい語ほど重く数える）。excel と enhance のように、ことばはちがうが意味が近い語をはじく（光さん 2026-12-05）
+var NEAR_TH = 0.07, NV = null;
+function nearVecs() {
+  if (NV) return NV;
+  var by = {}, df = {}, N = entries.length;
+  entries.forEach(function (e) { by[e.w.toLowerCase()] = e; });
+  function toks(s) { return ((s || "").toLowerCase().match(/[a-z]+/g) || []).filter(function (w) { return w.length > 2 && !ESTOP[w] && w !== "others"; }).map(function (w) { return w.replace(/ies$/, "y").replace(/(ing|ed|es|s|ly)$/, ""); }); }
+  entries.forEach(function (e) {
+    var v = {}; function add(t, x) { v[t] = (v[t] || 0) + x; }
+    toks(e.syn && e.syn[0]).forEach(function (t) { add(t, 1); }); add("@" + e.w.toLowerCase(), 1);
+    ((e.syn && e.syn[1]) || []).forEach(function (x) { var s = x[0].toLowerCase(); add("@" + s, 1); toks(s).forEach(function (t) { add(t, 0.5); }); if (by[s]) toks(by[s].syn && by[s].syn[0]).forEach(function (t) { add(t, 0.5); }); });
+    e.nv = v; for (var t in v) df[t] = (df[t] || 0) + 1;
+  });
+  entries.forEach(function (e) { var n = 0; for (var t in e.nv) { e.nv[t] *= Math.log(N / df[t]); n += e.nv[t] * e.nv[t]; } e.nn = Math.sqrt(n) || 1; });
+  return (NV = true);
+}
+function nearScore(a, b) { nearVecs(); var s = 0, t; for (t in a.nv) if (b.nv[t]) s += a.nv[t] * b.nv[t]; return s / a.nn / b.nn; }
 function similar(a, b) {
+  if (nearScore(a, b) >= NEAR_TH) return true;
   if (links(a)[b.w.toLowerCase()] || links(b)[a.w.toLowerCase()]) return true;
   var la = links(a), lb = links(b), k; for (k in la) if (lb[k]) return true;   // 同じ類義語をもつ（どちらも weaken をのせている など）
   var x = grams(a), y = grams(b); for (k in x) if (y[k]) return true;
