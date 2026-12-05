@@ -1750,7 +1750,19 @@ function catPrepare() {
     v.addEventListener("error", function () { it.bad = true; if (catNext === it) { catNext = null; catDrop(v); } });
     v.src = "sfx/cat/" + c[0] + ".mp4";
     document.body.appendChild(v);
+    catLoadAudio(c[0]);
   } catch (e) { catNext = null; }
+}
+// 猫の声は動画とは別に Web Audio で鳴らす（iPhone で単語の声と同時に鳴らすため。動画は音なしで流す）
+var catBuf = {};
+function catLoadAudio(name) {
+  if (catBuf[name] || !window.fetch) return;
+  var ac = audioCtx(); if (!ac) return;
+  catBuf[name] = "loading";
+  fetch("sfx/cat/" + name + ".mp4").then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (ab) {
+    var ok = function (b) { catBuf[name] = b; }, ng = function () { catBuf[name] = "bad"; };
+    var p = ac.decodeAudioData(ab, ok, ng); if (p && p.catch) p.catch(ng);
+  }).catch(function () { delete catBuf[name]; });
 }
 function catDrop(v) {
   try { v.pause(); v.removeAttribute("src"); v.load(); } catch (e) {}
@@ -1786,7 +1798,8 @@ function playCat(sound) {
   cv.width = w; cv.height = h; cv.className = "catclip" + (c[3] ? " fade" : ""); cv.setAttribute("aria-hidden", "true");
   cv.style.width = "calc(var(--cat) * " + (w / Math.max(w, h)).toFixed(3) + ")";
   box.appendChild(cv);
-  var st = catNow = { v: v, cv: cv, done: false, raf: 0, timers: [], last: -1 };
+  var st = catNow = { v: v, cv: cv, done: false, raf: 0, timers: [], last: -1, buf: sound && catBuf[c[0]] && catBuf[c[0]].getChannelData ? catBuf[c[0]] : null };
+  if (st.buf) try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
   catLast = c[0];
   function fail() {   // 動画が再生できなかったとき：今までの猫の絵と効果音にする
     if (st.done) return;
@@ -1798,11 +1811,12 @@ function playCat(sound) {
       try { drawCat(ctx, v, w, h); } catch (e) { return fail(); }
       st.last = v.currentTime;
       if (v.currentTime > 0) cv.classList.add("on");
+      if (v.currentTime > 0 && st.buf && !st.src) catVoice(st);
     }
-    // 単語の声（録音・端末の読み上げ）が鳴ると、iPhone などでは動画が止められる。止まったら音なしで続きから流す（猫は最後まで出す）
+    // 単語の声（録音・端末の読み上げ）が鳴ると、iPhone などでは動画が止められる。止まったら続きから流す（猫の声はふつう Web Audio で別に鳴っている）
     if (v.paused && !v.ended && cv.classList.contains("on") && Date.now() - (st.retry || 0) > 300) {
       st.retry = Date.now();
-      try { v.muted = true; var q = v.play(); if (q && q.catch) q.catch(function () {}); } catch (e) {}
+      try { var q = v.play(); if (q && q.catch) q.catch(function () { v.muted = true; v.play().catch(function () {}); }); } catch (e) {}   // 声つきで再開できないときだけ音なし
     }
     st.raf = requestAnimationFrame(draw);
   }
@@ -1810,7 +1824,7 @@ function playCat(sound) {
   v.addEventListener("error", fail);
   st.timers.push(setTimeout(function () { if (!cv.classList.contains("on")) fail(); }, 5000));   // 5秒たっても始まらないとき
   try {
-    v.muted = !sound; v.currentTime = 0;
+    v.muted = !sound || !!st.buf; v.currentTime = 0;
     var p = v.play();
     if (p && p.catch) p.catch(function () {
       if (st.done) return;
@@ -1823,11 +1837,22 @@ function playCat(sound) {
   return true;
 }
 // 動画を止めて消す（slow = ふわっと消す）。音も止まる
+// 動画が動き出したところで、猫の声を同じ位置から鳴らしはじめる
+function catVoice(st) {
+  var ac = audioCtx(); if (!ac) return;
+  try {
+    var g = ac.createGain(), s = ac.createBufferSource();
+    s.buffer = st.buf; s.connect(g); g.connect(ac.destination);
+    s.start(0, Math.min(st.v.currentTime, st.buf.duration));
+    st.src = s; st.gain = g;
+  } catch (e) {}
+}
 function stopCat(slow) {
   var st = catNow; if (!st) return;
   catNow = null; st.done = true;
   cancelAnimationFrame(st.raf); st.timers.forEach(clearTimeout);
   catDrop(st.v);
+  if (st.src) try { st.src.stop(); } catch (e) {}
   var cv = st.cv;
   if (slow && cv.parentNode) { cv.classList.add("out"); setTimeout(function () { if (cv.parentNode) cv.parentNode.removeChild(cv); }, 320); }
   else if (cv.parentNode) cv.parentNode.removeChild(cv);
@@ -1836,8 +1861,9 @@ function stopCat(slow) {
 // 単語の発音が流れる間だけ、動画の音を小さくする（after ミリ秒後から ms ミリ秒の間）
 function catQuiet(after, ms) {
   var st = catNow; if (!st) return;
-  st.timers.push(setTimeout(function () { try { st.v.volume = 0.25; } catch (e) {} }, after));
-  st.timers.push(setTimeout(function () { try { st.v.volume = 1; } catch (e) {} }, after + ms));
+  function vol(x) { try { if (st.gain) st.gain.gain.value = x; else st.v.volume = x; } catch (e) {} }
+  st.timers.push(setTimeout(function () { vol(0.25); }, after));
+  st.timers.push(setTimeout(function () { vol(1); }, after + ms));
 }
 window.addEventListener("load", function () { setTimeout(function () { try { new Image().src = "sfx/cat.webp"; new Image().src = "sfx/owl.svg"; } catch (e) {} }, 800); });
 
