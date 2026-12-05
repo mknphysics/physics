@@ -36,7 +36,7 @@
       ".icv i{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 400px rgba(0,0,0,.5);border:2px solid #fff;pointer-events:none}" +
       ".icbox input{width:100%;margin:12px 0 6px}.icbtn{display:flex;gap:8px;justify-content:center}.icbtn button{font:inherit;font-size:.9rem;padding:7px 18px;border-radius:999px;border:1px solid var(--line,#ddd);background:var(--surface,#fff);color:var(--text,#111);cursor:pointer}" +
       ".icbtn .ok{background:var(--accent,#4f7cff);border-color:var(--accent,#4f7cff);color:#fff}" +
-      ".nmbox{width:300px}.nmbox .nmt{font-weight:800;font-size:1.05rem;margin:0 0 10px}.nmbox input{width:100%;font:inherit;font-size:1rem;padding:8px 12px;border-radius:10px;border:2px solid var(--line,#ddd);background:var(--bg,#fff);color:var(--text,#111);margin-bottom:8px}" +
+      ".nmbox{width:300px}.nmbox .nmt{font-weight:800;font-size:1.05rem;margin:0 0 10px}.nmbox b.nmt{margin:0}.nmbox input{width:100%;font:inherit;font-size:1rem;padding:8px 12px;border-radius:10px;border:2px solid var(--line,#ddd);background:var(--bg,#fff);color:var(--text,#111);margin-bottom:8px}" +
       ".nmbox .nmn{font-size:.72rem;color:var(--sub,#666);text-align:left;margin:0 0 12px}" +
       ".lvup{position:fixed;left:50%;top:18%;transform:translate(-50%,0) scale(.6);opacity:0;z-index:9999;padding:12px 22px;border-radius:16px;font:800 1.15rem \"Noto Sans JP\",sans-serif;color:#fff;background:linear-gradient(135deg,var(--accent,#4f7cff),var(--accent2,#9b5cff));box-shadow:0 8px 30px rgba(0,0,0,.3);pointer-events:none;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .35s;white-space:nowrap}" +
       ".lvup.on{opacity:1;transform:translate(-50%,0) scale(1)}";
@@ -113,15 +113,20 @@
         confirmIt(n);
       }
     }
+    // 確認は2回：①「名前は〇〇でよいですか？」→ ②「一度つけると変更できません。よろしいですか？」（いいえで入力にもどる）
+    function ask(html, yes, n) {
+      bg.innerHTML = '<div class="icbox nmbox">' + html + '<div class="icbtn"><button type="button" data-a="no">' + TT("いいえ", "No") + '</button><button type="button" data-a="yes" class="ok">' + TT("はい", "Yes") + "</button></div></div>";
+      bg.querySelector("[data-a=no]").onclick = function () { first(n); };
+      bg.querySelector("[data-a=yes]").onclick = yes;
+    }
     function confirmIt(n) {
       var e = n.replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; });
-      bg.innerHTML = '<div class="icbox nmbox"><p class="nmt">「' + e + "」</p><p>" + TT("名前は変更できません。本当によろしいですか？", "Your name can't be changed later. Are you sure?") + "</p>" +
-        '<div class="icbtn"><button type="button" data-a="back">' + TT("もどる", "Back") + '</button><button type="button" data-a="yes" class="ok">' + TT("はい", "Yes") + "</button></div></div>";
-      bg.querySelector("[data-a=back]").onclick = function () { first(n); };
-      bg.querySelector("[data-a=yes]").onclick = function () {
-        try { localStorage.setItem(NAME, n); localStorage.setItem(RNAME, n); localStorage.removeItem("eiken-rank-sent"); } catch (er) {}
-        bg.parentNode.removeChild(bg); lockName(); sync();
-      };
+      ask("<p>" + TT('名前は<b class="nmt">「' + e + '」</b>でよいですか？', 'Is <b class="nmt">"' + e + '"</b> your name?') + "</p>", function () {
+        ask("<p>" + TT("一度つけると変更できません。よろしいですか？", "Once set, your name can't be changed. Are you sure?") + "</p>", function () {
+          try { localStorage.setItem(NAME, n); localStorage.setItem(RNAME, n); localStorage.removeItem("eiken-rank-sent"); } catch (er) {}
+          bg.parentNode.removeChild(bg); lockName(); sync();
+        }, n);
+      }, n);
     }
     first(myName());
     document.body.appendChild(bg);
