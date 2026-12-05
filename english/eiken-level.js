@@ -83,7 +83,10 @@
         var i = info(), same = JSON.stringify([n, i.xp, ic]);
         var key = "eiken-rank-sent", sent = "";
         try { sent = localStorage.getItem(key); } catch (e) {}
-        if (sent !== null && same === sent) { if (!lockedName()) { try { localStorage.setItem(RNAME, n); } catch (e) {} lockName(); } return; }   // 前と同じなら送らない
+        // 前と同じなら送らない。ただし5分に1回は送って、管理ページで変えた名前を受けとる（設定・対戦の名前もそれに変わる）
+        var chk = 0; try { chk = +localStorage.getItem("eiken-rank-chk") || 0; } catch (e) {}
+        if (sent !== null && same === sent && Date.now() - chk < 300000) { if (!lockedName()) { try { localStorage.setItem(RNAME, n); } catch (e) {} lockName(); } return; }
+        try { localStorage.setItem("eiken-rank-chk", String(Date.now())); } catch (e) {}
         var url = rankUrl(); if (!url) return;
         fetch(url, { method: "POST", body: new URLSearchParams({ _action: "rankSet", id: id, n: n, lv: String(i.lv), xp: String(i.xp), ic: ic }) })
           .then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { try { localStorage.setItem(key, same); var nm = typeof d.name === "string" && d.name ? d.name : n; if (lockedName() !== nm) { localStorage.setItem(RNAME, nm); localStorage.setItem(key, JSON.stringify([nm, i.xp, ic])); } } catch (e) {} lockName(); } }).catch(function () {});   // 保存できたときだけ「送った」にする
