@@ -14,11 +14,15 @@
     });
     return Math.floor(sum);
   }
-  // コンボボーナス：50コンボ以上続けて正解しているとき、1問の経験値が2倍（1級は3倍）。YSHK はなし（光さんの希望）。数字は画面に出さない
-  var COMBO_AT = 50, COMBO = { "eiken-1-v1": 3, "eiken-yshk-v1": 1 }, COMBO_DEF = 2;
+  // コンボボーナス：続けて正解している数で、1問の経験値が少しずつ増える（光さんの指定。数字は画面に出さない）
+  //   ふつう：5コンボ 1.01倍・10コンボ 1.1倍・30コンボ 1.2倍・50コンボ 1.3倍。YSHK はなし
+  //   1級：増える分が2倍（1.02・1.2・1.4・1.6倍）※ 2.02倍…の読みかどうか光さんに確認中
+  var COMBO_AT = [5, 10, 30, 50], COMBO_DEF = [1.01, 1.1, 1.2, 1.3];
+  var COMBO = { "eiken-1-v1": [1.02, 1.2, 1.4, 1.6], "eiken-yshk-v1": [1, 1, 1, 1] };
   function comboExtra(key, combo) {
-    var x = XP[key] || 3, m = COMBO[key] || COMBO_DEF;
-    return combo >= COMBO_AT ? x * (m - 1) : 0;
+    var x = XP[key] || 3, m = COMBO[key] || COMBO_DEF, r = 1;
+    COMBO_AT.forEach(function (n, i) { if (combo >= n) r = m[i]; });
+    return x * (r - 1);
   }
   // レベル L になるまでの合計 = STEP × (1 + 2 + … + (L-1))
   function info() {
