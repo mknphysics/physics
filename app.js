@@ -315,7 +315,8 @@ function route() {
   if (page === "exams") view.innerHTML = examsPage(arg);
   else if (page === "anime" && arg) view.innerHTML = animeCategoryPage(arg);
   else if (page === "anime") view.innerHTML = animePage();
-  else if (page === "ask") { view.innerHTML = askPage(); bindAsk(); loadAnswers(); }
+  else if (page === "ask" && arg === "answers") { view.innerHTML = answersPage(); loadAnswers(); }
+  else if (page === "ask") { view.innerHTML = askPage(); bindAsk(); }
   else if (page === "updates") view.innerHTML = updatesPage();
   else if (page === "links") view.innerHTML = linksPage();
   else if (page === "other") view.innerHTML = arg ? otherSubjectPage(arg) : otherPage();
@@ -500,12 +501,13 @@ async function openWordLog() {
     : `<p class="empty">${L("まだ一言がありません。", "No notes yet.")}</p>`;
 }
 
-function pageHead(eyebrow, title, text, crumb) {
-  return `<header class="page-head"><div class="wrap">
-    ${crumb ? `<a class="crumb" href="${crumb.href}">← ${esc(crumb.label)}</a><br>` : ""}
+function pageHead(eyebrow, title, text, crumb, side) {
+  const main = `${crumb ? `<a class="crumb" href="${crumb.href}">← ${esc(crumb.label)}</a><br>` : ""}
     <span class="eyebrow">${eyebrow}</span>
     <h1>${esc(title)}</h1>
-    ${text ? `<p>${esc(text)}</p>` : ""}
+    ${text ? `<p>${esc(text)}</p>` : ""}`;
+  return `<header class="page-head"><div class="wrap${side ? " has-side" : ""}">
+    ${side ? `<div>${main}</div><div class="head-side">${side}</div>` : main}
   </div></header>`;
 }
 
@@ -741,7 +743,8 @@ function askPage() {
   const req = `<span class="req">${L("必須", "Required")}</span>`;
   const opt = (ja, english) => `<span class="opt">${L(ja, english)}</span>`;
   const none = `<option value="なし" selected>${L("なし", "None")}</option>`;
-  return pageHead("Q &amp; A", L(...NAV_TEXT.ask), L("お気軽に何でもどうぞ。", "Feel free to ask anything.")) + `
+  return pageHead("Q &amp; A", L(...NAV_TEXT.ask), L("お気軽に何でもどうぞ。", "Feel free to ask anything."), null,
+    `<a class="btn ghost head-btn" href="#ask/answers">${L("質問への回答", "Answers")} →</a>`) + `
   <section class="section"><div class="wrap ask-grid">
     <div class="ask-info">
       <h2>${L("質問について", "About questions")}</h2>
@@ -782,17 +785,21 @@ function askPage() {
       <div id="ask-result"></div>
       <div><button class="btn" type="submit" ${ready ? "" : "disabled"}>${L("送信する", "Send")}</button></div>
     </form>
-  </div></section>
-  <section class="section" id="answers" hidden><div class="wrap">
-    <div class="section-title"><h2>${L("質問への回答", "Answers")}</h2></div>
-    <div class="answers" id="answer-list"></div>
   </div></section>`;
 }
 
-// 質問への回答：スプレッドシートの「回答」タブ（日付・分野・質問・回答・名前）。1件もなければ項目ごと出さない
+// 質問への回答のページ（#ask/answers）
+function answersPage() {
+  return pageHead("Q &amp; A", L("質問への回答", "Answers"), "", { href: "#ask", label: L(...NAV_TEXT.ask) }) + `
+  <section class="section"><div class="wrap">
+    <div class="answers" id="answer-list"><p class="status">${L("読み込み中…", "Loading…")}</p></div>
+  </div></section>`;
+}
+
+// 質問への回答：スプレッドシートの「回答」タブ（日付・分野・質問・回答・名前）
 async function loadAnswers() {
   const url = (CONFIG.answersCsvUrl || "").trim();
-  if (!url) return;
+  if (!url) answersCache = [];
   try {
     if (!answersCache) {
       const res = await fetch(url, { cache: "no-store" });
@@ -808,15 +815,15 @@ async function loadAnswers() {
         .sort((x, y) => (y.date || 0) - (x.date || 0));
     }
   } catch (e) { console.warn("回答を読めませんでした", e); answersCache = []; }
-  const box = $("answers"), list = $("answer-list");
-  if (!box || !list || !answersCache.length) return;
+  const list = $("answer-list");
+  if (!list) return;
+  if (!answersCache || !answersCache.length) { list.innerHTML = `<p class="empty">${L("まだありません。", "None yet.")}</p>`; return; }
   const day = (x) => (x.date ? `${x.date.getFullYear()}/${x.date.getMonth() + 1}/${x.date.getDate()}` : x.dateText);
   list.innerHTML = answersCache.map((x) => `<details class="answer">
       <summary><span class="answer-q">${esc(x.q)}</span>
         <span class="answer-meta">${[x.name || L("匿名", "Anonymous"), x.cat ? catName(x.cat) : "", day(x)].filter(Boolean).map(esc).join("　")}</span></summary>
       <div class="answer-a">${esc(x.a)}</div>
     </details>`).join("");
-  box.hidden = false;
 }
 
 function bindAsk() {
