@@ -43,7 +43,7 @@
   function html(T, key) {
     addCss(); sync();
     var i = info(), p = Math.floor(100 * i.cur / i.need);
-    return '<div class="mylv" title="' + T("正解すると経験値がたまります（この級は1問 " + (XP[key] || 3) + "）", "Correct answers give EXP (" + (XP[key] || 3) + " per word here)") + '">' + icImg() + '<b>Lv.' + i.lv + '</b><span class="lvbar"><i style="width:' + p + '%"></i></span><small>' + T("次まで " + (i.need - i.cur) + " EXP", (i.need - i.cur) + " EXP to next") + '</small><a class="rklink" href="eiken-ranking.html">' + T("ランキング", "Ranking") + " →</a></div>";
+    return '<div class="mylv" title="' + T("正解すると経験値がたまります（この級は1問 " + (XP[key] || 3) + "）", "Correct answers give EXP (" + (XP[key] || 3) + " per word here)") + '">' + icImg() + '<b>Lv.' + i.lv + '</b><span class="lvbar"><i style="width:' + p + '%"></i></span><a class="rklink" href="eiken-ranking.html">' + T("ランキング", "Ranking") + " →</a></div>";
   }
   // 自分のアイコン：設定から画像を選ぶと、丸く切って小さくしてこの端末に保存（IKEY）。未設定はフクロウ
   var IKEY = "eiken-my-icon", DEF = "sfx/owl.svg";
