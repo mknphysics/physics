@@ -72,6 +72,13 @@ for src, dst in (("eiken-pre1-quiz.html", "eiken-p2-quiz.html"), ("eiken-pre1-li
     for a, b in REP:
         s = s.replace(a, b)
     s = chick_theme(s, dst)
+    # 品詞：準2級には 助動詞（aux）があり、前置詞・接続詞・代名詞も多いので、品詞の表に足りないものを足す
+    def addpos(m):
+        body = m.group(2)
+        for k, v in (("prep", '["前", "prep."]'), ("conj", '["接", "conj."]'), ("pron", '["代", "pron."]'), ("aux", '["助", "aux."]')):
+            if not re.search(r"\b" + k + r":", body): body = body.rstrip() + ", " + k + ": " + v + " "
+        return m.group(1) + body + m.group(3)
+    s = re.sub(r"((?:var POS|var P) = \{ ?)((?:v|n): \[[^}]*?)( ?\};)", addpos, s)
     left = [m for m in re.findall(r"[^\n]{0,40}(?:pre1|PRE1|準1級|Pre-1)[^\n]{0,40}", s) if "eiken-pre1-garden.js" not in m]
     if left: print(dst + " に準1級の名前が残っています:\n  " + "\n  ".join(left)); sys.exit(1)
     open(os.path.join(eng, dst), "w", encoding="utf8").write(s)

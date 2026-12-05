@@ -21,7 +21,7 @@ heads = json.load(open(os.path.join(here, "heads.json"), encoding="utf8"))
 order = json.load(open(os.path.join(here, "order.json"), encoding="utf8"))["order"] if os.path.exists(os.path.join(here, "order.json")) else [w for w, _ in heads["main"]] + [w for w, _ in heads["theme"]]
 assert sorted(order) == sorted([w for w, _ in heads["main"]] + [w for w, _ in heads["theme"]])
 page_of = {w: p for w, p in heads["main"] + heads["theme"]}
-POS = {"v", "n", "adj", "adv", "prep", "conj", "pron"}
+POS = {"v", "n", "adj", "adv", "prep", "conj", "pron", "aux"}
 IPA_V, IPA_C = "ɑæɔaeɪoʊəʌiuɜɒ", "bdfɡhjklmnŋprsʃtθðvwzʒ"
 JA_OK = r"GPS|UFO|DNA|SNS|CEO|NASA|WHO|GDP|PDF|ATM|NGO|NPO|HIV|USB|IT|AI|PC|TV|CD|DVD|LED|kcal|Wi-Fi|WiFi|OK"
 entries, errors, relseen = {}, [], {}
@@ -56,6 +56,7 @@ def check_ex(where, w, en, ja, label):
     if re.search(r"Duo|Yoshi", en) and re.search(r"\b(he|him|his|himself|she|her|hers|herself)\b", en, re.I): err(where, "デュオとヨッシーに he / she を使わない（名前で書く）: " + w)
 # ONLY=020-046（,で区切って複数も可）のように書くと、そのページのファイルだけを読んで調べる（手分けして書くとき用。python3 build.py --check といっしょに。--write をつけると、そのページだけで eiken-p2-data.js を書き出す＝書きかけのページを公開しない）
 ONLY = os.environ.get("ONLY")
+STRICT = os.environ.get("STRICT")   # STRICT=1 で、意味の数だけ例文があるかも調べる
 def _only(f):
     if not ONLY: return True
     p = int(os.path.basename(f)[1:4])
@@ -80,7 +81,7 @@ for f in sorted(x for x in glob.glob(os.path.join(here, "p[0-9][0-9][0-9].txt"))
             ms = mean.split("；")
             if not all(ms) or len(ms) > 3: err(where, "意味は1〜3つ（；区切り）: " + w)
             if any(re.search(r"[A-Za-z]{3,}", re.sub(r"（[^（）]*）", "", x)) for x in ms): err(where, "意味に英語が残っている: " + w)
-            cur = entries[w] = {"w": w, "pos": pos, "mean": mean, "ex": None, "ex2": ["", ""], "col": "", "ety": "", "ipa": "", "def": "", "rel": []}
+            cur = entries[w] = {"w": w, "pos": pos, "mean": mean, "ex": None, "ex2": ["", ""], "col": "", "ety": "", "ipa": "", "def": "", "rel": [], "mx": []}
             continue
         if cur is None: err(where, "@ の行より前に書かれています"); continue
         k, rest = line[0], line[2:] if line[1:2] == "|" else None
@@ -92,6 +93,12 @@ for f in sorted(x for x in glob.glob(os.path.join(here, "p[0-9][0-9][0-9].txt"))
             check_ex(where, w, parts[0], parts[1], "例文" if k == "e" else "例文2")
             if k == "e": cur["ex"] = parts
             else: cur["ex2"] = parts
+        elif k == "m":   # m|意味の番号|例文|訳：3つ目からの意味の例文（光さん 2026-12-05「意味の数だけ例文を」。① は e、② は f）
+            if len(parts) != 3 or not parts[0].isdigit(): err(where, "m の行は 意味の番号|英文|訳: " + w); continue
+            n = int(parts[0])
+            if not 3 <= n <= len(cur["mean"].split("；")): err(where, "m の意味の番号がおかしい: " + w)
+            check_ex(where, w, parts[1], parts[2], "意味%dの例文" % n)
+            cur["mx"].append([n, parts[1], parts[2]])
         elif k == "c":
             for item in rest.split("；"):
                 if item.count("=") != 1 or not all(x.strip() for x in item.split("=")): err(where, "「英語=訳」の形ではありません: " + item)
@@ -119,7 +126,7 @@ for f in sorted(x for x in glob.glob(os.path.join(here, "p[0-9][0-9][0-9].txt"))
             if rw in [x[0] for x in cur["rel"]]: err(where, "同じ関連語が2回: " + w + " / " + rw)
             cur["rel"].append([rw, kind, rpos, rmean, note])
             relseen.setdefault(pg, []).append(rw)
-        else: err(where, "行の頭の文字がおかしい（@ e f c o p d r）: " + line[:30])
+        else: err(where, "行の頭の文字がおかしい（@ e f m c o p d r）: " + line[:30])
 # 書いた語のチェック
 pages_done = set()
 for w, e in entries.items():
@@ -142,6 +149,13 @@ X_TG, X_TGSKIP = extras.load_tg(here, {w: (e["pos"], e["mean"]) for w, e in entr
 for w in X_EX2:
     if w in entries and entries[w]["ex2"][0]: errors.append("例文2が pNNN.txt の f 行と more/ex2 の両方にあります: " + w)
     elif w in entries: entries[w]["ex2"] = X_EX2[w]
+# 意味ごとの例文：① = e、② = f、③〜 = m の行（more/mex に書いた語はそちらを使う）
+for w, e in entries.items():
+    nm = len(e["mean"].split("；"))
+    if w in X_MEX or nm < 2: continue
+    if e["mx"] or e["ex2"][0]: X_MEX[w] = [[1, 2 if e["ex2"][0] else 1], sorted(e["mx"])]
+    if nm >= 2 and not e["ex2"][0]: errors.append("意味②の例文（f）がない: " + w) if STRICT else None
+    if nm >= 3 and not any(x[0] == 3 for x in e["mx"]): errors.append("意味③の例文（m|3）がない: " + w) if STRICT else None
 for w in X_SYN:
     if w in entries and entries[w]["def"]: errors.append("英語での説明が pNNN.txt の d 行と more/syn の両方にあります: " + w)
 if errors:
