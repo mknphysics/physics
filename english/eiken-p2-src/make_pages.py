@@ -33,7 +33,7 @@ REP = [
 # ---------- 準2級だけのテーマ：にわとり小屋（卵 → ひび → ひよこ → にわとり）。光さん 2026-12-05 の案 ----------
 #   絵と名前は eiken-chick-garden.js。ここでは画面の言葉を置きかえる。準1級に新しい「花」の言葉が入ったら、下に足す
 CHICK_FIX = [
-    ('<script src="eiken-pre1-garden.js"></script>', '<script src="eiken-chick-garden.js"></script>'),
+    ('<script src="eiken-pre1-garden.js"></script>', '<script src="eiken-chick-garden.js?v=2"></script>'),  # 絵や段階を変えたら ?v= を上げる
     ("1マスが1語。正解すると 種 → 芽 → つぼみ → 花 と育ちます。", "1マスが1語。正解すると 卵 → ひび → ひよこ → にわとり と育ちます。"),
     ("Words grow seed → sprout → bud → flower as you answer correctly.", "Words grow egg → cracked egg → chick → chicken as you answer correctly."),
     ('T("この回で " + round.bloom + " 本の花がさきました", round.bloom + " new flower" + (round.bloom > 1 ? "s" : "") + " this round")',
