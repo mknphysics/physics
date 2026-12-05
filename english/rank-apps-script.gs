@@ -2,10 +2,12 @@
 //   ゲーム（eiken-level.js）が POST で { id, n: 名前, lv, xp, ic: アイコン } を送る → シート「ranking」の1行に上書き
 //   ランキングのページ（eiken-ranking.html）が GET で一覧を読む（経験値の多い順）。端末IDはそのまま出さず、ハッシュにして返す
 //   名前が空で送られたら、その人の行を消す
-var SHEET = "ranking";
+//   新しい Apps Script（script.google.com で「新しいプロジェクト」）に貼る。今あるスクリプト（質問箱など）とは別なので、そちらは変わらない
+//   記録先：光さんのスプレッドシート（下の ID）の「ranking」タブ（無ければ自動で作る）
+var SHEET = "ranking", SHEET_ID = "10ANijVY6ouzRMF809ZdbtbZpxjcl5uIbDaHA1iQ665A";
 
 function sheet_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ss = SpreadsheetApp.openById(SHEET_ID);
   var sh = ss.getSheetByName(SHEET);
   if (!sh) { sh = ss.insertSheet(SHEET); sh.appendRow(["id", "name", "level", "xp", "icon", "updated"]); }
   return sh;
