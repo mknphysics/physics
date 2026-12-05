@@ -518,6 +518,10 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .kex.cen .en b{color:#0f766e}
 @media (prefers-color-scheme:dark){.kex.cen .en b{color:#5eead4}}
 .kt.ct{background:#0d9488}
+.kt.td{background:#2563eb}
+.kex.tdx li{border-left-color:#2563eb}
+.kex.tdx .en b{color:#1d4ed8}
+@media (prefers-color-scheme:dark){.kex.tdx .en b{color:#93b4ff}}
 .kex .ja{margin:2px 0 0;font-size:.86rem;color:var(--sub);line-height:1.55;font-weight:400}
 .kex small{display:block;margin-top:2px;font-size:.72rem;color:var(--sub);font-weight:700}
 .exja{margin:4px 0 0;font-size:.9rem;color:var(--sub);line-height:1.6}
@@ -569,6 +573,7 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 <script src="eiken-2-cloze.js"></script>
 <script src="eiken-2-kyotsu.js?v=5"></script>
 <script src="eiken-2-center.js?v=1"></script>
+<script src="eiken-2-todai.js?v=1"></script>
 <script src="eiken-kana.js?v=1"></script>
 <script src="eiken-battle.js?v=15"></script>
 <script src="eiken-freq.js?v=1"></script>
@@ -670,7 +675,7 @@ var byWord = {}; entries.forEach(function (e) { byWord[e.w] = e; });
 // 共通テスト（英語リーディング）に出たかどうか（eiken-2-kyotsu.js：eiken-2-src/kyotsu.py が作る）
 var K = window.EIKEN_2_KYOTSU || { years: [], words: {} };
 function kyoYears(w) { return (K.words[w] || []).map(function (k) { return k[0]; }); }
-function kyoTag(w) { return kyoTag0(w) + cenTag(w); }
+function kyoTag(w) { return kyoTag0(w) + cenTag(w) + tdTag(w); }
 function kyoTag0(w) {
   var y = kyoYears(w); if (!y.length) return "";
   if (y.length >= 3) y = y.map(function (v) { return "'" + String(v).slice(2); });  // 3年以上は '21 のように短く
@@ -688,6 +693,27 @@ function kyoLine(w) {
   return k.map(function (x) { return T(x[0] + "年 " + x[1].map(function (q) { return "第" + q + "問"; }).join("・"), x[0] + " (" + x[1].map(function (q) { return "Q" + q; }).join(", ") + ")"); }).join(T("／", " / ")) +
     (forms.length ? '<small lang="en">' + T("出てきた形：", "Form in the test: ") + esc(forms.join(", ")) + "</small>" : "");
 }
+// 東大（英語）に出たかどうか（eiken-2-todai.js：center-src/center.py --todai が作る）
+var TD = window.EIKEN_2_TODAI || { years: [], words: {} };
+function tdTag(w) {
+  var y = (TD.words[w] || []).map(function (k) { return k[0]; }); if (!y.length) return "";
+  var full = y.join(", ");
+  if (y.length >= 3) y = y.map(function (v) { return "'" + String(v).slice(2); });
+  return '<span class="kt td" title="' + T("東大 ", "UTokyo ") + full + '">' + T("東大 ", "UTokyo ") + y.join(T("・", ", ")) + "</span>";
+}
+function tdLine(w) {
+  var k = TD.words[w]; if (!k) return "";
+  var forms = []; k.forEach(function (x) { x[2].forEach(function (f) { if (forms.indexOf(f) < 0) forms.push(f); }); });
+  return k.map(function (x) { return T(x[0] + "年 " + x[1].map(function (q) { return "第" + q + "問"; }).join("・"), x[0] + " (" + x[1].map(function (q) { return "Q" + q; }).join(", ") + ")"); }).join(T("／", " / ")) +
+    (forms.length ? '<small lang="en">' + T("出てきた形：", "Form in the test: ") + esc(forms.join(", ")) + "</small>" : "");
+}
+function tdEx(w) {
+  var x = (TD.ex || {})[w]; if (!x) return "";
+  return '<ul class="kex tdx">' + x.map(function (r) {
+    return '<li><p class="en" lang="en">' + esc(r[2]).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="ja">' + esc(r[3]) + "</p><small>" + T("東大 " + r[0] + "年 第" + r[1] + "問より", "From UTokyo " + r[0] + ", Q" + r[1]) + "</small></li>";
+  }).join("") + "</ul>";
+}
+function tdHtml(w) { return TD.words[w] ? '<p class="lab">' + T("東大に出題", "In the UTokyo exam") + '</p><p class="kyo">' + tdLine(w) + "</p>" + tdEx(w) : ""; }
 // センター試験（英語・筆記 2011〜2020年）に出たかどうか（eiken-2-center.js：center-src/center.py が作る）
 var C = window.EIKEN_2_CENTER || { years: [], words: {} };
 function cenTag(w) {
@@ -1421,6 +1447,7 @@ function question() {
         (cz ? czHtml(e, cz) : "") +
         (K.words[e.w] ? '<p class="kyo"><span class="kt">' + T("共通テストに出題", "In the Common Test") + "</span><span>" + kyoLine(e.w) + "</span></p>" : "") +
         (C.words[e.w] ? '<p class="kyo"><span class="kt ct">' + T("センター試験に出題", "In the Center Test") + "</span><span>" + cenLine(e.w) + "</span></p>" : "") +
+        (TD.words[e.w] ? '<p class="kyo"><span class="kt td">' + T("東大に出題", "In the UTokyo exam") + "</span><span>" + tdLine(e.w) + "</span></p>" : "") +
         '<div class="lab">' + T("意味（よく使う順）", "MEANINGS (MOST COMMON FIRST)") + '</div><ol class="means">' + e.means.map(function (m, k) { return "<li" + (round.mi && k === round.mi ? ' class="used"' : "") + "><span>" + esc(m) + (round.mi && k === round.mi ? '<em class="usedtag">' + T("この問題の意味", "Asked here") + "</em>" : "") + "</span></li>"; }).join("") + "</ol>" +
         tgHtml(e, "div") +
         (window.EikenFreq ? EikenFreq.html(e.w, T, "div") : "") +
@@ -1435,7 +1462,8 @@ function question() {
         synHtml(e, "div") +
         ((K.ex || {})[e.w] ? '<div class="lab">' + T("共通テストで出た文", "FROM THE COMMON TEST") + "</div>" + kyoEx(e.w) : "") +
         ((C.ex || {})[e.w] ? '<div class="lab">' + T("センター試験で出た文", "FROM THE CENTER TEST") + "</div>" + cenEx(e.w) : "") +
-        (cz ? "" : '<details class="others"' + (round.opts.some(function (o) { return o !== e && (K.words[o.w] || C.words[o.w]); }) ? " open" : "") + "><summary>" + T("ほかの選択肢の単語", "Words for the other choices") + "</summary><ul>" + round.opts.filter(function (o) { return o !== e; }).map(function (o) { return "<li>" + esc(label(o)) + " … <b lang=\"en\">" + esc(o.w) + "</b>" + kyoTag(o.w) + "</li>"; }).join("") + "</ul></details>") +
+        ((TD.ex || {})[e.w] ? '<div class="lab">' + T("東大で出た文", "FROM THE UTOKYO EXAM") + "</div>" + tdEx(e.w) : "") +
+        (cz ? "" : '<details class="others"' + (round.opts.some(function (o) { return o !== e && (K.words[o.w] || C.words[o.w] || TD.words[o.w]); }) ? " open" : "") + "><summary>" + T("ほかの選択肢の単語", "Words for the other choices") + "</summary><ul>" + round.opts.filter(function (o) { return o !== e; }).map(function (o) { return "<li>" + esc(label(o)) + " … <b lang=\"en\">" + esc(o.w) + "</b>" + kyoTag(o.w) + "</li>"; }).join("") + "</ul></details>") +
         '<div class="next"><button type="button" class="btn primary" id="next">' + (round.pos + 1 < round.queue.length ? T("次へ", "Next") + " →" : T("結果を見る", "See results") + " →") + "</button></div>" +
       "</div></div></div></div>";
   setFaces(false);

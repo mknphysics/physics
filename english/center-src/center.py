@@ -12,11 +12,15 @@
 import json, os, re, subprocess, sys, glob
 here = os.path.dirname(os.path.abspath(__file__))
 eng = os.path.join(here, "..")
-FILES = sorted(glob.glob("/mnt/project-files/英語/センター/センター*_筆記_本文.txt"))
+# python3 center.py --todai [draft] … 東大（英語）でも同じことをする。本文：英語/東大/東大20XX_英語_本文.txt、文と和訳：todai-ex.txt、作るファイル：eiken-<級>-todai.js
+TODAI = "--todai" in sys.argv
+if TODAI: sys.argv.remove("--todai")
+KIND, NAME = ("todai", "東大（英語）") if TODAI else ("center", "センター試験（英語・筆記）")
+FILES = sorted(glob.glob("/mnt/project-files/英語/東大/東大*_英語_本文.txt" if TODAI else "/mnt/project-files/英語/センター/センター*_筆記_本文.txt"))
 if not FILES: sys.exit("本文ファイルが見つかりません")
-GRADES = [("2", "EIKEN_2_CENTER"), ("pre1", "EIKEN_PRE1_CENTER"), ("1", "EIKEN_1_CENTER"), ("yshk", "EIKEN_YSHK_CENTER")]
-EXF = os.path.join(here, "center-ex.txt")
-EXCL = os.path.join(here, "center-exclude.txt")
+GRADES = [(g, "EIKEN_%s_%s" % (g.upper(), KIND.upper())) for g in ("2", "pre1", "1", "yshk")]
+EXF = os.path.join(here, KIND + "-ex.txt")
+EXCL = os.path.join(here, KIND + "-exclude.txt")
 
 def norm(s):
     s = s.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
@@ -128,7 +132,7 @@ if sys.argv[1:2] == ["draft"]:
         if k not in EX and k not in new: new.append(k)
     new.sort()
     with open(EXF, "a", encoding="utf8") as f:
-        if not order: f.write("# センター試験（英語・筆記）で実際に出た文と、自作の和訳。形式：年|大問|英文|和訳\n# center.py draft が足りない文を足す（和訳は空）。和訳を書いたら python3 center.py。\n")
+        if not order: f.write("# " + NAME + "で実際に出た文と、自作の和訳。形式：年|大問|英文|和訳\n# center.py " + ("--todai " if TODAI else "") + "draft が足りない文を足す（和訳は空）。和訳を書いたら python3 center.py。\n")
         for y, q, s in new: f.write("%d|%d|%s|\n" % (y, q, s))
     print("足した文: %d（全部で %d）" % (len(new), len(order) + len(new)))
     for g, _ in GRADES: print(" ", g, len(HITS[g]), "語", sum(len(v) for v in HITS[g].values()), "回")
@@ -151,10 +155,10 @@ for g, var in GRADES:
         v = [x for x in v if x[0] in ys]
         if v: words[w] = v
     years = sorted({year_of(p) for p in FILES})
-    js = "// センター試験（英語・筆記）に出た単語（english/center-src/center.py が自動で作るファイル。直接書きかえないでください）\n"
+    js = "// " + NAME + "に出た単語（english/center-src/center.py " + ("--todai " if TODAI else "") + "が自動で作るファイル。直接書きかえないでください）\n"
     js += "// years：調べた年。words：{単語: [[年, [大問], [出てきた変化形]], …]}。ex：{単語: [[年, 大問, 出てきた文（*…*）, 和訳], …]}（短い引用・和訳は自作）\n"
     js += "window.%s = " % var + json.dumps({"years": years, "words": words, "ex": ex}, ensure_ascii=False, separators=(",", ":")) + ";\n"
-    open(os.path.join(eng, "eiken-%s-center.js" % g), "w", encoding="utf8").write(js)
+    open(os.path.join(eng, "eiken-%s-%s.js" % (g, KIND)), "w", encoding="utf8").write(js)
     print(g, "出題された単語: %d 語（%d 回）" % (len(words), sum(len(v) for v in words.values())))
 if not missing:   # 使っていない文（区切り方を変えて残った古い文など）は center-ex.txt から消す
     used = set(chosen.values())

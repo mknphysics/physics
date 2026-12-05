@@ -129,6 +129,10 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
 .kex small{display:block;margin-top:2px;font-size:.72rem;color:var(--sub);font-weight:700}
 .kt{font-size:.68rem;font-weight:800;color:#fff;background:#7c3aed;border-radius:5px;padding:0 6px;margin-left:6px;vertical-align:middle;white-space:nowrap;font-family:"Noto Sans JP",sans-serif}
 .kt.ct{background:#0d9488}
+.kt.td{background:#2563eb}
+.kex.tdx li{border-left-color:#2563eb}
+.kex.tdx .en b{color:#1d4ed8}
+@media (prefers-color-scheme:dark){.kex.tdx .en b{color:#93b4ff}}
 .more .ja{margin:2px 0 0;font-size:.86rem;color:var(--sub)}
 .exrow{display:flex;gap:12px;align-items:flex-start;margin-top:10px}.exrow>div{flex:1;min-width:0}.exrow .ex{margin-top:0}.more .ex2{margin-top:2px}
 .pic{flex:none;width:96px;height:96px;border-radius:16px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
@@ -159,6 +163,7 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
 <script src="eiken-pre1-data.js"></script>
 <script src="eiken-pre1-kyotsu.js?v=5"></script>
 <script src="eiken-pre1-center.js?v=1"></script>
+<script src="eiken-pre1-todai.js?v=1"></script>
 <script src="eiken-freq.js?v=1"></script>
 <script>
 (function () {
@@ -320,6 +325,27 @@ function kyoLine(w) {
   return k.map(function (x) { return T(x[0] + "年 " + x[1].map(function (q) { return "第" + q + "問"; }).join("・"), x[0] + " (" + x[1].map(function (q) { return "Q" + q; }).join(", ") + ")"); }).join(T("／", " / ")) +
     (forms.length ? '<small lang="en">' + T("出てきた形：", "Form in the test: ") + esc(forms.join(", ")) + "</small>" : "");
 }
+// 東大（英語）に出たかどうか（eiken-pre1-todai.js：center-src/center.py --todai が作る）
+var TD = window.EIKEN_PRE1_TODAI || { years: [], words: {} };
+function tdTag(w) {
+  var y = (TD.words[w] || []).map(function (k) { return k[0]; }); if (!y.length) return "";
+  var full = y.join(", ");
+  if (y.length >= 3) y = y.map(function (v) { return "'" + String(v).slice(2); });
+  return '<span class="kt td" title="' + T("東大 ", "UTokyo ") + full + '">' + T("東大 ", "UTokyo ") + y.join(T("・", ", ")) + "</span>";
+}
+function tdLine(w) {
+  var k = TD.words[w]; if (!k) return "";
+  var forms = []; k.forEach(function (x) { x[2].forEach(function (f) { if (forms.indexOf(f) < 0) forms.push(f); }); });
+  return k.map(function (x) { return T(x[0] + "年 " + x[1].map(function (q) { return "第" + q + "問"; }).join("・"), x[0] + " (" + x[1].map(function (q) { return "Q" + q; }).join(", ") + ")"); }).join(T("／", " / ")) +
+    (forms.length ? '<small lang="en">' + T("出てきた形：", "Form in the test: ") + esc(forms.join(", ")) + "</small>" : "");
+}
+function tdEx(w) {
+  var x = (TD.ex || {})[w]; if (!x) return "";
+  return '<ul class="kex tdx">' + x.map(function (r) {
+    return '<li><p class="en" lang="en">' + esc(r[2]).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="ja">' + esc(r[3]) + "</p><small>" + T("東大 " + r[0] + "年 第" + r[1] + "問より", "From UTokyo " + r[0] + ", Q" + r[1]) + "</small></li>";
+  }).join("") + "</ul>";
+}
+function tdHtml(w) { return TD.words[w] ? '<p class="lab">' + T("東大に出題", "In the UTokyo exam") + '</p><p class="kyo">' + tdLine(w) + "</p>" + tdEx(w) : ""; }
 // センター試験（英語・筆記 2011〜2020年）に出たかどうか（eiken-pre1-center.js：center-src/center.py が作る）
 var C = window.EIKEN_PRE1_CENTER || { years: [], words: {} };
 function cenTag(w) {
@@ -347,7 +373,7 @@ var app = document.getElementById("app"), q = "", filter = "all";
 function allBtn() { return '<a class="allbtn" href="eiken-all-list.html#' + KEY.slice(6, -3) + '">' + T("全部の級の単語リスト", "All grades") + " →</a>"; }
 function frame() {
   app.innerHTML = "<h1>" + T("英検準1級 <span>単語リスト</span>", "Eiken Grade Pre-1 <span>Word List</span>") + '</h1><p class="lead">' +
-    T("単語を押すと、意味・例文・語源などが開きます。", "Tap a word for its meanings, examples and more.") + (K.years.length || C.years.length ? T("「共テ」「センター」はその試験に出た単語です。", " \u201cCT\u201d and \u201cCenter\u201d mark words from those exams.") : "") + "</p>" +
+    T("単語を押すと、意味・例文・語源などが開きます。", "Tap a word for its meanings, examples and more.") + (K.years.length || C.years.length ? T("「共テ」「センター」「東大」はその試験に出た単語です。", " \u201cCT\u201d, \u201cCenter\u201d and \u201cUTokyo\u201d mark words from those exams.") : "") + "</p>" +
     allBtn() +
     '<div class="tools"><input class="search" id="q" type="search" autocomplete="off" placeholder="' + T("単語・意味でさがす", "Search words or meanings") + '" aria-label="' + T("単語・意味でさがす", "Search words or meanings") + '">' +
     '<div class="filters" id="filters"></div></div><p class="count" id="count"></p><div class="list" id="list"></div>' +
@@ -360,7 +386,7 @@ function frame() {
   filters(); draw();
 }
 function filters() {
-  var items = [["all", T("すべて", "All")], ["fav", "★ " + T("お気に入り", "Favorites")]].concat(K.years.length ? [["kyo", T("共テ", "CT")]] : [], C.years.length ? [["cen", T("センター", "Center")]] : [], K.years.length && C.years.length ? [["kc", T("共テ・センター", "CT + Center")]] : [], [["weak", T("苦手", "Weak")], ["ok", T("覚えた", "Learned")]]).concat(setIds.map(function (s) { return ["s" + s, setLabel(s)]; }));
+  var items = [["all", T("すべて", "All")], ["fav", "★ " + T("お気に入り", "Favorites")]].concat(K.years.length ? [["kyo", T("共テ", "CT")]] : [], C.years.length ? [["cen", T("センター", "Center")]] : [], K.years.length && C.years.length ? [["kc", T("共テ・センター", "CT + Center")]] : [], TD.years.length ? [["td", T("東大", "UTokyo")]] : [], [["weak", T("苦手", "Weak")], ["ok", T("覚えた", "Learned")]]).concat(setIds.map(function (s) { return ["s" + s, setLabel(s)]; }));
   document.getElementById("filters").innerHTML = items.map(function (it) { return '<button type="button" class="f" data-f="' + it[0] + '" aria-pressed="' + (filter === it[0]) + '">' + it[1] + "</button>"; }).join("");
 }
 function draw() {
@@ -372,6 +398,7 @@ function draw() {
     if (filter === "kyo" && !K.words[e.w]) return false;
     if (filter === "cen" && !C.words[e.w]) return false;
     if (filter === "kc" && !K.words[e.w] && !C.words[e.w]) return false;
+    if (filter === "td" && !TD.words[e.w]) return false;
     if (filter === "fav" && !isFav(e.w)) return false;
     if (filter[0] === "s" && filter !== "all" && e.set !== +filter.slice(1)) return false;
     return !k || e.w.toLowerCase().indexOf(k) >= 0 || e.means.join("；").indexOf(k) >= 0 || e.cols.some(function (c) { return c[0].toLowerCase().indexOf(k) >= 0 || c[1].indexOf(k) >= 0; }) || (e.rel || []).some(function (x) { return x[0].toLowerCase().indexOf(k) >= 0 || x[3].indexOf(k) >= 0; });
@@ -381,7 +408,7 @@ function draw() {
     var r = rec(e), st = r[1] > 0 ? '<span class="st weak">' + T("苦手", "Weak") + "</span>" : r[0] >= 3 ? '<span class="st ok">' + T("覚えた", "Learned") + "</span>" : "";
     var cn = store.cnt && store.cnt[e.w]; if (cn && (cn[0] || cn[1])) st += '<span class="cnt" title="' + T("ゲームで正解 " + cn[0] + " 回・まちがい " + cn[1] + " 回", "Game: " + cn[0] + " right, " + cn[1] + " wrong") + '"><i>○' + cn[0] + "</i><i>×" + cn[1] + "</i></span>";
     return '<details class="row"><summary>' + '<button type="button" class="spk" data-say="w" data-w="' + esc(e.w) + '" aria-label="' + T("発音を聞く", "Hear it") + '">' + SPK + "</button>" +
-      '<span class="w" lang="en">' + window.EikenGarden.icon(e.w, window.EikenGarden.stage(store.w[e.w]), "gi") + esc(e.w) + (e.ipa ? '<span class="ipa">' + ipaHtml(e) + "</span>" : "") + "<small>" + e.pos.map(function (p) { return (POS[p] || [p, p])[lang === "en" ? 1 : 0]; }).join("・") + "</small>" + st + kyoTag(e.w) + cenTag(e.w) + '</span><span class="m">' + esc(e.means[0]) + "</span>" + favHtml(e.w) + "</summary>" +
+      '<span class="w" lang="en">' + window.EikenGarden.icon(e.w, window.EikenGarden.stage(store.w[e.w]), "gi") + esc(e.w) + (e.ipa ? '<span class="ipa">' + ipaHtml(e) + "</span>" : "") + "<small>" + e.pos.map(function (p) { return (POS[p] || [p, p])[lang === "en" ? 1 : 0]; }).join("・") + "</small>" + st + kyoTag(e.w) + cenTag(e.w) + tdTag(e.w) + '</span><span class="m">' + esc(e.means[0]) + "</span>" + favHtml(e.w) + "</summary>" +
       '<div class="more"><p class="lab">' + T("意味（よく使う順）", "Meanings (most common first)") + "</p><ol>" + e.means.map(function (m) { return "<li>" + esc(m) + "</li>"; }).join("") + '</ol>' + tgHtml(e, "p") + (window.EikenFreq ? EikenFreq.html(e.w, T, "p") : "") + (e.mex ? '<p class="lab">' + T("例文", "Example") + mexTag(e, 0) + "</p>" : "") + '<div class="exrow"><div><p class="ex" lang="en">' + esc(e.ex).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="ja">' + esc(e.ja) + "</p></div>" + (e.pic ? '<img class="pic" src="img/pre1/' + encodeURIComponent(e.w) + '.svg" width="96" height="96" loading="lazy" alt="' + esc(T(e.w + " のイメージ", "Picture for " + e.w)) + '">' : "") + "</div>" +
       (e.ex2 ? '<p class="lab">' + T("例文2", "Example 2") + mexTag(e, 1) + '</p><p class="ex ex2" lang="en">' + esc(e.ex2).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="ja">' + esc(e.ex2ja) + "</p>" : "") +
       mexHtml(e, "p", "ja", false) +
@@ -390,7 +417,7 @@ function draw() {
       relHtml(e, "p") +
       useHtml(e, "p") +
         synHtml(e, "p") +
-      (K.words[e.w] ? '<p class="lab">' + T("共通テストに出題", "In the Common Test") + '</p><p class="kyo">' + kyoLine(e.w) + "</p>" + kyoEx(e.w) : "") + cenHtml(e.w) +
+      (K.words[e.w] ? '<p class="lab">' + T("共通テストに出題", "In the Common Test") + '</p><p class="kyo">' + kyoLine(e.w) + "</p>" + kyoEx(e.w) : "") + cenHtml(e.w) + tdHtml(e.w) +
       '<button type="button" class="spk wide" data-say="s" data-w="' + esc(e.w) + '">' + SPK + T("例文を聞く", "Hear the sentence") + "</button></div></details>";
   }).join("") : '<p class="empty">' + (filter === "fav" && !q.trim() ? T("まだお気に入りの単語がありません。単語の右の ☆ を押すか、単語ゲームで答えたあとの「☆ お気に入りに入れる」を押すと、ここに集まります。", "No favorites yet. Tap the ☆ next to a word here, or \"☆ Add to favorites\" after answering in the word game.") : T("あてはまる単語がありません。", "No matching words.")) + "</p>";
 }
