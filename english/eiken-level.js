@@ -56,9 +56,9 @@
     return '<div class="opt"><span>' + T("アイコン", "Icon") + '</span><span class="icopt">' + icImg() + '<label>' + T("画像を選ぶ", "Choose image") + '<input id="myicon" type="file" accept="image/*" hidden></label><button type="button" id="myicon-del"' + (icon() ? "" : " hidden") + ">" + T("もとにもどす", "Reset") + "</button></span></div>";
   }
   // ランキング：名前（ゲームの設定の「名前」）を入れた人だけ、レベル・アイコン・名前を光さんの Apps Script（スプレッドシート）に送る
-  //   送り先は config.js の rankUrl。コードは english/rank-apps-script.gs。一覧は eiken-ranking.html
+  //   送り先は config.js の questionUrl（質問箱・日記と同じ Apps Script。_action=rankSet）。一覧は eiken-ranking.html（?rank=1）
   var RID = "eiken-rank-id", NAME = "eiken-battle-name";
-  function rankUrl() { return (typeof CONFIG !== "undefined" && String(CONFIG.rankUrl || "").trim()) || ""; }
+  function rankUrl() { return (typeof CONFIG !== "undefined" && String(CONFIG.questionUrl || "").trim()) || ""; }
   function myId() { var v = ""; try { v = localStorage.getItem(RID) || ""; if (!/^[a-z0-9]{10,16}$/.test(v)) { v = Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 6); localStorage.setItem(RID, v); } } catch (e) {} return v; }
   function myName() { try { return String(localStorage.getItem(NAME) || "").replace(/\s+/g, " ").trim().slice(0, 10); } catch (e) { return ""; } }
   function small(cb) {
@@ -79,8 +79,8 @@
         if (sent !== null && same === sent) return;   // 前と同じなら送らない
         if (!n && sent === null) return;   // 名前を入れたことがない人は何も送らない
         var url = rankUrl(); if (!url) return;
-        fetch(url, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ id: id, n: n, lv: info().lv, xp: info().xp, ic: ic }) })
-          .then(function () { try { localStorage.setItem(key, same); } catch (e) {} }).catch(function () {});
+        fetch(url, { method: "POST", body: new URLSearchParams({ _action: "rankSet", id: id, n: n, lv: String(i.lv), xp: String(i.xp), ic: ic }) })
+          .then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { try { localStorage.setItem(key, same); } catch (e) {} } }).catch(function () {});   // 保存できたときだけ「送った」にする
       });
     }, 1500);
   }
