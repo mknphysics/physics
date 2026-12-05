@@ -54,7 +54,7 @@ CHICK_FIX = [
     ('1マスが1語。正解すると 卵 → ひび → ひよこ → にわとり と育ちます。', '1マスが1語。正解すると 卵 → ひよこ → にわとり と育ちます。'),
     ('Words grow egg → cracked egg → chick → chicken as you answer correctly.', 'Words grow egg → chick → chicken as you answer correctly.'),
     ('function isMastered(e) { var r = rec(e); return r[0] >= 3 && r[1] === 0; }', 'function isMastered(e) { var r = rec(e); return r[0] >= 2 && r[1] === 0; }'),
-    ('T("3回続けて正解するとにわとりになり、にわとりになった単語はもう出ません。", "Three correct answers in a row make a chicken, and chickens are not asked again.")', 'T("2回続けて正解するとにわとりになり、にわとりになった単語はもう出ません。", "Two correct answers in a row make a chicken, and chickens are not asked again.")'),
+    ('T("3回続けて正解すると花になり、花になった単語はもう出ません。", "Three correct answers in a row make a flower, and flowers are not asked again.")', 'T("2回続けて正解するとにわとりになり、にわとりになった単語はもう出ません。", "Two correct answers in a row make a chicken, and chickens are not asked again.")'),
     ('if (fr[5] === 2 && !fr[0]) { fr[0] = 2; fr[5] = 0; }', 'if (fr[5] === 2 && !fr[0]) { fr[0] = 1; fr[5] = 0; }'),
     ('if (filter === "ok" && !(r[0] >= 3 && r[1] === 0)) return false;', 'if (filter === "ok" && !(r[0] >= 2 && r[1] === 0)) return false;'),
     ('r[0] >= 3 ? \'<span class="st ok">', 'r[0] >= 2 ? \'<span class="st ok">'),
