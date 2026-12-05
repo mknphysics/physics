@@ -32,12 +32,13 @@ function mark(el) {
       if (X.f[k] === undefined) continue;
       hit = true;
       out.push(document.createTextNode(s.slice(last, m.index)));
-      var sp = document.createElement("span"); sp.className = "xw"; sp.dataset.x = k; sp.textContent = m[0]; out.push(sp);
+      var sp = document.createElement("x-w"); sp.className = "xw"; sp.dataset.x = k; sp.textContent = m[0]; out.push(sp);
       last = m.index + m[0].length;
     }
     if (!hit) return;
     out.push(document.createTextNode(s.slice(last)));
-    var fr = document.createDocumentFragment(); out.forEach(function (x) { fr.appendChild(x); });
+    // 1つにまとめて入れる。タグは span ではなく x-w（ページの「.syn span{display:block}」などがかからず、文の中で改行されないように）
+    var fr = document.createElement("x-w"); fr.className = "xwr"; out.forEach(function (x) { fr.appendChild(x); });
     t.parentNode.replaceChild(fr, t);
   });
 }
