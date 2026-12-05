@@ -38,8 +38,10 @@
       ".icbtn .ok{background:var(--accent,#4f7cff);border-color:var(--accent,#4f7cff);color:#fff}" +
       ".nmbox{width:300px}.nmbox .nmt{font-weight:800;font-size:1.05rem;margin:0 0 10px}.nmbox b.nmt{margin:0}.nmbox input{width:100%;font:inherit;font-size:1rem;padding:8px 12px;border-radius:10px;border:2px solid var(--line,#ddd);background:var(--bg,#fff);color:var(--text,#111);margin-bottom:8px}" +
       ".nmbox .nmn{font-size:.72rem;color:var(--sub,#666);text-align:left;margin:0 0 12px}" +
-      ".lvup{position:fixed;left:50%;top:18%;transform:translate(-50%,0) scale(.6);opacity:0;z-index:9999;padding:12px 22px;border-radius:16px;font:800 1.15rem \"Noto Sans JP\",sans-serif;color:#fff;background:linear-gradient(135deg,var(--accent,#4f7cff),var(--accent2,#9b5cff));box-shadow:0 8px 30px rgba(0,0,0,.3);pointer-events:none;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .35s;white-space:nowrap}" +
-      ".lvup.on{opacity:1;transform:translate(-50%,0) scale(1)}";
+      ".mylvup{position:fixed;left:50%;top:18%;transform:translate(-50%,0) scale(.6);opacity:0;z-index:9999;padding:12px 22px;border-radius:16px;font:800 1.15rem \"Noto Sans JP\",sans-serif;color:#fff;background:linear-gradient(135deg,var(--accent,#4f7cff),var(--accent2,#9b5cff));box-shadow:0 8px 30px rgba(0,0,0,.3);pointer-events:none;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .35s;white-space:nowrap}" +
+      ".mylvup.on{opacity:1;transform:translate(-50%,0) scale(1)}" +
+      ".mylvup{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 26px 12px}.mylvup img{width:92px;height:103px;animation:lvhop .6s ease-in-out infinite alternate}" +
+      "@keyframes lvhop{from{transform:translateY(2px) rotate(-4deg)}to{transform:translateY(-6px) rotate(4deg)}}";
     document.head.appendChild(st);
   }
   function html(T, key) {
@@ -180,11 +182,11 @@
   window.addEventListener("storage", function (ev) { if (ev.key === IKEY) refresh(); });
   function up(lv, T) {
     addCss();
-    var d = document.createElement("div"); d.className = "lvup"; d.textContent = T("レベルアップ！ Lv." + lv, "Level up! Lv." + lv);
+    var d = document.createElement("div"); d.className = "mylvup"; d.innerHTML = '<img src="sfx/owl-laugh.svg" alt="">' + '<span>' + T("レベルアップ！ Lv.", "Level up! Lv.") + lv + "</span>";
     document.body.appendChild(d);
     requestAnimationFrame(function () { requestAnimationFrame(function () { d.classList.add("on"); }); });
-    setTimeout(function () { d.classList.remove("on"); }, 1800);
-    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 2300);
+    setTimeout(function () { d.classList.remove("on"); }, 2400);
+    setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 2900);
   }
   window.EikenLevel = { info: info, html: html, up: up, iconOpt: iconOpt, level: function () { return info().lv; } };
 })();
