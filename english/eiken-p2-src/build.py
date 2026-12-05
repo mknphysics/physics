@@ -39,7 +39,7 @@ def check_ipa(where, w, t):
     t = re.sub(r"(['`])([" + IPA_C + r"]+)", lambda m: m.group(2) + m.group(1), t)   # 子音の前に書いた ' ` を母音のすぐ前へ動かす
     for x in t.split(";"):
         ps, fm = x.split(":") if ":" in x else ("", x)
-        if re.search("[^" + IPA_V + IPA_C + "ː'`]", fm): err(where, "発音記号に使えない文字: " + w + " / " + fm)
+        if re.search("[^" + IPA_V + IPA_C + "ː'` ]", fm): err(where, "発音記号に使えない文字: " + w + " / " + fm)
         if re.search("['`](?![" + IPA_V + "])", fm): err(where, "' と ` は母音のすぐ前に: " + w + " / " + fm)
         if fm.count("'") > 1: err(where, "強く読むところ（'）が2つ: " + w + " / " + fm)
     return ";".join((x.split(":")[0] + ":" + ipa_form(x.split(":")[1])) if ":" in x else ipa_form(x) for x in t.split(";"))
