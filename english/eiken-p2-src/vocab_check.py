@@ -31,6 +31,7 @@ for f in files:
         p = line.rstrip("\n").split("|")
         ens = []
         if line[:2] in ("e|", "f|"): ens = [p[1]]
+        elif os.path.basename(f).startswith("syn"): ens = [p[2]] if len(p) > 2 and p[1] == "=" else ([re.sub(r"\*[^*]*\*", "", p[3])] if len(p) > 3 else [])
         elif os.path.basename(f).startswith(("ex2", "sx", "mex", "cloze")): ens = [x for x in p if re.search(r"[A-Za-z]+ [A-Za-z]+", x) and not re.search(r"[ぁ-んァ-ヶ一-龥]", x)]
         for en in ens:
             words = re.findall(r"[A-Za-z]+(?:-[A-Za-z]+)*", en.replace("*", ""))
