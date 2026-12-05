@@ -1,5 +1,5 @@
 // 英検準2級 にわとり小屋：ゲームと単語リストで使う共通の部品。2級の eiken-owl-garden.js（フクロウの巣）と同じ使い方
-//  ・1語 = 1マス。答えるたびに 卵 → ひび → ひよこ → にわとり と育ちます（まちがえると ひび にもどる）
+//  ・1語 = 1マス。答えるたびに 卵 → ひよこ → にわとり と育ちます（まちがえると 卵 にもどる）。3段階（ひびは使わない）
 //  ・段階の決め方・記録の合わせ方（migrate）は eiken-pre1-garden.js とまったく同じ。ちがうのは絵と名前だけ
 //  ・アイコンは CSS の背景（SVG）なので、<i class="g g3 c1"></i> のように書くだけで表示できます
 (function () {
@@ -35,7 +35,8 @@
 
   function color(w) { var h = 0; for (var i = 0; i < w.length; i++) h = (h * 31 + w.charCodeAt(i)) >>> 0; return h % HEN.length; }
   // 0 = 卵（まだ出ていない）、1 = ひび、2 = ひよこ、3 = にわとり（3回続けて正解＝覚えた）、4 = うんち（eiken-pre1-garden.js と同じ決まり）
-  function stage(r) { if (!r) return 0; if (r[5] === 1) return 4; if (!r[2]) return 0; if (r[5] === 2) return 0; if (r[0] >= 3 && r[1] === 0) return 3; return r[0] >= 2 ? 2 : 1; }
+  function stage(r) { if (!r) return 0; if (r[5] === 1) return 4; if (!r[2]) return 0; if (r[5] === 2) return 0; if (r[0] >= 2 && r[1] === 0) return 3; return r[0] >= 1 ? 2 : 0; }
+  // ↑ 準2級は3段階（光さん 2026-12-05）：卵（まだ・まちがえた）→ ひよこ（1回正解）→ にわとり（2回続けて正解＝覚えた）。1（ひび）は使わない
   function migrate(store) {
     if (!store || store.g3) return false;
     ["w", "wc"].forEach(function (k) { var m = store[k]; if (!m) return; Object.keys(m).forEach(function (w) { var r = m[w]; if (!r || !r[0]) return; if (r[0] >= 2 && r[1] === 0) r[0] = Math.max(r[0], 3); else r[0] = Math.min(r[0] + 1, 9); }); });
@@ -49,6 +50,6 @@
     migrate: migrate, pooUrl: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">' + POO + "</svg>"),
     stage: stage, icon: icon, color: color, name: function (s, en) { return NAME[s][en ? 1 : 0]; }, PETAL: PETAL,
     grow: function (s, en) { return GROW[s][en ? 1 : 0]; },
-    back: function (s, en) { return s === 0 ? GROW[0][en ? 1 : 0] : (en ? "Back to a " + NAME[s][1].toLowerCase() : NAME[s][0] + "にもどった"); }
+    back: function (s, en) { return s <= 1 ? GROW[0][en ? 1 : 0] : (en ? "Back to a " + NAME[s][1].toLowerCase() : NAME[s][0] + "にもどった"); }
   };
 })();

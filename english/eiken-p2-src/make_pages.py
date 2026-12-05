@@ -50,6 +50,14 @@ CHICK_FIX = [
     ("back into a seed", "back into an egg"),
     ('いま花は " + k.m + " 本', 'いまにわとりは " + k.m + " 羽'),
     ("花畑", "小屋"),
+    # 準2級は3段階（卵 → ひよこ → にわとり）。2回続けて正解でにわとり＝覚えた（光さん 2026-12-05「成長過程一つ減らしたい」）
+    ('1マスが1語。正解すると 卵 → ひび → ひよこ → にわとり と育ちます。', '1マスが1語。正解すると 卵 → ひよこ → にわとり と育ちます。'),
+    ('Words grow egg → cracked egg → chick → chicken as you answer correctly.', 'Words grow egg → chick → chicken as you answer correctly.'),
+    ('function isMastered(e) { var r = rec(e); return r[0] >= 3 && r[1] === 0; }', 'function isMastered(e) { var r = rec(e); return r[0] >= 2 && r[1] === 0; }'),
+    ('T("3回続けて正解するとにわとりになり、にわとりになった単語はもう出ません。", "Three correct answers in a row make a chicken, and chickens are not asked again.")', 'T("2回続けて正解するとにわとりになり、にわとりになった単語はもう出ません。", "Two correct answers in a row make a chicken, and chickens are not asked again.")'),
+    ('if (fr[5] === 2 && !fr[0]) { fr[0] = 2; fr[5] = 0; }', 'if (fr[5] === 2 && !fr[0]) { fr[0] = 1; fr[5] = 0; }'),
+    ('if (filter === "ok" && !(r[0] >= 3 && r[1] === 0)) return false;', 'if (filter === "ok" && !(r[0] >= 2 && r[1] === 0)) return false;'),
+    ('r[0] >= 3 ? \'<span class="st ok">', 'r[0] >= 2 ? \'<span class="st ok">'),
 ]
 CHICK_EN = {"garden": "coop", "gardens": "coops", "Garden": "Coop", "field": "coop", "fields": "coops", "Field": "Coop", "Fields": "Coops",
             "flower": "chicken", "flowers": "chickens", "Flower": "Chicken", "Flowers": "Chickens"}
