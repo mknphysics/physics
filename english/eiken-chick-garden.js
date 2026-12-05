@@ -19,18 +19,29 @@
     '<path d="M5 14.6q5 1.3 10 0M5.8 12.2q4.2 1 8.4 0" stroke="#6b4220" stroke-width=".7" fill="none" stroke-linecap="round"/>' +
     '<circle cx="7.9" cy="14.9" r="1.05" fill="#fff"/><circle cx="12.1" cy="14.9" r="1.05" fill="#fff"/><circle cx="8.1" cy="15.05" r=".55" fill="#2a1a0c"/><circle cx="12.3" cy="15.05" r=".55" fill="#2a1a0c"/>' +
     '<path d="M9.1 16.4q.9.7 1.8 0" stroke="#2a1a0c" stroke-width=".6" fill="none" stroke-linecap="round"/><ellipse cx="7.6" cy="11.3" rx="1" ry=".45" fill="#b07a45" opacity=".8"/>';
+  // つばさは別の絵（::after）にして、小屋のマス目では ぱたぱた 動かす（光さん 2026-12-05）
+  function wingOf(c) { return c === "#3d3a3a" ? "#55504e" : c === "#ffffff" ? "#efe9dc" : "rgba(0,0,0,.14)"; }
+  function wing(c) { return '<path d="M8.6 11q2.6-1.6 5 .4-1.6 2.6-4.6 1.4z" fill="' + wingOf(c) + '"/>'; }
   function hen(c) {
-    var line = c === "#ffffff" || c === "#f1dfc0" ? "#d9cdb4" : "none", wing = c === "#3d3a3a" ? "#55504e" : c === "#ffffff" ? "#efe9dc" : "rgba(0,0,0,.14)";
+    var line = c === "#ffffff" || c === "#f1dfc0" ? "#d9cdb4" : "none";
     return NEST + '<path d="M13.8 9.6l3.4-3.2.4 1.6 1-.6-.6 3.6-2.6 2.6z" fill="' + c + '" stroke="' + line + '" stroke-width=".4"/>' +
       '<ellipse cx="10.4" cy="11.2" rx="5.2" ry="4.2" fill="' + c + '" stroke="' + line + '" stroke-width=".4"/><circle cx="7.4" cy="6.8" r="2.9" fill="' + c + '" stroke="' + line + '" stroke-width=".4"/>' +
       '<path d="M5.6 4.6q.2-1.8 1.4-1 .6-1.4 1.6-.4 1.2-.8 1.2.9-.2 1-1 1.2z" fill="#e8322b"/><path d="M6.4 9.2q-.2 1.6.7 1.6t.5-1.6z" fill="#e8322b"/>' +
-      '<path d="M4.6 6.8 3 7.5l1.6.6z" fill="#ffaa1f"/><circle cx="6.6" cy="6.3" r=".6" fill="#1a1a1a"/><path d="M8.6 11q2.6-1.6 5 .4-1.6 2.6-4.6 1.4z" fill="' + wing + '"/><path d="M9 15.3v1.6M11.8 15.3v1.6" stroke="#ffaa1f" stroke-width=".7" stroke-linecap="round"/>';
+      '<path d="M4.6 6.8 3 7.5l1.6.6z" fill="#ffaa1f"/><circle cx="6.6" cy="6.3" r=".6" fill="#1a1a1a"/><path d="M9 15.3v1.6M11.8 15.3v1.6" stroke="#ffaa1f" stroke-width=".7" stroke-linecap="round"/>';
   }
   var css = ".g{display:inline-block;width:1.25em;height:1.25em;background:no-repeat center/contain;vertical-align:-.25em;font-style:normal;flex:none}" +
     ".g0{background-image:" + svg(ICON.g0) + "}.g1{background-image:" + svg(ICON.g1) + "}.g2{background-image:" + svg(ICON.g2) + "}.g4{background-image:" + svg(POO) + "}" +
     // マス目の地面はわらの色（明るい画面・暗い画面）
     ":root{--soil:#f6ebc9}@media (prefers-color-scheme:dark){:root{--soil:#2e2816}}";
-  HEN.forEach(function (c, i) { css += ".g3.c" + i + "{background-image:" + svg(hen(c)) + "}"; });
+  HEN.forEach(function (c, i) { css += ".g3.c" + i + "{background-image:" + svg(hen(c)) + "}.g3.c" + i + "::after{background-image:" + svg(wing(c)) + "}"; });
+  css += ".g3{position:relative}.g3::after{content:'';position:absolute;inset:0;background:no-repeat center/contain;transform-origin:67% 56%}" +
+    // 小屋のマス目のにわとりだけ、ときどき ぱたぱた（つばさを2回ふって、ちょっとはねる）。色とマスで速さ・タイミングをずらす
+    "@media (prefers-reduced-motion:no-preference){" +
+    ".plot .g3{animation:henHop 3.4s ease-in-out infinite;transform-origin:50% 90%}.plot .g3::after{animation:henFlap 3.4s ease-in-out infinite;animation-delay:inherit;animation-duration:inherit}" +
+    "@keyframes henFlap{0%,20%,100%{transform:none}3%,11%{transform:rotate(-38deg)}7%,15%{transform:rotate(4deg)}}" +
+    "@keyframes henHop{0%,20%,100%{transform:none}5%,13%{transform:translateY(-6%) rotate(-3deg)}9%,17%{transform:translateY(0) rotate(1deg)}}" +
+    ".plot .g3.c1{animation-duration:3.9s}.plot .g3.c2{animation-duration:4.5s}.plot .g3.c3{animation-duration:3s}.plot .g3.c4{animation-duration:5.1s}" +
+    [0, 1, 2, 3, 4, 5, 6].map(function (k) { return ".plot .g3:nth-child(7n+" + (k + 1) + "){animation-delay:-" + (k * 1.37 % 5).toFixed(2) + "s}"; }).join("") + "}";
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
   function color(w) { var h = 0; for (var i = 0; i < w.length; i++) h = (h * 31 + w.charCodeAt(i)) >>> 0; return h % HEN.length; }
