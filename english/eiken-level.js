@@ -37,7 +37,7 @@
     var st = document.createElement("style");
     st.textContent = ".mylv{display:flex;align-items:center;gap:8px;margin:2px 0 10px;font-size:.78rem;color:var(--sub);font-family:\"Noto Sans JP\",sans-serif}" +
       ".mylv b{font-size:.95rem;color:var(--text);white-space:nowrap}.mylv .lvbar{flex:1;max-width:180px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}" +
-      ".mylv .lvbar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}.mylv small{white-space:nowrap}.rklink{margin-left:auto;white-space:nowrap;color:var(--accent);text-decoration:none;font-weight:700}" +
+      ".mylv .lvbar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}.mylv small{white-space:nowrap}.rklink{margin-left:auto;white-space:nowrap;color:var(--accent);text-decoration:none;font-weight:800;font-size:.82rem;padding:5px 14px;border:2px solid var(--accent);border-radius:999px;background:var(--surface,#fff);box-shadow:0 2px 8px rgba(79,124,255,.18)}.rklink:hover{background:var(--accent);color:#fff}" +
       ".mylv .myic,.icopt .myic{width:30px;height:30px;border-radius:50%;object-fit:cover;flex:none;background:var(--line);border:2px solid var(--surface);box-shadow:0 0 0 1px var(--line)}" +
       ".icopt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.icopt .myic{width:40px;height:40px}.icopt label,.icopt button{font:inherit;font-size:.8rem;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer}" +
       ".iccrop{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-family:\"Noto Sans JP\",sans-serif}" +
@@ -58,7 +58,7 @@
   function html(T, key) {
     addCss(); TT = T; sync(); setTimeout(lockName, 0); setTimeout(askName, 0);
     var i = info(), p = Math.floor(100 * i.cur / i.need);
-    return '<div class="mylv">' + icImg() + '<b>Lv.' + i.lv + '</b><span class="lvbar"><i style="width:' + p + '%"></i></span><a class="rklink" href="eiken-ranking.html">' + T("ランキング", "Ranking") + " →</a></div>";
+    return '<div class="mylv">' + icImg() + '<b>Lv.' + i.lv + '</b><span class="lvbar"><i style="width:' + p + '%"></i></span><a class="rklink" href="eiken-ranking.html">' + "🏆 " + T("ランキング", "Ranking") + " →</a></div>";
   }
   // 自分のアイコン：設定から画像を選ぶと、丸く切って小さくしてこの端末に保存（IKEY）。未設定はフクロウ
   var IKEY = "eiken-my-icon", DEF = "sfx/owl.svg";
