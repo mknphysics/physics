@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>容器の中で壁と弾性衝突をくり返す小物体</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E5%8A%9B%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>容器の中で壁と弾性衝突をくり返す小物体（慶應義塾大学 理工学部 2015年 第1問）</h1>
+<p class="lead">摩擦なし、容器との間だけ摩擦あり、床との間にも摩擦あり、の 3 つの場合です。</p>
+
+<style>@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="床の上の容器と、その中で壁 L・壁 R と弾性衝突をくり返す小物体。上は床（または重心）から見た図、下は容器とともに動く人から見た図。右は速度と時間のグラフ、相対速度と時間のグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="q1">1) ア・イ</button>
+<button class="qb" data-q="q2">1) ウ・エ</button>
+<button class="qb" data-q="q3">2) オ・カ</button>
+<button class="qb" data-q="q4">2) キ</button>
+<button class="qb" data-q="q5">3) ク</button>
+<button class="qb" data-q="q6">3) ケ・コ</button>
+<span style="flex:1"></span>
+<button id="vw" aria-pressed="false">重心から見る</button>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>水平な床の上に質量 \(M_2\) の容器があり、その中の中心に質量 \(M_1\) の小物体を置きます。容器の内側の幅（壁 L と壁 R の間の距離）は \(d\) です。容器を静止させ、小物体に右向きの初速度 \(V_0\) を与えます。小物体は壁と弾性衝突をします。</p>
+<p>摩擦のある・なしを変えた 3 つの場合を考えます。1) はどこにも摩擦がない場合、2) は小物体と容器の間だけに摩擦がある場合、3) は容器と床の間にも摩擦がある場合です。</p>
+<p>基本は 2 つです。衝突の瞬間は「運動量保存＋反発係数 1 の式」、すべっている間は「摩擦力の向きを決めて運動方程式」です。この問題では、容器とともに動く人から見ると式がとても簡単になります。相対速度は、弾性衝突では符号が変わるだけで、摩擦があるときは一定の割合で 0 に近づきます。</p></div>
+
+<p class="qlead">以下の文章中の <span class="bl">ア</span>〜<span class="bl">コ</span> に適切な式，または数字を記入しなさい。<br>1)　小物体と容器，容器と床との間の摩擦がいずれも無視できる場合を考える。小物体は壁 R，L，R，L，…と弾性衝突を繰り返す。</p>
+<details id="d-q1"><summary><span class="qn">ア イ</span><span class="qt">壁 R と 1 回目に衝突した直後，小物体の床に対する速度は <span class="bl">ア</span>，容器に対する相対速度は <span class="bl">イ</span> となる。</span><span class="ans">答　ア \(\dfrac{M_1-M_2}{M_1+M_2}V_0\)　　イ \(-V_0\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>衝突の一瞬に小物体と容器が押し合う力は、2 つをまとめた系の内力である。床からの水平方向の力はないので、運動量保存が使える。これに「弾性衝突」の条件（反発係数 1 の式）を連立する。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="壁 R との衝突の直前と直後の、小物体と容器の速度の図" style="width:470px;height:176px"><svg width="470" height="176" viewBox="0 0 470 176"><polyline points="14,132 220,132" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="20,132 13,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="33,132 26,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="46,132 39,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="59,132 52,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="72,132 65,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="85,132 78,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="98,132 91,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="111,132 104,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="124,132 117,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="137,132 130,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="150,132 143,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="163,132 156,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="176,132 169,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="189,132 182,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="202,132 195,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="215,132 208,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polygon points="25,74 32,74 32,125 182,125 182,74 189,74 189,132 25,132" style="fill:color-mix(in srgb,var(--grav) 18%,transparent);stroke:var(--grav);stroke-width:1.6"/><polygon points="166,109 182,109 182,125 166,125" style="fill:color-mix(in srgb,var(--acc) 45%,transparent);stroke:var(--acc);stroke-width:1.6"/><line x1="122" y1="95" x2="161" y2="95" style="stroke:var(--acc);stroke-width:2.6"/><path d="M168,95 L159,99.5 L159,90.5 Z" style="fill:var(--acc)"/><polyline points="250,132 456,132" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="256,132 249,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="269,132 262,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="282,132 275,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="295,132 288,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="308,132 301,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="321,132 314,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="334,132 327,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="347,132 340,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="360,132 353,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="373,132 366,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="386,132 379,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="399,132 392,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="412,132 405,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="425,132 418,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="438,132 431,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="451,132 444,140" style="fill:none;stroke:var(--mute);stroke-width:1"/><polygon points="261,74 268,74 268,125 418,125 418,74 425,74 425,132 261,132" style="fill:color-mix(in srgb,var(--grav) 18%,transparent);stroke:var(--grav);stroke-width:1.6"/><polygon points="402,109 418,109 418,125 402,125" style="fill:color-mix(in srgb,var(--acc) 45%,transparent);stroke:var(--acc);stroke-width:1.6"/><line x1="358" y1="95" x2="397" y2="95" style="stroke:var(--acc);stroke-width:2.6"/><path d="M404,95 L395,99.5 L395,90.5 Z" style="fill:var(--acc)"/><line x1="320" y1="60" x2="361" y2="60" style="stroke:var(--grav);stroke-width:2.6"/><path d="M368,60 L359,64.5 L359,55.5 Z" style="fill:var(--grav)"/><line x1="226" y1="80" x2="241" y2="80" style="stroke:var(--mute);stroke-width:1.6"/><path d="M246,80 L239,83.5 L239,76.5 Z" style="fill:var(--mute)"/></svg><span class="lab" style="left:107px;top:18px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">衝突の直前</span><span class="lab" style="left:145px;top:81px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(V_0\)</span><span class="lab" style="left:107px;top:62px;transform:translate(-50%,-50%);font-size:12px;color:var(--grav)">容器は静止</span><span class="lab" style="left:28px;top:64px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--mute)">L</span><span class="lab" style="left:186px;top:64px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--mute)">R</span><span class="lab" style="left:343px;top:18px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">衝突の直後</span><span class="lab" style="left:381px;top:81px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(v_1\)</span><span class="lab" style="left:344px;top:46px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(v_2\)</span><span class="lab" style="left:264px;top:64px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--mute)">L</span><span class="lab" style="left:422px;top:64px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--mute)">R</span></div><figcaption>衝突直後の速度 \(v_1\)，\(v_2\) は、どちらも右向きを正として置く。答えの符号で実際の向きがわかる</figcaption></figure>
+<p>右向きを正とする。摩擦がないので、衝突の直前まで小物体の速度は \(V_0\)、容器の速度は 0 である。衝突直後の小物体、容器の床に対する速度を \(v_1\)，\(v_2\) とおく。</p>
+<p class="law">運動量保存（小物体＋容器、\(x\) 方向）</p>
+$$M_1v_1+M_2v_2=M_1V_0\quad\cdots①$$
+<p class="law">反発係数の式（弾性衝突なので 1）</p>
+$$v_1-v_2=-1\times(V_0-0)\quad\cdots②$$
+<p>② の左辺が、小物体の容器に対する相対速度である。</p>
+$$v_1-v_2=\cfr{-V_0}\quad(\text{イ})$$
+<p>② より \(v_2=v_1+V_0\)。これを ① に代入すると</p>
+$$(M_1+M_2)v_1+M_2V_0=M_1V_0\qquad\therefore\ v_1=\cfr{\frac{M_1-M_2}{M_1+M_2}V_0}\quad(\text{ア})$$
+<div class="box"><b>式の立て方</b>
+<p>未知数は \(v_1\) と \(v_2\) の 2 つなので、式も 2 本必要です。1 本目は運動量保存、2 本目は問題文の「弾性衝突」という条件です。</p>
+<p>反発係数の式は「衝突後の相対速度 ＝ \(-e\times\) 衝突前の相対速度」の形で書きます。衝突前の相対速度は \(V_0-0=V_0\) なので、衝突後は \(-V_0\) です。イ はこの式の左辺そのものなので、計算はいりません。</p>
+<p>ア は「床に対する速度」、イ は「容器に対する相対速度」です。どちらも向きをふくむ量なので、符号をつけて答えます。</p></div>
+<div class="box"><b>補足</b><br><b>容器の速度</b>　\(v_2=v_1+V_0=\dfrac{2M_1}{M_1+M_2}V_0\) です。容器は必ず右へ動き出します。
+<br><b>質量の大小と小物体の向き</b>　\(M_1\lt M_2\) なら \(v_1\lt0\) で、小物体ははね返されて左へ進みます。\(M_1=M_2\) なら \(v_1=0\) で、小物体はその場に止まり、容器が \(V_0\) で動きます（速度の交換）。\(M_1\gt M_2\) なら、小物体は遅くなりながらも右へ進み続けます。
+<br><b>運動エネルギーで確かめる</b>　弾性衝突では運動エネルギーの和が変わりません。
+$$\frac12M_1v_1^{\,2}+\frac12M_2v_2^{\,2}\nobreak=\frac{M_1V_0^{\,2}}{2(M_1+M_2)^2}\left\{(M_1-M_2)^2+4M_1M_2\right\}\nobreak=\frac12M_1V_0^{\,2}$$
+<br><b>重心から見る</b>　重心の速度は \(V_G=\dfrac{M_1V_0}{M_1+M_2}\) で、衝突の前後で変わりません。重心から見ると、衝突前の小物体の速度は \(V_0-V_G=\dfrac{M_2V_0}{M_1+M_2}\)、容器の速度は \(-V_G\) です。弾性衝突では、重心から見た速度はどちらも符号が逆になるだけです。床から見た速度にもどすと
+$$v_1=V_G-\frac{M_2V_0}{M_1+M_2}=\frac{M_1-M_2}{M_1+M_2}V_0$$
+で、上の答えと合います。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：壁 R にぶつかった瞬間に少し止まります。\(M_2/M_1\) のつまみを 1 より小さくすると、衝突のあとも小物体は右へ進みます。「重心から見る」を押すと、小物体と容器が重心をはさんで、速度の符号だけを変えながら動くようすが見られます。</div>
+<button class="goto" data-q="q1">この状況にする</button>
+</div></details>
+
+<details id="d-q2"><summary><span class="qn">ウ エ</span><span class="qt">次に壁 L と衝突した後，小物体の容器に対する相対速度は (イ)×<span class="bl">ウ</span> となる。その後，小物体は時間間隔 <span class="bl">エ</span> で壁 L と衝突を繰り返す。</span><span class="ans">答　ウ \(-1\)　　エ \(\dfrac{2d}{V_0}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>壁 L との衝突も弾性衝突なので、相対速度がもう一度 \(-1\) 倍になる。時間間隔は、容器とともに動く人から見て考える。壁は止まって見え、小物体は同じ速さで壁の間を往復するだけになる。</p>
+<h3>解答</h3>
+<p>衝突と衝突の間は、小物体も容器も水平方向の力を受けないので、相対速度は (イ) の \(-V_0\) のまま変わらない。壁 L との衝突の直後の相対速度を \(u'\) とすると</p>
+<p class="law">反発係数の式（壁 L との弾性衝突）</p>
+$$u'=-1\times(-V_0)=(\text{イ})\times(\cfr{-1})\quad(\text{ウ})$$
+<p>したがって、相対速度の大きさはいつも \(V_0\) である。容器とともに動く人から見ると、小物体は壁 L を出てから壁 R で折り返して壁 L にもどるまでに、道のり \(2d\) を速さ \(V_0\) で進む。</p>
+$$\text{時間間隔}=\cfr{\frac{2d}{V_0}}\quad(\text{エ})$$
+<div class="box"><b>式の立て方</b>
+<p>床から見ると、小物体の速度も容器の速度も衝突のたびに変わるので、位置を追いかけるのは手間がかかります。相対速度 \(u=v_1-v_2\) に注目すると、変化は「衝突のたびに符号が変わる」だけです。</p>
+<p>容器は衝突と衝突の間、等速で動きます。等速で動く人から見ても、物理の法則は床から見たときと同じ形で使えます。だから「時間 ＝ 道のり ÷ 速さ」を、容器から見た道のりと速さで計算してかまいません。</p></div>
+<div class="box"><b>補足</b><br><b>壁 L との衝突のあとの速度</b>　壁 L との衝突の直後は、相対速度が \(+V_0\) で、運動量の和は \(M_1V_0\) のままです。この 2 つをみたす速度の組は「小物体 \(V_0\)、容器 0」だけです。つまり、はじめの状態にもどります。
+<br><b>運動のくり返し</b>　床から見ると、小物体の速度は \(V_0\) と \(\dfrac{M_1-M_2}{M_1+M_2}V_0\) を交互にとり、容器は「止まる」と「\(\dfrac{2M_1}{M_1+M_2}V_0\) で動く」を交互にくり返します。どちらの時間も \(\dfrac{d}{V_0}\) ずつなので、容器の平均の速度は \(\dfrac{M_1V_0}{M_1+M_2}\) で、重心の速度と同じです。
+<br><b>はじめの衝突まで</b>　小物体は中心から出るので、壁 R との 1 回目の衝突までは \(\dfrac{d}{2V_0}\)、そこから壁 L までは \(\dfrac{d}{V_0}\) です。
+<br><b>重心の運動と相対運動のエネルギー</b>　運動エネルギーの和は、次のように 2 つに分けられます。
+$$\frac12M_1v_1^{\,2}+\frac12M_2v_2^{\,2}\nobreak=\frac12(M_1+M_2)V_G^{\,2}\nobreak+\frac12\cdot\frac{M_1M_2}{M_1+M_2}(v_1-v_2)^2$$
+右辺の第 1 項は重心の運動のエネルギー、第 2 項は相対運動のエネルギーです。運動量保存から \(V_G\) は一定、弾性衝突から \((v_1-v_2)^2=V_0^{\,2}\) も一定です。弾性衝突で運動エネルギーが保存することが、この形からも読み取れます。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：右下のグラフで、相対速度は \(+V_0\) と \(-V_0\) を行き来する四角い波になります。橙色の線の長さが、壁 L との衝突の時間間隔 \(\dfrac{2d}{V_0}\) です。\(M_2/M_1\) を変えても、この時間間隔は変わりません。</div>
+<button class="goto" data-q="q2">この状況にする</button>
+</div></details>
+
+<p class="qlead">2)　容器と床との間に摩擦はなく，小物体と容器の間には摩擦がある場合を考える。動摩擦係数を \(\mu'\) とする。</p>
+<details id="d-q3"><summary><span class="qn">オ カ</span><span class="qt">静止した容器の底面の中心から小物体が初速度 \(V_0\) で運動を始めると，容器は床に対して加速度 <span class="bl">オ</span> で動き出した。このとき，容器とともに動く人から見た小物体の加速度は <span class="bl">カ</span> である。</span><span class="ans">答　オ \(\dfrac{M_1}{M_2}\mu'g\)　　カ \(-\dfrac{M_1+M_2}{M_2}\mu'g\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>小物体は容器の上をすべるので、2 つの間には動摩擦力がはたらく。その反作用が容器を動かす。容器の加速度は運動方程式で求める。「容器とともに動く人から見た」加速度は、慣性力を加えた運動方程式で求める。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="小物体と容器にはたらく水平方向の力の図" style="width:460px;height:200px"><svg width="460" height="200" viewBox="0 0 460 200"><polyline points="40,150 420,150" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="46,150 39,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="59,150 52,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="72,150 65,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="85,150 78,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="98,150 91,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="111,150 104,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="124,150 117,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="137,150 130,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="150,150 143,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="163,150 156,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="176,150 169,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="189,150 182,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="202,150 195,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="215,150 208,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="228,150 221,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="241,150 234,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="254,150 247,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="267,150 260,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="280,150 273,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="293,150 286,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="306,150 299,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="319,150 312,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="332,150 325,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="345,150 338,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="358,150 351,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="371,150 364,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="384,150 377,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="397,150 390,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="410,150 403,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polygon points="63,88 70,88 70,143 390,143 390,88 397,88 397,150 63,150" style="fill:color-mix(in srgb,var(--grav) 18%,transparent);stroke:var(--grav);stroke-width:1.6"/><polygon points="222,127 238,127 238,143 222,143" style="fill:color-mix(in srgb,var(--acc) 45%,transparent);stroke:var(--acc);stroke-width:1.6"/><line x1="230" y1="135" x2="185" y2="135" style="stroke:var(--fr);stroke-width:3"/><path d="M178,135 L187,130.5 L187,139.5 Z" style="fill:var(--fr)"/><line x1="230" y1="146.5" x2="275" y2="146.5" style="stroke:var(--fr);stroke-width:3"/><path d="M282,146.5 L273,151 L273,142 Z" style="fill:var(--fr)"/><line x1="224" y1="115" x2="193" y2="115" style="stroke:var(--fic);stroke-width:2.4" stroke-dasharray="5 3"/><path d="M186,115 L195,110.5 L195,119.5 Z" style="fill:var(--fic)"/><line x1="240" y1="95" x2="271" y2="95" style="stroke:var(--mute);stroke-width:1.6"/><path d="M276,95 L269,98.5 L269,91.5 Z" style="fill:var(--mute)"/><line x1="406" y1="110" x2="441" y2="110" style="stroke:var(--grav);stroke-width:2.6"/><path d="M448,110 L439,114.5 L439,105.5 Z" style="fill:var(--grav)"/></svg><span class="lab" style="left:172px;top:136px;transform:translate(-100%,-50%);font-size:13px;color:var(--fr)">\(\mu'M_1g\)</span><span class="lab" style="left:288px;top:164px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(\mu'M_1g\)</span><span class="lab" style="left:180px;top:114px;transform:translate(-100%,-50%);font-size:12px;color:var(--fic)">慣性力 \(M_1A\)</span><span class="lab" style="left:258px;top:81px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--mute)">すべる向き</span><span class="lab" style="left:428px;top:95px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(A\)</span><span class="lab" style="left:66px;top:78px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--mute)">L</span><span class="lab" style="left:394px;top:78px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--mute)">R</span></div><figcaption>小物体は容器に対して右へすべる。動摩擦力は、小物体には左向き、容器には右向きにはたらく（作用・反作用）。破線の慣性力は、容器とともに動く人から見るときだけ加える</figcaption></figure>
+<p>右向きを正とする。小物体が容器から受ける垂直抗力は \(M_1g\) なので、動摩擦力の大きさは \(\mu'M_1g\) である。小物体は容器に対して右向きにすべるので、小物体は左向き、容器は右向きにこの力を受ける。容器の床に対する加速度を \(A\)、容器とともに動く人から見た小物体の加速度を \(a\) とおく。</p>
+<p class="law">運動方程式（容器）</p>
+$$M_2A=\mu'M_1g\qquad\therefore\ A=\cfr{\frac{M_1}{M_2}\mu'g}\quad(\text{オ})$$
+<p class="law">運動方程式（小物体。容器とともに動く人から見る）</p>
+$$M_1a=-\mu'M_1g-M_1A\qquad\therefore\ a=-\mu'g-\frac{M_1}{M_2}\mu'g=\cfr{-\frac{M_1+M_2}{M_2}\mu'g}\quad(\text{カ})$$
+<div class="box"><b>式の立て方</b>
+<p>動摩擦力の向きは「相手に対してすべる向きと逆」です。小物体は容器に対して右へすべるので、小物体が受ける動摩擦力は左向きです。容器が受ける力はその反作用なので右向きです。</p>
+<p>容器は加速度 \(A\) で動いています。容器とともに動く人から見るときは、質量 \(M_1\) の小物体に、\(A\) と逆向きの慣性力 \(-M_1A\) を加えます。小物体には、左向きの力が 2 つ（動摩擦力と慣性力）はたらくことになります。</p>
+<p>容器と床の間には摩擦がないので、容器が受ける水平方向の力は、小物体からの動摩擦力だけです。</p></div>
+<div class="box"><b>補足</b><br><b>床から見た加速度の差でも同じ</b>　床から見た小物体の加速度を \(a_1\) とすると、運動方程式は \(M_1a_1=-\mu'M_1g\) で \(a_1=-\mu'g\) です。容器から見た加速度は、2 つの加速度の差です。
+$$a=a_1-A=-\mu'g-\frac{M_1}{M_2}\mu'g$$
+慣性力を使った式と同じ結果になります。
+<br><b>向きが変わると符号も変わる</b>　上の値は、小物体が容器に対して右へすべっている間のものです。壁ではね返って左へすべるようになると、動摩擦力の向きが逆になり、\(A\) も \(a\) も符号が逆になります。どちらの場合も、容器から見た加速度は「相対速度と逆向きで、大きさ \(\dfrac{M_1+M_2}{M_2}\mu'g\)」です。これが次の キ の鍵になります。
+<br><b>容器がとても重いとき</b>　\(M_2\) が \(M_1\) よりずっと大きいと \(A\to0\)、\(a\to-\mu'g\) です。床に固定された面の上をすべる場合と同じになります。容器が軽いほど、容器がよく動くので、相対速度は速く 0 に近づきます。
+<br><b>運動量の和</b>　床から水平方向の力を受けないので、摩擦があっても運動量の和 \(M_1v_1+M_2v_2\) は \(M_1V_0\) のまま一定です。実際、\(M_1a_1+M_2A=-\mu'M_1g+\mu'M_1g=0\) です。</div>
+<div class="box chui"><b>注意点</b>
+<p>カ を \(-\mu'g\) としないようにします。\(-\mu'g\) は床から見た小物体の加速度です。容器も加速しているので、容器から見た加速度はその分だけ大きくなります。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：上の図の橙色の矢印が、小物体と容器にはたらく動摩擦力（作用・反作用）です。下の図（容器とともに動く人から見た図）では、橙色の動摩擦力と紫色の慣性力が同じ向きにそろっています。右上のグラフでは、小物体の速度が下がり、容器の速度が上がっていきます。</div>
+<button class="goto" data-q="q3">この状況にする</button>
+</div></details>
+
+<details id="d-q4"><summary><span class="qn">キ</span><span class="qt">その後，小物体は何回か壁と弾性衝突したのちに容器に対して止まった。容器とともに動く人から見ると，小物体が動き始めてから止まるまでに移動する総距離は <span class="bl">キ</span> となる。</span><span class="ans">答　キ \(\dfrac{M_2V_0^{\,2}}{2\mu'(M_1+M_2)g}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>時間は聞かれていない。容器から見ると、小物体はいつも同じ大きさの加速度で減速し、弾性衝突では速さが変わらない。だから、道のりにそって見れば「速さ \(V_0\) から 0 まで、一定の割合で減速する運動」と同じである。等加速度運動の式（速さと距離の関係）を使う。</p>
+<h3>解答</h3>
+<p>容器から見た小物体の速さを \(w\) とする。すべっている間、\(w\) が減る割合は (カ) の大きさ \(\alpha=\dfrac{M_1+M_2}{M_2}\mu'g\) で一定である。壁との弾性衝突では、相対速度の符号が変わるだけで \(w\) は変わらない。総距離を \(s\) とすると</p>
+<p class="law">等加速度運動の式（容器から見た速さと道のり）</p>
+$$0^2-V_0^{\,2}=-2\alpha s\qquad\therefore\ s=\frac{V_0^{\,2}}{2\alpha}=\cfr{\frac{M_2V_0^{\,2}}{2\mu'(M_1+M_2)g}}$$
+<div class="box"><b>式の立て方</b>
+<p>往復する運動を、折り返しのたびに向きをそろえて 1 本の直線にのばして考えます。右へすべるときも左へすべるときも、速さが減る割合は同じ \(\alpha\) です。壁では速さがそのまま引きつがれます。そのため、のばした直線の上では、ふつうの等加速度運動になります。</p>
+<p>「総距離」は道のりのことです。行って帰った分は、打ち消さずに足します。</p></div>
+<div class="box"><b>補足</b><br><b>床から見たエネルギーで確かめる</b>　最後は小物体と容器が一体になって、同じ速度 \(V\) で動きます。運動量保存から
+$$(M_1+M_2)V=M_1V_0\qquad\therefore\ V=\frac{M_1V_0}{M_1+M_2}$$
+です。失われた運動エネルギーは
+$$\frac12M_1V_0^{\,2}-\frac12(M_1+M_2)V^2=\frac{M_1M_2V_0^{\,2}}{2(M_1+M_2)}$$
+で、これが摩擦熱 \(\mu'M_1g\times s\) に等しいとおくと、同じ \(s\) が出ます。摩擦熱を計算するときの距離は、床に対する移動距離ではなく、2 つの物体がたがいにすべった距離（容器から見た道のり）です。
+<br><b>重心の運動と相対運動に分ける</b>　はじめの運動エネルギーは
+$$\frac12M_1V_0^{\,2}=\frac12(M_1+M_2)V_G^{\,2}\nobreak+\frac12\cdot\frac{M_1M_2}{M_1+M_2}V_0^{\,2}$$
+と分けられます。重心の速度 \(V_G\) は最後まで変わらないので、第 1 項はそのまま残ります。第 2 項（相対運動のエネルギー）が、すべて摩擦熱になります。上で計算した「失われた運動エネルギー」は、この第 2 項そのものです。
+<br><b>止まるまでの時間</b>　容器から見た速さは一定の割合 \(\alpha\) で減るので、止まるまでの時間は \(\dfrac{V_0}{\alpha}=\dfrac{M_2V_0}{(M_1+M_2)\mu'g}\) です。壁と何回衝突しても変わりません。
+<br><b>衝突の回数</b>　小物体は中心から出るので、容器から見た道のりが \(\dfrac d2\) になったときに 1 回目の衝突をし、そのあとは \(d\) 進むごとに衝突します。\(s\) と \(d\) をくらべれば回数がわかります。「何回か衝突した」という条件から、少なくとも \(s\gt\dfrac d2\) です。
+<br><b>止まったあと</b>　相対速度が 0 になると、動摩擦力はなくなります。2 つは同じ速度 \(V=\dfrac{M_1V_0}{M_1+M_2}\) で等速直線運動を続けます。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：右下のグラフは相対速度です。壁にぶつかるたびに符号が変わりますが、0 に近づく傾きはいつも同じです。色をぬった面積の合計が、容器から見た道のりです。\(\mu'\) を小さくすると、衝突の回数がふえます。</div>
+<button class="goto" data-q="q4">この状況にする</button>
+</div></details>
+
+<p class="qlead">3)　小物体と容器，容器と床との間の両方に摩擦がある場合を考える。動摩擦係数はいずれも \(\mu'\) とする。</p>
+<details id="d-q5"><summary><span class="qn">ク</span><span class="qt">容器の底面の中心から小物体が初速度 \(V_0\) で運動を始めると，小物体が壁 R と衝突するまで容器は静止していた。この間，容器は床から \(x\) 方向に力 <span class="bl">ク</span> を受ける。</span><span class="ans">答　ク \(-\mu'M_1g\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「容器は静止していた」ので、容器にはたらく力はつり合っている。容器が小物体から受ける動摩擦力は大きさも向きも決まる。床からの力は静止摩擦力で、大きさが公式では決まらないので、未知数としておいてつり合いの式で決める。</p>
+<h3>解答</h3>
+<p>右向き（\(x\) の正の向き）を正とする。小物体は容器に対して右向きにすべるので、容器は小物体から右向きに動摩擦力 \(\mu'M_1g\) を受ける。容器が床から受ける \(x\) 方向の力を \(F\) とおく。</p>
+<p class="law">力のつり合い（容器、\(x\) 方向）</p>
+$$\mu'M_1g+F=0\qquad\therefore\ F=\cfr{-\mu'M_1g}$$
+<div class="box"><b>式の立て方</b>
+<p>容器にはたらく水平方向の力は、小物体からの動摩擦力と、床からの摩擦力の 2 つです。容器は床の上をすべっていないので、床からの摩擦力は静止摩擦力です。</p>
+<p>静止摩擦力は「すべらないために必要な分だけ」はたらく力です。\(\mu'\times\)（垂直抗力）のような決まった式はありません。向きを決めつけずに \(F\) とおけば、つり合いの式から符号つきで求められます。</p></div>
+<div class="box"><b>補足</b><br><b>束縛条件</b>　ここでは「容器が床に対して動かない（加速度が 0）」が束縛条件です。未知の力 \(F\) が 1 つふえた分、式が 1 本必要になります。その式が「加速度 0」、つまり力のつり合いです。動摩擦力は \(\mu'N\) で値が決まるので未知数になりませんが、静止摩擦力は束縛条件から逆算して決まります。
+<br><b>容器が静止していられるわけ</b>　床が容器を押す垂直抗力は \((M_1+M_2)g\) です（容器は小物体に \(M_1g\) で押されているため）。静止摩擦係数を \(\mu\) とすると、すべり出さない条件は \(\mu'M_1g\leqq\mu(M_1+M_2)g\) です。ふつう \(\mu\geqq\mu'\) で、\(M_1\lt M_1+M_2\) なので、この条件は必ずみたされます。
+<br><b>衝突直前の小物体の速さ</b>　小物体は加速度 \(-\mu'g\) で \(\dfrac d2\) だけ進むので、壁 R にぶつかる直前の速さ \(v\) は
+$$v^2-V_0^{\,2}=2(-\mu'g)\cdot\frac d2\qquad\therefore\ v^2=V_0^{\,2}-\mu'gd$$
+です。ケ・コ で使います。壁に届くためには \(V_0^{\,2}\gt\mu'gd\) が必要です。</div>
+<div class="box chui"><b>注意点</b>
+<p>答えを \(-\mu'(M_1+M_2)g\) としないようにします。これは容器が床の上をすべっているときの動摩擦力です。静止している間は使えません。</p>
+<p>「\(x\) 方向に力」とあるので、符号つきで答えます。左向きなので負です。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：衝突までの間、上の図では、容器の底の橙色の矢印（小物体からの動摩擦力、右向き）と、床の赤い矢印（静止摩擦力、左向き）が同じ長さでつり合っています。衝突のあとは、赤い矢印が長い動摩擦力に変わります。</div>
+<button class="goto" data-q="q5">この状況にする</button>
+</div></details>
+
+<details id="d-q6"><summary><span class="qn">ケ コ</span><span class="qt">小物体が壁 R と弾性衝突すると，容器は動き始めた。この衝突の直後，容器とともに動く人から見た小物体の加速度は <span class="bl">ケ</span> となる。小物体は壁 L に達する前に容器に対して止まったとすると，その位置は壁 R から距離 <span class="bl">コ</span> である。ただし，小物体が容器に対して止まったときに容器は床に対して動き続けていたものとする。</span><span class="ans">答　ケ \(\dfrac{2(M_1+M_2)}{M_2}\mu'g\)　　コ \(\dfrac{M_2(V_0^{\,2}-\mu'gd)}{4\mu'(M_1+M_2)g}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>衝突の直後は、小物体は容器に対して左へすべり、容器は床に対して右へすべる。摩擦力の向きを「何に対して、どちらへすべっているか」で決め直して、運動方程式を立てる。距離は、時間を聞かれていないので、容器から見た等加速度運動の式で求める。</p>
+<h3>解答</h3>
+<p>右向きを正とする。衝突の直前、小物体の速度は \(v\)（\(v\gt0\)）、容器の速度は 0 である。小物体は衝突まで加速度 \(-\mu'g\) で \(\dfrac d2\) 進むので</p>
+$$v^2-V_0^{\,2}=2(-\mu'g)\cdot\frac d2\qquad\therefore\ v^2=V_0^{\,2}-\mu'gd\quad\cdots①$$
+<p>弾性衝突なので、衝突直後の相対速度は \(-v\) である。小物体は容器に対して左向きにすべる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="衝突直後に小物体と容器にはたらく水平方向の力の図" style="width:470px;height:214px"><svg width="470" height="214" viewBox="0 0 470 214"><polyline points="30,150 440,150" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="36,150 29,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="49,150 42,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="62,150 55,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="75,150 68,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="88,150 81,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="101,150 94,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="114,150 107,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="127,150 120,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="140,150 133,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="153,150 146,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="166,150 159,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="179,150 172,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="192,150 185,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="205,150 198,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="218,150 211,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="231,150 224,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="244,150 237,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="257,150 250,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="270,150 263,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="283,150 276,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="296,150 289,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="309,150 302,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="322,150 315,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="335,150 328,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="348,150 341,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="361,150 354,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="374,150 367,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="387,150 380,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="400,150 393,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="413,150 406,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="426,150 419,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="439,150 432,158" style="fill:none;stroke:var(--mute);stroke-width:1"/><polygon points="83,88 90,88 90,143 370,143 370,88 377,88 377,150 83,150" style="fill:color-mix(in srgb,var(--grav) 18%,transparent);stroke:var(--grav);stroke-width:1.6"/><polygon points="254,127 270,127 270,143 254,143" style="fill:color-mix(in srgb,var(--acc) 45%,transparent);stroke:var(--acc);stroke-width:1.6"/><line x1="262" y1="135" x2="285" y2="135" style="stroke:var(--fr);stroke-width:3"/><path d="M292,135 L283,139.5 L283,130.5 Z" style="fill:var(--fr)"/><line x1="262" y1="146.5" x2="229" y2="146.5" style="stroke:var(--fr);stroke-width:3"/><path d="M222,146.5 L231,142 L231,151 Z" style="fill:var(--fr)"/><line x1="230" y1="156" x2="141" y2="156" style="stroke:var(--frc);stroke-width:3"/><path d="M134,156 L143,151.5 L143,160.5 Z" style="fill:var(--frc)"/><line x1="250" y1="109" x2="217" y2="109" style="stroke:var(--mute);stroke-width:1.6"/><path d="M212,109 L219,105.5 L219,112.5 Z" style="fill:var(--mute)"/><line x1="386" y1="110" x2="421" y2="110" style="stroke:var(--grav);stroke-width:2.6"/><path d="M428,110 L419,114.5 L419,105.5 Z" style="fill:var(--grav)"/></svg><span class="lab" style="left:298px;top:134px;transform:translate(0,-50%);font-size:12.5px;color:var(--fr)">\(\mu'M_1g\)</span><span class="lab" style="left:216px;top:130px;transform:translate(-100%,-50%);font-size:12.5px;color:var(--fr)">\(\mu'M_1g\)</span><span class="lab" style="left:182px;top:180px;transform:translate(-50%,-50%);font-size:12.5px;color:var(--frc)">床からの動摩擦力 \(\mu'(M_1+M_2)g\)</span><span class="lab" style="left:231px;top:95px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--mute)">すべる向き</span><span class="lab" style="left:410px;top:95px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--grav)">容器の速度</span><span class="lab" style="left:86px;top:78px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--mute)">L</span><span class="lab" style="left:374px;top:78px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--mute)">R</span></div><figcaption>衝突の直後。小物体は容器に対して左へ、容器は床に対して右へすべる。摩擦力はそれぞれ、すべる向きと逆向き</figcaption></figure>
+<p>小物体は容器から右向きに \(\mu'M_1g\)、容器は小物体から左向きに \(\mu'M_1g\) を受ける。容器は床に対して右向きにすべるので、床から左向きに動摩擦力 \(\mu'(M_1+M_2)g\) を受ける。床に対する小物体、容器の加速度を \(a_1\)，\(A\) とおく。</p>
+<p class="law">運動方程式（小物体）</p>
+$$M_1a_1=\mu'M_1g\qquad\therefore\ a_1=\mu'g$$
+<p class="law">運動方程式（容器）</p>
+$$M_2A=-\mu'M_1g-\mu'(M_1+M_2)g\qquad\therefore\ A=-\frac{2M_1+M_2}{M_2}\mu'g$$
+<p>容器とともに動く人から見た小物体の加速度 \(a\) は</p>
+$$a=a_1-A=\mu'g+\frac{2M_1+M_2}{M_2}\mu'g\nobreak=\cfr{\frac{2(M_1+M_2)}{M_2}\mu'g}\quad(\text{ケ})$$
+<p>容器から見ると、小物体は速度 \(-v\) で壁 R を離れ、一定の加速度 \(a\)（右向き）で減速して止まる。止まるまでに左へ進む距離を \(l\) とすると</p>
+<p class="law">等加速度運動の式（容器から見る）</p>
+$$0^2-(-v)^2=2a(-l)\qquad\therefore\ l=\frac{v^2}{2a}$$
+<p>① と ケ を代入して</p>
+$$l=\cfr{\frac{M_2(V_0^{\,2}-\mu'gd)}{4\mu'(M_1+M_2)g}}\quad(\text{コ})$$
+<div class="box"><b>式の立て方</b>
+<p>摩擦力は 3 つあります。小物体が容器から受ける動摩擦力、その反作用、容器が床から受ける動摩擦力です。それぞれ「相手に対してすべる向き」と逆向きに描きます。</p>
+<p>床が容器を押す垂直抗力は \(M_2g\) ではなく \((M_1+M_2)g\) です。容器は、自分の重さ \(M_2g\) に加えて、小物体から下向きに \(M_1g\) で押されています。鉛直方向のつり合いから、床からの垂直抗力はその合計になります。</p>
+<p>「容器は床に対して動き続けていた」というただし書きは、小物体が止まるまで、床からの動摩擦力の向きと大きさが変わらないことを保証しています。そのおかげで \(A\) も \(a\) も一定で、等加速度運動の式が使えます。</p></div>
+<div class="box"><b>補足</b><br><b>慣性力で考える</b>　容器とともに動く人から見ると、小物体には右向きの動摩擦力 \(\mu'M_1g\) と、慣性力 \(-M_1A=\dfrac{2M_1+M_2}{M_2}\mu'M_1g\)（右向き）がはたらきます。合計を \(M_1\) で割ると、同じ \(a\) になります。容器が左向きの力を 2 つ受けて強く減速するので、慣性力が大きくなります。
+<br><b>衝突直後の速度</b>　ア と同じ計算で、衝突直後の床に対する速度は、小物体が \(\dfrac{M_1-M_2}{M_1+M_2}v\)、容器が \(\dfrac{2M_1}{M_1+M_2}v\) です。
+<br><b>ただし書きが成り立つ条件</b>　小物体が容器に対して止まるまでの時間は \(t=\dfrac va\) です。そのときの容器の速度は
+$$\frac{2M_1}{M_1+M_2}v+At=\frac{2M_1-M_2}{2(M_1+M_2)}v$$
+です。これが正であるためには \(M_2\lt2M_1\) が必要です。容器が小物体の 2 倍より重いと、小物体が止まる前に容器が先に床の上で止まり、そのあとは ク と同じ状況になります。
+<br><b>壁 L に達しない条件</b>　\(l\lt d\) であればよいので、\(M_2(V_0^{\,2}-\mu'gd)\lt4\mu'(M_1+M_2)gd\) です。
+<br><b>そのあとの運動</b>　小物体が容器に対して止まると、2 つは一体になって床の上をすべります。床からの動摩擦力 \(\mu'(M_1+M_2)g\) によって、加速度 \(-\mu'g\) で減速して止まります。このとき小物体を容器と一緒に減速させる力は静止摩擦力で、大きさは \(\mu'M_1g\) です。</div>
+<div class="box chui"><b>注意点</b>
+<p>ケ は、2) の カ の符号を変えただけの値ではありません。床からの動摩擦力が加わって、容器の加速度が変わっています。</p>
+<p>コ の式に入れる速さは \(V_0\) ではなく、衝突直前の速さ \(v\) です。衝突までに摩擦で遅くなっています。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：壁 R にぶつかった瞬間に少し止まります。そのあと、下の図で紫色の線が出たら、それが壁 R からの距離 コ です。\(M_2/M_1\) を 2 以上にすると、小物体が止まる前に容器が先に止まり、ただし書きが成り立たなくなります（「設定」の下に表示が出ます）。</div>
+<button class="goto" data-q="q6">この状況にする</button>
+</div></details>
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);c2.fillText(r.t,cx,yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0));cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0-14,CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ================= model =================
+ block (mass M1 = 1) inside a container (mass M2 = r), inner width d. x1,v1: block, x2,v2: container centre (floor frame). u = v1 − v2.
+ mode 1 (q1,q2): no friction. elastic collisions: u -> −u. interval between hits on wall L = 2d/V0.
+ mode 2 (q3,q4): kinetic friction mu between block and container only. a1 = −mu g s, a2 = +mu g s / r (s = sign u).
+   relative acceleration −mu g (1+r)/r · s, total relative path = r V0²/(2 mu g (1+r)).
+ mode 3 (q5,q6): friction also between container and floor (same mu). container at rest until first hit on R (static friction −mu M1 g).
+   after the hit (u<0, v2>0): a1 = +mu g, a2 = −mu g (2+r)/r, relative acceleration 2 mu g (1+r)/r, stop at v²r/(4 mu g (1+r)) from R, v² = V0² − mu g d.
+ piecewise-constant accelerations -> exact event-driven segments. */
+const PI=Math.PI,G=9.8,SLOW=0.6;
+const QS=["q1","q2","q3","q4","q5","q6"];
+const st={q:"q1",r:1.5,V0:4,mu:0.15,d:2,spd:1,cm:0};
+const SL=[
+ ["r","M_2/M_1","容器と小物体の質量の比","",0.5,3,0.1,1,"all"],
+ ["V0","V_0","小物体の初速度","m/s",2,5,0.1,1,"all"],
+ ["mu","μ′","動摩擦係数","",0.05,0.4,0.01,2,"q3 q4 q5 q6"],
+ ["d","d","壁 ‹L› と壁 ‹R› の間の距離","m",1,3,0.1,1,"all"],
+ ["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={v1:"小物体の速度（床に対して）",v2:"容器の速度（床に対して）",u:"小物体の容器に対する相対速度",f:"小物体と容器の間の動摩擦力",F:"容器が床から受ける摩擦力",in:"慣性力（容器とともに動く人から見たとき）",s:"容器から見た道のり",T:"壁 ‹L› との衝突の時間間隔",l:"止まった位置の壁 ‹R› からの距離",A:"容器の加速度（床に対して）",a:"容器から見た小物体の加速度"};
+const cv=mkCv($("#cv"),n=>n?[480,1090]:[1000,560]);
+let S=null,SIM=null;
+const nf=(v,d=2)=>{const s=(+v).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const mode=q=>{q=q||st.q;return q==="q1"||q==="q2"?1:q==="q3"||q==="q4"?2:3};
+function mkSim(md){const r=st.r,V0=st.V0,mu=md===1?0:st.mu,d=st.d,h=d/2,segs=[],ev=[];let t=0,x1=0,v1=V0,x2=0,v2=0,n=0,sP=0,tStick=null,xrStick=null,vStick=null,cstopFirst=false;
+ let Tcap=md===1?h/V0+4.3*d/V0:14;
+ while(t<Tcap-1e-9&&n<120){n++;let u=v1-v2;if(Math.abs(u)<1e-9)u=0;const xr=x1-x2,s=Math.sign(u);let a1=0,a2=0;
+  if(md===2){a1=-mu*G*s;a2=mu*G*s/r}
+  else if(md===3){const s2=Math.abs(v2)<1e-9?0:Math.sign(v2);if(!s2){a2=0;a1=-mu*G*s}else if(!s){a1=a2=-mu*G*s2}else{a1=-mu*G*s;a2=(mu*G*s-mu*(1+r)*G*s2)/r}}
+  const ar=a1-a2;let tau=Tcap-t,type="end";const tryT=(x,ty)=>{if(x>1e-7&&x<tau){tau=x;type=ty}};
+  if(u!==0)[h,-h].forEach(w=>{const c=xr-w,ty=w>0?"R":"L";if(Math.abs(ar)<1e-12)tryT(-c/u,ty);else{const D=u*u-2*ar*c;if(D>=0){const q=Math.sqrt(D);tryT((-u-q)/ar,ty);tryT((-u+q)/ar,ty)}}});
+  if(u!==0&&ar*u<0)tryT(-u/ar,"stick");
+  if(md===3&&Math.abs(v2)>1e-9&&a2*v2<0)tryT(-v2/a2,"cstop");
+  segs.push({t,x1,v1,a1,x2,v2,a2,dur:tau,s0:sP,u0:u,ar});
+  sP+=Math.abs(u*tau+ar*tau*tau/2);x1+=v1*tau+a1*tau*tau/2;v1+=a1*tau;x2+=v2*tau+a2*tau*tau/2;v2+=a2*tau;t+=tau;
+  if(type==="R"||type==="L"){x1=x2+(type==="R"?h:-h);const p1=((1-r)*v1+2*r*v2)/(1+r),p2=(2*v1+(r-1)*v2)/(1+r);ev.push({t,type,v1b:v1,v2b:v2,v1a:p1,v2a:p2});v1=p1;v2=p2}
+  else if(type==="stick"){v1=v2;if(tStick==null){tStick=t;xrStick=x1-x2;vStick=v2}ev.push({t,type});if(md===2||Math.abs(v2)<1e-9){v2=md===2?v2:0;v1=v2;Tcap=Math.min(Tcap,t+1.3)}}
+  else if(type==="cstop"){v2=0;if(tStick==null)cstopFirst=true;ev.push({t,type});if(Math.abs(v1)<1e-9){v1=0;Tcap=Math.min(Tcap,t+1.3)}}
+  else break}
+ const M={mode:md,segs,ev,T:t,r,V0,mu,d,h,tStick,xrStick,vStick,sTot:sP,cstopFirst};
+ let lo=1e9,hi=-1e9,vlo=0,vhi=V0,cl2=0;
+ for(let k=0;k<=240;k++){const a=at(M,M.T*k/240),xg=(a.x1+r*a.x2)/(1+r);lo=Math.min(lo,a.x2-h);hi=Math.max(hi,a.x2+h);vlo=Math.min(vlo,a.v1,a.v2);vhi=Math.max(vhi,a.v1,a.v2);cl2=Math.max(cl2,Math.abs(a.x2-xg)+h)}
+ segs.forEach(g=>{vlo=Math.min(vlo,g.v1,g.v2);vhi=Math.max(vhi,g.v1,g.v2)});
+ M.lo=lo;M.hi=hi;M.vlo=vlo;M.vhi=vhi;M.cw=cl2;
+ const fR=ev.find(e=>e.type==="R"),fL=ev.find(e=>e.type==="L");M.tR=fR?fR.t:null;M.tL=fL?fL.t:null;M.fR=fR;
+ M.nHit=ev.filter(e=>e.type==="R"||e.type==="L").length;
+ return M}
+function at(M,ts){ts=cl(ts,0,M.T);let i=M.segs.length-1;for(let k=0;k<M.segs.length;k++){if(ts<M.segs[k].t+M.segs[k].dur){i=k;break}}
+ const g=M.segs[i],e=Math.min(ts-g.t,g.dur),x1=g.x1+g.v1*e+g.a1*e*e/2,v1=g.v1+g.a1*e,x2=g.x2+g.v2*e+g.a2*e*e/2,v2=g.v2+g.a2*e;
+ let u=v1-v2;if(Math.abs(u)<1e-7)u=0;return{i,g,x1,v1,x2,v2:Math.abs(v2)<1e-7?0:v2,a1:g.a1,a2:g.a2,u,xr:x1-x2,s:g.s0+Math.abs(g.u0*e+g.ar*e*e/2),ts}}
+function cur(){return at(SIM,S.ts)}
+function restart(){SIM=mkSim(mode());S={ts:0,hold:0,held:0};const q=st.q;SIM.pause=q==="q1"||q==="q6"?SIM.tR:q==="q2"?SIM.tL:null}
+function onParam(k){restart()}
+function step(dt){if(!S)return;const M=SIM;if(S.hold>0){S.hold-=dt;return}const t0=S.ts;S.ts+=dt*SLOW;
+ if(M.pause!=null&&!S.held&&t0<M.pause&&S.ts>=M.pause){S.ts=M.pause+1e-4;S.held=1;S.hold=PMODE.h(1)}
+ if(S.ts>M.T+0.8){if(PMODE.c()){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}else restart()}}
+/* ---------- helpers ---------- */
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,r=24,t=70,b=36){return{x:B.x+l,y:B.y+t,w:B.w-l-r,h:B.h-t-b}}
+function hatch(c,x0,x1,y,off,sp=14){line(c,[[x0,y],[x1,y]],CL.ink,2);c.save();c.beginPath();c.rect(x0,y,x1-x0,10);c.clip();const o=((off%sp)+sp)%sp;for(let x=x0-sp+o;x<x1+sp;x+=sp)line(c,[[x,y],[x-8,y+9]],CL.road,1.2);c.restore()}
+function box(c,xL,xR,yb,wh,col){const tw=8;c.fillStyle=alpha(col,.2);c.strokeStyle=col;c.lineWidth=1.8;c.beginPath();c.moveTo(xL-tw,yb-wh);c.lineTo(xL,yb-wh);c.lineTo(xL,yb-tw);c.lineTo(xR,yb-tw);c.lineTo(xR,yb-wh);c.lineTo(xR+tw,yb-wh);c.lineTo(xR+tw,yb);c.lineTo(xL-tw,yb);c.closePath();c.fill();c.stroke()}
+function flash(c,x,y,k){if(k<=0)return;c.strokeStyle=alpha(CL.fr,k);c.lineWidth=2;for(let i=0;i<8;i++){const a=i*PI/4,r0=8+10*(1-k),r1=r0+9;c.beginPath();c.moveTo(x+r0*Math.cos(a),y+r0*Math.sin(a));c.lineTo(x+r1*Math.cos(a),y+r1*Math.sin(a));c.stroke()}}
+const hitK=(M,ts)=>{let k=0,side=0;M.ev.forEach(e=>{if((e.type==="R"||e.type==="L")&&ts>=e.t&&ts<e.t+0.16){k=1-(ts-e.t)/0.16;side=e.type==="R"?1:-1}});return{k,side}};
+/* ---------- upper panel: floor (or centre-of-mass) view ---------- */
+function drawTop(c,B){const M=SIM,s=cur(),r=M.r,h=M.h,cmv=st.cm&&M.mode!==3,xg=(s.x1+r*s.x2)/(1+r),vg=(s.v1+r*s.v2)/(1+r),off=cmv?xg:0,voff=cmv?vg:0;
+ ttl(c,B,cmv?"重心から見た図（重心は一定の速度で動くので、止まって見える）":"床から見た図",M.mode===1?(cmv?"小物体と容器は、重心をはさんで逆向きに動く。衝突のたびに速度の符号だけが変わる":"衝突のたびに速度が入れかわるように変わるが、運動量の和は一定"):M.mode===2?"小物体は減速、容器は加速。相対速度が 0 になると一体で等速":(s.ts<(M.tR||1e9)?"容器は床からの静止摩擦力に支えられて動かない":"衝突のあと：容器は 2 つの摩擦力で減速し、小物体は加速される"));
+ const w0=cmv?-M.cw-0.5:M.lo-0.5,w1=cmv?M.cw+0.5:M.hi+0.5,sc=Math.min((B.w-36)/(w1-w0),110),ox=B.x+(B.w-sc*(w1-w0))/2,X=x=>ox+sc*(x-off-w0),yf=B.y+B.h-52,bw=14,wh=Math.min(78,sc*0.8+30);
+ hatch(c,B.x+8,B.x+B.w-8,yf,-sc*off*1);
+ const k0=Math.ceil((w0+off)),k1=Math.floor(w1+off),stp=sc<34?2:1;for(let k=k0;k<=k1;k++){const x=X(k);if(x<B.x+14||x>B.x+B.w-14)continue;line(c,[[x,yf+12],[x,yf+(k%stp?16:19)]],CL.mute,1.2);if(k%stp===0)txt(c,k+" m",x,yf+29,CL.mute,{m:1,s:11,al:"center"})}
+ txt(c,"床の目盛り",B.x+B.w-12,yf+44,CL.mute,{s:10.5,al:"right"});
+ const xL=X(s.x2-h)-bw/2,xR=X(s.x2+h)+bw/2;box(c,xL,xR,yf,wh,CL.grav);
+ txt(c,"L",xL-4,yf-wh-11,CL.mute,{s:11.5,al:"center",b:1});txt(c,"R",xR+4,yf-wh-11,CL.mute,{s:11.5,al:"center",b:1});
+ const bx=X(s.x1),by=yf-8-bw/2;rect(c,bx-bw/2,by-bw/2,bw,bw,alpha(CL.acc,.55),CL.acc,1.8);
+ const hk=hitK(M,s.ts);if(hk.k>0)flash(c,hk.side>0?xR-bw/2:xL+bw/2,by,hk.k);
+ const gx=X(xg);line(c,[[gx-5,yf-wh-30],[gx+5,yf-wh-20]],CL.mute,1.6);line(c,[[gx-5,yf-wh-20],[gx+5,yf-wh-30]],CL.mute,1.6);txt(c,"重心",gx,yf-wh-42,CL.mute,{s:10.5,al:"center"});
+ const vs=Math.min(13,(B.w*0.2)/M.V0),L1=(s.v1-voff)*vs,L2=(s.v2-voff)*vs;
+ if(Math.abs(L1)>2){karrow(c,"v1",bx,by-16,bx+L1,by-16,CL.acc,2.6);ktag(c,"v1","v₁",bx+L1+(L1>0?6:-6),by-26,CL.acc,{m:1,s:13,al:L1>0?"left":"right"})}
+ if(Math.abs(L2)>2){const x0=(xL+xR)/2,y0=yf-wh-6;karrow(c,"v2",x0,y0,x0+L2,y0,CL.grav,2.6);ktag(c,"v2","v₂",x0+L2+(L2>0?6:-6),y0-10,CL.grav,{m:1,s:13,al:L2>0?"left":"right"})}
+ if(M.mode>1&&s.u!==0){const sg=Math.sign(s.u),Lf=24;karrow(c,"f",bx,by+2,bx-sg*Lf,by+2,CL.fr,3);karrow(c,"f",bx,yf-4,bx+sg*Lf,yf-4,CL.fr,3);if(HL("f")){ktag(c,"f","μ′M₁g",bx-sg*Lf,by+18,CL.fr,{m:1,s:11.5,al:"center"})}}
+ if(M.mode===3){const x0=(xL+xR)/2,Lf=24;if(s.v2!==0){const s2=Math.sign(s.v2);karrow(c,"F",x0,yf+5,x0-s2*Lf*(1+r),yf+5,CL.frc,3);ktag(c,"F","動摩擦力 μ′(M₁＋M₂)g",x0-s2*Lf*(1+r)/2,yf-wh-58,CL.frc,{m:1,s:11.5,al:"center"})}
+  else if(s.u!==0){const sg=Math.sign(s.u);karrow(c,"F",x0,yf+5,x0-sg*Lf,yf+5,CL.frc,3);ktag(c,"F","静止摩擦力（大きさ μ′M₁g）",x0,yf-wh-58,CL.frc,{m:1,s:11.5,al:"center"})}}
+ if(M.mode>1){txt(c,"動摩擦力",B.x+B.w-12,B.y+52,CL.fr,{s:11,al:"right"});line(c,[[B.x+B.w-84,B.y+52],[B.x+B.w-66,B.y+52]],CL.fr,3)}}
+/* ---------- lower panel: container view ---------- */
+function drawBox(c,B){const M=SIM,s=cur(),r=M.r,h=M.h,d=M.d,q=st.q,bw=16,sc=Math.min((B.w-150)/d,150),cx=B.x+B.w/2,X=x=>cx+sc*x,yf=B.y+B.h-64,wh=84;
+ ttl(c,B,"容器とともに動く人から見た図",M.mode===1?"壁は止まって見える。小物体は速さ V₀ のまま、壁の間を往復する":M.mode===2?"動摩擦力と慣性力が同じ向き。壁ではね返っても、同じ割合で減速し続ける":(s.ts<(M.tR||1e9)?"容器は静止しているので、床から見た図と同じ":"動摩擦力と慣性力が、どちらも相対速度と逆向き（右向き）にはたらく"));
+ const xL=X(-h)-bw/2,xR=X(h)+bw/2;box(c,xL,xR,yf,wh,CL.grav);hatch(c,xL-30,xR+30,yf,M.mode===3&&s.v2===0?0:-sc*s.x2);
+ txt(c,"壁 L",xL-4,yf-wh-12,CL.mute,{s:11.5,al:"center",b:1});txt(c,"壁 R",xR+4,yf-wh-12,CL.mute,{s:11.5,al:"center",b:1});
+ line(c,[[X(0),yf-8],[X(0),yf-2]],CL.mute,1.2);
+ dimH(c,X(-h)-bw/2,X(h)+bw/2,yf+18,"d",CL.mute,"none");
+ const bx=X(s.xr),by=yf-8-bw/2;
+ if(M.mode===3&&M.tStick!=null&&s.ts>=M.tStick&&(q==="q6"||HL("l"))){const y=by-30;glow(c,"l",CL.fic);line(c,[[bx,y],[xR-bw/2,y]],CL.fic,W_("l",1.6));[bx,xR-bw/2].forEach(x=>line(c,[[x,y-5],[x,y+5]],CL.fic,W_("l",1.6)));noglow(c);ktag(c,"l","コ ＝ "+nf(h-s.xr,2)+" m",(bx+xR-bw/2)/2,y-13,CL.fic,{m:1,s:12,al:"center"})}
+ rect(c,bx-bw/2,by-bw/2,bw,bw,alpha(CL.acc,.55),CL.acc,1.8);
+ const hk=hitK(M,s.ts);if(hk.k>0)flash(c,hk.side>0?xR-bw/2:xL+bw/2,by,hk.k);
+ const vs=Math.min(15,(B.w*0.24)/M.V0),Lu=s.u*vs;
+ if(Math.abs(Lu)>2){karrow(c,"u",bx,by-20,bx+Lu,by-20,CL.acc,2.8);ktag(c,"u","相対速度",bx+Lu/2,by-34,CL.acc,{s:11.5,al:"center"})}
+ if(M.mode>1&&s.u!==0){const sg=Math.sign(s.u),Lf=22,mg=M.mu*G;karrow(c,"f",bx,by+3,bx-sg*Lf,by+3,CL.fr,3);
+  if(s.a2!==0){const Li=-Lf*s.a2/mg;karrow(c,"in",bx,by-7,bx+Li,by-7,CL.fic,3)}}
+ if(M.mode>1){const lx=B.x+B.w-12;txt(c,"動摩擦力",lx,B.y+52,CL.fr,{s:11,al:"right"});line(c,[[lx-72,B.y+52],[lx-54,B.y+52]],CL.fr,3);txt(c,"慣性力",lx,B.y+70,CL.fic,{s:11,al:"right"});line(c,[[lx-72,B.y+70],[lx-54,B.y+70]],CL.fic,3)}
+ if(M.mode>1){glow(c,"s",CL.fr);noglow(c);ktag(c,"s","容器から見た道のり　"+nf(s.s,2)+" m",B.x+B.w-14,B.y+B.h-14,CL.fr,{m:1,s:12,al:"right"})}
+ else txt(c,"相対速度 "+nf(s.u,2)+" m/s",B.x+B.w-14,B.y+B.h-14,CL.acc,{m:1,s:12,al:"right"})}
+/* ---------- graphs ---------- */
+function tticks(T){const stp=T<=3?0.5:T<=7?1:2,a=[];for(let v=stp;v<T*1.001;v+=stp)a.push([v,String(+v.toFixed(1))]);return a}
+function vticks(lo,hi){const a=[];const stp=(hi-lo)>9?2:1;for(let v=Math.ceil(lo/stp)*stp;v<=hi;v+=stp)if(v!==0)a.push([v,String(v).replace("-","−")]);return a}
+function pV(c,B){const M=SIM,s=cur(),r=M.r;ttl(c,B,"速度と時刻（床から見た速度）");const g=gbox(B,44,34,54,30),lo=Math.min(-0.5,M.vlo*1.15),hi=M.vhi*1.18,
+ P=axes(c,g,[0,M.T],[lo,hi],{xl:"t [s]",yl:"v [m/s]",y0:0,xt:tticks(M.T),yt:vticks(lo,hi)});
+ const p1=[],p2=[],pg=[];M.segs.forEach(sg=>{const e=sg.t+sg.dur,v1e=sg.v1+sg.a1*sg.dur,v2e=sg.v2+sg.a2*sg.dur;p1.push([P.X(sg.t),P.Y(sg.v1)],[P.X(e),P.Y(v1e)]);p2.push([P.X(sg.t),P.Y(sg.v2)],[P.X(e),P.Y(v2e)]);pg.push([P.X(sg.t),P.Y((sg.v1+r*sg.v2)/(1+r))],[P.X(e),P.Y((v1e+r*v2e)/(1+r))])});
+ line(c,pg,CL.mute,1.4,[5,4]);glow(c,"v2",CL.grav);line(c,p2,CL.grav,W_("v2",2.2));noglow(c);glow(c,"v1",CL.acc);line(c,p1,CL.acc,W_("v1",2.2));noglow(c);
+ line(c,[[P.X(s.ts),g.y],[P.X(s.ts),g.y+g.h]],alpha(CL.ink,.45),1,[3,3]);dot(c,P.X(s.ts),P.Y(s.v1),4.5,CL.acc);dot(c,P.X(s.ts),P.Y(s.v2),4.5,CL.grav);
+ const yl=B.y+36;txt(c,"小物体 v₁",B.x+136,yl,CL.acc,{m:1,s:11.5});txt(c,"容器 v₂",B.x+212,yl,CL.grav,{m:1,s:11.5});line(c,[[B.x+276,yl],[B.x+296,yl]],CL.mute,1.4,[5,4]);txt(c,"重心の速度",B.x+301,yl,CL.mute,{s:11})}
+function pU(c,B){const M=SIM,s=cur(),q=st.q;ttl(c,B,"相対速度と時刻（容器から見た小物体の速度）");const g=gbox(B,44,34,54,30),m=M.V0*1.2,
+ P=axes(c,g,[0,M.T],[-m,m],{xl:"t [s]",yl:"相対速度 [m/s]",y0:0,xt:tticks(M.T),yt:vticks(-m,m)});
+ const pu=[];M.segs.forEach(sg=>{const e=sg.t+sg.dur;pu.push([P.X(sg.t),P.Y(sg.u0)],[P.X(e),P.Y(sg.u0+sg.ar*sg.dur)])});
+ if(M.mode>1){c.fillStyle=alpha(CL.fr,HL("s")?.4:.2);M.segs.forEach(sg=>{if(sg.t>=s.ts)return;const e=Math.min(sg.t+sg.dur,s.ts),ue=sg.u0+sg.ar*(e-sg.t);c.beginPath();c.moveTo(P.X(sg.t),P.Y(0));c.lineTo(P.X(sg.t),P.Y(sg.u0));c.lineTo(P.X(e),P.Y(ue));c.lineTo(P.X(e),P.Y(0));c.closePath();c.fill()});txt(c,"ぬった面積 ＝ 容器から見た道のり",B.x+B.w-10,B.y+36,CL.fr,{s:11,al:"right"})}
+ if(M.mode===1&&M.ev.length>=3){const e1=M.ev[1],e3=M.ev[3]||M.ev[M.ev.length-1],y=P.Y(-m*0.88);if(e3&&e3!==e1){glow(c,"T",CL.fr);line(c,[[P.X(e1.t),y],[P.X(e3.t),y]],CL.fr,W_("T",1.6));[e1.t,e3.t].forEach(t=>line(c,[[P.X(t),y-5],[P.X(t),y+5]],CL.fr,W_("T",1.6)));noglow(c);ktag(c,"T","2d/V₀",(P.X(e1.t)+P.X(e3.t))/2,y-12,CL.fr,{m:1,s:12,al:"center"})}}
+ glow(c,"u",CL.acc);line(c,pu,CL.acc,W_("u",2.2));noglow(c);line(c,[[P.X(s.ts),g.y],[P.X(s.ts),g.y+g.h]],alpha(CL.ink,.45),1,[3,3]);dot(c,P.X(s.ts),P.Y(s.u),4.5,CL.acc)}
+function drawAll(){const c=begin(cv),n=cv.narrow;if(!S)restart();const clip=(B,f)=>{c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(B);c.restore()};
+ const A1=n?{x:0,y:0,w:480,h:290}:{x:0,y:0,w:600,h:290},A2=n?{x:0,y:290,w:480,h:280}:{x:0,y:290,w:600,h:270},ya=n?570:560;
+ const G1=n?{x:0,y:ya,w:480,h:260}:{x:600,y:0,w:400,h:280},G2=n?{x:0,y:ya+260,w:480,h:260}:{x:600,y:280,w:400,h:280};
+ if(n)[290,ya,ya+260].forEach(y=>line(c,[[0,y],[480,y]],CL.line,1));else{line(c,[[600,0],[600,560]],CL.line,1);line(c,[[600,280],[1000,280]],CL.line,1);line(c,[[0,290],[600,290]],CL.line,1)}
+ clip(A1,B=>drawTop(c,B));clip(A2,B=>drawBox(c,B));clip(G1,B=>pV(c,B));clip(G2,B=>pU(c,B))}
+/* ---------- live equations ---------- */
+const r=String.raw;
+function eqs0(){const q=st.q,M=SIM||mkSim(mode()),s=S?cur():at(M,0),R=M.r,V0=M.V0,mu=M.mu,g=G;
+ if(q==="q1"){const va=(1-R)/(1+R)*V0,vb=2/(1+R)*V0;return{title:"壁 ‹R› との 1 回目の衝突：運動量保存と、反発係数 1 の式",list:[{t:"M_1"+TK("v1","acc","v_1")+"+M_2"+TK("v2","grav","v_2")+r`=M_1V_0,\quad `+TK("v1","acc","v_1")+"-"+TK("v2","grav","v_2")+r`=-(V_0-0)`,n:""},{t:TK("v1","acc","v_1")+r`=\frac{M_1-M_2}{M_1+M_2}V_0,\quad `+TK("u","acc",r`v_1-v_2`)+"=-V_0",n:`衝突直後：v₁ = ${NS(nf(va,2),"acc")} m/s，v₂ = ${NS(nf(vb,2),"grav")} m/s，相対速度 = ${nf(-V0,2)} m/s`}]}}
+ if(q==="q2")return{title:"弾性衝突のたびに、相対速度は −1 倍になる",list:[{t:TK("u","acc",r`v_1'-v_2'`)+r`=-1\times(v_1-v_2),\quad `+TK("T","fr",r`\text{時間間隔}`)+r`=\frac{2d}{V_0}`,n:`いまの相対速度 = ${NS(nf(s.u,2),"acc")} m/s，2d/V₀ = ${NS(nf(2*M.d/V0,2),"fr")} s`}]};
+ if(q==="q3"){const A=mu*g/R,a=-mu*g*(1+R)/R;return{title:"容器の運動方程式と、容器から見た小物体の運動方程式（右向きが正）",list:[{t:"M_2"+TK("A","grav","A")+"="+TK("f","fr",r`\mu'M_1g`)+r`,\quad M_1`+TK("a","acc","a")+"=-"+TK("f","fr",r`\mu'M_1g`)+"-"+TK("in","fic","M_1A"),n:""},{t:TK("A","grav","A")+r`=\frac{M_1}{M_2}\mu'g,\quad `+TK("a","acc","a")+r`=-\frac{M_1+M_2}{M_2}\mu'g`,n:`A = ${NS(nf(A,2),"grav")} m/s²，a = ${NS(nf(a,2),"acc")} m/s²（はじめの右向きに動いている間）`}]}}
+ if(q==="q4"){const sT=R*V0*V0/(2*mu*g*(1+R));return{title:"容器から見ると、速さは一定の割合で減って 0 になる（道のり s）",list:[{t:r`0^2-V_0^2=2\left(-\frac{M_1+M_2}{M_2}\mu'g\right)`+TK("s","fr","s")+r`\quad\Rightarrow\quad `+TK("s","fr","s")+r`=\frac{M_2V_0^2}{2\mu'(M_1+M_2)g}`,n:`s = ${NS(nf(sT,2),"fr")} m（いま ${nf(s.s,2)} m，壁との衝突 ${M.nHit} 回）`}]}}
+ if(q==="q5")return{title:"容器は静止：水平方向の力のつり合い（右向きが正）",list:[{t:"0="+TK("f","fr",r`\mu'M_1g`)+"+"+TK("F","frc","F")+r`\quad\Rightarrow\quad `+TK("F","frc","F")+r`=-\mu'M_1g`,n:`F = ${NS(nf(-mu*g,2),"frc")} N（M₁ = 1 kg のとき）`}]};
+ const a=2*mu*g*(1+R)/R,v2=V0*V0-mu*g*M.d,l=v2>0?R*v2/(4*mu*g*(1+R)):NaN;
+ return{title:"衝突の直後（右向きが正）：容器の運動方程式と、容器から見た小物体の加速度",list:[{t:"M_2"+TK("A","grav","A")+"=-"+TK("f","fr",r`\mu'M_1g`)+"-"+TK("F","frc",r`\mu'(M_1+M_2)g`)+r`,\quad `+TK("a","acc","a")+r`=\mu'g-`+TK("A","grav","A")+r`=\frac{2(M_1+M_2)}{M_2}\mu'g`,n:`a = ${NS(nf(a,2),"acc")} m/s²`},{t:TK("l","fic",r`\text{距離}`)+r`=\frac{v^2}{2a}=\frac{M_2(V_0^2-\mu'gd)}{4\mu'(M_1+M_2)g}`,n:v2>0?`壁 ‹R› からの距離 = ${NS(nf(l,2),"fic")} m（v = ${nf(Math.sqrt(v2),2)} m/s は衝突直前の速さ）`:"この設定では、小物体は壁 ‹R› に届く前に止まります"}]}}
+function eqs(){const E_=eqs0(),n=cv.narrow;E_.list.forEach(e=>{e.t=e.t.replace(/%%/g,n?"\\\\":"");if(n){e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\");if(e.t.includes("\\\\"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"}});return E_}
+function okAssume(M){if(M.mode!==3)return"";const v2=M.V0*M.V0-M.mu*G*M.d;if(v2<=0)return"この設定では、小物体は壁 ‹R› に届く前に止まります（V₀² ＞ μ′gd が必要）。";
+ if(M.r>=2)return"M₂ ≧ 2M₁ なので、小物体が容器に対して止まる前に容器が床の上で止まります。問題文の「容器は動き続けていた」が成り立つのは M₂ ＜ 2M₁ のときです。";
+ if(M.r*v2/(4*M.mu*G*(1+M.r))>=M.d)return"この設定では、小物体は容器に対して止まる前に壁 ‹L› に届きます。問題文の仮定からはずれています。";return"問題文の仮定（壁 ‹L› に届く前に止まる・そのとき容器はまだ動いている）が成り立っています。"}
+function note(){const m=mode();$("#vw").hidden=m===3;$("#vw").setAttribute("aria-pressed",String(!!st.cm));return m===1?"質量の数値は M₁ ＝ 1 kg としています。M₂/M₁ が 1 より大きいと、小物体は 1 回目の衝突ではね返されます。":m===2?"μ′ を小さくすると、止まるまでに壁と衝突する回数がふえます。":okAssume(SIM||mkSim(3))}
+function readout(){const M=SIM,s=cur(),R=M.r;$("#rnote").textContent="M₁ ＝ 1 kg，g ＝ 9.8 m/s²。速度は右向きが正。";
+ const L=[["時刻 t",nf(s.ts,2)+" s"],["小物体の速度 v₁",nf(s.v1,2)+" m/s"],["容器の速度 v₂",nf(s.v2,2)+" m/s"],["相対速度 v₁ − v₂",nf(s.u,2)+" m/s"],["重心の速度",nf((s.v1+R*s.v2)/(1+R),2)+" m/s",M.mode===3?"床との摩擦があるので一定ではない":"外から水平方向の力を受けないので一定"]];
+ if(M.mode===1)L.push(["壁 ‹L› との衝突の間隔 2d/V₀",nf(2*M.d/M.V0,2)+" s"]);
+ if(M.mode===2)L.push(["容器から見た道のり",nf(s.s,2)+" m","止まるまでの合計 "+nf(M.sTot,2)+" m"],["最後の速度 M₁V₀/(M₁＋M₂)",nf(M.V0/(1+R),2)+" m/s"]);
+ if(M.mode===3)L.push(["小物体の位置（壁 ‹R› からの距離）",nf(M.h-s.xr,2)+" m"],["容器が床から受ける摩擦力",nf(s.v2!==0?-Math.sign(s.v2)*M.mu*(1+R)*G:s.u!==0?-Math.sign(s.u)*M.mu*G:0,2)+" N"]);
+ return L}
+$("#vw").onclick=()=>{st.cm=st.cm?0:1;syncUI()};
+PMODE.onChange(c=>{syncUI()});
+initUI("q1");
+}
+</script>
+</body>
+</html>
