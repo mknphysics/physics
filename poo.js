@@ -11,7 +11,7 @@
 // =============================================
 (function () {
   if (window.PooCurse) return;
-  var KEY = "physics-hp-poo", ID = "poo-curse", DUE = "physics-hp-poo-due", LIMIT = 420000, TID = ID + "-timer", AID = ID + "-alarm", CID = ID + "-count";
+  var KEY = "physics-hp-poo", ID = "poo-curse", DUE = "physics-hp-poo-due", LIMIT = 420000, TID = ID + "-timer", MID = ID + "-mission", AID = ID + "-alarm", CID = ID + "-count";
   var SVG = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">' +
     '<path d="M4.2 17.4c-1.6 0-2.2-1.9-.8-2.7-.9-1.5.4-3 1.9-2.6-.3-1.6 1.1-2.6 2.5-2.2.1-1.3 1.2-2.3 2.6-2.8.6-.2.7.6.4 1-.4.5-.2 1 .4 1.1 1.6.2 2.6 1.3 2.5 2.6 1.5-.2 2.6 1 2.2 2.4 1.4.6 1.2 3.2-.9 3.2z" fill="#8a5a2b"/>' +
     '<path d="M5 14.6q5 1.3 10 0M5.8 12.2q4.2 1 8.4 0" stroke="#6b4220" stroke-width=".7" fill="none" stroke-linecap="round"/>' +
@@ -87,6 +87,8 @@
     "@keyframes pcdrip{0%{height:3px;translate:0 0;opacity:1}68%{height:15px;translate:0 0;opacity:1}100%{height:12px;translate:0 26px;opacity:0}}" +
     // 時計はずっとバクバク脈打つ。のこりが少ないほど大きく速く（--a ふくらむ大きさ、--d 1回の長さ。clock() が決める）
     "@media (prefers-reduced-motion:no-preference){#" + TID + "{transform-origin:50% 50%;animation:pctick var(--d,1.4s) ease-in-out infinite}}" +
+    // 時計の下のミッション（張り紙ふう）
+    "#" + MID + "{position:fixed;top:62px;left:0;right:0;margin:0 auto;width:max-content;transform:rotate(-2deg);z-index:2147483000;pointer-events:none;max-width:92vw;box-sizing:border-box;padding:7px 18px;background:#f3e3c3;border:2px solid #6b3b17;border-radius:3px;color:#a3110b;font:900 clamp(12px,3.9vw,16px)/1.3 'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif;letter-spacing:.03em;text-align:center;box-shadow:0 4px 0 #6b3b17,0 8px 18px rgba(0,0,0,.35)}" +
     "#" + AID + "{position:fixed;inset:0;z-index:2147482999;pointer-events:none;box-shadow:inset 0 0 90px 12px rgba(229,72,77,.62);opacity:.6}" +
     "#" + CID + "{position:fixed;inset:0;z-index:2147483000;pointer-events:none;display:flex;align-items:center;justify-content:center;font:900 min(64vw,54vh)/1 Inter,system-ui,sans-serif;color:rgba(214,36,36,.36);-webkit-text-stroke:2px rgba(255,255,255,.4)}" +
     "#" + CID + " b{display:block}" +
@@ -271,9 +273,15 @@
   function due() { try { var d = JSON.parse(localStorage.getItem(DUE) || "null"); return d && d.t ? d : null; } catch (e) { return null; } }
   function clock() {
     var d = has() && due(), t = document.getElementById(TID);
-    if (!d) { if (t) t.parentNode.removeChild(t); fx(AID, false); fx(CID, false); if (tick) { clearInterval(tick); tick = null; } return; }
+    var m = document.getElementById(MID);
+    if (!d) { if (t) t.parentNode.removeChild(t); if (m) m.parentNode.removeChild(m); fx(AID, false); fx(CID, false); if (tick) { clearInterval(tick); tick = null; } return; }
     css();
-    if (!t) { t = document.createElement("div"); t.id = TID; t.setAttribute("aria-hidden", "true"); var en = false; try { en = localStorage.getItem("physics-hp-lang") === "en"; } catch (e) {} t.innerHTML = "<i></i><em>" + (d.k === "eiken-2-v1" ? (en ? "FOREST<br>WIPEOUT IN" : "森<br>全滅まで") : d.k === "eiken-1-v1" ? (en ? "NIGHT SKY<br>WIPEOUT IN" : "夜空<br>全滅まで") : en ? "GARDEN<br>WIPEOUT IN" : "花畑<br>全滅まで") + "</em><b></b>"; document.documentElement.appendChild(t); }
+    if (!t) { t = document.createElement("div"); t.id = TID; t.setAttribute("aria-hidden", "true"); var en = false; try { en = localStorage.getItem("physics-hp-lang") === "en"; } catch (e) {} t.innerHTML = "<i></i><em>" + (d.k === "eiken-2-v1" ? (en ? "FOREST<br>WIPEOUT IN" : "森<br>全滅まで") : (d.k === "eiken-1-v1" || d.k === "eiken-yshk-v1") ? (en ? "NIGHT SKY<br>WIPEOUT IN" : "夜空<br>全滅まで") : en ? "GARDEN<br>WIPEOUT IN" : "花畑<br>全滅まで") + "</em><b></b>"; document.documentElement.appendChild(t); }
+    if (!m) {   // ミッション：その級の花畑（森・夜空）を1つ完成させてうんちを流せ
+      m = document.createElement("div"); m.id = MID; m.setAttribute("aria-hidden", "true"); var en2 = false; try { en2 = localStorage.getItem("physics-hp-lang") === "en"; } catch (e) {}
+      var u = d.k === "eiken-2-v1" ? ["森", "forest"] : (d.k === "eiken-1-v1" || d.k === "eiken-yshk-v1") ? ["夜空", "night sky"] : ["花畑", "garden"];
+      m.textContent = en2 ? "Complete one " + u[1] + " and flush the poop!" : u[0] + "を1つ完成させて、うんちを流せ！"; document.documentElement.appendChild(m);
+    }
     var left = Math.max(0, Math.ceil((d.t + (d.L > 0 ? d.L : LIMIT) - Date.now()) / 1000)), tx = Math.floor(left / 60) + ":" + ("0" + left % 60).slice(-2);
     if (t.lastChild.textContent !== tx) t.lastChild.textContent = tx;
     var hot = left <= 60 ? "hot" : ""; if (t.className !== hot) t.className = hot;
