@@ -3,7 +3,7 @@
 //   ゲームのホームに小さく出し、正解でレベルが上がったら「レベルアップ！」を出す
 (function () {
   var XP = { "eiken-2-v1": 3, "eiken-pre1-v1": 7, "eiken-1-v1": 20, "eiken-yshk-v1": 30 };
-  var STEP = 15;   // Lv.1→2 は 15、Lv.2→3 は 30 …
+  var STEP = 10;   // Lv.1→2 は 10、Lv.2→3 は 20 …（今のレベル × 10）
   function total() {
     var sum = 0;
     Object.keys(XP).forEach(function (k) {
