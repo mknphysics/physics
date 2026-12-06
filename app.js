@@ -550,11 +550,18 @@ function examTables(uni, inUni, exams, stageSel, subject, base) {
   const hasLate = inUni.some(isLate) || !!st;
   const late = hasLate && stageSel === "後期";
   const lateTo = late && st && st.lateTo ? st.lateTo : null;
-  const stages = [["", "", (i) => !hasLate || isLate(i) === late]];
+  // 学部などで分ける大学（config.js の examTable.groups）：タグに学部名。タグがない問題は最初の学部に入る
+  const groups = (!subject && (cfg.groups || {})[uni]) || null;
+  const gNames = groups ? groups.map((g) => g[0]) : [];
+  const gSel = gNames.includes(stageSel) ? stageSel : gNames[0];
+  const gOf = (i) => gNames.find((g) => i.tagList.includes(g)) || gNames[0];
+  const stages = [["", "", (i) => (!hasLate || isLate(i) === late) && (!groups || gOf(i) === gSel)]];
   // 前期・後期のある大学は、ボタンで切りかえる（#exams/大学名/後期）
   base = `${base || "#exams"}/${encodeURIComponent(uni)}`;
   const stageBtns = hasLate ? `<div class="tag-filter xt-stage">${[["前期", "First round", base], ["後期", "Second round", base + "/" + encodeURIComponent("後期")]].map(([ja, en, h]) =>
     `<button class="subtab" aria-pressed="${(ja === "後期") === late}" data-href="${h}">${L(ja, en)}</button>`).join("")}${st && st.note ? `<span class="xt-note">${esc(L(st.note, st.noteEn || st.note))}</span>` : ""}</div>` : "";
+  const groupBtns = groups ? `<div class="tag-filter xt-stage">${groups.map(([ja, en], k) =>
+    `<button class="subtab" aria-pressed="${ja === gSel}" data-href="${k ? base + "/" + encodeURIComponent(ja) : base}">${L(ja, en || ja)}</button>`).join("")}</div>` : "";
   const short = (i) => { const t = tx(i, "title"); const k = t.search(/[：:]/); return k > 0 ? t.slice(0, k) : t; };
   const cell = (i) => {
     const link = i.linkList[0] && linksOf(i)[0];
@@ -567,7 +574,7 @@ function examTables(uni, inUni, exams, stageSel, subject, base) {
       : `<button class="xt-item" type="button" data-item="${i.order}" title="${title}">${inner}</button>`;
   };
   const yrHref = (y) => `${base}/${encodeURIComponent(y)}`;
-  return stageBtns + stages.map(([st, stEn, pick]) => {
+  return stageBtns + groupBtns + stages.map(([st, stEn, pick]) => {
     const list = inUni.filter(pick);
     const have = nums(list);
     const years = [];

@@ -36,6 +36,11 @@ const CONFIG = {
   examTable: {
     from: 2015,
     ranges: { "センター試験": { to: 2020 }, "共通テスト": { from: 2021 } },
+    // 学部などで分ける大学：[ボタンの名前, 英語]。問題のタグに学部名を書く（書いていない問題は最初のボタンに入る）
+    groups: {
+      "慶應義塾大学": [["理工学部", "Science and Technology"], ["医学部", "Medicine"]],
+      "早稲田大学": [["理工学部", "Science and Engineering"], ["教育学部", "Education"]],
+    },
     // 前期・後期のボタンを出す大学（シートに「後期」タグの問題がある大学は自動で出ます）
     // lateTo：後期試験があった最後の年。note：ボタンの横に出る一言
     stages: {
