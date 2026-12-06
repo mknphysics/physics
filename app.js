@@ -326,6 +326,13 @@ function route() {
   bindCards(view);
   const heroAnim = view.querySelector(".hero-anim");
   if (heroAnim && typeof HeroAnim !== "undefined") HeroAnim.mount(heroAnim);
+  // 大学のタブが横にはみ出しているとき、選んだ大学が見えるところまで送る
+  const tabOn = view.querySelector('.tabs .tab[aria-selected="true"]');
+  if (tabOn && tabOn.parentElement.scrollWidth > tabOn.parentElement.clientWidth) {
+    const bar = tabOn.parentElement;
+    const a = tabOn.getBoundingClientRect(), b = bar.getBoundingClientRect();
+    bar.scrollLeft += (a.left + a.width / 2) - (b.left + b.width / 2);
+  }
   const ys = $("year-select");
   if (ys) ys.addEventListener("change", () => {
     const u = ys.dataset.uni, y = ys.value;
@@ -512,7 +519,56 @@ function pageHead(eyebrow, title, text, crumb, side) {
 }
 
 // ---------- 過去問研究 ----------
-// #exams / #exams/大学名 / #exams/大学名/年
+// 大学ごとの出題一覧表：年度（新しい年が上）× 分野。マスには大問番号・題名・図。
+// サイトにまだない年度は「まだ」。後期のある大学は前期・後期で表を分ける。
+// 年度の範囲は config.js の examTable（ふだんは 2015年〜いちばん新しい年。それより古い年はある年だけ）
+function examTables(uni, inUni, exams) {
+  const cfg = CONFIG.examTable || {};
+  const r = (cfg.ranges || {})[uni] || {};
+  const nums = (list) => list.map((i) => parseInt(i.year)).filter((n) => n > 0);
+  const latest = Math.max(...nums(exams), 0);
+  const to = r.to || latest, from = r.from || cfg.from || 2015;
+  const qOf = (i) => { const t = i.tagList.find((x) => /^第\s*\d+\s*問$/.test(x)); return t ? +t.replace(/\D/g, "") : 0; };
+  const cols = [...CONFIG.categories];
+  for (const i of inUni) if (i.category && !cols.includes(i.category)) cols.push(i.category);
+  const isLate = (i) => i.tagList.includes("後期");
+  const stages = inUni.some(isLate) ? [["前期", "First-round exam", (i) => !isLate(i)], ["後期", "Second-round exam", isLate]] : [["", "", () => true]];
+  const short = (i) => { const t = tx(i, "title"); const k = t.search(/[：:]/); return k > 0 ? t.slice(0, k) : t; };
+  const cell = (i) => {
+    const link = i.linkList[0] && linksOf(i)[0];
+    const q = qOf(i);
+    const inner = `<span class="xt-head">${q ? `<b class="xt-q">${q}</b>` : ""}<span class="xt-name">${esc(short(i))}</span></span>
+      ${i.image ? `<img loading="lazy" alt="" src="${esc(imageUrl(i.image))}">` : ""}`;
+    const title = esc(tx(i, "title"));
+    return link
+      ? `<a class="xt-item" href="${esc(link.url)}" title="${title}">${inner}</a>`
+      : `<button class="xt-item" type="button" data-item="${i.order}" title="${title}">${inner}</button>`;
+  };
+  const yrHref = (y) => `#exams/${encodeURIComponent(uni)}/${encodeURIComponent(y)}`;
+  return stages.map(([st, stEn, pick]) => {
+    const list = inUni.filter(pick);
+    const have = nums(list);
+    const years = [];
+    for (let y = to; y >= from; y--) years.push(y);
+    for (const y of [...new Set(have)].sort((a, b) => b - a)) if (!years.includes(y)) years.push(y);
+    years.sort((a, b) => b - a);
+    const rows = years.map((y) => {
+      const inYear = list.filter((i) => parseInt(i.year) === y);
+      if (!inYear.length) return `<tr class="xt-none"><th scope="row">${y}</th><td colspan="${cols.length}">${L("まだ", "Not yet")}</td></tr>`;
+      return `<tr><th scope="row"><a href="${yrHref(y)}">${y}</a></th>${cols.map((c) =>
+        `<td style="--c:${COLORS[c] || "#64748b"}">${inYear.filter((i) => i.category === c).sort((a, b) => qOf(a) - qOf(b)).map(cell).join("")}</td>`).join("")}</tr>`;
+    }).join("");
+    return `<div class="xt-block">
+      ${st ? `<h3 class="year-label">${L(st, stEn)}</h3>` : ""}
+      <div class="xt-scroll"><table class="xt">
+        <thead><tr><th scope="col">${L("年度", "Year")}</th>${cols.map((c) => `<th scope="col" style="--c:${COLORS[c] || "#64748b"}">${esc(catName(c))}</th>`).join("")}</tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </div>`;
+  }).join("");
+}
+
+// #exams / #exams/大学名（出題一覧表） / #exams/大学名/年
 function examsPage(arg) {
   const exams = data.items.filter((i) => i.isExam);
   const uniOf = (i) => i.university || "その他";
@@ -536,12 +592,20 @@ function examsPage(arg) {
   const yearTabs = years.length ? `<div class="year-picker">
     <label for="year-select">${L("表示年：", "Year:")}</label>
     <select id="year-select" data-uni="${esc(uni)}">
-      <option value="">${L("すべて", "All")}</option>
+      <option value="">${uni ? L("一覧表", "Overview") : L("すべて", "All")}</option>
       ${years.map((y) => `<option value="${esc(y)}"${y === year ? " selected" : ""}>${esc(y === "年なし" ? yearName(y) : y)}</option>`).join("")}
     </select>
-    ${L("<span>年</span>", "")}
+    ${year || !uni ? L("<span>年</span>", "") : ""}
     <span class="count">${L(`${list.length} 問`, `${list.length} problem${list.length === 1 ? "" : "s"}`)}</span>
   </div>` : "";
+
+  // 大学を選んで年を選んでいないとき → 出題一覧表（年度 × 分野）
+  if (uni && !year) {
+    return pageHead("Past Exams", L(...NAV_TEXT.exams)) + `
+  <section class="section"><div class="wrap">
+    ${loadingOr(`<div class="tabs" role="tablist">${uniTabs}</div>${yearTabs}${examTables(uni, inUni, exams)}`)}
+  </div></section>`;
+  }
 
   // 年ごとにまとめる（新しい年が上）
   const groups = years.filter((y) => !year || y === year).map((y) => `
