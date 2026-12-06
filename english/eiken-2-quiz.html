@@ -240,6 +240,10 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .dlgbox p{margin:0 0 6px;font-size:.9rem;line-height:1.7}
 .dlgbox p.sub{color:var(--sub);font-size:.82rem}
 .dlgb{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pvlist{list-style:none;margin:8px 0 4px;padding:0;max-height:min(52vh,420px);overflow-y:auto;border-top:1px solid var(--line)}
+.pvlist li{display:flex;gap:10px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line);font-size:.88rem;line-height:1.45}
+.pvlist b{flex:0 0 auto;min-width:7.5em;font-weight:700}
+.pvlist span{color:var(--sub);font-size:.82rem}
 .dlgb .btn{flex:1 1 130px}
 .btn.danger{border-color:var(--ng);background:var(--ng);color:#fff}
 .btn.danger:disabled{opacity:.45}
@@ -1315,6 +1319,23 @@ function ask(title, lines, yesLabel, yes, alt) {
   if (yes) setTimeout(function () { var y = d.querySelector('[data-ask="yes"]'); if (y) y.disabled = false; }, 700);
 }
 document.addEventListener("keydown", function (ev) { if (askEl && ev.key === "Escape") closeAsk(); });
+// 森を押したとき：すぐ始めずに、出てくる単語と簡単な意味を見せて「はい／いいえ」で聞く
+function preview(sid, list, play) {
+  closeAsk();
+  askBack = document.activeElement;
+  var d = askEl = document.createElement("div"); d.className = "dlg"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-labelledby", "askT");
+  d.innerHTML = '<div class="dlgbox"><h3 id="askT">' + T("森 " + (sid + 1), "Forest " + (sid + 1)) + "</h3>" +
+    '<ul class="pvlist">' + list.map(function (e) { return "<li><b>" + esc(e.w) + "</b><span>" + esc(label(e)) + "</span></li>"; }).join("") + "</ul>" +
+    "<p>" + T("この森で出てくる単語です。プレイしますか？", "These words are in this forest. Play?") + "</p>" +
+    '<div class="dlgb"><button type="button" class="btn" data-ask="no">' + T("いいえ", "No") + '</button><button type="button" class="btn primary" data-ask="yes">' + T("はい", "Yes") + "</button></div></div>";
+  d.addEventListener("click", function (ev) {
+    var t = ev.target.closest ? ev.target.closest("button") : null;
+    if (ev.target === d || (t && t.dataset.ask === "no")) return closeAsk();
+    if (t && t.dataset.ask === "yes") { closeAsk(); play(); }
+  });
+  document.body.appendChild(d);
+  d.querySelector('[data-ask="yes"]').focus();
+}
 // kind = "set"（1つの森）、"lv"（1つの Level）、"all"（すべて）。id は森の番号（0 から）か Level の番号（0 から）
 function askReset(kind, id) {
   var list = kind === "set" ? setList(id) : kind === "lv" ? lvList(id) : entries;
@@ -1355,7 +1376,7 @@ app.addEventListener("click", function (ev) {
   }
   if (t.dataset.set) {   // 森：まだフクロウになっていない単語だけを出す。ぜんぶフクロウなら、リセットするかどうかを聞く
     var sid = +t.dataset.set, rest = todo(pool(setList(sid)));
-    if (rest.length) { start(shuffle(rest), "fixed"); round.set = sid; return; }
+    if (rest.length) return preview(sid, rest, function () { start(shuffle(rest), "fixed"); round.set = sid; });
     if (!pool(setList(sid)).length) return ask(T("森 " + (sid + 1) + " の空所テストは準備中です", "Fill-in-the-blank questions for forest " + (sid + 1) + " are not ready yet"), [T("いまは「問題の形」を「意味を選ぶ」にすると練習できます。", "Switch the question type to \"Choose the meaning\" to practice this forest.")]);
     return ask(T("森 " + (sid + 1) + " は完成しています", "Forest " + (sid + 1) + " is complete"),
       [T("フクロウになった単語は出題されません。", "Words that have become owls are not asked again."), T("リセットせずにプレイすると、森はそのままで練習できます。", "Play without resetting to practice and keep the forest as it is.")],
@@ -2107,7 +2128,7 @@ pooDoomCheck(); rushSync(); setInterval(function () { pooDoomCheck(); rushSync()
 })();
 </script>
 <script src="../online.js?v=1"></script>
-<script src="eiken-2-xref.js?v=351a750c"></script>
+<script src="eiken-2-xref.js?v=649103d6"></script>
 <script src="eiken-links.js?v=7"></script>
 </body>
 </html>
