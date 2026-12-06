@@ -313,7 +313,7 @@ function route() {
   document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === page));
   const view = $("view");
   if (page === "exams") view.innerHTML = examsPage(arg);
-  else if (page === "anime" && arg) view.innerHTML = animeCategoryPage(arg);
+  else if (page === "anime" && arg) { view.innerHTML = animeCategoryPage(arg); bindAnimeFilters(view); }
   else if (page === "anime") view.innerHTML = animePage();
   else if (page === "ask" && arg === "answers") { view.innerHTML = answersPage(); loadAnswers(); }
   else if (page === "ask") { view.innerHTML = askPage(); bindAsk(); }
@@ -340,7 +340,8 @@ function route() {
   });
   showLastUpdated();
   applyDiaryGlow();
-  if (!route.first) route.first = true; else window.scrollTo({ top: 0 });
+  // 絞りこみのボタンを押したときは、その場の位置のまま（上まで戻さない）
+  if (!route.first) route.first = true; else if (route.keep) route.keep = false; else window.scrollTo({ top: 0 });
 }
 
 function loadingOr(html) {
@@ -651,27 +652,95 @@ function animePage() {
   </div></section>`;
 }
 
-// #anime/分野 / #anime/分野/タグ
+// #anime/分野 / #anime/分野/タグ/タグ/…（学年・大学・年度・内容のタグを1つずつまで組み合わせる）
+// タグは名前で4つの組に分ける。第○問・後期・学部などは絞りこみに出さない（カードには出る）
+// （ページを開いてすぐ route() が動くので、ここは const/let にしない）
+var animeMoreOpen = false;
+function animeTagGroup(t) {
+  if (/^第\s*\d+\s*問$|^(前期|中期|後期|本試|追試)$|学部$/.test(t)) return "";
+  if (/^(中|高)\s*[0-9０-９一二三]$|^物理(基礎)?$|^理科\s*[0-9０-９]$/.test(t)) return "grade";
+  if (/^\d{4}\s*年(度)?$/.test(t)) return "year";
+  if (/大学$|大学校$|センター試験|共通テスト/.test(t)) return "uni";
+  return "topic";
+}
+function animeFacetTags(i) {
+  const t = [...i.tagList];
+  if (i.university && !t.some((x) => animeTagGroup(x) === "uni")) t.push(i.university);
+  if (i.year && !t.some((x) => animeTagGroup(x) === "year")) t.push(String(i.year).replace(/年?$/, "年"));
+  return t;
+}
 function animeCategoryPage(arg) {
-  const [name, selTag = ""] = arg.split("/");
+  const [name, ...selTags] = arg.split("/");
   const cats = animeCategories();
   const c = cats.find((x) => x.name === name) || { name, color: "#64748b", icon: ICONS.other, items: [] };
-  const others = cats.filter((x) => x.name !== name);
-  const tags = [...new Set(c.items.flatMap((i) => i.tagList))];
-  const tag = tags.includes(selTag) ? selTag : "";
-  const list = c.items.filter((i) => !tag || i.tagList.includes(tag));
+  const GROUPS = ["grade", "uni", "year", "topic"];
+  const facet = new Map(c.items.map((i) => [i, animeFacetTags(i)]));
+  const all = [...new Set(c.items.flatMap((i) => facet.get(i)))];
+  const sel = {};
+  for (const t of selTags) { const g = animeTagGroup(t); if (g && all.includes(t) && !sel[g]) sel[g] = t; }
   const base = "#anime/" + encodeURIComponent(c.name);
-  const chips = tags.length ? `<div class="tag-filter">${["", ...tags].map((t) =>
-    `<button class="subtab" aria-pressed="${t === tag}" data-href="${t ? base + "/" + encodeURIComponent(t) : base}">${esc(t ? tagName(t) : L("すべて", "All"))}<span class="count">${t ? c.items.filter((i) => i.tagList.includes(t)).length : c.items.length}</span></button>`
-  ).join("")}</div>` : "";
+  const href = (s) => base + GROUPS.filter((g) => s[g]).map((g) => "/" + encodeURIComponent(s[g])).join("");
+  const with_ = (g, t) => { const s = { ...sel }; if (t) s[g] = t; else delete s[g]; return href(s); };
+  const pass = (i, skip) => GROUPS.every((g) => g === skip || !sel[g] || facet.get(i).includes(sel[g]));
+  const list = c.items.filter((i) => pass(i));
+  // その組だけ外したときの数（ほかの組の選択はそのまま）
+  const countIn = (g, t) => c.items.filter((i) => pass(i, g) && facet.get(i).includes(t)).length;
+  const firstSeen = (t) => all.indexOf(t);
+  const groupTags = (g) => all.filter((t) => animeTagGroup(t) === g)
+    .map((t) => ({ t, n: countIn(g, t) })).filter((x) => x.n || x.t === sel[g]);
+  const chip = (g, x, cls = "") => `<button class="subtab${cls}" aria-pressed="${x.t === sel[g]}" data-keep data-href="${x.t === sel[g] ? with_(g, "") : with_(g, x.t)}">${esc(tagName(x.t))}<span class="count">${x.n}</span></button>`;
+
+  const fields = `<nav class="field-bar" aria-label="${L("分野", "Fields")}">${cats.map((x) =>
+    `<a class="field-btn" style="--c:${x.color}" href="#anime/${encodeURIComponent(x.name)}"${x.name === c.name ? ' aria-current="page"' : ""}><span class="field-icon">${x.icon}</span>${esc(catName(x.name))}<span class="count">${x.items.length}</span></a>`
+  ).join("")}</nav>`;
+
+  const grades = groupTags("grade");
+  const unis = groupTags("uni").sort((a, b) => b.n - a.n || firstSeen(a.t) - firstSeen(b.t));
+  const years = groupTags("year").sort((a, b) => parseInt(b.t) - parseInt(a.t));
+  const select = (g, items, allLabel) => items.length ? `<select class="anime-select" data-group="${g}" aria-label="${esc(allLabel)}"${sel[g] ? ' data-on' : ""}>
+      <option value="${esc(with_(g, ""))}">${esc(allLabel)}</option>
+      ${items.map((x) => `<option value="${esc(with_(g, x.t))}"${x.t === sel[g] ? " selected" : ""}>${esc(tagName(x.t))}（${x.n}）</option>`).join("")}
+    </select>` : "";
+  const small = grades.length || unis.length || years.length ? `<div class="anime-small">
+      ${grades.map((x) => chip("grade", x, " mini")).join("")}
+      <span class="anime-selects">${select("uni", unis, L("すべての大学", "All universities"))}${select("year", years, L("すべての年度", "All years"))}</span>
+    </div>` : "";
+
+  const topics = groupTags("topic").sort((a, b) => b.n - a.n || firstSeen(a.t) - firstSeen(b.t));
+  const MORE_N = 14, MORE_N_SM = 8;   // 内容のタグは、多いものからこの数だけ先に見せて、残りは「もっと見る」（スマホは8）
+  const shown = topics.slice(0, MORE_N);
+  const hidden = topics.slice(MORE_N);
+  // 選んでいるタグが「もっと見る」の中なら、前に出しておく
+  const selHidden = hidden.find((x) => x.t === sel.topic);
+  if (selHidden) { shown.push(selHidden); hidden.splice(hidden.indexOf(selHidden), 1); }
+  const topicRow = topics.length ? `<div class="tag-filter anime-topics${animeMoreOpen ? " open" : ""}">
+      <button class="subtab" aria-pressed="${!sel.topic}" data-keep data-href="${with_("topic", "")}">${L("すべて", "All")}<span class="count">${c.items.filter((i) => pass(i, "topic")).length}</span></button>
+      ${shown.map((x, k) => chip("topic", x, k >= MORE_N_SM ? " more-sm" : "")).join("")}
+      ${hidden.map((x) => chip("topic", x, " more-tag")).join("")}
+      ${shown.length > MORE_N_SM || hidden.length ? `<button class="subtab more-btn${hidden.length ? "" : " sm-only"}" type="button" aria-expanded="${animeMoreOpen}" data-more-open="${L("閉じる", "Less")}" data-more-closed="${L("もっと見る", "More")}">${animeMoreOpen ? L("閉じる", "Less") : L("もっと見る", "More")}</button>` : ""}
+    </div>` : "";
+
   return pageHead("Animations", catName(c.name), "", { href: "#anime", label: L(...NAV_TEXT.anime) }) + `
   <section class="section"><div class="wrap">
+    ${fields}
     ${loadingOr(c.items.length
-      ? `${chips}<div class="grid">${list.map((i) => card(i)).join("")}</div>`
+      ? `<div class="anime-filters">${small}${topicRow}</div>
+         ${list.length ? `<div class="grid">${list.map((i) => card(i)).join("")}</div>`
+           : `<p class="empty">${L("あてはまるアニメーションがありません。", "No matching animations.")}</p>`}`
       : `<p class="empty">${L(`「${esc(c.name)}」のアニメーションはまだありません。`, `No animations in ${esc(catName(c.name))} yet.`)}</p>`)}
-    <div class="section-title" style="margin-top:56px"><h2>${L("ほかの分野", "Other fields")}</h2></div>
-    <div class="cats">${others.map((x) => catTile(x, true)).join("")}</div>
   </div></section>`;
+}
+function bindAnimeFilters(root) {
+  root.querySelectorAll(".anime-select").forEach((s) => {
+    s.onchange = () => { route.keep = true; location.hash = s.value; };
+  });
+  const more = root.querySelector(".anime-topics .more-btn");
+  if (more) more.onclick = () => {
+    animeMoreOpen = !animeMoreOpen;
+    more.closest(".anime-topics").classList.toggle("open", animeMoreOpen);
+    more.setAttribute("aria-expanded", animeMoreOpen);
+    more.textContent = animeMoreOpen ? more.dataset.moreOpen : more.dataset.moreClosed;
+  };
 }
 
 // ---------- その他（物理以外の教科のストック） ----------
@@ -1007,7 +1076,11 @@ function bindCards(root) {
     el.onclick = () => openModal(data.items.find((i) => i.order === +el.dataset.item));
   });
   root.querySelectorAll("[data-href]").forEach((el) => {
-    el.onclick = () => { location.hash = el.dataset.href.replace(/\/$/, ""); };
+    el.onclick = () => {
+      const h = el.dataset.href.replace(/\/$/, "");
+      if ("keep" in el.dataset && location.hash !== h) route.keep = true;
+      location.hash = h;
+    };
   });
 }
 
