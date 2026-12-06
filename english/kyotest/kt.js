@@ -42,7 +42,7 @@
     if (q.steps && q.steps.length) h += `${H("Steps", "解く手順")}<ol class="st">${q.steps.map((x) => `<li>${T(x)}</li>`).join("")}</ol>`;
     h += `${H("Evidence", "解答の根拠")}<p>${T(q.why)}</p>`;
     const ps = q.g.map((id) => gq[id]).filter((g) => g && g.p);
-    if (ps.length) h += `${H("Sentence structure", "文の組み立て")}${ps.map((g) => `<p class="parse">${g.p.split("|").map((t) => { const k = t.indexOf(":"); const r = t.slice(0, k), w = t.slice(k + 1); return `<span class="pr r${esc(r.replace(/[^A-Za-z]/g, ""))}"><i>${esc(r)}</i>${esc(w)}</span>`; }).join(" ")}</p>`).join("")}<p class="legend">S subject 主語 ・ V verb 動詞 ・ O object 目的語 ・ C complement 補語 ・ M modifier 修飾（いつ・どこ・なぜ） ・ X connector つなぎ ・ 真S real subject 本当の主語（it は形だけ）</p>`;
+    if (ps.length) h += `<div class="svoc">${H("Sentence structure", "文の組み立て")}${ps.map((g) => `<p class="parse">${g.p.split("|").map((t) => { const k = t.indexOf(":"); const r = t.slice(0, k), w = t.slice(k + 1); return `<span class="pr r${esc(r.replace(/[^A-Za-z]/g, ""))}"><i>${esc(r)}</i>${esc(w)}</span>`; }).join(" ")}</p>`).join("")}<p class="legend">S subject 主語 ・ V verb 動詞 ・ O object 目的語 ・ C complement 補語 ・ M modifier 修飾（いつ・どこ・なぜ） ・ X connector つなぎ ・ 真S real subject 本当の主語（it は形だけ）</p></div>`;
     if (q.para && q.para.length) h += `${H("Paraphrase", "言いかえ")}<ul class="para2">${q.para.map(([a, b]) => `<li><span class="en">${esc(a)}</span><span class="ar">→</span><span class="en ok">${esc(b)}</span></li>`).join("")}</ul>`;
     if (q.ch && q.ch.length) h += `${H("About the choices", "選択肢について")}<ul class="ch">${q.ch.map(([m, t, c]) => `<li><b>${esc(m)}</b>${t ? trap(t) : ""}${T(c)}</li>`).join("")}</ul>`;
     if (q.miss) h += `${H("Why people get it wrong", "ひっかかる人の考え方")}<p>${T(q.miss)}</p>`;
@@ -54,7 +54,7 @@
     <a class="back" href="../../#past/%E8%8B%B1%E8%AA%9E/%E5%85%B1%E9%80%9A%E3%83%86%E3%82%B9%E3%83%88">← 共通テスト 英語</a>
     <p class="crumb">共通テスト ${K.year} リーディング</p>
     <h1>第${K.q}問　${esc(K.title)}</h1>
-    <p class="lead"><span class="he">Tap a question, and the evidence will shine in the text.<br></span><span class="sub he">英文を押すと日本語訳が出ます。</span> <button class="jaall" type="button">日本語訳をぜんぶ出す</button> <button class="jaonly" type="button">解説を日本語だけにする</button></p>
+    <p class="lead"><span class="he">Tap a question, and the evidence will shine in the text.<br></span><span class="sub he">英文を押すと日本語訳が出ます。</span> <button class="jaall" type="button">日本語訳をぜんぶ出す</button> <button class="jaonly" type="button">解説を日本語だけにする</button> <button class="svbtn" type="button">SVOCを消す</button></p>
     <div class="qbar">${K.parts.map((p) => p.qs.map((q) => `<button class="qb" type="button" data-q="${esc((p.label || "") + q.no)}">${esc(p.label || "")} Q${q.no}</button>`).join("")).join("")}</div>
     <div class="meta">${(K.meta || []).map(([k, v]) => `<span>${esc(k)} <b>${esc(v)}</b></span>`).join("")}</div>
     ${K.parts.map((p) => `<section class="part">
@@ -99,7 +99,17 @@
     try { on ? localStorage.setItem(ONLY_KEY, "1") : localStorage.removeItem(ONLY_KEY); } catch (e) {}
   }
   try { if (localStorage.getItem(ONLY_KEY)) setOnly(true); } catch (e) {}
+  // 「SVOCを消す」：文の組み立て（色分け）を隠す。これも端末に覚える
+  const SV_KEY = "kyotest-no-svoc";
+  function setNoSv(on) {
+    document.body.classList.toggle("no-svoc", on);
+    const b = root.querySelector(".svbtn"); if (b) b.textContent = on ? "SVOCを出す" : "SVOCを消す";
+    try { on ? localStorage.setItem(SV_KEY, "1") : localStorage.removeItem(SV_KEY); } catch (e) {}
+  }
+  try { if (localStorage.getItem(SV_KEY)) setNoSv(true); } catch (e) {}
   root.addEventListener("click", (e) => {
+    const sv = e.target.closest(".svbtn");
+    if (sv) { setNoSv(!document.body.classList.contains("no-svoc")); return; }
     const only = e.target.closest(".jaonly");
     if (only) { setOnly(!document.body.classList.contains("ja-only")); return; }
     const all = e.target.closest(".jaall");
