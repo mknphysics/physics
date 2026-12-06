@@ -20,6 +20,22 @@
     "時刻ちがい": "Wrong time", "早すぎ": "Too early", "遅すぎ": "Too late", "使う": "Used", "入らない": "Not included", "意見・本文にない": "Opinion / Not in the text",
     "1番目": "1st", "2番目": "2nd", "3番目": "3rd", "4番目": "4th" };
   const trap = (t) => `<span class="trap${t === "正解" ? " ok" : ""}"><span class="he">${esc(TRAP[t] || t)}</span><span class="hj">${esc(t)}</span></span>`;
+  // 覚えておくべき単語：サイトの単語リストにある語は「級・品詞」を出し、押すと「単語リストへ」「☆お気に入り」（window.KT_W = {単語: [級id, 級, 品詞, 見出し語]}）
+  const KW = window.KT_W || {};
+  const GKEY = { p2: "eiken-p2-v1", g2: "eiken-2-v1", pre1: "eiken-pre1-v1", g1: "eiken-1-v1", yshk: "eiken-yshk-v1" };
+  const POSJ = { v: "動", n: "名", adj: "形", adv: "副", prep: "前", conj: "接", phr: "句" };
+  const posText = (g, p) => String(p || "").split("/").map((x) => (g === "g1" ? x + "." : POSJ[x] || x)).join(g === "g1" ? " " : "・");
+  const listUrl = (g, w) => (g === "yshk" ? "../eiken-yshk-list.html" : `../eiken-all-list.html#${g}/${encodeURIComponent(w)}`);
+  function favStore(g) { try { const r = JSON.parse(localStorage.getItem(GKEY[g]) || "null"); return r && r.w ? r : { w: {}, opt: {} }; } catch (e) { return { w: {}, opt: {} }; } }
+  const isFav = (g, w) => !!(favStore(g).fav || {})[w];
+  function toggleFav(g, w) { const st = favStore(g); st.fav = st.fav || {}; if (st.fav[w]) delete st.fav[w]; else st.fav[w] = Date.now(); try { localStorage.setItem(GKEY[g], JSON.stringify(st)); } catch (e) {} return !!st.fav[w]; }
+  function wordLi(w, m) {
+    const k = KW[w];
+    if (!k) return `<li><span class="en">${esc(w)}</span>${esc(m)}</li>`;
+    const [g, gname, pos, head] = k, on = isFav(g, head);
+    return `<li class="wl" data-g="${g}" data-h="${esc(head)}"><span class="wtop"><span class="en">${esc(w)}</span>${esc(m)}<span class="gb">${esc(gname)}</span>${pos ? `<span class="ps">${esc(posText(g, pos))}</span>` : ""}</span>
+      <span class="wact"><a class="wlist" href="${listUrl(g, head)}">単語リストへ →</a><button class="wfav" type="button" aria-pressed="${on}">${on ? "★ お気に入り" : "☆ お気に入り"}</button></span></li>`;
+  }
   const moodCls = (m) => (m === "+" ? "p" : m === "-" ? "n" : "z");
   const moodIcon = (m) => (m === "+" ? "☀" : m === "-" ? "☁" : "・");
   // 段落の流れ（起承転結と気持ちの波）。はじめは隠しておき、自分で考えてから押して見る
@@ -46,7 +62,7 @@
     if (q.para && q.para.length) h += `${H("Paraphrase", "言いかえ")}<ul class="para2">${q.para.map(([a, b]) => `<li><span class="en">${esc(a)}</span><span class="ar">→</span><span class="en ok">${esc(b)}</span></li>`).join("")}</ul>`;
     if (q.ch && q.ch.length) h += `${H("About the choices", "選択肢について")}<ul class="ch">${q.ch.map(([m, t, c]) => `<li><b>${esc(m)}</b>${t ? trap(t) : ""}${T(c)}</li>`).join("")}</ul>`;
     if (q.miss) h += `${H("Why people get it wrong", "ひっかかる人の考え方")}<p>${T(q.miss)}</p>`;
-    if (q.words && q.words.length) h += `${H("Words to remember", "覚えておくべき単語")}<ul class="wd">${q.words.map(([w, m]) => `<li><span class="en">${esc(w)}</span>${esc(m)}</li>`).join("")}</ul>`;
+    if (q.words && q.words.length) h += `${H("Words to remember", "覚えておくべき単語")}<ul class="wd">${q.words.map(([w, m]) => wordLi(w, m)).join("")}</ul>`;
     return h;
   }
   document.title = `共テ ${K.year} 第${K.q}問 | 過去問研究`;
@@ -110,6 +126,10 @@
   root.addEventListener("click", (e) => {
     const pa = e.target.closest(".parse");
     if (pa && document.body.classList.contains("no-svoc")) { pa.classList.toggle("on"); return; }
+    const wf = e.target.closest(".wfav");
+    if (wf) { const li = wf.closest(".wl"); const on = toggleFav(li.dataset.g, li.dataset.h); wf.setAttribute("aria-pressed", on); wf.textContent = on ? "★ お気に入り" : "☆ お気に入り"; return; }
+    const wl = e.target.closest(".wl");
+    if (wl && !e.target.closest("a")) { wl.classList.toggle("open"); return; }
     const sv = e.target.closest(".svbtn");
     if (sv) { setNoSv(!document.body.classList.contains("no-svoc")); return; }
     const only = e.target.closest(".jaonly");
