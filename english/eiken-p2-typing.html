@@ -246,11 +246,13 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
     list = shuffle(pool).slice(0, ROUND); n = 0; miss = 0; t0 = Date.now(); next();
   }
   function next() { busy = false; typed = ""; ngN = 0; key.value = ""; draw(); focus(); }
-  function full() { return 1 + typed.length >= Math.min.apply(null, britVariants(letters(list[n])).map(function (x) { return x.length; })); }
+  // 最初から見せる文字：頭文字。1回まちがえたら2文字目も（光さん 2026-12-06）
+  function given() { var L = letters(list[n]); return L.slice(0, Math.min(L.length, ngN >= 1 ? 2 : 1)); }
+  function full() { return given().length + typed.length >= Math.min.apply(null, britVariants(letters(list[n])).map(function (x) { return x.length; })); }
   var EXTRA = 3;   // イギリス式（colour など）は少し長くなるので、下線より少し多く打てる
   // 画面：頭文字（最初から）＋打った文字＋のこりの下線。スペースやハイフンは最初から出しておく
   function draw(cls) {
-    var w = list[n], bw = base(w), L = letters(w), shown = L[0] + typed, h = "", k = 0;
+    var w = list[n], bw = base(w), L = letters(w), shown = given() + typed, h = "", k = 0;
     for (var i = 0; i < bw.length; i++) {
       if (!/[a-z]/.test(bw[i])) { h += '<i class="sp">' + (bw[i] === " " ? "&nbsp;" : bw[i]) + "</i>"; continue; }
       h += '<i class="' + (k < shown.length ? "d" : k === shown.length ? "c" : "") + '">' + (k < shown.length ? shown[k] : "") + "</i>"; k++;
@@ -269,7 +271,7 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
   function setTyped(v) {
     if (busy || !list) return;
     var L = letters(list[n]);
-    v = v.toLowerCase().replace(/[^a-z]/g, "").slice(0, L.length - 1 + EXTRA);
+    v = v.toLowerCase().replace(/[^a-z]/g, "").slice(0, L.length - given().length + EXTRA);
     if (v === typed) return;
     if (v.length > typed.length) play("tap", .35);
     typed = v; draw();
@@ -277,7 +279,7 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
   // 攻撃！：答え合わせ。正解ならフクロウと正解の音で敵に当たる。まちがいなら猫ミームで、打ち直し
   function attack() {
     if (!list || busy || !full()) return;
-    var w = list[n], L0 = letters(w), ok = britVariants(L0).some(function (x) { return x === L0[0] + typed; });
+    var w = list[n], L0 = letters(w), ok = britVariants(L0).some(function (x) { return x === given() + typed; });
     if (ok) {
       busy = true; stopCat(); play("correct", .6); say(w); draw("ok"); pop("owl", 1600);
       var last = n + 1 >= list.length, foe = document.getElementById("foe");
@@ -286,7 +288,7 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
       card.querySelector(".hpbar i").style.width = ((list.length - n - 1) / list.length * 100) + "%";
       setTimeout(function () { n++; if (n < list.length) next(); else finish(); }, last ? 1300 : 1100);
     } else {
-      miss++; ngN++; busy = true; draw("ng"); showCat();
+      miss++; busy = true; draw("ng"); ngN++; showCat();
       document.getElementById("foe").classList.add("laugh");
       typed = ""; key.value = "";
       setTimeout(function () { if (list) { busy = false; draw(); focus(); } }, 700);
