@@ -671,7 +671,8 @@ var opt = store.opt = Object.assign({ voice: "file", auto: true, sfx: true, cat:
 // 空所テスト（例文の空所に入る単語を選ぶ）のデータ：eiken-p2-cloze.js（eiken-p2-src/build_cloze.py が作る）
 // CZ[単語] = [英文（答えを *…* ではさむ）, 訳, 正解の理由, [[まちがいの語, 文の中の形, 不適な理由] ×3]]
 var CZ = window.EIKEN_P2_CLOZE || {};
-var CZ_ANY = Object.keys(CZ).length > 0;   // 空所テストのデータがまだ無いときは「問題の形」を出さない
+var CZ_ANY = Object.keys(CZ).length > 0;   // 空所テストのデータがまだ無いときは「モード」の空所補充を出さない
+var TYPING_URL = "eiken-p2-typing.html";   // タイピングのページがある級だけ（make_pages.py で入れる）。モードで「タイピング」を押すとそのページへ
 function isCz() { return opt.mode === "cloze" && CZ_ANY; }
 // いまのモードで出題できる単語だけにする（空所テストは、問題ができている単語だけ）
 function pool(list) { return isCz() ? list.filter(function (e) { return CZ[e.w]; }) : list; }
@@ -1238,11 +1239,11 @@ function home() {
       '<div class="bar"><i class="b-m" style="width:' + (100 * c.m / c.n) + '%"></i><i class="b-l" style="width:' + (100 * c.l / c.n) + '%"></i></div>' +
       '<div class="glegend">' + gcount.map(function (n, s) { return (s === 4 && !n) || s === 1 ? "" : "<span>" + G.icon("acknowledge", s) + G.name(s, lang === "en") + " <b>" + n + "</b></span>"; }).join("") + "</div>" +
       (c.n >= total ? "" : '<p class="bar-note">' + T("いま遊べるのは " + c.n + " 語（セット1〜" + setIds.length + "）です。見出し語は全部で " + total + " 語あり、残りは順に追加していきます。", c.n + " words (sets 1–" + setIds.length + ") are ready. There are " + total + " headwords in total; the rest will be added step by step.") + "</p>") +
-      (CZ_ANY ? '<div class="modes"><span>' + T("問題の形", "Question type") + "</span>" + seg("mode", [["mean", T("意味を選ぶ", "Choose the meaning")], ["cloze", T("例文の空所に入る単語を選ぶ", "Fill in the blank")]]) + "</div>" : "") +
+      (CZ_ANY || TYPING_URL ? '<div class="modes"><span>' + T("モード", "Mode") + "</span>" + seg("mode", [["mean", T("4択", "Multiple choice")]].concat(CZ_ANY ? [["cloze", T("空所補充", "Fill in the blank")]] : [], TYPING_URL ? [["typing", T("タイピング", "Typing")]] : [])) + "</div>" : "") +
       (isCz() && czN < entries.length ? '<p class="note">' + T("空所テストは、いま " + czN + " 語ぶん（小屋の順に " + czN + " 語目まで）できています。残りも順に追加していきます。", "Fill-in-the-blank questions are ready for " + czN + " words so far; the rest are being added in order.") + "</p>" : "") +
       '<div class="go"><button type="button" class="btn primary" id="auto"' + (left ? "" : " disabled") + ">" + T("スタート", "Start") + " <small>" + (left ? T("（おまかせ " + Math.min(opt.num, left) + " 問）", "(" + Math.min(opt.num, left) + " questions)") : T("（ぜんぶにわとりになりました）", "(all chickens)")) + "</small></button>" +
       '<button type="button" class="btn weakb" id="weak"' + (weak.length ? "" : " disabled") + ">" + T("苦手だけ", "Weak words only") + " <small>" + weak.length + T("語", "") + "</small></button>" +
-      (window.EikenBattle ? '<button type="button" class="btn battleb" id="battle">' + T("対戦", "Battle") + ' <small id="ebhw"></small></button>' : "") + '<a class="btn battleb" href="eiken-p2-typing.html" style="text-decoration:none">' + T("タイピングバトル", "Typing battle") + "</a>" + "</div>" +
+      (window.EikenBattle ? '<button type="button" class="btn battleb" id="battle">' + T("対戦", "Battle") + ' <small id="ebhw"></small></button>' : "") + "</div>" +
       '<p class="note">' + T("2回続けて正解するとにわとりになり、にわとりになった単語はもう出ません。", "Two correct answers in a row make a chicken, and chickens are not asked again.") + "</p></div>" +
     "<h2>" + T("単語の小屋", "Word coop") + "</h2>" +
     '<p class="note gnote">' + T("1マスが1語。正解すると 卵 → ひよこ → にわとり と育ちます。", "Each square is one word. Words grow egg → chick → chicken as you answer correctly.") + "</p>" +
@@ -1373,6 +1374,7 @@ app.addEventListener("click", function (ev) {
     var fy = window.scrollY; home(); window.scrollTo(0, fy); return;
   }
   if (t.dataset.opt) {
+    if (t.dataset.opt === "mode" && t.dataset.val === "typing") { location.href = TYPING_URL; return; }
     var v = t.dataset.val; opt[t.dataset.opt] = v === "true" ? true : v === "false" ? false : /^\d+$/.test(v) ? +v : v; save();
     if (t.dataset.opt === "voice") say(entries[0], "w");
     if (t.dataset.opt === "sfx" && opt.sfx) sfxOk();

@@ -72,11 +72,10 @@ for src, dst in (("eiken-pre1-quiz.html", "eiken-p2-quiz.html"), ("eiken-pre1-li
     for a, b in REP:
         s = s.replace(a, b)
     s = chick_theme(s, dst)
-    # 準2級だけ：タイピングバトル（eiken-p2-typing.html）へのボタン。光さん 2026-12-06
-    TY = """(window.EikenBattle ? '<button type="button" class="btn battleb" id="battle">' + T("対戦", "Battle") + ' <small id="ebhw"></small></button>' : "") + "</div>" +"""
+    # 準2級だけ：モードに「タイピング」（eiken-p2-typing.html へ飛ぶ）。光さん 2026-12-06
     if dst == "eiken-p2-quiz.html":
-        if TY not in s: print("タイピングのボタンを入れる場所が見つかりません"); sys.exit(1)
-        s = s.replace(TY, TY.replace(' + "</div>" +', ' + \'<a class="btn battleb" href="eiken-p2-typing.html" style="text-decoration:none">\' + T("タイピングバトル", "Typing battle") + "</a>" + "</div>" +'))
+        if 'var TYPING_URL = "";' not in s: print("TYPING_URL が見つかりません"); sys.exit(1)
+        s = s.replace('var TYPING_URL = "";', 'var TYPING_URL = "eiken-p2-typing.html";')
     # 品詞：準2級には 助動詞（aux）があり、前置詞・接続詞・代名詞も多いので、品詞の表に足りないものを足す
     def addpos(m):
         body = m.group(2)
