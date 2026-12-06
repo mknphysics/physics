@@ -13,6 +13,7 @@ REP = [
     ("eiken-pre1-center.js", "eiken-2-center.js"),
     ("eiken-pre1-todai.js", "eiken-2-todai.js"),
     ("eiken-pre1-quiz.html", "eiken-2-quiz.html"),
+    ("eiken-pre1-typing.html", "eiken-2-typing.html"),
     ("eiken-pre1-list.html", "eiken-2-list.html"),
     ("eiken-pre1-src/", "eiken-2-src/"),
     ("window.EIKEN_PRE1_CLOZE", "window.EIKEN_2_CLOZE"),

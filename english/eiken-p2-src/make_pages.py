@@ -13,6 +13,7 @@ REP = [
     ("eiken-pre1-center.js", "eiken-p2-center.js"),
     ("eiken-pre1-todai.js", "eiken-p2-todai.js"),
     ("eiken-pre1-quiz.html", "eiken-p2-quiz.html"),
+    ("eiken-pre1-typing.html", "eiken-p2-typing.html"),
     ("eiken-pre1-list.html", "eiken-p2-list.html"),
     ("eiken-pre1-src/", "eiken-p2-src/"),
     ("window.EIKEN_PRE1_CLOZE", "window.EIKEN_P2_CLOZE"),
@@ -72,10 +73,6 @@ for src, dst in (("eiken-pre1-quiz.html", "eiken-p2-quiz.html"), ("eiken-pre1-li
     for a, b in REP:
         s = s.replace(a, b)
     s = chick_theme(s, dst)
-    # 準2級だけ：モードに「タイピング」（eiken-p2-typing.html へ飛ぶ）。光さん 2026-12-06
-    if dst == "eiken-p2-quiz.html":
-        if 'var TYPING_URL = "";' not in s: print("TYPING_URL が見つかりません"); sys.exit(1)
-        s = s.replace('var TYPING_URL = "";', 'var TYPING_URL = "eiken-p2-typing.html";')
     # 品詞：準2級には 助動詞（aux）があり、前置詞・接続詞・代名詞も多いので、品詞の表に足りないものを足す
     def addpos(m):
         body = m.group(2)

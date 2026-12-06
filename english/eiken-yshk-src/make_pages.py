@@ -16,6 +16,7 @@ REP = [
     ("eiken-1-center.js", "eiken-yshk-center.js"),
     ("eiken-1-todai.js", "eiken-yshk-todai.js"),
     ("eiken-1-quiz.html", "eiken-yshk-quiz.html"),
+    ("eiken-1-typing.html", "eiken-yshk-typing.html"),
     ("eiken-1-list.html", "eiken-yshk-list.html"),
     ("eiken-1-src/", "eiken-yshk-src/"),
     ("window.EIKEN_1_CLOZE", "window.EIKEN_YSHK_CLOZE"),
