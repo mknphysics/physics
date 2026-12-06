@@ -310,9 +310,10 @@ function route() {
   const [page, ...rest] = decodeURIComponent(location.hash.slice(1)).split("/");
   const arg = rest.join("/");
   if (!$("modal").hidden) closeModal();
-  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === page));
+  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === (page === "past" ? "exams" : page)));
   const view = $("view");
   if (page === "exams") view.innerHTML = examsPage(arg);
+  else if (page === "past" && rest[0]) view.innerHTML = examsPage(rest.slice(1).join("/"), rest[0]);
   else if (page === "anime" && arg) { view.innerHTML = animeCategoryPage(arg); bindAnimeFilters(view); }
   else if (page === "anime") view.innerHTML = animePage();
   else if (page === "ask" && arg === "answers") { view.innerHTML = answersPage(); loadAnswers(); }
@@ -335,8 +336,8 @@ function route() {
   }
   const ys = $("year-select");
   if (ys) ys.addEventListener("change", () => {
-    const u = ys.dataset.uni, y = ys.value;
-    location.hash = y ? `#exams/${encodeURIComponent(u)}/${encodeURIComponent(y)}` : u ? `#exams/${encodeURIComponent(u)}` : "#exams";
+    const u = ys.dataset.uni, y = ys.value, b = ys.dataset.base || "#exams";
+    location.hash = y ? `${b}/${encodeURIComponent(u)}/${encodeURIComponent(y)}` : u ? `${b}/${encodeURIComponent(u)}` : b;
   });
   showLastUpdated();
   applyDiaryGlow();
@@ -509,10 +510,10 @@ async function openWordLog() {
     : `<p class="empty">${L("まだ一言がありません。", "No notes yet.")}</p>`;
 }
 
-function pageHead(eyebrow, title, text, crumb, side) {
+function pageHead(eyebrow, title, text, crumb, side, titleExtra) {
   const main = `${crumb ? `<a class="crumb" href="${crumb.href}">← ${esc(crumb.label)}</a><br>` : ""}
     <span class="eyebrow">${eyebrow}</span>
-    <h1>${esc(title)}</h1>
+    ${titleExtra ? `<div class="title-row"><h1>${esc(title)}</h1>${titleExtra}</div>` : `<h1>${esc(title)}</h1>`}
     ${text ? `<p>${esc(text)}</p>` : ""}`;
   return `<header class="page-head"><div class="wrap${side ? " has-side" : ""}">
     ${side ? `<div>${main}</div><div class="head-side">${side}</div>` : main}
@@ -523,23 +524,35 @@ function pageHead(eyebrow, title, text, crumb, side) {
 // 大学ごとの出題一覧表：年度（新しい年が上）× 分野。マスには大問番号・題名・図。
 // サイトにまだない年度は「まだ」。後期のある大学は前期・後期で表を分ける。
 // 年度の範囲は config.js の examTable（ふだんは 2015年〜いちばん新しい年。それより古い年はある年だけ）
-function examTables(uni, inUni, exams, stageSel) {
+function examTables(uni, inUni, exams, stageSel, subject, base) {
   const cfg = CONFIG.examTable || {};
   const r = (cfg.ranges || {})[uni] || {};
   const nums = (list) => list.map((i) => parseInt(i.year)).filter((n) => n > 0);
-  const latest = Math.max(...nums(exams), 0);
+  const latest = Math.max(...nums(exams), ...nums(data.items.filter((i) => i.university)), 0);
   const to = r.to || latest, from = r.from || cfg.from || 2015;
   const qOf = (i) => { const t = i.tagList.find((x) => /^第\s*\d+\s*問$/.test(x)); return t ? +t.replace(/\D/g, "") : 0; };
-  const cols = [...CONFIG.categories];
-  for (const i of inUni) if (i.category && !cols.includes(i.category)) cols.push(i.category);
+  // 列：物理は分野、ほかの教科は大問（第1問・第2問…）
+  let cols, colOf, colName, colColor;
+  if (subject) {
+    const qs = [...new Set(inUni.map(qOf).filter(Boolean))].sort((a, b) => a - b);
+    cols = qs.map(String);
+    if (!qs.length || inUni.some((i) => !qOf(i))) cols.push("");
+    colOf = (i) => (qOf(i) ? String(qOf(i)) : "");
+    colName = (c) => (c ? L(`第${c}問`, `Q${c}`) : qs.length ? L("その他", "Other") : L("問題", "Problems"));
+    colColor = () => COLORS[subject] || "#64748b";
+  } else {
+    cols = [...CONFIG.categories];
+    for (const i of inUni) if (i.category && !cols.includes(i.category)) cols.push(i.category);
+    colOf = (i) => i.category; colName = catName; colColor = (c) => COLORS[c] || "#64748b";
+  }
   const isLate = (i) => i.tagList.includes("後期");
-  const st = (cfg.stages || {})[uni] || null; // 後期が廃止された大学など（config.js の examTable.stages）
+  const st = (!subject && (cfg.stages || {})[uni]) || null; // 後期が廃止された大学など（config.js の examTable.stages）
   const hasLate = inUni.some(isLate) || !!st;
   const late = hasLate && stageSel === "後期";
   const lateTo = late && st && st.lateTo ? st.lateTo : null;
   const stages = [["", "", (i) => !hasLate || isLate(i) === late]];
   // 前期・後期のある大学は、ボタンで切りかえる（#exams/大学名/後期）
-  const base = `#exams/${encodeURIComponent(uni)}`;
+  base = `${base || "#exams"}/${encodeURIComponent(uni)}`;
   const stageBtns = hasLate ? `<div class="tag-filter xt-stage">${[["前期", "First round", base], ["後期", "Second round", base + "/" + encodeURIComponent("後期")]].map(([ja, en, h]) =>
     `<button class="subtab" aria-pressed="${(ja === "後期") === late}" data-href="${h}">${L(ja, en)}</button>`).join("")}${st && st.note ? `<span class="xt-note">${esc(L(st.note, st.noteEn || st.note))}</span>` : ""}</div>` : "";
   const short = (i) => { const t = tx(i, "title"); const k = t.search(/[：:]/); return k > 0 ? t.slice(0, k) : t; };
@@ -553,7 +566,7 @@ function examTables(uni, inUni, exams, stageSel) {
       ? `<a class="xt-item" href="${esc(link.url)}" title="${title}">${inner}</a>`
       : `<button class="xt-item" type="button" data-item="${i.order}" title="${title}">${inner}</button>`;
   };
-  const yrHref = (y) => `#exams/${encodeURIComponent(uni)}/${encodeURIComponent(y)}`;
+  const yrHref = (y) => `${base}/${encodeURIComponent(y)}`;
   return stageBtns + stages.map(([st, stEn, pick]) => {
     const list = inUni.filter(pick);
     const have = nums(list);
@@ -565,31 +578,49 @@ function examTables(uni, inUni, exams, stageSel) {
       const inYear = list.filter((i) => parseInt(i.year) === y);
       if (!inYear.length) return `<tr class="xt-none"><th scope="row">${y}</th><td colspan="${cols.length}">${L("まだ", "Not yet")}</td></tr>`;
       return `<tr><th scope="row"><a href="${yrHref(y)}">${y}</a></th>${cols.map((c) =>
-        `<td style="--c:${COLORS[c] || "#64748b"}">${inYear.filter((i) => i.category === c).sort((a, b) => qOf(a) - qOf(b)).map(cell).join("")}</td>`).join("")}</tr>`;
+        `<td style="--c:${colColor(c)}">${inYear.filter((i) => colOf(i) === c).sort((a, b) => qOf(a) - qOf(b)).map(cell).join("")}</td>`).join("")}</tr>`;
     }).join("");
     return `<div class="xt-block">
       ${st ? `<h3 class="year-label">${L(st, stEn)}</h3>` : ""}
-      <div class="xt-scroll"><table class="xt">
-        <thead><tr><th scope="col">${L("年度", "Year")}</th>${cols.map((c) => `<th scope="col" style="--c:${COLORS[c] || "#64748b"}">${esc(catName(c))}</th>`).join("")}</tr></thead>
+      <div class="xt-scroll"><table class="xt"${subject ? ` style="min-width:${Math.min(860, 64 + cols.length * 170)}px"` : ""}>
+        <thead><tr><th scope="col">${L("年度", "Year")}</th>${cols.map((c) => `<th scope="col" style="--c:${colColor(c)}">${esc(colName(c))}</th>`).join("")}</tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
     </div>`;
   }).join("");
 }
 
+// 過去問研究の見出しの右の小さいボタン：物理（#exams）と ほかの教科（#past/教科）。教科は config.js の examSubjects
+function examSubjectButtons(subject) {
+  const subs = Object.keys(CONFIG.examSubjects || {});
+  if (!subs.length) return "";
+  const list = subject ? ["物理", ...subs] : subs;
+  return `<div class="subj-btns">${list.map((s) => {
+    const on = s === (subject || "物理");
+    const h = s === "物理" ? "#exams" : `#past/${encodeURIComponent(s)}`;
+    return `<a class="subj-btn${on ? " on" : ""}" href="${h}" style="--c:${COLORS[s] || "var(--accent)"}"${on ? ' aria-current="page"' : ""}>${esc(s === "物理" ? L("物理", "Physics") : catName(s))}</a>`;
+  }).join("")}</div>`;
+}
+
 // #exams / #exams/大学名（出題一覧表） / #exams/大学名/年
-function examsPage(arg) {
-  const exams = data.items.filter((i) => i.isExam);
+// ほかの教科：#past/教科 / #past/教科/大学名 / #past/教科/大学名/年（シートの「分野」が教科名で「大学」がある行）
+function examsPage(arg, subject) {
+  const exams = subject
+    ? data.items.filter((i) => i.isOther && subjectOf(i) === subject && i.university)
+    : data.items.filter((i) => i.isExam);
+  const base = subject ? `#past/${encodeURIComponent(subject)}` : "#exams";
   const uniOf = (i) => i.university || "その他";
   const yearOf = (i) => i.year || "年なし";
   const [selUni = "", selYear = ""] = (arg || "").split("/");
-  const unis = [...new Set(exams.map(uniOf))];
+  const fixedUnis = subject ? (CONFIG.examSubjects || {})[subject] || [] : [];
+  const unis = [...new Set([...fixedUnis, ...exams.map(uniOf)])];
   const uni = unis.includes(selUni) ? selUni : "";
   const inUni = exams.filter((i) => !uni || uniOf(i) === uni);
   const years = [...new Set(inUni.map(yearOf))].sort((a, b) => (parseInt(b) || -1) - (parseInt(a) || -1));
   const year = years.includes(selYear) ? selYear : "";
   const list = inUni.filter((i) => !year || yearOf(i) === year);
-  const href = (u, y) => (y ? `#exams/${encodeURIComponent(u)}/${encodeURIComponent(y)}` : u ? `#exams/${encodeURIComponent(u)}` : "#exams");
+  const href = (u, y) => (y ? `${base}/${encodeURIComponent(u)}/${encodeURIComponent(y)}` : u ? `${base}/${encodeURIComponent(u)}` : base);
+  const head = pageHead("Past Exams", L(...NAV_TEXT.exams), "", null, "", examSubjectButtons(subject));
 
   // 大学のタブ
   const uniTabs = ["", ...unis].map((u) => {
@@ -600,7 +631,7 @@ function examsPage(arg) {
   // 年のプルダウン（ドロップダウン）
   const yearTabs = years.length ? `<div class="year-picker">
     <label for="year-select">${L("表示年：", "Year:")}</label>
-    <select id="year-select" data-uni="${esc(uni)}">
+    <select id="year-select" data-uni="${esc(uni)}" data-base="${base}">
       <option value="">${uni ? L("一覧表", "Overview") : L("すべて", "All")}</option>
       ${years.map((y) => `<option value="${esc(y)}"${y === year ? " selected" : ""}>${esc(y === "年なし" ? yearName(y) : y)}</option>`).join("")}
     </select>
@@ -610,9 +641,9 @@ function examsPage(arg) {
 
   // 大学を選んで年を選んでいないとき → 出題一覧表（年度 × 分野）
   if (uni && !year) {
-    return pageHead("Past Exams", L(...NAV_TEXT.exams)) + `
+    return head + `
   <section class="section"><div class="wrap">
-    ${loadingOr(`<div class="tabs" role="tablist">${uniTabs}</div>${yearTabs}${examTables(uni, inUni, exams, selYear)}`)}
+    ${loadingOr(`<div class="tabs" role="tablist">${uniTabs}</div>${yearTabs}${examTables(uni, inUni, exams, selYear, subject, base)}`)}
   </div></section>`;
   }
 
@@ -623,11 +654,11 @@ function examsPage(arg) {
       <div class="grid">${list.filter((i) => yearOf(i) === y).map((i) => card(i, !!uni)).join("")}</div>
     </div>`).join("");
 
-  return pageHead("Past Exams", L(...NAV_TEXT.exams)) + `
+  return head + `
   <section class="section"><div class="wrap">
-    ${loadingOr(exams.length
-      ? `<div class="tabs" role="tablist">${uniTabs}</div>${yearTabs}${groups}`
-      : `<p class="empty">${L("まだ過去問がありません。スプレッドシートの「大学」列に大学名を入れると、ここに表示されます。", "No past exams yet.")}</p>`)}
+    ${loadingOr(unis.length
+      ? `<div class="tabs" role="tablist">${uniTabs}</div>${yearTabs}${groups || `<p class="empty">${L("まだありません。", "Nothing yet.")}</p>`}`
+      : `<p class="empty">${L("まだありません。", "Nothing yet.")}</p>`)}
   </div></section>`;
 }
 
