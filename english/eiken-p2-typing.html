@@ -106,6 +106,13 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
     '<ellipse cx="34" cy="68" rx="7" ry="4" fill="#ff8fb4" opacity=".75"/><ellipse cx="86" cy="68" rx="7" ry="4" fill="#ff8fb4" opacity=".75"/>' +
     '<path d="M48 72q12 12 24 0z" fill="#7a2e2e"/><path d="M88 84l14-8 6 12-14 8z" fill="#fff"/><path d="M90 86l10-5 3 6-10 5z" fill="#1f3b2a"/><circle cx="24" cy="92" r="9" fill="#d9534f"/><path d="M24 83q2-5 6-6" stroke="#3b7a2a" stroke-width="2.4" fill="none"/></svg>';
 
+  // 攻撃をくらった顔（目が ＞＜、口がふにゃふにゃ、汗と星）
+  var EYES = '<circle cx="44" cy="52" r="9" fill="#fff"/><circle cx="76" cy="52" r="9" fill="#fff"/><circle cx="46" cy="53" r="4.6" fill="#22203a"/><circle cx="74" cy="53" r="4.6" fill="#22203a"/><circle cx="47.5" cy="51" r="1.5" fill="#fff"/><circle cx="75.5" cy="51" r="1.5" fill="#fff"/>';
+  var MOUTH = '<path d="M48 72q12 12 24 0z" fill="#7a2e2e"/>';
+  var FOE_HURT = FOE.replace(EYES, '<path d="M36 45l14 8-14 8M84 45l-14 8 14 8" stroke="#22203a" stroke-width="4.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>')
+    .replace(MOUTH, '<path d="M45 80q3.75-7 7.5 0t7.5 0 7.5 0 7.5 0" stroke="#7a2e2e" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>')
+    .replace("</svg>", '<path d="M98 30q6 10 0 14q-6-4 0-14z" fill="#8fd3ff"/><path d="M18 22l4 8 9 1-7 5 2 9-8-5-8 5 2-9-7-5 9-1z" fill="#ffd34d" stroke="#e0a800" stroke-width="1.2"/></svg>');
+
   // ---------- 音 ----------
   var ac = null, buf = {};
   function load(name) {
@@ -205,6 +212,18 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
 
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function letters(w) { return w.replace(/[^a-z]/g, ""); }
+  // イギリス式のつづりも正解にする（memorise, colour, centre, licence, travelled など）
+  function britVariants(L) {
+    var out = [L];
+    function add(f) { out.slice().forEach(function (x) { var y = f(x); if (y && out.indexOf(y) < 0) out.push(y); }); }
+    add(function (x) { return /^(size|seize|prize|capsize)/.test(x) ? "" : x.replace(/([iy])z(e|ed|es|er|ers|ing|ation|ations|able)$/, "$1s$2"); });
+    add(function (x) { return x.replace(/^(behavi|rum|flav|hon|hum|col|fav|lab|neighb|harb|vap|arm|od|savi|endeav|val|vig|parl|glam|clam|ard|rig|sav|splend)or(s|ed|ing|ful|able|ite|ites|less)?$/, "$1our$2"); });
+    add(function (x) { return x.replace(/^(cent|theat|met|fib|lit|kilomet|centimet|millimet|lust|somb|spect|calib)er(s)?$/, "$1re$2"); });
+    add(function (x) { return x.replace(/^(licen|defen|offen|preten)se(s)?$/, "$1ce$2"); });
+    add(function (x) { return x === "practice" ? "practise" : x === "fulfill" ? "fulfil" : x === "enroll" ? "enrol" : x === "gray" ? "grey" : x === "program" ? "programme" : x === "catalog" ? "catalogue" : x === "dialog" ? "dialogue" : x === "analog" ? "analogue" : x === "jewelry" ? "jewellery" : x === "tire" ? "tyre" : x === "pajamas" ? "pyjamas" : x === "aluminum" ? "aluminium" : x === "mold" ? "mould" : x === "plow" ? "plough" : ""; });
+    add(function (x) { return x.replace(/^(trav|cancel|lab|mod|fu|jew|quarr|marv|sign|tot|equ|leve|dia|riva|pane|tunne|shove|duel)el(ed|ing|er|ers)$/, "$1ell$2").replace(/^(trav|cancel|mod|fu|quarr|marv|sign|tot|equ|leve|dia|riva|pane|tunne|shove|duel)l(ed|ing|er|ers)$/, "$1ll$2"); });
+    return out;
+  }
 
   // ---------- ホーム（どの Level で戦うか） ----------
   function home() {
@@ -221,7 +240,8 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
     list = shuffle(pool).slice(0, ROUND); n = 0; miss = 0; t0 = Date.now(); next();
   }
   function next() { busy = false; typed = ""; ngN = 0; key.value = ""; draw(); focus(); }
-  function full() { return 1 + typed.length >= letters(list[n]).length; }
+  function full() { return 1 + typed.length >= Math.min.apply(null, britVariants(letters(list[n])).map(function (x) { return x.length; })); }
+  var EXTRA = 3;   // イギリス式（colour など）は少し長くなるので、下線より少し多く打てる
   // 画面：頭文字（最初から）＋打った文字＋のこりの下線。スペースやハイフンは最初から出しておく
   function draw(cls) {
     var w = list[n], L = letters(w), shown = L[0] + typed, h = "", k = 0;
@@ -229,6 +249,7 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
       if (!/[a-z]/.test(w[i])) { h += '<i class="sp">' + (w[i] === " " ? "&nbsp;" : w[i]) + "</i>"; continue; }
       h += '<i class="' + (k < shown.length ? "d" : k === shown.length ? "c" : "") + '">' + (k < shown.length ? shown[k] : "") + "</i>"; k++;
     }
+    for (; k < shown.length; k++) h += '<i class="d">' + shown[k] + "</i>";
     var ready = full();
     stage.innerHTML = '<div class="meta"><span>' + (n + 1) + " / " + list.length + "</span><span>ミス " + miss + "</span></div>" +
       '<div class="foe" id="foe">' + FOE + '</div><div class="hpbar"><i style="width:' + ((list.length - n) / list.length * 100) + '%"></i></div>' +
@@ -242,7 +263,7 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
   function setTyped(v) {
     if (busy || !list) return;
     var L = letters(list[n]);
-    v = v.toLowerCase().replace(/[^a-z]/g, "").slice(0, L.length - 1);
+    v = v.toLowerCase().replace(/[^a-z]/g, "").slice(0, L.length - 1 + EXTRA);
     if (v === typed) return;
     if (v.length > typed.length) play("tap", .35);
     typed = v; draw();
@@ -250,11 +271,11 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
   // 攻撃！：答え合わせ。正解ならフクロウと正解の音で敵に当たる。まちがいなら猫ミームで、打ち直し
   function attack() {
     if (!list || busy || !full()) return;
-    var w = list[n], ok = letters(w).slice(1) === typed;
+    var w = list[n], L0 = letters(w), ok = britVariants(L0).some(function (x) { return x === L0[0] + typed; });
     if (ok) {
       busy = true; stopCat(); play("correct", .6); say(w); draw("ok"); pop("owl", 1600);
       var last = n + 1 >= list.length, foe = document.getElementById("foe");
-      foe.classList.add(last ? "down" : "hit");
+      foe.innerHTML = FOE_HURT; foe.classList.add(last ? "down" : "hit");
       var d = document.createElement("span"); d.className = "dmg"; d.textContent = "-" + letters(w).length * 10; foe.appendChild(d);
       card.querySelector(".hpbar i").style.width = ((list.length - n - 1) / list.length * 100) + "%";
       setTimeout(function () { n++; if (n < list.length) next(); else finish(); }, last ? 1300 : 1100);
