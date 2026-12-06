@@ -116,6 +116,31 @@
     try { on ? localStorage.setItem(ONLY_KEY, "1") : localStorage.removeItem(ONLY_KEY); } catch (e) {}
   }
   try { if (localStorage.getItem(ONLY_KEY)) setOnly(true); } catch (e) {}
+  // SVOC を出す・消すときの効果音（Web Audio で作る。出す＝キラッと上がる音、消す＝シュッと下がる音）
+  let AC = null;
+  function sfx(show) {
+    try {
+      AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+      if (AC.state === "suspended") AC.resume();
+      const t = AC.currentTime, out = AC.createGain(); out.gain.value = 0.18; out.connect(AC.destination);
+      if (show) {
+        [880, 1320, 1760, 2640].forEach((f, i) => {
+          const o = AC.createOscillator(), g = AC.createGain(), t0 = t + i * 0.055;
+          o.type = "triangle"; o.frequency.setValueAtTime(f, t0);
+          g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.9, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.35);
+          o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + 0.4);
+        });
+      } else {
+        const len = 0.28, buf = AC.createBuffer(1, Math.floor(AC.sampleRate * len), AC.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+        const n = AC.createBufferSource(), bp = AC.createBiquadFilter(), g = AC.createGain();
+        n.buffer = buf; bp.type = "bandpass"; bp.Q.value = 1.2;
+        bp.frequency.setValueAtTime(4000, t); bp.frequency.exponentialRampToValueAtTime(500, t + len);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1.4, t + 0.04); g.gain.exponentialRampToValueAtTime(0.001, t + len);
+        n.connect(bp); bp.connect(g); g.connect(out); n.start(t); n.stop(t + len);
+      }
+    } catch (e) {}
+  }
   // 「SVOCを消す」：文の組み立て（色分け）を隠す。これも端末に覚える
   const SV_KEY = "kyotest-no-svoc";
   function setNoSv(on) {
@@ -126,13 +151,13 @@
   try { if (localStorage.getItem(SV_KEY)) setNoSv(true); } catch (e) {}
   root.addEventListener("click", (e) => {
     const pa = e.target.closest(".parse");
-    if (pa && document.body.classList.contains("no-svoc")) { pa.classList.toggle("on"); return; }
+    if (pa && document.body.classList.contains("no-svoc")) { const on = pa.classList.toggle("on"); sfx(on); if (on) { pa.classList.remove("pop"); void pa.offsetWidth; pa.classList.add("pop"); } return; }
     const wf = e.target.closest(".wfav");
     if (wf) { const li = wf.closest(".wl"); const on = toggleFav(li.dataset.g, li.dataset.h); wf.setAttribute("aria-pressed", on); wf.textContent = on ? "★ お気に入り" : "☆ お気に入り"; return; }
     const wl = e.target.closest(".wl");
     if (wl && !e.target.closest("a")) { wl.classList.toggle("open"); return; }
     const sv = e.target.closest(".svbtn");
-    if (sv) { setNoSv(!document.body.classList.contains("no-svoc")); return; }
+    if (sv) { const hide = !document.body.classList.contains("no-svoc"); setNoSv(hide); sfx(!hide); if (!hide) document.querySelectorAll(".parse").forEach((x) => { x.classList.remove("pop"); void x.offsetWidth; x.classList.add("pop"); }); return; }
     const only = e.target.closest(".jaonly");
     if (only) { setOnly(!document.body.classList.contains("ja-only")); return; }
     const all = e.target.closest(".jaall");
