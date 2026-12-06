@@ -208,5 +208,11 @@
     setTimeout(function () { d.classList.remove("on"); }, 2400);
     setTimeout(function () { if (d.parentNode) d.parentNode.removeChild(d); }, 2900);
   }
-  window.EikenLevel = { comboExtra: comboExtra, info: info, html: html, up: up, iconOpt: iconOpt, level: function () { return info().lv; } };
+  // タイピングバトルの正解：4択の1.1倍の経験値を、その級の記録の bonus に足す（光さん 2026-12-06。数字は画面に出さない）
+  function addTyping(key) {
+    if (!XP[key]) return;
+    try { var st = JSON.parse(localStorage.getItem(key) || "null") || { w: {}, opt: {} }; if (!st.opt) st.opt = {}; if (!st.w) st.w = {}; st.bonus = (+st.bonus || 0) + XP[key] * 1.1; localStorage.setItem(key, JSON.stringify(st)); } catch (e) {}
+    sync();
+  }
+  window.EikenLevel = { comboExtra: comboExtra, info: info, html: html, up: up, iconOpt: iconOpt, addTyping: addTyping, level: function () { return info().lv; } };
 })();
