@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>コンデンサーの充電・放電と電流のグラフ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E9%9B%BB%E7%A3%81%E6%B0%97%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>コンデンサーの充電・放電と電流のグラフ（東京科学大学（旧 東京工業大学） 2001年 第3問）</h1>
+<p class="lead">抵抗を通してコンデンサーを充電・放電するときの電流の変化を、回路図とグラフで追います。</p>
+
+<style>@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="左は電池、抵抗、電流計、スイッチ2つ、コンデンサー2つの回路図。右は電流と時刻のグラフ、電気量と時刻のグラフ、エネルギーの棒グラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">(a)</button>
+<button class="qb" data-q="b">(b)</button>
+<button class="qb" data-q="c">(c)</button>
+<button class="qb" data-q="d">(d)</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>電気容量の等しい 2 つのコンデンサー、抵抗、電流計、2 つのスイッチ、電圧 \(V\) の電池からなる回路です。まず電池で抵抗を通してコンデンサー 1 を充電し（(a)(b)）、次に電池を切りはなして、コンデンサー 1 の電荷を抵抗を通してコンデンサー 2 へ分けます（(c)(d)）。電流は、コンデンサー 1 に向かう向きが正です。</p>
+<p>回路の状態は、<b>電荷保存則</b>と<b>キルヒホッフ則</b>で決まります。極板の電気量を未知量において、この 2 つを書きます。電流の変化を表す式そのものは求めなくても、「はじめの値」「十分時間がたったあとの値」「グラフの面積（＝通った電気量）」の 3 つを押さえれば、すべての設問に答えられます。(d) はエネルギー保存です。</p></div>
+
+<p class="qlead">図 1 に示すように，電気容量の同じコンデンサー 2 つと抵抗，スイッチおよび電圧 \(V\) の電池とからなる電気回路がある。コンデンサー 1 に向かって電流計を流れる電流の向き（図の矢印の向き）を正の向きとして次の問いに答えよ。</p>
+<details id="d-a"><summary><span class="qn">(a)</span><span class="qt">抵抗の値を \(R\) とし，コンデンサーを放電しておく。スイッチ 2 は開いたままでスイッチ 1 を閉じた後，電流計に流れる電流 \(I\) の時間変化を記録すると，図 2 のような結果を得た。スイッチ 1 を閉じた時刻 \(t=0\) で \(I_0\) であった電流は，時間とともに減少する。自然対数の底を \(e\) として，電流が \(\dfrac{I_0}{e}\) に減少した時刻を \(t=T\) とすると，図 2 の影を付けた部分の面積は \(I_0T\) となる。このことを使って，コンデンサーの電気容量 \(C\) を，\(T\) と \(R\) を用いて表せ。</span><span class="ans">答　\(C=\dfrac TR\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>電流と時刻のグラフの面積は、抵抗を通った電気量、つまりコンデンサー 1 にたまった電気量である。「面積は \(I_0T\)」という条件を、最後にたまる電気量と結びつける。\(I_0\) と最後の電気量は、キルヒホッフ則に「はじめ」と「十分時間がたったあと」の条件を入れて求める。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="電池、抵抗、電流計、コンデンサー1がひと回りにつながった回路図" style="width:460px;height:230px"><svg width="460" height="230" viewBox="0 0 460 230"><polyline points="70,60 70,120" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="70,130 70,190" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="50,120 90,120" style="fill:none;stroke:var(--ink);stroke-width:3"/><polyline points="50,130 90,130" style="fill:none;stroke:var(--ink);stroke-width:3"/><polyline points="70,60 105,60" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="155,60 190,60" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><rect x="105" y="52" width="50" height="16" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.6"/><polyline points="190,60 250,60" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="250,60 390,60" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="390,60 390,121" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="390,129 390,190" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="375,121 405,121" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="382,129 398,129" style="fill:none;stroke:var(--ink);stroke-width:5"/><polyline points="390,190 70,190" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><circle cx="205" cy="60" r="11" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.6"/><line x1="280" y1="44" x2="225" y2="44" style="stroke:var(--acc);stroke-width:2.2"/><path d="M220,44 L227,40.5 L227,47.5 Z" style="fill:var(--acc)"/></svg><span class="lab" style="left:205px;top:60px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">A</span><span class="lab" style="left:130px;top:38px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">抵抗 \(R\)</span><span class="lab" style="left:250px;top:30px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(I\)</span><span class="lab" style="left:414px;top:125px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(V\)</span><span class="lab" style="left:100px;top:108px;transform:translate(0,-50%);font-size:13px;color:var(--frc)">\(+q\)</span><span class="lab" style="left:100px;top:142px;transform:translate(0,-50%);font-size:13px;color:var(--frc)">\(-q\)</span><span class="lab" style="left:38px;top:125px;transform:translate(-100%,-50%);font-size:12px;color:var(--frc)">\(\dfrac qC\)</span><span class="lab" style="left:130px;top:82px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--acc)">\(RI\) 下がる</span><span class="lab" style="left:368px;top:125px;transform:translate(-100%,-50%);font-size:11.5px;color:var(--mute)">\(V\) 上がる</span><span class="lab" style="left:70px;top:206px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--mute)">コンデンサー 1</span></div><figcaption>スイッチ 1 を閉じたあとの回路（スイッチ 2 の枝は省略）。上の極板の電気量を \(q\) とおく</figcaption></figure>
+<p>コンデンサー 1 の上の極板の電気量を \(q\) とする。電流 \(I\) は上の極板に流れこむ向きが正である。</p>
+<p class="law">キルヒホッフ則（電池 → 抵抗 → コンデンサー 1 のひと回り）</p>
+$$V=RI+\frac qC$$
+<p>\(t=0\) では、コンデンサーは放電してあったので \(q=0\) である。</p>
+$$V=RI_0\qquad\therefore\ I_0=\frac VR$$
+<p>十分時間がたつと電流が流れなくなる（\(I=0\)）。このときの電気量を \(Q\) とすると</p>
+$$V=\frac QC\qquad\therefore\ Q=CV$$
+<p class="law">電流の定義（グラフの面積 ＝ 流れこんだ電気量）</p>
+$$Q=I_0T$$
+<p>以上から</p>
+$$CV=\frac VR\cdot T\qquad\therefore\ \cfr{C=\frac TR}$$
+<div class="box"><b>式の立て方</b>
+<p>キルヒホッフ則は、回路をひと回りしたときの電位の上がり下がりを足したものです。電池で \(V\) 上がり、抵抗で電流の向きに \(RI\) 下がり、コンデンサーで上の極板（正）から下の極板へ \(\dfrac qC\) 下がります。</p>
+<p>コンデンサーの電気量は急には変われません。スイッチを閉じた直後は \(q=0\) のままなので、電池の電圧がすべて抵抗にかかります。これが \(I_0=\dfrac VR\) です。</p>
+<p>電流は「1 秒間に流れる電気量」なので、短い時間 \(\varDelta t\) に流れこむ電気量は \(I\varDelta t\)、グラフでは細長い長方形の面積です。全部足すと、影の部分の面積が、最後にたまった電気量 \(Q\) になります。</p></div>
+<div class="box"><b>補足</b><br><b>電流の式</b>　\(I=\dfrac{\varDelta q}{\varDelta t}\) をキルヒホッフ則に入れると、\(q\) が \(CV\) に近づいていく式になり、その解は
+$$q=CV\left(1-e^{-\frac{t}{RC}}\right)\qquad I=\frac VR\,e^{-\frac{t}{RC}}$$
+です。電流が \(\dfrac{I_0}{e}\) になる時刻は \(t=RC\) なので、\(T=RC\) となり、上の答えと一致します。この \(RC\) を時定数といいます。問題は、この式を知らなくても「面積が \(I_0T\)」という事実から答えられるように作られています。
+<br><b>単位の確認</b>　\(RC\) の単位は \(\Omega\cdot\mathrm F=\dfrac{\mathrm V}{\mathrm A}\cdot\dfrac{\mathrm C}{\mathrm V}=\dfrac{\mathrm C}{\mathrm A}=\mathrm s\) で、たしかに時間です。
+<br><b>エネルギーの内わけ</b>　充電が終わるまでに電池がした仕事は \(QV=CV^2\) です。コンデンサーにたまる静電エネルギーは \(\dfrac12CV^2\) なので、残りの \(\dfrac12CV^2\) は抵抗で熱になります。この割合は抵抗の値によりません。</div>
+<div class="box chui"><b>注意点</b>　「面積が \(I_0T\)」を、\(t=T\) までの面積と読みちがえないようにします。図 2 の影は、電流が 0 になるまでの全体についています。\(t=T\) までにたまるのは全体の \(1-\dfrac1e\fallingdotseq63\ \%\) です。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：右上のグラフのかげの面積が、コンデンサー 1 の電気量 \(q_1\) と同じ値でふえていきます。式の下の数値で、抵抗の電圧とコンデンサーの電圧の和がいつも \(V\) であることも確かめられます。</div>
+<button class="goto" data-q="a">この状況にする</button>
+</div></details>
+
+<details id="d-b"><summary><span class="qn">(b)</span><span class="qt">抵抗の値を \(\dfrac R2\) にして (a) と同じ測定をすると電流はどのように変化するか。電流の時間変化の特徴を捉えた概略図を描け。</span><span class="ans">答　\(t=0\) で \(2I_0\)、時刻 \(\dfrac T2\) で \(\dfrac{2I_0}{e}\) になり、0 に近づく曲線（面積は (a) と同じ \(I_0T\)）。(a) のグラフを縦に 2 倍、横に \(\dfrac12\) 倍にした形</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>(a) の式で \(R\) を \(\dfrac R2\) におきかえる。グラフの「特徴」として、はじめの電流、最後にたまる電気量（面積）、減る速さの 3 つを (a) とくらべる。</p>
+<h3>解答</h3>
+<p class="law">キルヒホッフ則（抵抗 \(\dfrac R2\)）</p>
+$$V=\frac R2I+\frac qC$$
+<p>\(t=0\)（\(q=0\)）の電流は</p>
+$$I=\frac{2V}{R}=2I_0$$
+<p>十分時間がたつと \(I=0\) で、\(Q=CV\) となる。これは (a) と同じなので、グラフの面積は (a) と同じ \(I_0T\) である。</p>
+<p>(a) で \(T=RC\) であったから、抵抗が \(\dfrac R2\) になると、電流が \(\dfrac1e\) 倍になるまでの時間は \(\dfrac R2C=\dfrac T2\) である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="抵抗をR/2にしたときの電流と時刻のグラフ。2I0から始まり、(a)の半分の時間で減る" style="width:440px;height:300px"><svg width="440" height="300" viewBox="0 0 440 300"><polyline points="70,260 70,40" style="fill:none;stroke:line;stroke-width:1"/><polyline points="134,260 134,40" style="fill:none;stroke:line;stroke-width:1"/><polyline points="198,260 198,40" style="fill:none;stroke:line;stroke-width:1"/><polyline points="262,260 262,40" style="fill:none;stroke:line;stroke-width:1"/><polyline points="326,260 326,40" style="fill:none;stroke:line;stroke-width:1"/><polyline points="390,260 390,40" style="fill:none;stroke:line;stroke-width:1"/><polyline points="70,260 390,260" style="fill:none;stroke:line;stroke-width:1"/><polyline points="70,205 390,205" style="fill:none;stroke:line;stroke-width:1"/><polyline points="70,150 390,150" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><polyline points="70,95 390,95" style="fill:none;stroke:line;stroke-width:1"/><polyline points="70,40 390,40" style="fill:none;stroke:line;stroke-width:1"/><polyline points="70,260 70,32" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><polygon points="70,150 70,40 71.6,45.4 73.2,50.5 74.8,55.3 76.4,59.9 78,64.3 79.6,68.5 81.2,72.5 82.8,76.3 84.4,79.9 86,83.3 87.6,86.5 89.2,89.6 90.8,92.6 92.4,95.4 94,98 95.6,100.6 97.2,103 98.8,105.3 100.4,107.5 102,109.5 103.6,111.5 105.2,113.4 106.8,115.2 108.4,116.9 110,118.5 111.6,120 113.2,121.5 114.8,122.9 116.4,124.2 118,125.5 119.6,126.7 121.2,127.8 122.8,128.9 124.4,129.9 126,130.9 127.6,131.8 129.2,132.7 130.8,133.5 132.4,134.3 134,135.1 135.6,135.8 137.2,136.5 138.8,137.2 140.4,137.8 142,138.4 143.6,139 145.2,139.5 146.8,140 148.4,140.5 150,141 151.6,141.4 153.2,141.8 154.8,142.2 156.4,142.6 158,143 159.6,143.3 161.2,143.6 162.8,143.9 164.4,144.2 166,144.5 167.6,144.8 169.2,145 170.8,145.3 172.4,145.5 174,145.7 175.6,145.9 177.2,146.1 178.8,146.3 180.4,146.5 182,146.7 183.6,146.8 185.2,147 186.8,147.1 188.4,147.3 190,147.4 191.6,147.5 193.2,147.7 194.8,147.8 196.4,147.9 198,148 199.6,148.1 201.2,148.2 202.8,148.3 204.4,148.4 206,148.4 207.6,148.5 209.2,148.6 210.8,148.6 212.4,148.7 214,148.8 215.6,148.8 217.2,148.9 218.8,148.9 220.4,149 222,149 223.6,149.1 225.2,149.1 226.8,149.2 228.4,149.2 230,149.3 231.6,149.3 233.2,149.3 234.8,149.4 236.4,149.4 238,149.4 239.6,149.5 241.2,149.5 242.8,149.5 244.4,149.5 246,149.6 247.6,149.6 249.2,149.6 250.8,149.6 252.4,149.6 254,149.6 255.6,149.7 257.2,149.7 258.8,149.7 260.4,149.7 262,149.7 263.6,149.7 265.2,149.8 266.8,149.8 268.4,149.8 270,149.8 271.6,149.8 273.2,149.8 274.8,149.8 276.4,149.8 278,149.8 279.6,149.8 281.2,149.9 282.8,149.9 284.4,149.9 286,149.9 287.6,149.9 289.2,149.9 290.8,149.9 292.4,149.9 294,149.9 295.6,149.9 297.2,149.9 298.8,149.9 300.4,149.9 302,149.9 303.6,149.9 305.2,149.9 306.8,149.9 308.4,149.9 310,149.9 311.6,149.9 313.2,149.9 314.8,149.9 316.4,150 318,150 319.6,150 321.2,150 322.8,150 324.4,150 326,150 327.6,150 329.2,150 330.8,150 332.4,150 334,150 335.6,150 337.2,150 338.8,150 340.4,150 342,150 343.6,150 345.2,150 346.8,150 348.4,150 350,150 351.6,150 353.2,150 354.8,150 356.4,150 358,150 359.6,150 361.2,150 362.8,150 364.4,150 366,150 367.6,150 369.2,150 370.8,150 372.4,150 374,150 375.6,150 377.2,150 378.8,150 380.4,150 382,150 383.6,150 385.2,150 386.8,150 388.4,150 390,150 390,150" style="fill:color-mix(in srgb,var(--fr) 22%,transparent);stroke:none;stroke-width:1.5"/><polyline points="70,95 71.6,96.4 73.2,97.7 74.8,99 76.4,100.2 78,101.5 79.6,102.7 81.2,103.8 82.8,105 84.4,106.1 86,107.2 87.6,108.2 89.2,109.3 90.8,110.3 92.4,111.2 94,112.2 95.6,113.1 97.2,114 98.8,114.9 100.4,115.8 102,116.6 103.6,117.5 105.2,118.3 106.8,119.1 108.4,119.8 110,120.6 111.6,121.3 113.2,122 114.8,122.7 116.4,123.4 118,124 119.6,124.7 121.2,125.3 122.8,125.9 124.4,126.5 126,127.1 127.6,127.6 129.2,128.2 130.8,128.7 132.4,129.3 134,129.8 135.6,130.3 137.2,130.8 138.8,131.2 140.4,131.7 142,132.1 143.6,132.6 145.2,133 146.8,133.4 148.4,133.8 150,134.2 151.6,134.6 153.2,135 154.8,135.4 156.4,135.7 158,136.1 159.6,136.4 161.2,136.8 162.8,137.1 164.4,137.4 166,137.7 167.6,138 169.2,138.3 170.8,138.6 172.4,138.9 174,139.2 175.6,139.4 177.2,139.7 178.8,140 180.4,140.2 182,140.4 183.6,140.7 185.2,140.9 186.8,141.1 188.4,141.4 190,141.6 191.6,141.8 193.2,142 194.8,142.2 196.4,142.4 198,142.6 199.6,142.7 201.2,142.9 202.8,143.1 204.4,143.3 206,143.4 207.6,143.6 209.2,143.8 210.8,143.9 212.4,144.1 214,144.2 215.6,144.3 217.2,144.5 218.8,144.6 220.4,144.8 222,144.9 223.6,145 225.2,145.1 226.8,145.3 228.4,145.4 230,145.5 231.6,145.6 233.2,145.7 234.8,145.8 236.4,145.9 238,146 239.6,146.1 241.2,146.2 242.8,146.3 244.4,146.4 246,146.5 247.6,146.6 249.2,146.7 250.8,146.7 252.4,146.8 254,146.9 255.6,147 257.2,147 258.8,147.1 260.4,147.2 262,147.3 263.6,147.3 265.2,147.4 266.8,147.5 268.4,147.5 270,147.6 271.6,147.6 273.2,147.7 274.8,147.8 276.4,147.8 278,147.9 279.6,147.9 281.2,148 282.8,148 284.4,148.1 286,148.1 287.6,148.2 289.2,148.2 290.8,148.3 292.4,148.3 294,148.3 295.6,148.4 297.2,148.4 298.8,148.5 300.4,148.5 302,148.5 303.6,148.6 305.2,148.6 306.8,148.6 308.4,148.7 310,148.7 311.6,148.7 313.2,148.8 314.8,148.8 316.4,148.8 318,148.9 319.6,148.9 321.2,148.9 322.8,148.9 324.4,149 326,149 327.6,149 329.2,149 330.8,149.1 332.4,149.1 334,149.1 335.6,149.1 337.2,149.2 338.8,149.2 340.4,149.2 342,149.2 343.6,149.2 345.2,149.3 346.8,149.3 348.4,149.3 350,149.3 351.6,149.3 353.2,149.3 354.8,149.4 356.4,149.4 358,149.4 359.6,149.4 361.2,149.4 362.8,149.4 364.4,149.4 366,149.5 367.6,149.5 369.2,149.5 370.8,149.5 372.4,149.5 374,149.5 375.6,149.5 377.2,149.5 378.8,149.6 380.4,149.6 382,149.6 383.6,149.6 385.2,149.6 386.8,149.6 388.4,149.6 390,149.6" style="fill:none;stroke:var(--mute);stroke-width:1.5;stroke-dasharray:5 4"/><polyline points="70,150 70,95" style="fill:none;stroke:var(--mute);stroke-width:1.5;stroke-dasharray:5 4"/><polyline points="70,40 71.6,45.4 73.2,50.5 74.8,55.3 76.4,59.9 78,64.3 79.6,68.5 81.2,72.5 82.8,76.3 84.4,79.9 86,83.3 87.6,86.5 89.2,89.6 90.8,92.6 92.4,95.4 94,98 95.6,100.6 97.2,103 98.8,105.3 100.4,107.5 102,109.5 103.6,111.5 105.2,113.4 106.8,115.2 108.4,116.9 110,118.5 111.6,120 113.2,121.5 114.8,122.9 116.4,124.2 118,125.5 119.6,126.7 121.2,127.8 122.8,128.9 124.4,129.9 126,130.9 127.6,131.8 129.2,132.7 130.8,133.5 132.4,134.3 134,135.1 135.6,135.8 137.2,136.5 138.8,137.2 140.4,137.8 142,138.4 143.6,139 145.2,139.5 146.8,140 148.4,140.5 150,141 151.6,141.4 153.2,141.8 154.8,142.2 156.4,142.6 158,143 159.6,143.3 161.2,143.6 162.8,143.9 164.4,144.2 166,144.5 167.6,144.8 169.2,145 170.8,145.3 172.4,145.5 174,145.7 175.6,145.9 177.2,146.1 178.8,146.3 180.4,146.5 182,146.7 183.6,146.8 185.2,147 186.8,147.1 188.4,147.3 190,147.4 191.6,147.5 193.2,147.7 194.8,147.8 196.4,147.9 198,148 199.6,148.1 201.2,148.2 202.8,148.3 204.4,148.4 206,148.4 207.6,148.5 209.2,148.6 210.8,148.6 212.4,148.7 214,148.8 215.6,148.8 217.2,148.9 218.8,148.9 220.4,149 222,149 223.6,149.1 225.2,149.1 226.8,149.2 228.4,149.2 230,149.3 231.6,149.3 233.2,149.3 234.8,149.4 236.4,149.4 238,149.4 239.6,149.5 241.2,149.5 242.8,149.5 244.4,149.5 246,149.6 247.6,149.6 249.2,149.6 250.8,149.6 252.4,149.6 254,149.6 255.6,149.7 257.2,149.7 258.8,149.7 260.4,149.7 262,149.7 263.6,149.7 265.2,149.8 266.8,149.8 268.4,149.8 270,149.8 271.6,149.8 273.2,149.8 274.8,149.8 276.4,149.8 278,149.8 279.6,149.8 281.2,149.9 282.8,149.9 284.4,149.9 286,149.9 287.6,149.9 289.2,149.9 290.8,149.9 292.4,149.9 294,149.9 295.6,149.9 297.2,149.9 298.8,149.9 300.4,149.9 302,149.9 303.6,149.9 305.2,149.9 306.8,149.9 308.4,149.9 310,149.9 311.6,149.9 313.2,149.9 314.8,149.9 316.4,150 318,150 319.6,150 321.2,150 322.8,150 324.4,150 326,150 327.6,150 329.2,150 330.8,150 332.4,150 334,150 335.6,150 337.2,150 338.8,150 340.4,150 342,150 343.6,150 345.2,150 346.8,150 348.4,150 350,150 351.6,150 353.2,150 354.8,150 356.4,150 358,150 359.6,150 361.2,150 362.8,150 364.4,150 366,150 367.6,150 369.2,150 370.8,150 372.4,150 374,150 375.6,150 377.2,150 378.8,150 380.4,150 382,150 383.6,150 385.2,150 386.8,150 388.4,150 390,150" style="fill:none;stroke:var(--acc);stroke-width:2.4"/><polyline points="70,150 70,40" style="fill:none;stroke:var(--acc);stroke-width:2.4"/><circle cx="102" cy="109.5" r="3.6" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><polyline points="102,150 102,109.5 70,109.5" style="fill:none;stroke:var(--acc);stroke-width:1;stroke-dasharray:3 3"/><circle cx="114.4" cy="122.5" r="3.6" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><polyline points="114.4,150 114.4,122.5 70,122.5" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/></svg><span class="lab" style="left:62px;top:260px;transform:translate(-100%,-50%);font-size:12px;color:var(--mute)">\(-2I_0\)</span><span class="lab" style="left:62px;top:205px;transform:translate(-100%,-50%);font-size:12px;color:var(--mute)">\(-I_0\)</span><span class="lab" style="left:62px;top:150px;transform:translate(-100%,-50%);font-size:12px;color:var(--mute)">\(0\)</span><span class="lab" style="left:62px;top:95px;transform:translate(-100%,-50%);font-size:12px;color:var(--mute)">\(I_0\)</span><span class="lab" style="left:62px;top:40px;transform:translate(-100%,-50%);font-size:12px;color:var(--mute)">\(2I_0\)</span><span class="lab" style="left:134px;top:274px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(T\)</span><span class="lab" style="left:198px;top:274px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(2T\)</span><span class="lab" style="left:262px;top:274px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(3T\)</span><span class="lab" style="left:326px;top:274px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(4T\)</span><span class="lab" style="left:390px;top:274px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(5T\)</span><span class="lab" style="left:400px;top:150px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(t\)</span><span class="lab" style="left:74px;top:24px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">電流 \(I\)</span><span class="lab" style="left:107.1px;top:102.9px;transform:translate(0,-50%);font-size:12px;color:var(--acc)">\(\left(\dfrac T2,\ \dfrac{2I_0}{e}\right)\)</span><span class="lab" style="left:191.6px;top:122.5px;transform:translate(0,-50%);font-size:12px;color:var(--mute)">(a) のグラフ</span><span class="lab" style="left:77.7px;top:40px;transform:translate(0,-50%);font-size:12px;color:var(--acc)">\(2I_0\) から始まる</span><span class="lab" style="left:223.6px;top:205px;transform:translate(-50%,-50%);font-size:12px;color:var(--fr)">面積は (a) と同じ \(I_0T\)</span></div><figcaption>(a) のグラフ（破線）を、縦に 2 倍、横に \(\frac12\) 倍にした形。2 つの曲線は \(I=\frac{I_0}{2}\) で交わる</figcaption></figure>
+<div class="box"><b>式の立て方</b>
+<p>「特徴を捉えた概略図」では、次の点がわかるように描きます。</p>
+<p>1. <b>はじめの値</b>：スイッチを閉じた直後は \(q=0\) なので、電池の電圧がすべて抵抗にかかります。抵抗が半分なら電流は 2 倍の \(2I_0\) です。<br>2. <b>最後の値と面積</b>：最後は \(I=0\)。たまる電気量 \(CV\) は抵抗によらないので、面積は \(I_0T\) のままです。<br>3. <b>減る速さ</b>：縦が 2 倍で面積が同じなので、横は \(\dfrac12\) 倍に縮むはずです。時刻 \(\dfrac T2\) で \(\dfrac{2I_0}{e}\fallingdotseq0.74I_0\)、時刻 \(T\) で \(\dfrac{2I_0}{e^2}\fallingdotseq0.27I_0\) を通ります。</p></div>
+<div class="box"><b>補足</b><br><b>式で確かめる</b>　(a) の補足の式で \(R\) を \(\dfrac R2\) にすると \(I=2I_0\,e^{-\frac{2t}{T}}\) です。(a) の \(I=I_0\,e^{-\frac tT}\) とくらべると、たしかに縦に 2 倍、横に \(\dfrac12\) 倍です。
+<br><b>(a) のグラフとの交点</b>　\(2I_0\,e^{-\frac{2t}{T}}=I_0\,e^{-\frac tT}\) を解くと \(e^{\frac tT}=2\) で、このとき \(I=\dfrac{I_0}{2}\) です。2 つの曲線は、電流が \(\dfrac{I_0}{2}\) の高さ（\(t\fallingdotseq0.69T\)）で交わります。はじめは (b) の方が大きく、あとでは (a) の方が大きくなります。面積が等しいので、どこかで入れかわらなければなりません。
+<br><b>抵抗が小さいほど速く充電できる</b>　抵抗を小さくすると、大きな電流が短い時間だけ流れます。抵抗で出る熱の合計は、(a) の補足のとおり \(\dfrac12CV^2\) のままです。</div>
+<div class="box chui"><b>注意点</b>　はじめの電流だけを 2 倍にして、減り方を (a) と同じに描くと、面積が 2 倍になってしまいます。たまる電気量が \(CV\) で変わらないことから、横に縮むことまで描きます。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：破線が (a) のグラフです。抵抗の値を動かすと、はじめの電流と減る速さが変わりますが、十分時間がたったあとの面積は \(1.00\,I_0T\) のままです。</div>
+<button class="goto" data-q="b">この状況にする</button>
+</div></details>
+
+<details id="d-c"><summary><span class="qn">(c)</span><span class="qt">抵抗の値を \(R\) に戻し，(a) の実験でコンデンサー 1 が充電された後スイッチ 1 を開き，続いてスイッチ 2 を閉じた。電流計にはどのように電流が流れるか。スイッチ 2 を閉じた時刻を \(t=0\) とし，電流の時間変化の特徴を捉えた概略図を描け。</span><span class="ans">答　\(t=0\) で \(-I_0\)、時刻 \(\dfrac T2\) で \(-\dfrac{I_0}{e}\) になり、0 に近づく曲線（横軸との間の面積は \(\dfrac12I_0T\)）。(a) のグラフを上下に裏返し、横に \(\dfrac12\) 倍にした形</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>スイッチを切りかえたので、回路図を描き直す。電池は切りはなされ、2 つのコンデンサーの上の極板どうしが抵抗を通してつながる。この部分は孤立しているので、電荷保存則が使える。2 つの極板の電気量を未知量において、電荷保存則とキルヒホッフ則を書く。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="コンデンサー1、抵抗、電流計、コンデンサー2がひと回りにつながった回路図。上の極板2枚と抵抗の部分が孤立している" style="width:500px;height:240px"><svg width="500" height="240" viewBox="0 0 500 240"><rect x="56" y="32" width="308" height="88" rx="10" style="fill:color-mix(in srgb,var(--fic) 10%,transparent);stroke:var(--fic);stroke-width:1.2;stroke-dasharray:5 4"/><polyline points="90,60 90,125" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="90,135 90,200" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="70,125 110,125" style="fill:none;stroke:var(--ink);stroke-width:3"/><polyline points="70,135 110,135" style="fill:none;stroke:var(--ink);stroke-width:3"/><polyline points="90,60 135,60" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="185,60 230,60" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><rect x="135" y="52" width="50" height="16" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.6"/><polyline points="230,60 330,60" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="330,60 330,125" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="330,135 330,200" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="310,125 350,125" style="fill:none;stroke:var(--ink);stroke-width:3"/><polyline points="310,135 350,135" style="fill:none;stroke:var(--ink);stroke-width:3"/><polyline points="330,200 90,200" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><circle cx="255" cy="60" r="11" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.6"/><line x1="190" y1="44" x2="245" y2="44" style="stroke:var(--acc);stroke-width:2.2"/><path d="M250,44 L243,47.5 L243,40.5 Z" style="fill:var(--acc)"/></svg><span class="lab" style="left:255px;top:60px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">A</span><span class="lab" style="left:160px;top:82px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">抵抗 \(R\)</span><span class="lab" style="left:220px;top:30px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(i\ (=-I)\)</span><span class="lab" style="left:120px;top:113px;transform:translate(0,-50%);font-size:13px;color:var(--frc)">\(+q_1\)</span><span class="lab" style="left:120px;top:147px;transform:translate(0,-50%);font-size:13px;color:var(--frc)">\(-q_1\)</span><span class="lab" style="left:360px;top:113px;transform:translate(0,-50%);font-size:13px;color:var(--grav)">\(+q_2\)</span><span class="lab" style="left:360px;top:147px;transform:translate(0,-50%);font-size:13px;color:var(--grav)">\(-q_2\)</span><span class="lab" style="left:58px;top:130px;transform:translate(-100%,-50%);font-size:12px;color:var(--frc)">\(\dfrac{q_1}{C}\)</span><span class="lab" style="left:298px;top:130px;transform:translate(-100%,-50%);font-size:12px;color:var(--grav)">\(\dfrac{q_2}{C}\)</span><span class="lab" style="left:90px;top:216px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--mute)">コンデンサー 1</span><span class="lab" style="left:330px;top:216px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--mute)">コンデンサー 2</span><span class="lab" style="left:370px;top:44px;transform:translate(0,-50%);font-size:11.5px;color:var(--fic)">孤立した部分</span></div><figcaption>スイッチ 1 を開き、スイッチ 2 を閉じたあとの回路。破線で囲んだ部分は、ほかとつながっていないので電気量の和が変わらない</figcaption></figure>
+<p>コンデンサー 1，2 の上の極板の電気量を \(q_1\)，\(q_2\) とする。電流計を右向き（コンデンサー 2 に向かう向き）に流れる電流を \(i\) とすると、\(I=-i\) である。</p>
+<p class="law">電荷保存則（2 つの上の極板と、その間の導線・抵抗）</p>
+$$q_1+q_2=CV$$
+<p class="law">キルヒホッフ則（コンデンサー 1 → 抵抗 → コンデンサー 2 のひと回り）</p>
+$$\frac{q_1}{C}=Ri+\frac{q_2}{C}$$
+<p>\(t=0\) では \(q_1=CV\)，\(q_2=0\) なので</p>
+$$V=Ri\qquad\therefore\ i=\frac VR=I_0\qquad I=-I_0$$
+<p>十分時間がたつと \(i=0\) で、\(q_1=q_2\)。電荷保存則とあわせて</p>
+$$q_1=q_2=\frac12CV$$
+<p>コンデンサー 2 へ移った電気量は \(\dfrac12CV=\dfrac12I_0T\) なので、グラフと横軸の間の面積は \(\dfrac12I_0T\) である。</p>
+<p>はじめの大きさが (a) と同じ \(I_0\) で、面積が半分なので、(a) の半分の時間で減る。時刻 \(\dfrac T2\) で \(-\dfrac{I_0}{e}\) となる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="スイッチ2を閉じたあとの電流と時刻のグラフ。マイナスI0から始まり、0に近づく" style="width:440px;height:300px"><svg width="440" height="300" viewBox="0 0 440 300"><polyline points="70,260 70,40" style="fill:none;stroke:line;stroke-width:1"/><polyline points="134,260 134,40" style="fill:none;stroke:line;stroke-width:1"/><polyline points="198,260 198,40" style="fill:none;stroke:line;stroke-width:1"/><polyline points="262,260 262,40" style="fill:none;stroke:line;stroke-width:1"/><polyline points="326,260 326,40" style="fill:none;stroke:line;stroke-width:1"/><polyline points="390,260 390,40" style="fill:none;stroke:line;stroke-width:1"/><polyline points="70,260 390,260" style="fill:none;stroke:line;stroke-width:1"/><polyline points="70,205 390,205" style="fill:none;stroke:line;stroke-width:1"/><polyline points="70,150 390,150" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><polyline points="70,95 390,95" style="fill:none;stroke:line;stroke-width:1"/><polyline points="70,40 390,40" style="fill:none;stroke:line;stroke-width:1"/><polyline points="70,260 70,32" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><polygon points="70,150 70,205 71.6,202.3 73.2,199.8 74.8,197.3 76.4,195 78,192.8 79.6,190.7 81.2,188.8 82.8,186.9 84.4,185.1 86,183.4 87.6,181.7 89.2,180.2 90.8,178.7 92.4,177.3 94,176 95.6,174.7 97.2,173.5 98.8,172.4 100.4,171.3 102,170.2 103.6,169.2 105.2,168.3 106.8,167.4 108.4,166.6 110,165.8 111.6,165 113.2,164.3 114.8,163.6 116.4,162.9 118,162.3 119.6,161.7 121.2,161.1 122.8,160.6 124.4,160 126,159.6 127.6,159.1 129.2,158.6 130.8,158.2 132.4,157.8 134,157.4 135.6,157.1 137.2,156.7 138.8,156.4 140.4,156.1 142,155.8 143.6,155.5 145.2,155.2 146.8,155 148.4,154.7 150,154.5 151.6,154.3 153.2,154.1 154.8,153.9 156.4,153.7 158,153.5 159.6,153.3 161.2,153.2 162.8,153 164.4,152.9 166,152.7 167.6,152.6 169.2,152.5 170.8,152.4 172.4,152.2 174,152.1 175.6,152 177.2,151.9 178.8,151.8 180.4,151.7 182,151.7 183.6,151.6 185.2,151.5 186.8,151.4 188.4,151.4 190,151.3 191.6,151.2 193.2,151.2 194.8,151.1 196.4,151.1 198,151 199.6,151 201.2,150.9 202.8,150.9 204.4,150.8 206,150.8 207.6,150.7 209.2,150.7 210.8,150.7 212.4,150.6 214,150.6 215.6,150.6 217.2,150.6 218.8,150.5 220.4,150.5 222,150.5 223.6,150.5 225.2,150.4 226.8,150.4 228.4,150.4 230,150.4 231.6,150.4 233.2,150.3 234.8,150.3 236.4,150.3 238,150.3 239.6,150.3 241.2,150.3 242.8,150.2 244.4,150.2 246,150.2 247.6,150.2 249.2,150.2 250.8,150.2 252.4,150.2 254,150.2 255.6,150.2 257.2,150.2 258.8,150.2 260.4,150.1 262,150.1 263.6,150.1 265.2,150.1 266.8,150.1 268.4,150.1 270,150.1 271.6,150.1 273.2,150.1 274.8,150.1 276.4,150.1 278,150.1 279.6,150.1 281.2,150.1 282.8,150.1 284.4,150.1 286,150.1 287.6,150.1 289.2,150.1 290.8,150.1 292.4,150.1 294,150.1 295.6,150 297.2,150 298.8,150 300.4,150 302,150 303.6,150 305.2,150 306.8,150 308.4,150 310,150 311.6,150 313.2,150 314.8,150 316.4,150 318,150 319.6,150 321.2,150 322.8,150 324.4,150 326,150 327.6,150 329.2,150 330.8,150 332.4,150 334,150 335.6,150 337.2,150 338.8,150 340.4,150 342,150 343.6,150 345.2,150 346.8,150 348.4,150 350,150 351.6,150 353.2,150 354.8,150 356.4,150 358,150 359.6,150 361.2,150 362.8,150 364.4,150 366,150 367.6,150 369.2,150 370.8,150 372.4,150 374,150 375.6,150 377.2,150 378.8,150 380.4,150 382,150 383.6,150 385.2,150 386.8,150 388.4,150 390,150 390,150" style="fill:color-mix(in srgb,var(--fr) 22%,transparent);stroke:none;stroke-width:1.5"/><polyline points="70,95 71.6,96.4 73.2,97.7 74.8,99 76.4,100.2 78,101.5 79.6,102.7 81.2,103.8 82.8,105 84.4,106.1 86,107.2 87.6,108.2 89.2,109.3 90.8,110.3 92.4,111.2 94,112.2 95.6,113.1 97.2,114 98.8,114.9 100.4,115.8 102,116.6 103.6,117.5 105.2,118.3 106.8,119.1 108.4,119.8 110,120.6 111.6,121.3 113.2,122 114.8,122.7 116.4,123.4 118,124 119.6,124.7 121.2,125.3 122.8,125.9 124.4,126.5 126,127.1 127.6,127.6 129.2,128.2 130.8,128.7 132.4,129.3 134,129.8 135.6,130.3 137.2,130.8 138.8,131.2 140.4,131.7 142,132.1 143.6,132.6 145.2,133 146.8,133.4 148.4,133.8 150,134.2 151.6,134.6 153.2,135 154.8,135.4 156.4,135.7 158,136.1 159.6,136.4 161.2,136.8 162.8,137.1 164.4,137.4 166,137.7 167.6,138 169.2,138.3 170.8,138.6 172.4,138.9 174,139.2 175.6,139.4 177.2,139.7 178.8,140 180.4,140.2 182,140.4 183.6,140.7 185.2,140.9 186.8,141.1 188.4,141.4 190,141.6 191.6,141.8 193.2,142 194.8,142.2 196.4,142.4 198,142.6 199.6,142.7 201.2,142.9 202.8,143.1 204.4,143.3 206,143.4 207.6,143.6 209.2,143.8 210.8,143.9 212.4,144.1 214,144.2 215.6,144.3 217.2,144.5 218.8,144.6 220.4,144.8 222,144.9 223.6,145 225.2,145.1 226.8,145.3 228.4,145.4 230,145.5 231.6,145.6 233.2,145.7 234.8,145.8 236.4,145.9 238,146 239.6,146.1 241.2,146.2 242.8,146.3 244.4,146.4 246,146.5 247.6,146.6 249.2,146.7 250.8,146.7 252.4,146.8 254,146.9 255.6,147 257.2,147 258.8,147.1 260.4,147.2 262,147.3 263.6,147.3 265.2,147.4 266.8,147.5 268.4,147.5 270,147.6 271.6,147.6 273.2,147.7 274.8,147.8 276.4,147.8 278,147.9 279.6,147.9 281.2,148 282.8,148 284.4,148.1 286,148.1 287.6,148.2 289.2,148.2 290.8,148.3 292.4,148.3 294,148.3 295.6,148.4 297.2,148.4 298.8,148.5 300.4,148.5 302,148.5 303.6,148.6 305.2,148.6 306.8,148.6 308.4,148.7 310,148.7 311.6,148.7 313.2,148.8 314.8,148.8 316.4,148.8 318,148.9 319.6,148.9 321.2,148.9 322.8,148.9 324.4,149 326,149 327.6,149 329.2,149 330.8,149.1 332.4,149.1 334,149.1 335.6,149.1 337.2,149.2 338.8,149.2 340.4,149.2 342,149.2 343.6,149.2 345.2,149.3 346.8,149.3 348.4,149.3 350,149.3 351.6,149.3 353.2,149.3 354.8,149.4 356.4,149.4 358,149.4 359.6,149.4 361.2,149.4 362.8,149.4 364.4,149.4 366,149.5 367.6,149.5 369.2,149.5 370.8,149.5 372.4,149.5 374,149.5 375.6,149.5 377.2,149.5 378.8,149.6 380.4,149.6 382,149.6 383.6,149.6 385.2,149.6 386.8,149.6 388.4,149.6 390,149.6" style="fill:none;stroke:var(--mute);stroke-width:1.5;stroke-dasharray:5 4"/><polyline points="70,150 70,95" style="fill:none;stroke:var(--mute);stroke-width:1.5;stroke-dasharray:5 4"/><polyline points="70,205 71.6,202.3 73.2,199.8 74.8,197.3 76.4,195 78,192.8 79.6,190.7 81.2,188.8 82.8,186.9 84.4,185.1 86,183.4 87.6,181.7 89.2,180.2 90.8,178.7 92.4,177.3 94,176 95.6,174.7 97.2,173.5 98.8,172.4 100.4,171.3 102,170.2 103.6,169.2 105.2,168.3 106.8,167.4 108.4,166.6 110,165.8 111.6,165 113.2,164.3 114.8,163.6 116.4,162.9 118,162.3 119.6,161.7 121.2,161.1 122.8,160.6 124.4,160 126,159.6 127.6,159.1 129.2,158.6 130.8,158.2 132.4,157.8 134,157.4 135.6,157.1 137.2,156.7 138.8,156.4 140.4,156.1 142,155.8 143.6,155.5 145.2,155.2 146.8,155 148.4,154.7 150,154.5 151.6,154.3 153.2,154.1 154.8,153.9 156.4,153.7 158,153.5 159.6,153.3 161.2,153.2 162.8,153 164.4,152.9 166,152.7 167.6,152.6 169.2,152.5 170.8,152.4 172.4,152.2 174,152.1 175.6,152 177.2,151.9 178.8,151.8 180.4,151.7 182,151.7 183.6,151.6 185.2,151.5 186.8,151.4 188.4,151.4 190,151.3 191.6,151.2 193.2,151.2 194.8,151.1 196.4,151.1 198,151 199.6,151 201.2,150.9 202.8,150.9 204.4,150.8 206,150.8 207.6,150.7 209.2,150.7 210.8,150.7 212.4,150.6 214,150.6 215.6,150.6 217.2,150.6 218.8,150.5 220.4,150.5 222,150.5 223.6,150.5 225.2,150.4 226.8,150.4 228.4,150.4 230,150.4 231.6,150.4 233.2,150.3 234.8,150.3 236.4,150.3 238,150.3 239.6,150.3 241.2,150.3 242.8,150.2 244.4,150.2 246,150.2 247.6,150.2 249.2,150.2 250.8,150.2 252.4,150.2 254,150.2 255.6,150.2 257.2,150.2 258.8,150.2 260.4,150.1 262,150.1 263.6,150.1 265.2,150.1 266.8,150.1 268.4,150.1 270,150.1 271.6,150.1 273.2,150.1 274.8,150.1 276.4,150.1 278,150.1 279.6,150.1 281.2,150.1 282.8,150.1 284.4,150.1 286,150.1 287.6,150.1 289.2,150.1 290.8,150.1 292.4,150.1 294,150.1 295.6,150 297.2,150 298.8,150 300.4,150 302,150 303.6,150 305.2,150 306.8,150 308.4,150 310,150 311.6,150 313.2,150 314.8,150 316.4,150 318,150 319.6,150 321.2,150 322.8,150 324.4,150 326,150 327.6,150 329.2,150 330.8,150 332.4,150 334,150 335.6,150 337.2,150 338.8,150 340.4,150 342,150 343.6,150 345.2,150 346.8,150 348.4,150 350,150 351.6,150 353.2,150 354.8,150 356.4,150 358,150 359.6,150 361.2,150 362.8,150 364.4,150 366,150 367.6,150 369.2,150 370.8,150 372.4,150 374,150 375.6,150 377.2,150 378.8,150 380.4,150 382,150 383.6,150 385.2,150 386.8,150 388.4,150 390,150" style="fill:none;stroke:var(--acc);stroke-width:2.4"/><polyline points="70,150 70,205" style="fill:none;stroke:var(--acc);stroke-width:2.4"/><circle cx="102" cy="170.2" r="3.6" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><polyline points="102,150 102,170.2 70,170.2" style="fill:none;stroke:var(--acc);stroke-width:1;stroke-dasharray:3 3"/></svg><span class="lab" style="left:62px;top:260px;transform:translate(-100%,-50%);font-size:12px;color:var(--mute)">\(-2I_0\)</span><span class="lab" style="left:62px;top:205px;transform:translate(-100%,-50%);font-size:12px;color:var(--mute)">\(-I_0\)</span><span class="lab" style="left:62px;top:150px;transform:translate(-100%,-50%);font-size:12px;color:var(--mute)">\(0\)</span><span class="lab" style="left:62px;top:95px;transform:translate(-100%,-50%);font-size:12px;color:var(--mute)">\(I_0\)</span><span class="lab" style="left:62px;top:40px;transform:translate(-100%,-50%);font-size:12px;color:var(--mute)">\(2I_0\)</span><span class="lab" style="left:134px;top:274px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(T\)</span><span class="lab" style="left:198px;top:274px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(2T\)</span><span class="lab" style="left:262px;top:274px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(3T\)</span><span class="lab" style="left:326px;top:274px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(4T\)</span><span class="lab" style="left:390px;top:274px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(5T\)</span><span class="lab" style="left:400px;top:150px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(t\)</span><span class="lab" style="left:74px;top:24px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">電流 \(I\)</span><span class="lab" style="left:107.1px;top:181.2px;transform:translate(0,-50%);font-size:12px;color:var(--acc)">\(\left(\dfrac T2,\ -\dfrac{I_0}{e}\right)\)</span><span class="lab" style="left:153.2px;top:122.5px;transform:translate(0,-50%);font-size:12px;color:var(--mute)">(a) のグラフ</span><span class="lab" style="left:77.7px;top:218.8px;transform:translate(0,-50%);font-size:12px;color:var(--acc)">\(-I_0\) から始まる</span><span class="lab" style="left:255.6px;top:177.5px;transform:translate(-50%,-50%);font-size:12px;color:var(--fr)">面積は \(\dfrac12I_0T\)</span></div><figcaption>(a) のグラフ（破線）を上下に裏返し、横に \(\frac12\) 倍にした形</figcaption></figure>
+<div class="box"><b>式の立て方</b>
+<p><b>電荷保存則</b>：スイッチ 1 を開くと、コンデンサー 1 の上の極板は電池から切りはなされます。スイッチ 2 を閉じたあと、「コンデンサー 1 の上の極板・抵抗・電流計・コンデンサー 2 の上の極板」はひとつながりで、ほかとはつながっていません。この部分の電気量の和は、はじめにコンデンサー 1 にあった \(CV\) のまま変わりません。</p>
+<p><b>キルヒホッフ則</b>：下の導線を電位の基準にすると、左上の点の電位は \(\dfrac{q_1}{C}\)、右上の点の電位は \(\dfrac{q_2}{C}\) です。電流は抵抗を右向きに流れ、その向きに \(Ri\) だけ電位が下がります。</p>
+<p><b>符号</b>：正の電荷がコンデンサー 1 から出ていくので、電流計を流れる向きは「コンデンサー 1 に向かう向き」と逆です。問題の決めた正の向きでは負になります。</p>
+<p><b>減る速さ</b>：電荷保存則の \(q_1=CV-q_2\) をキルヒホッフ則に入れると \(Ri=V-\dfrac{2q_2}{C}\) です。(a) の式 \(RI=V-\dfrac qC\) とくらべると、\(C\) が \(\dfrac C2\) におきかわった形です。電流が \(\dfrac1e\) 倍になる時間は \(R\cdot\dfrac C2=\dfrac T2\) となります。</p></div>
+<div class="box"><b>別解</b>（合成容量で考える）
+<p>電流の通り道で見ると、2 つのコンデンサーは抵抗をはさんで直列につながっています。直列の合成容量は \(\dfrac C2\) なので、減る速さを決める時間は \(R\cdot\dfrac C2=\dfrac T2\) とすぐにわかります。</p>
+<p>ただし、合成容量だけでは「最後にそれぞれいくらの電気量になるか」「なぜ電流が止まるのか」が見えにくくなります。この回路を決めているのは電荷保存則とキルヒホッフ則なので、まずはその 2 つで書けるようにしておくのが大切です。</p></div>
+<div class="box"><b>補足</b><br><b>式で書くと</b>　\(I=-I_0\,e^{-\frac{2t}{T}}\) です。\(q_2=\dfrac12CV\left(1-e^{-\frac{2t}{T}}\right)\)、\(q_1=\dfrac12CV\left(1+e^{-\frac{2t}{T}}\right)\) で、和はいつも \(CV\) です。
+<br><b>なぜ電流が止まるのか</b>　電流は、左上の点と右上の点の電位の差 \(\dfrac{q_1}{C}-\dfrac{q_2}{C}\) によって流れます。電荷が移るにつれてこの差が小さくなり、2 つのコンデンサーの電圧が等しく \(\dfrac V2\) になったところで止まります。
+<br><b>電気容量がちがう場合</b>　コンデンサー 2 の電気容量が \(C_2\) なら、キルヒホッフ則は \(\dfrac{q_1}{C}=Ri+\dfrac{q_2}{C_2}\) です。最後は電圧が等しくなるので、\(q_1=\dfrac{C}{C+C_2}CV\)，\(q_2=\dfrac{C_2}{C+C_2}CV\) に分かれます。</div>
+<div class="box chui"><b>注意点</b>　電流を正の側に描かないようにします。また、はじめの値は \(-I_0\) です。スイッチ 2 を閉じた直後、コンデンサー 2 は空（電圧 0）なので、抵抗にはコンデンサー 1 の電圧 \(V\) がそのままかかります。「2 つのコンデンサーに分かれるから半分の \(-\dfrac{I_0}{2}\)」ではありません。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：コンデンサー 1 の赤い電荷がへり、コンデンサー 2 の緑の電荷がふえて、同じになったところで電流が止まります。右下のグラフで \(q_1+q_2\) がいつも \(CV\) であることがわかります。コンデンサー 2 の電気容量を変えると、分かれ方と減る速さが変わります。</div>
+<button class="goto" data-q="c">この状況にする</button>
+</div></details>
+
+<details id="d-d"><summary><span class="qn">(d)</span><span class="qt">(c) でスイッチ 2 を閉じてから電流変化がなくなるまでに \(R\) の抵抗で消費される電気エネルギー \(W\) を，\(C\) と \(V\) を用いて表せ。</span><span class="ans">答　\(W=\dfrac14CV^2\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>抵抗で消費されるエネルギーは、電流が時間とともに変わるので、直接は計算しにくい。電池は切りはなされているので、エネルギーの出入りは「コンデンサーの静電エネルギー」と「抵抗で出る熱」だけである。エネルギー保存から、静電エネルギーの減少分として求める。</p>
+<h3>解答</h3>
+<p>(c) より、はじめは \(q_1=CV\)，\(q_2=0\)、最後は \(q_1=q_2=\dfrac12CV\) である。</p>
+<p class="law">エネルギー保存（はじめの静電エネルギー ＝ 最後の静電エネルギー ＋ 抵抗で消費されたエネルギー）</p>
+$$\frac{(CV)^2}{2C}=\frac{1}{2C}\left(\frac{CV}{2}\right)^2\times2+W$$
+$$W=\frac12CV^2-\frac14CV^2\qquad\therefore\ \cfr{W=\frac14CV^2}$$
+<div class="box"><b>式の立て方</b>
+<p>極板の電気量を未知量にしてきたので、静電エネルギーは \(\dfrac{q^2}{2C}\) の形で書くと、(c) の結果をそのまま代入できます。最後は 2 つのコンデンサーがどちらも \(\dfrac12CV\) なので、同じものが 2 つです。</p>
+<p>エネルギーの式を書く前に、「電池はつながっているか」を確かめます。つながっていれば、電池のした仕事を式に入れます。ここではスイッチ 1 が開いているので、電池の仕事は 0 です。</p></div>
+<div class="box"><b>別解</b>（抵抗の消費電力を時間で足す）
+<p>(c) の補足の式 \(I=-I_0\,e^{-\frac{2t}{T}}\) を使うと、抵抗の消費電力は \(RI^2=RI_0^{\,2}\,e^{-\frac{4t}{T}}\) です。これを時間について足し合わせる（積分する）と</p>
+$$W=RI_0^{\,2}\times\frac T4\nobreak=R\left(\frac VR\right)^2\frac{RC}{4}=\frac14CV^2$$
+<p>で、同じ結果になります（\(e^{-\frac{4t}{T}}\) のグラフの面積が \(\dfrac T4\) であることを使いました）。</p>
+<p>この方法は電流の式と積分が必要で、試験中に選ぶ解き方ではありません。「ジュール熱の合計はエネルギー保存から求める」が基本です。保存則で出した答えが、電力を足した結果と合うことの確認として見てください。</p></div>
+<div class="box"><b>補足</b><br><b>抵抗の値によらない</b>　答えに \(R\) が入っていません。抵抗が大きければ小さい電流が長く流れ、小さければ大きい電流が短く流れますが、熱の合計は同じです。はじめと最後の状態が、電荷保存則とキルヒホッフ則だけで決まっているからです。
+<br><b>半分が失われる</b>　はじめの静電エネルギー \(\dfrac12CV^2\) のうち、ちょうど半分が熱になりました。電気量は \(CV\) のまま保存していますが、エネルギーは保存していません。電気量 \(Q\) を、電気容量が 2 倍の（並列につないだ）コンデンサーにためなおしたので、\(\dfrac{Q^2}{2C}\) が \(\dfrac{Q^2}{2\cdot2C}\) になったと見ることもできます。
+<br><b>電気容量がちがう場合</b>　コンデンサー 2 が \(C_2\) なら、\(W=\dfrac12CV^2\times\dfrac{C_2}{C+C_2}\) です。\(C_2\) が大きいほど、多くのエネルギーが熱になります。</div>
+<div class="box chui"><b>注意点</b>　「電荷が半分ずつに分かれたから、エネルギーも半分ずつ」と考えて \(W=0\) としないようにします。静電エネルギーは電気量の 2 乗に比例するので、電気量が半分になると、1 つあたりのエネルギーは \(\dfrac14\) になります。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：左下の帯が、はじめの静電エネルギー \(\dfrac12CV^2\) の内わけです。だいだい色（抵抗で出た熱）がふえていき、最後に全体の半分（\(0.25\,CV^2\)）になります。抵抗の値を変えても、最後の値は変わりません。</div>
+<button class="goto" data-q="d">この状況にする</button>
+</div></details>
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);c2.fillText(r.t,cx,yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0));cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0-14,CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ================= model =================
+ Units: t in T (= RC), I in I0 (= V/R), charge in CV, energy in CV^2.
+ q1: charge on the upper plate of capacitor 1, q2: upper plate of capacitor 2. I: current through the ammeter, positive toward capacitor 1 (leftward).
+ (a) R: I = e^{-t}, q1 = 1 - e^{-t}.   (b) R*rr: I = (1/rr) e^{-t/rr}.
+ (c)(d) C1 (charged CV) discharges into C2 = c2*C through R*rr: tau = rr*c2/(1+c2), I = -(1/rr) e^{-t/tau}, q2 = c2/(1+c2) (1 - e^{-t/tau}), q1 = 1 - q2. */
+const PI=Math.PI;
+const QS=["a","b","c","d"];
+const st={q:"a",rr:1,c2:1,spd:1};
+const SL=[
+ ["rr","","抵抗の値（R の何倍か）","倍",0.5,2,0.05,2,"b c d"],
+ ["c2","","コンデンサー 2 の電気容量（C の何倍か）","倍",0.25,3,0.05,2,"c d"],
+ ["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={I:"電流計を流れる電流 I（コンデンサー 1 に向かう向きが正）",q1:"コンデンサー 1 の上の極板の電気量 q₁",q2:"コンデンサー 2 の上の極板の電気量 q₂",Q:"I–t グラフの面積 ＝ 抵抗を通った電気量",W:"抵抗で消費された電気エネルギー（ジュール熱）",U:"コンデンサーの静電エネルギー",E:"電池がした仕事"};
+const cv=mkCv($("#cv"),n=>n?[480,1230]:[1000,600]);
+let S=null,lastQ=null;
+const nf=(v,d=2)=>{let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const dis=()=>st.q==="c"||st.q==="d";
+const RR=()=>st.q==="a"?1:st.rr;
+function at(t){const rr=RR();if(!dis()){if(t<0)return{I:0,q1:0,q2:0,U1:0,U2:0,heat:0,work:0,tau:rr};const e=Math.exp(-t/rr),q1=1-e;return{I:e/rr,q1,q2:0,U1:q1*q1/2,U2:0,work:q1,heat:q1-q1*q1/2,tau:rr}}
+ const c2=st.c2,tau=rr*c2/(1+c2);if(t<0)return{I:0,q1:1,q2:0,U1:0.5,U2:0,heat:0,work:0,tau};const e=Math.exp(-t/tau),q2=c2/(1+c2)*(1-e),q1=1-q2,U1=q1*q1/2,U2=q2*q2/(2*c2);return{I:-e/rr,q1,q2,U1,U2,heat:0.5-U1-U2,work:0,tau}}
+function restart(){if(lastQ!==st.q){if(st.q==="b")st.rr=0.5;else if(lastQ==="b"||lastQ===null)st.rr=1;if(!dis())st.c2=1;lastQ=st.q}S={t:-0.7,hold:0,flow:0}}
+function onParam(k){S={t:-0.7,hold:0,flow:0}}
+function step(dt){if(!S)return;if(S.hold>0){S.hold-=dt;if(S.hold<=0){if(PMODE.c()){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}else restart()}return}
+ const t0=S.t;S.t+=dt*0.75;if(t0<0&&S.t>=0&&PMODE.on()){S.t=0;S.hold2=0.5}
+ S.flow+=at(S.t).I*dt*60;if(S.t>=5.2){S.t=5.2;S.hold=1.6}}
+const cur=()=>at(S.t);
+/* ---------- drawing ---------- */
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,r=24,t=70,b=36){return{x:B.x+l,y:B.y+t,w:B.w-l-r,h:B.h-t-b}}
+function wire(c,pts,on){line(c,pts,on?CL.ink:CL.mute,on?2:1.6)}
+function capD(c,x,y,q,col,k,name,sub,side){/* vertical branch capacitor, plates horizontal */
+ const w=n=>n,pw=46;line(c,[[x-pw/2,y-6],[x+pw/2,y-6]],CL.ink,3.4);line(c,[[x-pw/2,y+6],[x+pw/2,y+6]],CL.ink,3.4);
+ const nq=Math.round(Math.abs(q)*6);glow(c,k,col);for(let i=0;i<nq;i++){const px=x-pw/2+pw*(i+0.5)/Math.max(nq,1);txt(c,q>0?"+":"−",px,y-15,col,{s:HL(k)?15:12,al:"center",b:1});txt(c,q>0?"−":"+",px,y+16,alpha(col,.8),{s:HL(k)?15:12,al:"center",b:1})}noglow(c);
+ txt(c,name,x+side*(pw/2+8),y-9,CL.ink,{s:11.5,al:side>0?"left":"right"});ktag(c,k,sub,x+side*(pw/2+8),y+9,col,{m:1,s:12,al:side>0?"left":"right"})}
+function sw(c,x1,x2,y,closed,name,vert){/* switch between (x1,y)-(x2,y) or vertical if vert: x1=y1,x2=y2,y=x */
+ if(!vert){dot(c,x1,y,3.2,CL.bg,CL.ink,1.6);dot(c,x2,y,3.2,CL.bg,CL.ink,1.6);line(c,[[x1+3,y-1],closed?[x2-3,y-1]:[x2-8,y-22]],CL.ink,2.2);txt(c,name,(x1+x2)/2,y-32,CL.ink,{s:11.5,al:"center"});txt(c,closed?"閉":"開",(x1+x2)/2,y+16,closed?CL.ok:CL.mute,{s:11,al:"center",b:1})}
+ else{const X=y;dot(c,X,x1,3.2,CL.bg,CL.ink,1.6);dot(c,X,x2,3.2,CL.bg,CL.ink,1.6);line(c,[[X+1,x2-3],closed?[X+1,x1+3]:[X+22,x1+8]],CL.ink,2.2);txt(c,name,X+28,(x1+x2)/2-8,CL.ink,{s:11.5});txt(c,closed?"閉":"開",X+28,(x1+x2)/2+9,closed?CL.ok:CL.mute,{s:11,b:1})}}
+function flowDots(c,path,off,col){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const sp=30,o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/seg[i][1],a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3.2,col)}}
+function scene(c,B){const n=cv.narrow,a=cur(),q=st.q,d=dis(),t=S.t,k=n?0.8:1,ox=B.x+(n?0:0),X=x=>ox+x*k,yT=B.y+132,yB=B.y+352;
+ const xL=X(90),xM=X(330),xR=X(510),xr1=X(140),xr2=X(206),xA=X(262),xs1=X(380),xs2=X(446),yC1=B.y+242,ys1=yT+34,ys2=yT+86,yC2=B.y+284;
+ const s1=!d&&t>=0,s2=d&&t>=0;
+ ttl(c,B,d?"スイッチ 1 を開き、スイッチ 2 を閉じる":"スイッチ 1 を閉じる（スイッチ 2 は開いたまま）",d?"コンデンサー 1 の電荷の一部が、抵抗を通ってコンデンサー 2 へ移る":"電池が、抵抗を通してコンデンサー 1 を充電する");
+ /* wires */
+ const act=Math.abs(a.I)>0.004;
+ wire(c,[[xL,yC1-6],[xL,yT],[xr1,yT]],1);wire(c,[[xr2,yT],[xA-16,yT]],1);wire(c,[[xA+16,yT],[xs1,yT]],1);wire(c,[[xs2,yT],[xR,yT],[xR,B.y+230]],1);wire(c,[[xR,B.y+248],[xR,yB],[xL,yB],[xL,yC1+6]],1);
+ wire(c,[[xM,yT],[xM,ys1]],1);wire(c,[[xM,ys2],[xM,yC2-6]],1);wire(c,[[xM,yC2+6],[xM,yB]],1);dot(c,xM,yT,3,CL.ink);dot(c,xM,yB,3,CL.ink);
+ /* resistor (rectangle symbol) */
+ rect(c,xr1,yT-9,xr2-xr1,18,CL.bg,CL.ink,2);txt(c,"抵抗"+(q==="a"?" R":RR()===1?" R":" "+nf(RR(),2)+"R"),(xr1+xr2)/2,yT-22,CL.ink,{m:1,s:12,al:"center"});
+ if(a.heat>0.002&&act){const g=Math.min(1,Math.abs(a.I)*RR()*0.9);c.fillStyle=alpha(CL.fr,.25+.5*g);c.fillRect(xr1+2,yT-7,xr2-xr1-4,14)}
+ /* ammeter */
+ dot(c,xA,yT,16,CL.bg,CL.ink,2);txt(c,"A",xA,yT+1,CL.ink,{s:14,al:"center",b:1});txt(c,"電流計",xA,yT-28,CL.ink,{s:11.5,al:"center"});
+ /* positive direction arrow */
+ arrow(c,xA+26,yT+30,xA-26,yT+30,CL.mute,1.6);txt(c,"I の正の向き",xA,yT+44,CL.mute,{m:1,s:11,al:"center"});
+ /* battery */
+ line(c,[[xR-16,B.y+230],[xR+16,B.y+230]],CL.ink,2);line(c,[[xR-8,B.y+248],[xR+8,B.y+248]],CL.ink,5);txt(c,"V",xR+24,B.y+239,CL.ink,{m:1,s:14});txt(c,"+",xR-24,B.y+224,CL.mute,{s:11});
+ /* switches */
+ sw(c,xs1,xs2,yT,s1,"スイッチ 1");sw(c,ys1,ys2,xM,s2,"スイッチ 2",1);
+ /* capacitors */
+ capD(c,xL,yC1,a.q1,CL.frc,"q1","コンデンサー 1","q₁ ＝ "+nf(a.q1,2)+" CV",n?1:1);
+ capD(c,xM,yC2,a.q2,CL.grav,"q2","コンデンサー 2","q₂ ＝ "+nf(a.q2,2)+" CV",1);
+ /* current dots */
+ if(act){const pa=d?[[xL,yC1-8],[xL,yT],[xM,yT],[xM,yC2-8]]:[[xR,B.y+228],[xR,yT],[xL,yT],[xL,yC1-8]],pb=d?[[xM,yC2+8],[xM,yB],[xL,yB],[xL,yC1+8]]:[[xL,yC1+8],[xL,yB],[xR,yB],[xR,B.y+250]];
+  const off=Math.abs(S.flow);glow(c,"I",CL.acc);flowDots(c,pa,off,CL.acc);flowDots(c,pb,off,CL.acc);noglow(c);
+  const dir=d?1:-1,len=Math.min(70,18+60*Math.abs(a.I)*0.5);karrow(c,"I",xA-dir*len/2,yT-48,xA+dir*len/2,yT-48,CL.acc,3);ktag(c,"I","I ＝ "+nf(a.I,2)+" I₀",xA,yT-64,CL.acc,{m:1,s:12.5,al:"center"})}
+ else ktag(c,"I","I ＝ 0",xA,yT-58,CL.acc,{m:1,s:12.5,al:"center"});
+ /* voltages */
+ txt(c,"電圧 q₁/C ＝ "+nf(a.q1,2)+"V",xL+ (n?28:31),yC1+30,CL.mute,{m:1,s:11});if(d)txt(c,"電圧 q₂/C₂ ＝ "+nf(a.q2/st.c2,2)+"V",xM+31,yC2+30,CL.mute,{m:1,s:11});
+ txt(c,"t ＝ "+nf(Math.max(t,0),2)+"T",B.x+B.w-14,B.y+B.h-14,CL.ink,{m:1,s:13,al:"right"})}
+function energy(c,B){const a=cur(),d=dis();ttl(c,B,d?"エネルギーの内わけ（はじめの静電エネルギー ½CV² がどう分かれるか）":"エネルギーの内わけ（電池がした仕事がどう分かれるか）","赤・緑：コンデンサーの静電エネルギー，だいだい：抵抗で出た熱");
+ const x0=B.x+20,w=B.w-40,y=B.y+74,h=28,tot=d?0.5:1,X=v=>x0+w*v/tot;
+ rect(c,x0,y,w,h,null,CL.line,1);let x=x0;const seg=(v,col,k,name)=>{const ww=w*v/tot;glow(c,k,col);c.fillStyle=alpha(col,HL(k)?.9:.6);c.fillRect(x,y,ww,h);noglow(c);if(ww>30)txt(c,nf(v,2),x+ww/2,y+h/2,CL.bg,{m:1,s:12,al:"center",b:1});x+=ww};
+ seg(a.U1,CL.frc,"U","");seg(a.U2,CL.grav,"U","");seg(a.heat,CL.fr,"W","");
+ const yl=y+h+22;[[CL.frc,"コンデンサー 1："+nf(a.U1,3)],[CL.grav,"コンデンサー 2："+nf(a.U2,3)],[CL.fr,"抵抗で出た熱："+nf(a.heat,3)]].forEach(([col,s],i)=>{const xx=x0+(cv.narrow?0:i*190),yy=yl+(cv.narrow?i*17:0);rect(c,xx,yy-5,10,10,col);txt(c,s,xx+15,yy,CL.ink,{m:1,s:11.5})});
+ txt(c,d?"全体 ＝ ½ CV²（単位は CV²）":"全体 ＝ 電池がした仕事 CV²（単位は CV²）。いまの仕事 "+nf(a.work,3),x0+w,y-10,CL.mute,{m:1,s:11,al:"right"})}
+function pI(c,B){const a=cur(),t=Math.max(0,S.t),d=dis(),rr=RR();ttl(c,B,"電流と時刻",d?"かげの面積 ＝ コンデンサー 2 へ移った電気量":"かげの面積 ＝ コンデンサー 1 にたまった電気量");
+ const g=gbox(B,50,26,58,30),A=axes(c,g,[0,5.3],[-2.15,2.15],{xl:"t",yl:"I",y0:0,xt:[1,2,3,4,5].map(i=>[i,i===1?"T":i+"T"]),yt:[[2,"2I₀"],[1,"I₀"],[-1,"−I₀"],[-2,"−2I₀"]]});
+ for(let i=1;i<=5;i++)line(c,[[A.X(i),g.y],[A.X(i),g.y+g.h]],CL.line,1);[-2,-1,1,2].forEach(v=>line(c,[[g.x,A.Y(v)],[g.x+g.w,A.Y(v)]],CL.line,1));
+ /* reference: (a) curve */
+ if(st.q!=="a"){const pts=[];for(let i=0;i<=120;i++){const tt=5.2*i/120;pts.push([A.X(tt),A.Y(Math.exp(-tt))])}line(c,pts,CL.mute,1.4,[4,4]);txt(c,"(a) の曲線",A.X(1.6),A.Y(Math.exp(-1.6))-10,CL.mute,{s:10.5})}
+ c.save();c.beginPath();c.rect(g.x,g.y-2,g.w,g.h+4);c.clip();
+ const pts=[],ar=[[A.X(0),A.Y(0)]];for(let i=0;i<=160;i++){const tt=5.2*i/160,v=at(tt).I;pts.push([A.X(tt),A.Y(v)]);if(tt<=t)ar.push([A.X(tt),A.Y(v)])}ar.push([A.X(Math.min(t,5.2)),A.Y(at(t).I)],[A.X(Math.min(t,5.2)),A.Y(0)]);
+ c.fillStyle=alpha(CL.fr,HL("Q")?.5:.28);c.beginPath();ar.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fill();
+ line(c,[[A.X(0),A.Y(0)],[A.X(0),A.Y(at(0).I)]],CL.acc,2.4);glow(c,"I",CL.acc);line(c,pts,CL.acc,W_("I",2.4));noglow(c);c.restore();
+ dot(c,A.X(Math.min(t,5.2)),A.Y(a.I),4.5,CL.acc);
+ /* marks: time constant */
+ const tau=a.tau,I0=at(0).I;line(c,[[A.X(tau),A.Y(0)],[A.X(tau),A.Y(I0/Math.E)],[A.X(0),A.Y(I0/Math.E)]],CL.ink,1,[3,3]);dot(c,A.X(tau),A.Y(I0/Math.E),3,CL.ink);
+ const area=d?Math.abs(a.q2):a.q1;ktag(c,"Q","面積 ＝ "+nf(area,2)+" I₀T",A.X(3.3),A.Y(d?-1.5:1.5),CL.fr,{m:1,s:12,al:"center",bg:1})}
+function pQ(c,B){const a=cur(),t=Math.max(0,S.t),d=dis();ttl(c,B,"電気量と時刻",d?"q₁ ＋ q₂ ＝ CV のまま。電圧が等しくなると止まる":"q₁ は CV に近づく");
+ const g=gbox(B,50,26,58,30),A=axes(c,g,[0,5.3],[0,1.15],{xl:"t",yl:"電気量",xt:[1,2,3,4,5].map(i=>[i,i===1?"T":i+"T"]),yt:[[1,"CV"],[0.5,"½CV"]]});
+ [0.5,1].forEach(v=>line(c,[[g.x,A.Y(v)],[g.x+g.w,A.Y(v)]],CL.line,1));
+ const p1=[],p2=[];for(let i=0;i<=160;i++){const tt=5.2*i/160,s=at(tt);p1.push([A.X(tt),A.Y(s.q1)]);p2.push([A.X(tt),A.Y(s.q2)])}
+ glow(c,"q1",CL.frc);line(c,p1,CL.frc,W_("q1",2.2));noglow(c);if(d){glow(c,"q2",CL.grav);line(c,p2,CL.grav,W_("q2",2.2));noglow(c)}
+ const tt=Math.min(t,5.2);line(c,[[A.X(tt),g.y],[A.X(tt),g.y+g.h]],alpha(CL.ink,.45),1,[3,3]);dot(c,A.X(tt),A.Y(a.q1),4.5,CL.frc);if(d)dot(c,A.X(tt),A.Y(a.q2),4.5,CL.grav);
+ ktag(c,"q1","q₁",A.X(5.2)+2,A.Y(at(5.2).q1)-12,CL.frc,{m:1,s:12.5,al:"right"});if(d)ktag(c,"q2","q₂",A.X(5.2)+2,A.Y(at(5.2).q2)+13,CL.grav,{m:1,s:12.5,al:"right"})}
+function drawAll(){const c=begin(cv),n=cv.narrow;if(!S)restart();const clip=(B,f)=>{c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(B);c.restore()};
+ const A1=n?{x:0,y:0,w:480,h:380}:{x:0,y:0,w:600,h:440},A2=n?{x:0,y:380,w:480,h:190}:{x:0,y:440,w:600,h:160};
+ const G1=n?{x:0,y:570,w:480,h:340}:{x:600,y:0,w:400,h:320},G2=n?{x:0,y:910,w:480,h:320}:{x:600,y:320,w:400,h:280};
+ if(n)[380,570,910].forEach(y=>line(c,[[0,y],[480,y]],CL.line,1));else{line(c,[[600,0],[600,600]],CL.line,1);line(c,[[600,320],[1000,320]],CL.line,1);line(c,[[0,440],[600,440]],CL.line,1)}
+ clip(A1,B=>scene(c,B));clip(A2,B=>energy(c,B));clip(G1,B=>pI(c,B));clip(G2,B=>pQ(c,B))}
+/* ---------- live equations ---------- */
+const r=String.raw;
+function eqs0(){const a=S?cur():at(0),q=st.q,rr=RR();
+ if(q==="a")return{title:"キルヒホッフ則（電池 → 抵抗 → コンデンサー 1 のひと回り）と、I–t グラフの面積 ＝ たまった電気量",list:[{t:"V=R"+TK("I","acc","I")+r`+\frac{`+TK("q1","frc","q_1")+r`}{C}`,n:`V = ${NS(nf(a.I,2),"acc")}V + ${NS(nf(a.q1,2),"frc")}V　（抵抗の電圧 ＋ コンデンサーの電圧）`},
+  {t:TK("Q","fr",r`I_0T`)+r`=CV,\quad I_0=\frac VR\quad\Rightarrow\quad C=\frac TR`,n:`いままでの面積 ${NS(nf(a.q1,2),"fr")} I₀T　→　十分時間がたつと I₀T ＝ CV`}]};
+ if(q==="b")return{title:"抵抗を変えても、最後にたまる電気量 CV（グラフの面積）は変わらない",list:[{t:"V="+(Math.abs(rr-0.5)<1e-9?r`\frac R2`:nf(rr,2)+"R")+TK("I","acc","I")+r`+\frac{`+TK("q1","frc","q_1")+r`}{C}`,n:`はじめの電流 ${NS(nf(1/rr,2),"acc")} I₀，1/e になる時刻 ${nf(rr,2)}T，面積（十分後）${NS("1.00","fr")} I₀T`}]};
+ if(q==="c")return{title:"電荷保存則（上の極板 2 枚と抵抗の部分は孤立）と、キルヒホッフ則（右向きの電流 i ＝ −I）",list:[{t:TK("q1","frc","q_1")+"+"+TK("q2","grav","q_2")+r`=CV,\quad \frac{`+TK("q1","frc","q_1")+r`}{C}=Ri+\frac{`+TK("q2","grav","q_2")+"}{"+(st.c2===1?"C":"C_2")+"}",n:`q₁ = ${NS(nf(a.q1,2),"frc")} CV，q₂ = ${NS(nf(a.q2,2),"grav")} CV，I = −i = ${NS(nf(a.I,2),"acc")} I₀，移った電気量 ${NS(nf(a.q2,2),"fr")} I₀T`}]};
+ return{title:"エネルギー保存：抵抗で消費されたエネルギー ＝ 静電エネルギーの減少",list:[{t:TK("W","fr","W")+r`=\frac12CV^2-\left(\frac{`+TK("q1","frc","q_1")+r`^2}{2C}+\frac{`+TK("q2","grav","q_2")+r`^2}{2`+(st.c2===1?"C":"C_2")+r`}\right)`,n:`0.500 − (${NS(nf(a.U1,3),"frc")} + ${NS(nf(a.U2,3),"grav")}) = ${NS(nf(a.heat,3),"fr")} CV²　（十分後 ${nf(0.5*st.c2/(1+st.c2),3)} CV²）`}]}}
+function eqs(){const E_=eqs0(),n=cv.narrow;E_.list.forEach(e=>{if(n){e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\");if(e.t.includes("\\\\"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"}});return E_}
+function note(){return st.q==="a"?"問題の設定どおりです。時刻は T（＝RC）、電流は I₀（＝V/R）、電気量は CV を単位にして表示しています。":st.q==="b"?"問題は抵抗が R/2（0.50 倍）の場合です。ほかの値にすると、はじめの電流と減る速さが変わりますが、面積は変わりません。":"問題は抵抗 R（1.00 倍）、同じ電気容量（1.00 倍）の場合です。抵抗を変えても、最後の電気量と、抵抗で消費されるエネルギーの合計は変わりません。"}
+function readout(){const a=cur(),d=dis();$("#rnote").textContent="単位：時刻 T ＝ RC，電流 I₀ ＝ V/R，電気量 CV，エネルギー CV²。";
+ return[["時刻 t",nf(Math.max(S.t,0),2)+"T"],["電流 I",nf(a.I,3)+" I₀",d?"負：電流計を右向きに流れている":"1/e 倍（≒ 0.368 倍）になるのは t ＝ "+nf(a.tau,2)+"T"],["コンデンサー 1 の電気量 q₁",nf(a.q1,3)+" CV"],["コンデンサー 2 の電気量 q₂",nf(a.q2,3)+" CV"],
+  ["I–t グラフの面積",nf(d?a.q2:a.q1,3)+" I₀T"],["静電エネルギーの和",nf(a.U1+a.U2,3)+" CV²"],["抵抗で消費されたエネルギー",nf(a.heat,3)+" CV²",d?"十分後 "+nf(0.5*st.c2/(1+st.c2),3)+" CV²":"十分後 0.500 CV²（電池の仕事 CV² の半分）"]]}
+PMODE.onChange(c=>{syncUI()});
+initUI("a");
+
+}
+</script>
+</body>
+</html>
