@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js?v=20261204-13"></script>
+<title>英検準2級 タイピング（お試し）</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Inter:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* 準2級のタイピング（お試し版・数単語だけ）。頭文字は最初から出ていて、まちがえた文字は音が鳴るだけで先に進まない */
+:root{--bg:#eef8fd;--surface:#fff;--text:#0f1729;--sub:#5d6880;--line:#d6e8f2;--accent:#1fa2d8;--accent2:#4fd1c5;--ok:#0e9f6e;--ng:#e5484d}
+@media (prefers-color-scheme:dark){:root{--bg:#0a1620;--surface:#11222f;--text:#e9f2f7;--sub:#93a9b8;--line:#1f3646}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans JP","Hiragino Sans",Meiryo,sans-serif;-webkit-font-smoothing:antialiased}
+.top{background:#06202e;color:#fff}
+.top-in{max-width:640px;margin:0 auto;padding:0 16px;height:50px;display:flex;align-items:center}
+.top a{color:#cfe6f2;text-decoration:none;font-size:.86rem}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.5rem;margin:6px 0 2px;font-weight:900}
+h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{margin:0 0 16px;color:var(--sub);font-size:.9rem}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px 18px;text-align:center;box-shadow:0 8px 24px rgba(15,60,90,.08);cursor:text}
+.meta{display:flex;justify-content:space-between;font-size:.82rem;color:var(--sub);font-family:Inter,sans-serif}
+.ja{font-size:1.35rem;font-weight:700;margin:22px 0 18px;min-height:2em}
+.word{font-family:Inter,sans-serif;font-size:clamp(2rem,10vw,3rem);font-weight:800;letter-spacing:.06em;display:flex;justify-content:center;gap:2px;flex-wrap:wrap}
+.word i{font-style:normal;display:inline-block;min-width:.62em;border-bottom:4px solid var(--line);color:transparent;transition:color .1s}
+.word i.d{color:var(--text);border-color:var(--accent)}
+.word i.c{border-color:var(--accent);animation:blink 1s steps(1) infinite}
+.word.ng i.c{border-color:var(--ng);background:rgba(229,72,77,.15)}
+.word.ng{animation:shake .25s}
+.word.done i.d{color:var(--ok);border-color:var(--ok)}
+@keyframes blink{50%{border-color:transparent}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.hint{margin:18px 0 0;font-size:.8rem;color:var(--sub)}
+#key{position:absolute;opacity:0;left:-9999px;width:1px;height:1px}
+.btn{margin-top:16px;min-height:50px;border-radius:14px;border:0;padding:10px 26px;font:inherit;font-weight:700;font-size:1rem;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2));cursor:pointer}
+.res b{display:block;font-family:Inter,sans-serif;font-size:2.4rem;font-weight:800}
+.res .row{display:flex;justify-content:center;gap:34px;margin:10px 0}
+.res span{font-size:.8rem;color:var(--sub)}
+.owl{width:54px;display:block;margin:0 auto 6px}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in"><a href="eiken-p2-quiz.html">← 準2級 単語ゲーム</a></div></header>
+<main class="wrap">
+  <h1><span>タイピング</span>（お試し）</h1>
+  <p class="lead">意味を見て英単語を打とう。頭文字は出ています。</p>
+  <div class="card" id="card"></div>
+  <input id="key" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="en" aria-label="type here">
+</main>
+<script>
+(function () {
+  // お試しの単語（準2級から10語）。[単語, 意味]
+  var WORDS = [
+    ["share", "分け合う、共有する"], ["melt", "とける"], ["warn", "警告する"], ["pour", "注ぐ"],
+    ["furniture", "家具"], ["decorate", "かざる"], ["scream", "悲鳴をあげる"], ["sink", "しずむ"],
+    ["chase", "追いかける"], ["exchange", "交換する"]
+  ];
+  var card = document.getElementById("card"), key = document.getElementById("key");
+  var list, n, pos, miss, t0, busy;
+
+  // 効果音（何回も続けて鳴らせるように Web Audio で）
+  var ac = null, buf = {};
+  function load(name) {
+    if (!ac) return;
+    fetch("sfx/" + name + ".mp3").then(function (r) { return r.arrayBuffer(); })
+      .then(function (a) { return new Promise(function (ok, ng) { ac.decodeAudioData(a, ok, ng); }); })
+      .then(function (b) { buf[name] = b; }).catch(function () {});
+  }
+  function unlock() {
+    if (ac) { if (ac.state === "suspended") ac.resume(); return; }
+    var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+    ac = new C(); ["wrong", "correct", "tap"].forEach(load);
+  }
+  function play(name, vol) {
+    if (!ac || !buf[name]) return;
+    var s = ac.createBufferSource(), g = ac.createGain();
+    g.gain.value = vol == null ? 1 : vol; s.buffer = buf[name]; s.connect(g); g.connect(ac.destination); s.start();
+  }
+  function say(w) {
+    var sy = window.speechSynthesis; if (!sy) return;
+    try { sy.cancel(); var u = new SpeechSynthesisUtterance(w); u.lang = "en-US"; u.rate = .9; sy.speak(u); } catch (e) {}
+  }
+
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  function start() {
+    unlock();
+    list = shuffle(WORDS.slice()); n = 0; miss = 0; t0 = Date.now(); next();
+  }
+  function next() {
+    busy = false; pos = 1;   // 頭文字（0文字目）は最初から出しておく
+    draw(); focus();
+  }
+  function draw(cls) {
+    var w = list[n][0], h = "";
+    for (var i = 0; i < w.length; i++) h += '<i class="' + (i < pos ? "d" : i === pos ? "c" : "") + '">' + w[i] + "</i>";
+    card.innerHTML = '<div class="meta"><span>' + (n + 1) + " / " + list.length + "</span><span>ミス " + miss + "</span></div>" +
+      '<div class="ja">' + list[n][1] + "</div>" +
+      '<div class="word' + (cls ? " " + cls : "") + '" lang="en">' + h + "</div>" +
+      '<p class="hint">キーボードで打ってね（スマホは画面をタップ）</p>';
+  }
+  function hit(ch) {
+    if (busy || !list) return;
+    var w = list[n][0];
+    if (ch.toLowerCase() === w[pos]) {
+      pos++;
+      if (pos >= w.length) {
+        busy = true; play("correct", .7); say(w); draw("done");
+        setTimeout(function () { n++; if (n < list.length) next(); else finish(); }, 750);
+      } else { play("tap", .4); draw(); }
+    } else {
+      miss++; play("wrong", .6); draw("ng");
+    }
+  }
+  function finish() {
+    list = null;
+    var sec = ((Date.now() - t0) / 1000).toFixed(1);
+    card.innerHTML = '<img class="owl" src="sfx/owl.svg" alt="">' +
+      '<div class="res"><div class="row"><div><b>' + sec + '</b><span>秒</span></div><div><b>' + miss + "</b><span>ミス</span></div></div></div>" +
+      '<button class="btn" id="again" type="button">もう1回</button>';
+    document.getElementById("again").onclick = start;
+  }
+  function focus() { try { key.focus({ preventScroll: true }); } catch (e) { key.focus(); } }
+
+  // スマホのキーボードでも打てるように、見えない入力欄に入った文字を1文字ずつ見る
+  key.addEventListener("input", function () {
+    var v = key.value; key.value = "";
+    for (var i = 0; i < v.length; i++) if (/[a-zA-Z]/.test(v[i])) hit(v[i]);
+  });
+  document.addEventListener("keydown", function (e) {   // 入力欄からフォーカスが外れていても打てるように
+    if (document.activeElement === key || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key && e.key.length === 1 && /[a-zA-Z]/.test(e.key)) { e.preventDefault(); hit(e.key); focus(); }
+  });
+  card.addEventListener("click", function (e) { if (e.target.id !== "go" && e.target.id !== "again") focus(); });
+
+  card.innerHTML = '<img class="owl" src="sfx/owl.svg" alt=""><div class="ja">準2級の ' + WORDS.length + ' 語で遊べます</div>' +
+    '<button class="btn" id="go" type="button">スタート</button>';
+  document.getElementById("go").onclick = start;
+})();
+</script>
+<script src="../online.js?v=1"></script>
+</body>
+</html>
