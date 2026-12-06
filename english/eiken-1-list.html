@@ -184,7 +184,7 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
 <script src="eiken-1-kyotsu.js?v=5"></script>
 <script src="eiken-1-center.js?v=1"></script>
 <script src="eiken-1-todai.js?v=1"></script>
-<script src="eiken-1-deep.js?v=2"></script>
+<script src="eiken-1-deep.js?v=3"></script>
 <script src="eiken-freq.js?v=1"></script>
 <script>
 (function () {
@@ -348,12 +348,13 @@ function kyoLine(w) {
 }
 // じっくり読む例文（今の例文とは別に足した、学術的で長めの英文）。英文を押すと解説がぽよっと開く
 // eiken-1-deep.js はある語の一覧だけ。中身は eiken-1-deep/NN.json（ゲームの順で n 語ずつ）を、単語を開いたときに読みこむ
-var DPI = window.EIKEN_1_DEEP_IDX || { n: 100, w: [] }, DPH = {}, DP = {}, DPL = {};
+var DPI = window.EIKEN_1_DEEP_IDX || { n: 100, w: [] }, DPH = {}, DPS = {}, DP = {}, DPL = {};
 DPI.w.forEach(function (w) { DPH[w] = 1; });
+(DPI.sci || []).forEach(function (w) { DPS[w] = 1; });   // 理系の長文がある語
 function dpSlot(e) { return DPH[e.w] ? '<div class="dpslot" data-dpw="' + esc(e.w) + '"></div>' : ""; }
 function dpFill(slot) {
   var w = slot.getAttribute("data-dpw"), x = DP[w];
-  if (x) { slot.innerHTML = dpHtml(w, x); slot.removeAttribute("data-dpw"); return; }
+  if (x) { slot.innerHTML = [].concat(x).map(function (y, i, a) { return dpHtml(w, y, a.length > 1 ? i + 1 : 0); }).join(""); slot.removeAttribute("data-dpw"); return; }
   var k = Math.floor(order[w] / DPI.n);
   if (DPL[k]) return; DPL[k] = 1;
   fetch("eiken-1-deep/" + (k < 10 ? "0" : "") + k + ".json?v=" + (DPI.v || 1)).then(function (r) { return r.json(); }).then(function (d) {
@@ -361,9 +362,9 @@ function dpFill(slot) {
     [].forEach.call(document.querySelectorAll(".row[open] .dpslot[data-dpw]"), dpFill);
   }).catch(function () { DPL[k] = 0; });
 }
-function dpHtml(w, x) {
+function dpHtml(w, x, n) {
   function li(a) { return a.map(function (g) { return '<li><b lang="en">' + esc(g[0]) + "</b>" + esc(g[1]) + "</li>"; }).join(""); }
-  return '<p class="lab">' + T("じっくり読む例文", "Deep reading") + '</p><div class="dp"><button type="button" class="dpb" data-dp aria-expanded="false"><span class="fd">' + esc(x.f) + '</span><p class="en" lang="en">' + esc(x.en).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><span class="tap">' + T("押すと解説が出ます", "Tap for notes") + "</span></button>" +
+  return '<p class="lab">' + T("じっくり読む例文", "Deep reading") + (n ? " " + n : "") + '</p><div class="dp"><button type="button" class="dpb" data-dp aria-expanded="false"><span class="fd">' + esc(x.f) + '</span><p class="en" lang="en">' + esc(x.en).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><span class="tap">' + T("押すと解説が出ます", "Tap for notes") + "</span></button>" +
     '<div class="dpx"><h4>' + T("訳", "Translation") + "</h4><p>" + esc(x.ja) + "</p>" +
     (x.s ? "<h4>" + T("ひとことで", "In short") + "</h4><p>" + esc(x.s) + "</p>" : "") +
     (x.u ? "<h4>" + T("この単語のポイント", "About " + w) + "</h4><p>" + esc(x.u) + "</p>" : "") +
@@ -431,7 +432,7 @@ function frame() {
   filters(); draw();
 }
 function filters() {
-  var items = [["all", T("すべて", "All")], ["fav", "★ " + T("お気に入り", "Favorites")]].concat(K.years.length ? [["kyo", T("共テ", "CT")]] : [], C.years.length ? [["cen", T("センター", "Center")]] : [], K.years.length && C.years.length ? [["kc", T("共テ・センター", "CT + Center")]] : [], TD.years.length ? [["td", T("東大", "UTokyo")]] : [], (DPI.w.length ? [["dp", T("じっくり例文", "Deep reading")]] : []), [["weak", T("苦手", "Weak")], ["ok", T("覚えた", "Learned")]]).concat(setIds.map(function (s) { return ["s" + s, setLabel(s)]; }));
+  var items = [["all", T("すべて", "All")], ["fav", "★ " + T("お気に入り", "Favorites")]].concat(K.years.length ? [["kyo", T("共テ", "CT")]] : [], C.years.length ? [["cen", T("センター", "Center")]] : [], K.years.length && C.years.length ? [["kc", T("共テ・センター", "CT + Center")]] : [], TD.years.length ? [["td", T("東大", "UTokyo")]] : [], (DPI.w.length ? [["dp", T("じっくり例文", "Deep reading")]] : []), (DPI.sci && DPI.sci.length ? [["rk", T("理系の長文", "Science reads")]] : []), [["weak", T("苦手", "Weak")], ["ok", T("覚えた", "Learned")]]).concat(setIds.map(function (s) { return ["s" + s, setLabel(s)]; }));
   document.getElementById("filters").innerHTML = items.map(function (it) { return '<button type="button" class="f" data-f="' + it[0] + '" aria-pressed="' + (filter === it[0]) + '">' + it[1] + "</button>"; }).join("");
 }
 function draw() {
@@ -446,6 +447,7 @@ function draw() {
     if (filter === "td" && !TD.words[e.w]) return false;
     if (filter === "fav" && !isFav(e.w)) return false;
     if (filter === "dp" && !DPH[e.w]) return false;
+    if (filter === "rk" && !DPS[e.w]) return false;
     if (filter[0] === "s" && filter !== "all" && e.set !== +filter.slice(1)) return false;
     return !k || e.w.toLowerCase().indexOf(k) >= 0 || e.means.join("；").indexOf(k) >= 0 || e.cols.some(function (c) { return c[0].toLowerCase().indexOf(k) >= 0 || c[1].indexOf(k) >= 0; }) || (e.rel || []).some(function (x) { return x[0].toLowerCase().indexOf(k) >= 0 || x[3].indexOf(k) >= 0; });
   });
@@ -488,7 +490,8 @@ function applyLang() {
   document.getElementById("lang").textContent = lang === "en" ? "日本語" : "EN";
 }
 document.getElementById("lang").onclick = function () { lang = lang === "en" ? "ja" : "en"; try { localStorage.setItem(LANG_KEY, lang); } catch (e) {} applyLang(); frame(); };
-if (location.hash === "#dp") filter = "dp";   // じっくり例文のサンプルを見る
+if (location.hash === "#dp") filter = "dp";   // じっくり例文がある語
+if (location.hash === "#sci") filter = "rk";   // 理系の長文がある語
 if (location.hash === "#fav") filter = "fav";   // ゲームの「お気に入りを見る」から来たとき
 // ゲームを別のタブで開いて ☆ をつけたときも、このページにもどったら反映する
 window.addEventListener("storage", function (ev) { if (ev.key === KEY) { reload(); var y = window.scrollY, open = [].map.call(document.querySelectorAll(".row[open] [data-fav]"), function (b) { return b.dataset.fav; }); draw(); open.forEach(function (w) { var b = document.querySelector('.row [data-fav="' + w + '"]'); if (b) b.closest(".row").open = true; }); window.scrollTo(0, y); } });
