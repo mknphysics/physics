@@ -523,7 +523,7 @@ function pageHead(eyebrow, title, text, crumb, side) {
 // 大学ごとの出題一覧表：年度（新しい年が上）× 分野。マスには大問番号・題名・図。
 // サイトにまだない年度は「まだ」。後期のある大学は前期・後期で表を分ける。
 // 年度の範囲は config.js の examTable（ふだんは 2015年〜いちばん新しい年。それより古い年はある年だけ）
-function examTables(uni, inUni, exams) {
+function examTables(uni, inUni, exams, stageSel) {
   const cfg = CONFIG.examTable || {};
   const r = (cfg.ranges || {})[uni] || {};
   const nums = (list) => list.map((i) => parseInt(i.year)).filter((n) => n > 0);
@@ -533,7 +533,15 @@ function examTables(uni, inUni, exams) {
   const cols = [...CONFIG.categories];
   for (const i of inUni) if (i.category && !cols.includes(i.category)) cols.push(i.category);
   const isLate = (i) => i.tagList.includes("後期");
-  const stages = inUni.some(isLate) ? [["前期", "First-round exam", (i) => !isLate(i)], ["後期", "Second-round exam", isLate]] : [["", "", () => true]];
+  const st = (cfg.stages || {})[uni] || null; // 後期が廃止された大学など（config.js の examTable.stages）
+  const hasLate = inUni.some(isLate) || !!st;
+  const late = hasLate && stageSel === "後期";
+  const lateTo = late && st && st.lateTo ? st.lateTo : null;
+  const stages = [["", "", (i) => !hasLate || isLate(i) === late]];
+  // 前期・後期のある大学は、ボタンで切りかえる（#exams/大学名/後期）
+  const base = `#exams/${encodeURIComponent(uni)}`;
+  const stageBtns = hasLate ? `<div class="tag-filter xt-stage">${[["前期", "First round", base], ["後期", "Second round", base + "/" + encodeURIComponent("後期")]].map(([ja, en, h]) =>
+    `<button class="subtab" aria-pressed="${(ja === "後期") === late}" data-href="${h}">${L(ja, en)}</button>`).join("")}${st && st.note ? `<span class="xt-note">${esc(L(st.note, st.noteEn || st.note))}</span>` : ""}</div>` : "";
   const short = (i) => { const t = tx(i, "title"); const k = t.search(/[：:]/); return k > 0 ? t.slice(0, k) : t; };
   const cell = (i) => {
     const link = i.linkList[0] && linksOf(i)[0];
@@ -546,11 +554,11 @@ function examTables(uni, inUni, exams) {
       : `<button class="xt-item" type="button" data-item="${i.order}" title="${title}">${inner}</button>`;
   };
   const yrHref = (y) => `#exams/${encodeURIComponent(uni)}/${encodeURIComponent(y)}`;
-  return stages.map(([st, stEn, pick]) => {
+  return stageBtns + stages.map(([st, stEn, pick]) => {
     const list = inUni.filter(pick);
     const have = nums(list);
     const years = [];
-    for (let y = to; y >= from; y--) years.push(y);
+    for (let y = lateTo || to; y >= from; y--) years.push(y);
     for (const y of [...new Set(have)].sort((a, b) => b - a)) if (!years.includes(y)) years.push(y);
     years.sort((a, b) => b - a);
     const rows = years.map((y) => {
@@ -604,7 +612,7 @@ function examsPage(arg) {
   if (uni && !year) {
     return pageHead("Past Exams", L(...NAV_TEXT.exams)) + `
   <section class="section"><div class="wrap">
-    ${loadingOr(`<div class="tabs" role="tablist">${uniTabs}</div>${yearTabs}${examTables(uni, inUni, exams)}`)}
+    ${loadingOr(`<div class="tabs" role="tablist">${uniTabs}</div>${yearTabs}${examTables(uni, inUni, exams, selYear)}`)}
   </div></section>`;
   }
 

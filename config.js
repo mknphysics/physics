@@ -28,6 +28,12 @@ const CONFIG = {
   examTable: {
     from: 2015,
     ranges: { "センター試験": { to: 2020 } },
+    // 前期・後期のボタンを出す大学（シートに「後期」タグの問題がある大学は自動で出ます）
+    // lateTo：後期試験があった最後の年。note：ボタンの横に出る一言
+    stages: {
+      "東京大学": { lateTo: 2015, note: "後期試験は2016年度入試で廃止", noteEn: "Second-round exam ended in 2016" },
+      "東京科学大学（旧 東京工業大学）": { lateTo: 2020, note: "後期試験は2021年度入試で廃止", noteEn: "Second-round exam ended in 2021" },
+    },
   },
 
   // ↓↓↓ パスワード：パスワードそのものではなく「SHA-256」という方式で変換した値を入れます ↓↓↓
