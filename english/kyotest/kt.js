@@ -51,11 +51,12 @@
         <div class="fchips" style="grid-template-columns:repeat(${n},1fr)">${a.map((x) => `<div class="fc m${moodCls(x.mood)}"><b>${esc(x.role || "")}</b><span>${esc(x.head || "")}</span>${x.sig ? `<i>${esc(x.sig)}</i>` : ""}</div>`).join("")}</div>
       </div></div>`;
   }
-  // 解説：正解・設問のねらい(aim)・解く手順(steps)・解答の根拠(why)・言いかえ(para)・選択肢について(ch：[記号, ワナの種類, 考察])・ひっかかる人の考え方(miss)・覚えておくべき単語(words)
+  // 解説：正解・設問のねらい(aim)・解く手順(steps)・根拠の見つけ方(find)・解答の根拠(why)・言いかえ(para)・選択肢について(ch：[記号, ワナの種類, 考察])・ひっかかる人の考え方(miss)・覚えておくべき単語(words)
   function ansHtml(q) {
     let h = `<p class="a"><span class="he">Answer</span><span class="hj">正解</span>　${T(q.ans)}</p>`;
     if (q.aim) h += `${H("What this question tests", "設問のねらい")}<p>${T(q.aim)}</p>`;
     if (q.steps && q.steps.length) h += `${H("Steps", "解く手順")}<ol class="st">${q.steps.map((x) => `<li>${T(x)}</li>`).join("")}</ol>`;
+    if (q.find) h += `${H("How to find the evidence", "解答の根拠を見つけるためには")}<p>${T(q.find)}</p>`;
     h += `${H("Evidence", "解答の根拠")}<p>${T(q.why)}</p>`;
     const ps = q.g.map((id) => gq[id]).filter((g) => g && g.p);
     if (ps.length) h += `<div class="svoc">${H("Sentence structure", "文の組み立て")}${ps.map((g) => `<p class="parse">${g.p.split("|").map((t) => { const k = t.indexOf(":"); const r = t.slice(0, k), w = t.slice(k + 1); return `<span class="pr r${esc(r.replace(/[^A-Za-z]/g, ""))}"><i>${esc(r)}</i>${esc(w)}</span>`; }).join(" ")}</p>`).join("")}<p class="legend">S subject 主語 ・ V verb 動詞 ・ O object 目的語 ・ C complement 補語 ・ M modifier 修飾（いつ・どこ・なぜ） ・ X connector つなぎ ・ 真S real subject 本当の主語（it は形だけ）</p></div>`;
