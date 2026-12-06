@@ -15,7 +15,7 @@
     if (a.length < 2) return "";
     const n = a.length, W = 100 / n, y = (m) => (m === "+" ? 8 : m === "-" ? 32 : 20);
     const pts = a.map((x, i) => `${(i + 0.5) * W},${y(x.mood)}`).join(" ");
-    return `<div class="flow"><button class="fbtn" type="button">流れを見る（起承転結・＋−）</button>
+    return `<div class="flow"><button class="fbtn" type="button">${a.some((x) => x.role) ? "流れを見る（起承転結・＋−）" : "流れを見る（＋−）"}</button>
       <div class="fbody">
         <div class="wave"><svg viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><line x1="0" y1="20" x2="100" y2="20" class="mid"/><polyline points="${pts}"/></svg>
         ${a.map((x, i) => `<i class="dot c${moodCls(x.mood)}" style="left:${(i + 0.5) * W}%;top:${(y(x.mood) / 40) * 100}%"></i>`).join("")}</div>
