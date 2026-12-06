@@ -96,7 +96,7 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
   function mean(w) { var m = BY[w][2].split("；")[0]; if (m.length > 16 && m.indexOf("、") > 0) m = m.split("、")[0]; return m; }
 
   var card = document.getElementById("card"), stage = document.getElementById("stage"), key = document.getElementById("key");
-  var lvNow, list, n, typed, miss, t0, busy, ngN;
+  var lvNow, list, n, typed, miss, t0, busy, ngN, hits;
   var best = {}; try { best = JSON.parse(localStorage.getItem(BEST_KEY) || "{}") || {}; } catch (e) {}
 
   // 敵の絵。face だけ「ふつう」と「攻撃をくらった顔（目が ＞＜、口がふにゃふにゃ、汗と星）」で入れかえる
@@ -243,11 +243,12 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
     unlock(); catPrepare();
     lvNow = lv;
     var pool = lv === "all" ? D.words.slice() : D.words.slice(LVS[lv].a, LVS[lv].b);
-    list = shuffle(pool).slice(0, ROUND); n = 0; miss = 0; t0 = Date.now(); next();
+    list = shuffle(pool).slice(0, ROUND); n = 0; miss = 0; hits = 0; t0 = Date.now(); next();
   }
   function next() { busy = false; typed = ""; ngN = 0; key.value = ""; draw(); focus(); }
-  // 最初から見せる文字：頭文字。1回まちがえたら2文字目も（光さん 2026-12-06）
-  function given() { var L = letters(list[n]); return L.slice(0, Math.min(L.length, ngN >= 1 ? 2 : 1)); }
+  // 最初から見せる文字：頭文字。まちがえるたびに1文字ずつふえる（1回で2文字目、2回で3文字目、3回で4文字目）。4回まちがえたら次の単語へ（光さん 2026-12-06）
+  var GIVE_UP = 4;
+  function given() { var L = letters(list[n]); return L.slice(0, Math.min(L.length, 1 + ngN)); }
   function full() { return given().length + typed.length >= Math.min.apply(null, britVariants(letters(list[n])).map(function (x) { return x.length; })); }
   var EXTRA = 3;   // イギリス式（colour など）は少し長くなるので、下線より少し多く打てる
   // 画面：頭文字（最初から）＋打った文字＋のこりの下線。スペースやハイフンは最初から出しておく
@@ -260,11 +261,11 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
     for (; k < shown.length; k++) h += '<i class="d">' + shown[k] + "</i>";
     var ready = full();
     stage.innerHTML = '<div class="meta"><span>' + (n + 1) + " / " + list.length + "</span><span>ミス " + miss + "</span></div>" +
-      '<div class="foe" id="foe">' + FOE + '</div><div class="hpbar"><i style="width:' + ((list.length - n) / list.length * 100) + '%"></i></div>' +
+      '<div class="foe" id="foe">' + FOE + '</div><div class="hpbar"><i style="width:' + ((list.length - hits) / list.length * 100) + '%"></i></div>' +
       '<div class="ja">' + mean(w) + "</div>" +
       '<div class="word' + (cls ? " " + cls : "") + '" id="word" lang="en">' + h + "</div>" +
       '<button class="btn atk" id="atk" type="button"' + (ready && !busy ? "" : " disabled") + ">攻撃！</button>" +
-      '<p class="hint">' + (ngN >= 2 ? '答え：<b lang="en">' + w + "</b>" : ready ? "Enter でも攻撃できます" : "") + "</p>";
+      '<p class="hint">' + (ngN >= GIVE_UP ? '答え：<b lang="en">' + w + "</b>" : ready ? "Enter でも攻撃できます" : "") + "</p>";
     document.getElementById("atk").onclick = attack;
     document.getElementById("word").onclick = focus;
   }
@@ -282,23 +283,27 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
     var w = list[n], L0 = letters(w), ok = britVariants(L0).some(function (x) { return x === given() + typed; });
     if (ok) {
       busy = true; stopCat(); play("correct", .6); say(w); draw("ok"); pop("owl", 1600);
-      var last = n + 1 >= list.length, foe = document.getElementById("foe");
+      hits++; var last = hits >= list.length, foe = document.getElementById("foe");
       foe.innerHTML = FOE_HURT; foe.classList.add(last ? "down" : "hit");
       var d = document.createElement("span"); d.className = "dmg"; d.textContent = "-" + letters(w).length * 10; foe.appendChild(d);
-      card.querySelector(".hpbar i").style.width = ((list.length - n - 1) / list.length * 100) + "%";
+      card.querySelector(".hpbar i").style.width = ((list.length - hits) / list.length * 100) + "%";
       setTimeout(function () { n++; if (n < list.length) next(); else finish(); }, last ? 1300 : 1100);
     } else {
       miss++; busy = true; draw("ng"); ngN++; showCat();
       document.getElementById("foe").classList.add("laugh");
       typed = ""; key.value = "";
-      setTimeout(function () { if (list) { busy = false; draw(); focus(); } }, 700);
+      if (ngN >= GIVE_UP) {   // 4回まちがえた：答えを見せて、次の単語へ（敵には当たらない）
+        setTimeout(function () { if (!list) return; draw(); say(w); }, 700);
+        setTimeout(function () { if (!list) return; n++; if (n < list.length) next(); else finish(); }, 2400);
+      } else setTimeout(function () { if (list) { busy = false; draw(); focus(); } }, 700);
     }
   }
   function finish() {
     list = null;
     var sec = +((Date.now() - t0) / 1000).toFixed(1), nb = "";
-    if (lvNow !== "all" && (!best[lvNow] || sec < best[lvNow])) { best[lvNow] = sec; nb = "ベスト更新！"; try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) {} }
-    stage.innerHTML = '<div class="bigowl"></div><div class="ja">クリア！ ' + FOE_NAME + 'をたおした</div>' +
+    var win = hits >= n;
+    if (win && lvNow !== "all" && (!best[lvNow] || sec < best[lvNow])) { best[lvNow] = sec; nb = "ベスト更新！"; try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) {} }
+    stage.innerHTML = '<div class="bigowl"></div><div class="ja">' + (win ? "クリア！ " + FOE_NAME + "をたおした" : FOE_NAME + "ににげられた… " + hits + " / " + n + " 発") + "</div>" +
       '<div class="res"><div class="row"><div><b>' + sec + '</b><span>秒</span></div><div><b>' + miss + "</b><span>ミス</span></div></div>" +
       '<p class="best">' + nb + "</p>" +
       '<div class="go"><button class="btn" id="again" type="button">もう1回</button><button class="btn sub" id="back" type="button">えらびなおす</button></div></div>';
