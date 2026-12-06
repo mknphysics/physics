@@ -108,6 +108,8 @@
   }
   try { if (localStorage.getItem(SV_KEY)) setNoSv(true); } catch (e) {}
   root.addEventListener("click", (e) => {
+    const pa = e.target.closest(".parse");
+    if (pa && document.body.classList.contains("no-svoc")) { pa.classList.toggle("on"); return; }
     const sv = e.target.closest(".svbtn");
     if (sv) { setNoSv(!document.body.classList.contains("no-svoc")); return; }
     const only = e.target.closest(".jaonly");
