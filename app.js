@@ -325,6 +325,7 @@ function route() {
   else if (page === "admin") { view.innerHTML = adminPage(); bindAdmin(); }
   else view.innerHTML = homePage();
   bindCards(view);
+  if ($("ov-body")) loadOverview($("ov-body"));
   const heroAnim = view.querySelector(".hero-anim");
   if (heroAnim && typeof HeroAnim !== "undefined") HeroAnim.mount(heroAnim);
   // 大学のタブが横にはみ出しているとき、選んだ大学が見えるところまで送る
@@ -597,6 +598,80 @@ function examTables(uni, inUni, exams, stageSel, subject, base) {
   }).join("");
 }
 
+// 大学ごとの「概要」（出題傾向の文章）。config.js の examOverview に 大学名: "ファイル" を書くと、
+// 一覧表の画面（表示年のプルダウンの横）に「概要」ボタンが出る（#exams/大学名/概要）。
+// 文章のファイル（overview/*.md）の書き方：
+//   # 題名　## 見出し（目次に出る）　### 小見出し　- 箇条書き　| 表 |　> 囲み　**太字**
+//   {2020-1} … その大学の 2020年 第1問 の解説ページへのリンク（シートの行から自動で作る）
+function overviewSrc(uni) {
+  const v = (CONFIG.examOverview || {})[uni];
+  if (!v) return "";
+  return typeof v === "string" ? v : (en() && v.en) || v.ja || "";
+}
+function overviewHtml(text, uni) {
+  const qOf = (i) => { const t = i.tagList.find((x) => /^第\s*\d+\s*問$/.test(x)); return t ? +t.replace(/\D/g, "") : 0; };
+  const ref = (y, q) => {
+    const it = data.items.find((i) => i.isExam && i.university === uni && parseInt(i.year) === +y && qOf(i) === +q && !i.tagList.includes("後期"));
+    const label = L(`${y} 第${q}問`, `${y} Q${q}`);
+    if (!it) return `<span class="ov-ref">${label}</span>`;
+    const link = it.linkList[0] && linksOf(it)[0];
+    const attr = `class="ov-ref" style="--c:${COLORS[it.category] || "#64748b"}" title="${esc(tx(it, "title"))}"`;
+    return link ? `<a ${attr} href="${esc(link.url)}">${label}</a>` : `<button ${attr} type="button" data-item="${it.order}">${label}</button>`;
+  };
+  const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\{(\d{4})-(\d+)\}/g, (m, y, q) => ref(y, q));
+  const lines = text.replace(/\r/g, "").split("\n");
+  const toc = [];
+  let head = "", body = "", k = 0;
+  const put = (h) => { if (toc.length) body += h; else head += h; };
+  const take = (re) => { const out = []; while (k < lines.length && re.test(lines[k])) out.push(lines[k++].replace(re, "")); return out; };
+  while (k < lines.length) {
+    const ln = lines[k];
+    if (!ln.trim()) { k++; continue; }
+    const m = /^(#{1,3})\s+(.*)$/.exec(ln);
+    if (m) {
+      k++;
+      if (m[1].length === 2) { toc.push(m[2]); body += `<h3 id="ov-s${toc.length}">${inline(m[2])}</h3>`; }
+      else put(m[1].length === 1 ? `<h2>${inline(m[2])}</h2>` : `<h4>${inline(m[2])}</h4>`);
+    } else if (/^- /.test(ln)) {
+      put(`<ul>${take(/^- /).map((x) => `<li>${inline(x)}</li>`).join("")}</ul>`);
+    } else if (/^>/.test(ln)) {
+      put(`<div class="ov-box">${take(/^> ?/).map((x) => `<p>${inline(x)}</p>`).join("")}</div>`);
+    } else if (/^\|/.test(ln)) {
+      const rows = take(/^\|/).map((x) => x.replace(/\|\s*$/, "").split("|").map((c) => c.trim()));
+      const hasHead = rows.length > 1 && rows[1].every((c) => /^:?-+:?$/.test(c));
+      const tr = (r, tag) => `<tr>${r.map((c) => `<${tag}>${inline(c)}</${tag}>`).join("")}</tr>`;
+      put(`<div class="ov-table"><table>${hasHead ? `<thead>${tr(rows[0], "th")}</thead>` : ""}<tbody>${(hasHead ? rows.slice(2) : rows).map((r) => tr(r, "td")).join("")}</tbody></table></div>`);
+    } else {
+      const para = [];
+      while (k < lines.length && lines[k].trim() && !/^(#{1,3}\s|- |>|\|)/.test(lines[k])) para.push(lines[k++]);
+      put(`<p>${inline(para.join(""))}</p>`);
+    }
+  }
+  const nav = toc.length > 1 ? `<nav class="ov-toc">${toc.map((t, n) => `<button type="button" class="subtab mini" data-ov-jump="ov-s${n + 1}">${esc(t)}</button>`).join("")}</nav>` : "";
+  return head + nav + body;
+}
+async function loadOverview(el) {
+  const cache = loadOverview.cache || (loadOverview.cache = {});
+  const src = el.dataset.src;
+  try {
+    if (!(src in cache)) {
+      const res = await fetch(src, { cache: "no-store" });
+      if (!res.ok) throw new Error(res.status);
+      cache[src] = await res.text();
+    }
+    if (!el.isConnected) return;
+    el.innerHTML = overviewHtml(cache[src], el.dataset.uni);
+    bindCards(el);
+    el.onclick = (e) => {
+      const b = e.target.closest("[data-ov-jump]");
+      const to = b && document.getElementById(b.dataset.ovJump);
+      if (to) to.scrollIntoView({ behavior: "smooth", block: "start" });
+    };
+  } catch (e) {
+    if (el.isConnected) el.innerHTML = `<p class="empty">${L("読みこめませんでした。", "Could not load.")}</p>`;
+  }
+}
+
 // 過去問研究の見出しの右の小さいボタン：物理（#exams）と ほかの教科（#past/教科）。教科は config.js の examSubjects
 function examSubjectButtons(subject) {
   const subs = Object.keys(CONFIG.examSubjects || {});
@@ -626,6 +701,8 @@ function examsPage(arg, subject) {
   const years = [...new Set(inUni.map(yearOf))].sort((a, b) => (parseInt(b) || -1) - (parseInt(a) || -1));
   const year = years.includes(selYear) ? selYear : "";
   const list = inUni.filter((i) => !year || yearOf(i) === year);
+  const ovSrc = uni && !subject ? overviewSrc(uni) : ""; // この大学の「概要」の文章（config.js の examOverview）
+  const ovOn = !!ovSrc && selYear === "概要";
   const href = (u, y) => (y ? `${base}/${encodeURIComponent(u)}/${encodeURIComponent(y)}` : u ? `${base}/${encodeURIComponent(u)}` : base);
   const head = pageHead("Past Exams", L(...NAV_TEXT.exams), "", null, "", examSubjectButtons(subject));
 
@@ -640,11 +717,21 @@ function examsPage(arg, subject) {
     <label for="year-select">${L("表示年：", "Year:")}</label>
     <select id="year-select" data-uni="${esc(uni)}" data-base="${base}">
       <option value="">${uni ? L("一覧表", "Overview") : L("すべて", "All")}</option>
+      ${ovOn ? `<option value="概要" selected hidden>${L("概要", "Trends")}</option>` : ""}
       ${years.map((y) => `<option value="${esc(y)}"${y === year ? " selected" : ""}>${esc(y === "年なし" ? yearName(y) : y)}</option>`).join("")}
     </select>
     ${year || !uni ? L("<span>年</span>", "") : ""}
     <span class="count">${L(`${list.length} 問`, `${list.length} problem${list.length === 1 ? "" : "s"}`)}</span>
+    ${ovSrc ? `<button class="subtab ov-btn" aria-pressed="${ovOn}" data-href="${ovOn ? href(uni) : href(uni, "概要")}">${L("概要", "Trends")}</button>` : ""}
   </div>` : "";
+
+  // 「概要」を押したとき → その大学の出題傾向の文章
+  if (ovOn) {
+    return head + `
+  <section class="section"><div class="wrap">
+    ${loadingOr(`<div class="tabs" role="tablist">${uniTabs}</div>${yearTabs}<article class="ov" id="ov-body" data-src="${esc(ovSrc)}" data-uni="${esc(uni)}"><p class="status">${L("読み込み中…", "Loading…")}</p></article>`)}
+  </div></section>`;
+  }
 
   // 大学を選んで年を選んでいないとき → 出題一覧表（年度 × 分野）
   if (uni && !year) {
