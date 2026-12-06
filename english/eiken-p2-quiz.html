@@ -1159,8 +1159,20 @@ function doneNow() {
 }
 // 全レベル完成（ALL CLEAR）の記録：store.clear = { w: 達成した時刻, wc: 達成した時刻 }。
 // 小屋のリセットでは消えない（1回全クリしたら、ずっと印が残る）。問題の形（意味を選ぶ・空所テスト）ごとに別
-function allDone(dn) { return dn.lv.every(function (d) { return d; }); }
+// 単語データが読みこめなかったとき（通信の失敗など）は entries が空になり、空の every が true になって「全クリ」と記録されてしまっていた。語がそろっているときだけ判定する
+function allDone(dn) { return entries.length > 0 && entries.length >= D.words.length && dn.lv.length > 0 && dn.lv.every(function (d) { return d; }); }
 function clears() { return store.clear || (store.clear = {}); }
+// まちがって記録された全クリの印を消す：本当に全クリしたなら、どの単語も1回は出ている（正解数 store.cnt か、小屋の記録の出題回数）
+(function () {
+  var cl = store.clear; if (!cl || !entries.length || entries.length < D.words.length) return;
+  var cn = store.cnt || {}, ch = false;
+  ["w", "wc"].forEach(function (k) {
+    if (!cl[k]) return;
+    var m = store[k] || {}, seen = entries.filter(function (e) { return (cn[e.w] && cn[e.w][0] > 0) || (m[e.w] && m[e.w][2] > 0); }).length;
+    if (seen < entries.length) { delete cl[k]; ch = true; }
+  });
+  if (ch) { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+})();
 var MODE_NAME = { w: ["意味を選ぶ", "Choose the meaning"], wc: ["空所テスト", "Fill in the blank"] };
 function ymd(t) { var d = new Date(t); return d.getFullYear() + "/" + (d.getMonth() + 1) + "/" + d.getDate(); }
 var CROWN = '<svg viewBox="0 0 64 56" aria-hidden="true"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffd23f"/><stop offset="1" stop-color="#d48f00"/></linearGradient></defs><path d="M6 46 2 14l16 13L32 4l14 23 16-13-4 32z" fill="url(#cg)" stroke="#8a5a00" stroke-width="2" stroke-linejoin="round"/><rect x="6" y="45" width="52" height="8" rx="2" fill="url(#cg)" stroke="#8a5a00" stroke-width="2"/><circle cx="32" cy="34" r="5" fill="#e0457b" stroke="#8a1f45" stroke-width="1.5"/><circle cx="17" cy="37" r="3.4" fill="#3fa9f5" stroke="#1d5a8a" stroke-width="1.2"/><circle cx="47" cy="37" r="3.4" fill="#43b866" stroke="#1f6b38" stroke-width="1.2"/><circle cx="2.5" cy="14" r="3" fill="#ffe680"/><circle cx="32" cy="4" r="3.4" fill="#ffe680"/><circle cx="61.5" cy="14" r="3" fill="#ffe680"/></svg>';
