@@ -1,0 +1,71 @@
+// 共テの大問のサムネ（テーマの自作イラスト、960×540）を作る：node english/kyotest/make_thumbs.js（playwright を使う）
+const { chromium } = require('playwright');
+const fs = require('fs');
+// 各大問のテーマのイラスト（自作の SVG）。左にイラスト、右に大問名
+const ART = {
+1: { bg: ['#e0f2fe', '#fef3c7'], title: 'メッセージとファンクラブ', svg: `
+  <rect x="60" y="40" width="170" height="320" rx="28" fill="#1e293b"/><rect x="72" y="62" width="146" height="270" rx="12" fill="#f8fafc"/>
+  <rect x="84" y="80" width="110" height="38" rx="14" fill="#cbd5e1"/><text x="96" y="105" font-size="18" fill="#334155">Help!!!</text>
+  <rect x="104" y="132" width="104" height="38" rx="14" fill="#60a5fa"/><text x="114" y="157" font-size="16" fill="#fff">I'll bring it</text>
+  <rect x="84" y="184" width="118" height="38" rx="14" fill="#cbd5e1"/><text x="94" y="209" font-size="16" fill="#334155">What a relief!</text>
+  <g transform="translate(110 250) rotate(-20)"><rect width="70" height="34" rx="6" fill="#f97316"/><rect x="70" y="8" width="22" height="18" rx="2" fill="#94a3b8"/><rect x="76" y="12" width="4" height="4" fill="#475569"/><rect x="84" y="12" width="4" height="4" fill="#475569"/></g>
+  <g transform="translate(290 70)"><circle cx="70" cy="70" r="70" fill="#a78bfa"/><circle cx="70" cy="70" r="22" fill="#1e1b4b"/><circle cx="70" cy="70" r="6" fill="#a78bfa"/></g>
+  <g fill="#f59e0b"><path d="M330 260 l10 -40 l4 0 l0 38 a14 12 0 1 1 -4 -6z"/><path d="M400 290 l0 -60 l40 -10 l0 55 a14 12 0 1 1 -4 -6 l0 -38 l-32 8 l0 46 a14 12 0 1 1 -4 -6z"/></g>
+  <path d="M470 120 l8 20 l22 2 l-17 14 l6 22 l-19 -12 l-19 12 l6 -22 l-17 -14 l22 -2z" fill="#facc15"/>` },
+2: { bg: ['#fae8ff', '#e0e7ff'], title: 'バンドの審査と学校の新ルール', svg: `
+  <g transform="translate(70 60)"><rect x="0" y="0" width="200" height="130" rx="16" fill="#fff" stroke="#c4b5fd" stroke-width="4"/>
+  <text x="18" y="38" font-size="20" font-weight="700" fill="#6d28d9">Scores</text>
+  <rect x="18" y="56" width="120" height="14" rx="7" fill="#c4b5fd"/><rect x="18" y="80" width="160" height="14" rx="7" fill="#a78bfa"/><rect x="18" y="104" width="140" height="14" rx="7" fill="#8b5cf6"/></g>
+  <g transform="translate(40 250) rotate(-25) scale(.9)"><ellipse cx="40" cy="80" rx="48" ry="56" fill="#f97316"/><ellipse cx="40" cy="30" rx="34" ry="38" fill="#fb923c"/><circle cx="40" cy="62" r="14" fill="#7c2d12"/><rect x="34" y="-120" width="12" height="150" fill="#92400e"/><rect x="28" y="-140" width="24" height="26" rx="4" fill="#78350f"/></g>
+  <g transform="translate(320 70)"><rect x="0" y="80" width="200" height="190" fill="#fde68a"/><polygon points="-14,84 100,10 214,84" fill="#dc2626"/><rect x="80" y="190" width="40" height="80" fill="#92400e"/>
+  <rect x="24" y="110" width="40" height="40" fill="#bae6fd"/><rect x="136" y="110" width="40" height="40" fill="#bae6fd"/><circle cx="100" cy="60" r="16" fill="#fff"/><path d="M100 50 l0 10 l7 5" stroke="#1e293b" stroke-width="3" fill="none"/></g>` },
+3: { bg: ['#dcfce7', '#fef9c3'], title: 'ホテルへの行き方とボランティア募集', svg: `
+  <g transform="translate(60 40)"><rect x="0" y="40" width="150" height="250" fill="#64748b"/><rect x="20" y="0" width="110" height="44" rx="6" fill="#334155"/><text x="34" y="30" font-size="20" font-weight="700" fill="#fde68a">HOTEL</text>
+  ${[0,1,2,3,4].map(r=>[0,1,2].map(c=>`<rect x="${16+c*44}" y="${60+r*42}" width="28" height="26" fill="#fde68a"/>`).join('')).join('')}</g>
+  <g transform="translate(230 220)"><rect x="0" y="0" width="190" height="80" rx="16" fill="#ef4444"/><rect x="0" y="0" width="190" height="36" rx="14" fill="#fca5a5"/>
+  ${[0,1,2,3].map(i=>`<rect x="${12+i*44}" y="8" width="34" height="22" rx="4" fill="#e0f2fe"/>`).join('')}<circle cx="40" cy="84" r="16" fill="#1e293b"/><circle cx="150" cy="84" r="16" fill="#1e293b"/></g>
+  <g transform="translate(440 80)"><rect x="0" y="70" width="110" height="100" rx="10" fill="#38bdf8"/><rect x="30" y="66" width="50" height="10" rx="5" fill="#0c4a6e"/>
+  <path d="M55 40 c-10 -22 -40 -10 -28 10 l28 28 l28 -28 c12 -20 -18 -32 -28 -10z" fill="#f43f5e"/><circle cx="35" cy="40" r="0"/></g>` },
+4: { bg: ['#cffafe', '#dcfce7'], title: '姉妹校の生徒を案内する予定づくり', svg: `
+  <g transform="translate(50 170)"><rect x="0" y="0" width="230" height="100" rx="24" fill="#22c55e"/><rect x="0" y="0" width="230" height="40" rx="20" fill="#86efac"/>
+  ${[0,1,2,3].map(i=>`<rect x="${18+i*52}" y="12" width="40" height="34" rx="6" fill="#ecfeff"/>`).join('')}<circle cx="50" cy="104" r="16" fill="#1e293b"/><circle cx="180" cy="104" r="16" fill="#1e293b"/><rect x="-20" y="118" width="280" height="8" fill="#64748b"/></g>
+  <g transform="translate(320 50)"><ellipse cx="70" cy="70" rx="70" ry="44" fill="#0ea5e9"/><polygon points="130,70 180,30 180,110" fill="#0ea5e9"/><circle cx="36" cy="60" r="9" fill="#fff"/><circle cx="36" cy="60" r="4" fill="#0f172a"/>
+  <circle cx="200" cy="20" r="8" fill="none" stroke="#7dd3fc" stroke-width="3"/><circle cx="220" cy="-6" r="5" fill="none" stroke="#7dd3fc" stroke-width="3"/></g>
+  <g transform="translate(400 200)"><rect x="56" y="40" width="8" height="100" fill="#15803d"/><ellipse cx="30" cy="60" rx="34" ry="16" fill="#22c55e" transform="rotate(-30 30 60)"/><ellipse cx="92" cy="40" rx="34" ry="16" fill="#4ade80" transform="rotate(25 92 40)"/>
+  <path d="M60 0 l-14 30 l12 0 l-8 26 l24 -34 l-12 0 l10 -22z" fill="#facc15"/></g>` },
+5: { bg: ['#fef3c7', '#dcfce7'], title: '馬のようにふるまう牛', svg: `
+  <rect x="0" y="330" width="600" height="80" fill="#86efac"/>
+  <g transform="translate(330 300)"><rect x="0" y="0" width="12" height="60" fill="#b45309"/><rect x="150" y="0" width="12" height="60" fill="#b45309"/><rect x="0" y="6" width="162" height="12" fill="#ef4444"/><rect x="0" y="30" width="162" height="12" fill="#fff"/></g>
+  <g transform="translate(250 90) rotate(-14)">
+    <ellipse cx="160" cy="140" rx="120" ry="66" fill="#fff" stroke="#1e293b" stroke-width="5"/>
+    <ellipse cx="120" cy="120" rx="34" ry="24" fill="#1e293b"/><ellipse cx="200" cy="160" rx="26" ry="20" fill="#1e293b"/>
+    <path d="M60 170 l-50 40" stroke="#1e293b" stroke-width="16" stroke-linecap="round"/><path d="M100 190 l-30 50" stroke="#1e293b" stroke-width="16" stroke-linecap="round"/>
+    <path d="M230 185 l50 30" stroke="#1e293b" stroke-width="16" stroke-linecap="round"/><path d="M250 170 l60 0" stroke="#1e293b" stroke-width="16" stroke-linecap="round"/>
+    <ellipse cx="300" cy="100" rx="52" ry="42" fill="#fff" stroke="#1e293b" stroke-width="5"/><ellipse cx="336" cy="118" rx="26" ry="20" fill="#fda4af" stroke="#1e293b" stroke-width="4"/>
+    <circle cx="300" cy="88" r="7" fill="#1e293b"/><path d="M270 66 q-14 -30 6 -40" stroke="#e7e5e4" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M320 62 q10 -32 -8 -42" stroke="#e7e5e4" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <path d="M40 120 q-30 -10 -34 20" stroke="#1e293b" stroke-width="6" fill="none"/>
+    <path d="M110 76 q40 -26 90 -6 l-10 30 q-36 -16 -70 4z" fill="#7c3aed"/><circle cx="150" cy="40" r="20" fill="#fcd34d"/><rect x="134" y="54" width="34" height="30" rx="8" fill="#f472b6"/>
+  </g>
+  <g fill="#facc15"><path d="M120 120 l6 14 l15 2 l-12 10 l4 15 l-13 -8 l-13 8 l4 -15 l-12 -10 l15 -2z"/><path d="M60 40 l5 11 l12 1 l-9 8 l3 12 l-11 -7 l-11 7 l3 -12 l-9 -8 l12 -1z"/></g>` },
+6: { bg: ['#e0f2fe', '#fce7f3'], title: 'アイスホッケーの安全と甘味料', svg: `
+  <ellipse cx="190" cy="350" rx="200" ry="34" fill="#bae6fd"/>
+  <g transform="translate(70 70)"><path d="M0 120 a90 90 0 0 1 180 0 l0 30 l-180 0z" fill="#2563eb"/><rect x="20" y="120" width="140" height="18" fill="#93c5fd" opacity=".8"/><rect x="0" y="146" width="180" height="10" fill="#1e3a8a"/>
+  <path d="M120 30 a70 70 0 0 1 50 50" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round"/></g>
+  <g transform="translate(20 180) rotate(-15)"><rect x="0" y="0" width="14" height="150" rx="4" fill="#a16207"/><path d="M0 150 l70 0 a10 10 0 0 1 0 20 l-70 0z" fill="#1e293b"/></g>
+  <ellipse cx="250" cy="340" rx="36" ry="12" fill="#0f172a"/><rect x="214" y="328" width="72" height="12" fill="#0f172a"/>
+  <g transform="translate(370 130)">${[[0,80],[70,80],[35,20],[105,20],[140,80]].map(([x,y])=>`<g transform="translate(${x} ${y})"><rect width="60" height="60" rx="8" fill="#fff" stroke="#cbd5e1" stroke-width="3"/><path d="M8 8 l44 0 l0 44" stroke="#e2e8f0" stroke-width="3" fill="none"/></g>`).join('')}
+  <g transform="translate(40 170)"><rect x="0" y="16" width="110" height="40" rx="20" fill="#f472b6"/><polygon points="0,36 -26,16 -26,56" fill="#f9a8d4"/><polygon points="110,36 136,16 136,56" fill="#f9a8d4"/><path d="M30 16 l14 40 M60 16 l14 40" stroke="#fff" stroke-width="6"/></g></g>` },
+};
+(async () => {
+  const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 960, height: 540 } });
+  for (const n of Object.keys(ART)) {
+    const a = ART[n];
+    const html = `<!DOCTYPE html><html><body style="margin:0">
+    <div style="width:960px;height:540px;position:relative;overflow:hidden;background:linear-gradient(120deg,${a.bg[0]},${a.bg[1]})">
+      <svg width="960" height="540" viewBox="-20 -40 640 470" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0" font-family="Inter,sans-serif">${a.svg}</svg>
+    </div></body></html>`;
+    await p.setContent(html);
+    await p.screenshot({ path: `${__dirname}/2021-${n}.png` });
+  }
+  await b.close();
+})();
