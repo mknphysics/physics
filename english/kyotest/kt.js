@@ -4,9 +4,22 @@
 // 本文は全文を載せず、段落の要約（自作）と、答えの根拠になる文だけを短く引用する
 (function () {
   const K = window.KT, root = document.getElementById("kt");
+  const EN = window.KT_EN || {}; // 日本語 → やさしい英語。英語を出して、押すと日本語訳
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const gq = {}; // 根拠の id → 根拠（文の組み立て p を出すため）
+  K.parts.forEach((p) => p.paras.forEach((a) => (a.g || []).forEach((g) => (gq[g.id] = g))));
   const owner = {}; // 根拠の id → 問の番号
   K.parts.forEach((p) => p.qs.forEach((q) => q.g.forEach((id) => (owner[id] = owner[id] || q.no))));
+  const T = (s) => (s && EN[s] ? `<span class="tx" role="button" tabindex="0"><span class="e">${esc(EN[s])}</span><span class="j">${esc(s)}</span></span>` : esc(s || ""));
+  // 見出し（英語＋小さく日本語）
+  const H = (en, ja) => `<h4>${en}<small>${ja}</small></h4>`;
+  const TRAP = { "正解": "Correct", "すりかえ": "Switched", "本文にない": "Not in the text", "言いすぎ": "Says too much", "本文と逆": "Opposite", "数字ちがい": "Wrong number", "半分だけ": "Only half right",
+    "列ちがい": "Wrong column", "人ちがい": "Wrong person", "流れちがい": "Wrong flow", "気持ちが逆": "Wrong feeling", "意見": "Opinion", "事実": "Fact", "＋だけ": "Only praise", "ルールちがい": "Wrong rule",
+    "的はずれ": "Off the point", "条件見おとし": "Missed a condition", "計算ミスのワナ": "Calculation trap", "先走り": "Too early a step", "時期ちがい": "Wrong time", "一部だけ": "Only a part", "一部だけ・本文にない": "Only a part / Not in the text",
+    "同一人物のワナ": "Same-person trap", "重みちがい": "Wrong importance", "比べすぎ": "Wrong comparison", "順番ちがい": "Wrong order", "目的ちがい": "Doesn't fit the goal", "かたよりすぎ": "Too one-sided",
+    "時刻ちがい": "Wrong time", "早すぎ": "Too early", "遅すぎ": "Too late", "使う": "Used", "入らない": "Not included", "意見・本文にない": "Opinion / Not in the text",
+    "1番目": "1st", "2番目": "2nd", "3番目": "3rd", "4番目": "4th" };
+  const trap = (t) => `<span class="trap${t === "正解" ? " ok" : ""}" title="${esc(t)}">${esc(TRAP[t] || t)}</span>`;
   const moodCls = (m) => (m === "+" ? "p" : m === "-" ? "n" : "z");
   const moodIcon = (m) => (m === "+" ? "☀" : m === "-" ? "☁" : "・");
   // 段落の流れ（起承転結と気持ちの波）。はじめは隠しておき、自分で考えてから押して見る
@@ -24,14 +37,16 @@
   }
   // 解説：正解・設問のねらい(aim)・解く手順(steps)・解答の根拠(why)・言いかえ(para)・選択肢について(ch：[記号, ワナの種類, 考察])・ひっかかる人の考え方(miss)・覚えておくべき単語(words)
   function ansHtml(q) {
-    let h = `<p class="a">正解　${esc(q.ans)}</p>`;
-    if (q.aim) h += `<h4>設問のねらい</h4><p>${esc(q.aim)}</p>`;
-    if (q.steps && q.steps.length) h += `<h4>解く手順</h4><ol class="st">${q.steps.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>`;
-    h += `<h4>解答の根拠</h4><p>${esc(q.why)}</p>`;
-    if (q.para && q.para.length) h += `<h4>言いかえ</h4><ul class="para2">${q.para.map(([a, b]) => `<li><span class="en">${esc(a)}</span><span class="ar">→</span><span class="en ok">${esc(b)}</span></li>`).join("")}</ul>`;
-    if (q.ch && q.ch.length) h += `<h4>選択肢について</h4><ul class="ch">${q.ch.map(([m, t, c]) => `<li><b>${esc(m)}</b>${t ? `<span class="trap${t === "正解" ? " ok" : ""}">${esc(t)}</span>` : ""}${esc(c)}</li>`).join("")}</ul>`;
-    if (q.miss) h += `<h4>ひっかかる人の考え方</h4><p>${esc(q.miss)}</p>`;
-    if (q.words && q.words.length) h += `<h4>覚えておくべき単語</h4><ul class="wd">${q.words.map(([w, m]) => `<li><span class="en">${esc(w)}</span>${esc(m)}</li>`).join("")}</ul>`;
+    let h = `<p class="a">Answer　${T(q.ans)}</p>`;
+    if (q.aim) h += `${H("What this question tests", "設問のねらい")}<p>${T(q.aim)}</p>`;
+    if (q.steps && q.steps.length) h += `${H("Steps", "解く手順")}<ol class="st">${q.steps.map((x) => `<li>${T(x)}</li>`).join("")}</ol>`;
+    h += `${H("Evidence", "解答の根拠")}<p>${T(q.why)}</p>`;
+    const ps = q.g.map((id) => gq[id]).filter((g) => g && g.p);
+    if (ps.length) h += `${H("Sentence structure", "文の組み立て")}${ps.map((g) => `<p class="parse">${g.p.split("|").map((t) => { const k = t.indexOf(":"); const r = t.slice(0, k), w = t.slice(k + 1); return `<span class="pr r${esc(r.replace(/[^A-Za-z]/g, ""))}"><i>${esc(r)}</i>${esc(w)}</span>`; }).join(" ")}</p>`).join("")}<p class="legend">S subject 主語 ・ V verb 動詞 ・ O object 目的語 ・ C complement 補語 ・ M modifier 修飾（いつ・どこ・なぜ） ・ X connector つなぎ ・ 真S real subject 本当の主語（it は形だけ）</p>`;
+    if (q.para && q.para.length) h += `${H("Paraphrase", "言いかえ")}<ul class="para2">${q.para.map(([a, b]) => `<li><span class="en">${esc(a)}</span><span class="ar">→</span><span class="en ok">${esc(b)}</span></li>`).join("")}</ul>`;
+    if (q.ch && q.ch.length) h += `${H("About the choices", "選択肢について")}<ul class="ch">${q.ch.map(([m, t, c]) => `<li><b>${esc(m)}</b>${t ? trap(t) : ""}${T(c)}</li>`).join("")}</ul>`;
+    if (q.miss) h += `${H("Why people get it wrong", "ひっかかる人の考え方")}<p>${T(q.miss)}</p>`;
+    if (q.words && q.words.length) h += `${H("Words to remember", "覚えておくべき単語")}<ul class="wd">${q.words.map(([w, m]) => `<li><span class="en">${esc(w)}</span>${esc(m)}</li>`).join("")}</ul>`;
     return h;
   }
   document.title = `共テ ${K.year} 第${K.q}問 | 過去問研究`;
@@ -39,25 +54,28 @@
     <a class="back" href="../../#past/%E8%8B%B1%E8%AA%9E/%E5%85%B1%E9%80%9A%E3%83%86%E3%82%B9%E3%83%88">← 共通テスト 英語</a>
     <p class="crumb">共通テスト ${K.year} リーディング</p>
     <h1>第${K.q}問　${esc(K.title)}</h1>
-    <p class="lead">${esc(K.lead || "問いを押すと、答えの根拠が本文の中で光ります。")}</p>
-    <div class="qbar">${K.parts.map((p) => p.qs.map((q) => `<button class="qb" type="button" data-q="${esc((p.label || "") + q.no)}">${esc(p.label || "")}問${q.no}</button>`).join("")).join("")}</div>
+    <p class="lead">Tap a question, and the evidence will shine in the text.<br><span class="sub">英文を押すと日本語訳が出ます。</span> <button class="jaall" type="button">日本語訳をぜんぶ出す</button></p>
+    <div class="qbar">${K.parts.map((p) => p.qs.map((q) => `<button class="qb" type="button" data-q="${esc((p.label || "") + q.no)}">${esc(p.label || "")} Q${q.no}</button>`).join("")).join("")}</div>
     <div class="meta">${(K.meta || []).map(([k, v]) => `<span>${esc(k)} <b>${esc(v)}</b></span>`).join("")}</div>
     ${K.parts.map((p) => `<section class="part">
       ${p.label ? `<h2><span class="pl">${esc(p.label)}</span>${esc(p.name || "")}</h2>` : ""}
-      <p class="scene">${esc(p.scene)}</p>
+      <p class="scene">${T(p.scene)}</p>
+      ${p.pre && p.pre.length ? `<div class="pre"><p class="pt">Before you read <small>読む前に</small></p><ul>${p.pre.map((x) => `<li>${T(x)}</li>`).join("")}</ul></div>` : ""}
       ${flow(p)}
       ${p.paras.map((a) => `<div class="para${a.mood ? " m" + moodCls(a.mood) : ""}">
         ${a.head || a.role ? `<p class="ph">${a.role ? `<span class="rl">${esc(a.role)}</span>` : ""}${a.mood ? `<span class="md">${moodIcon(a.mood)}</span>` : ""}${esc(a.head || "")}${a.sig ? `<span class="sig">${esc(a.sig)}</span>` : ""}</p>` : ""}
-        <p class="sum">${esc(a.sum)}</p>
+        <p class="sum">${T(a.sum)}</p>
+        ${a.tip ? `<p class="tip"><b>How to read</b>${T(a.tip)}</p>` : ""}
         ${(a.g || []).map((g) => `<span class="g" id="g-${g.id}"><span class="gh"></span><span class="gn">問${owner[g.id] || ""}</span><span class="ge">${esc(g.en)}</span></span>`).join("")}
       </div>`).join("")}
       <div class="qs">${p.qs.map((q) => `<div class="q" id="q-${esc((p.label || "") + q.no)}" data-g="${q.g.join(" ")}">
-        <p class="qt"><b>問${q.no}</b>${esc(q.ask)}</p>
-        <button class="btn" type="button">答えと根拠 ✨</button>
+        <p class="qt"><b>Q${q.no}</b>${T(q.ask)}</p>
+        ${q.hint ? `<p class="hint">🔍 ${T(q.hint)}</p>` : ""}
+        <button class="btn" type="button">Answer &amp; evidence ✨</button>
         <div class="ans">${ansHtml(q)}</div>
       </div>`).join("")}</div>
     </section>`).join("")}
-    <p class="note">本文は要約と、根拠の文の引用だけです（全文は問題冊子で）。要約・解説は自作。</p>`;
+    <p class="note">Source 出典：${esc(K.source || "")}。英文は答えの根拠になる文だけを引用しています（全文は問題冊子で）。要約・解説は自作です。</p>`;
 
   function sparkle(el) {
     const r = el.getBoundingClientRect(), box = el;
@@ -74,6 +92,10 @@
     }
   }
   root.addEventListener("click", (e) => {
+    const all = e.target.closest(".jaall");
+    if (all) { const on = document.body.classList.toggle("showja"); all.textContent = on ? "日本語訳をしまう" : "日本語訳をぜんぶ出す"; return; }
+    const tx = e.target.closest(".tx");
+    if (tx && !e.target.closest("button")) { tx.classList.toggle("show"); return; }
     const f = e.target.closest(".fbtn");
     if (f) { f.parentNode.classList.toggle("open"); return; }
     const qb = e.target.closest(".qb");
