@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>ばねにつないだ物体への衝突と、摩擦のある区間：最後に止まる位置</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E5%8A%9B%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>ばねにつないだ物体への衝突と、摩擦のある区間：最後に止まる位置（東京科学大学（旧 東京工業大学） 2008年 第4問）</h1>
+<p class="lead">合体した物体が摩擦のある区間のどこで止まるかを、はじめに与える運動エネルギーを変えて調べます。</p>
+
+<style>@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="左の壁にばねでつないだ物体 A と、右から来る物体 B。原点 O から点 P までが摩擦のある区間。右は最後に止まる位置とはじめの運動エネルギーのグラフ、位置と時刻のグラフ。下はエネルギーの内わけ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">(a)</button>
+<button class="qb" data-q="b">(b)</button>
+<button class="qb" data-q="c">(c)</button>
+<button class="qb" data-q="d">(d)</button>
+<button class="qb" data-q="e">(e)</button>
+<button class="qb" data-q="f">(f)</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>物体 B が摩擦のある区間を通って物体 A に衝突し、一体となってばねを縮め、はね返されて摩擦のある区間にもどってきます。はじめに与える運動エネルギー \(E\) によって、最後にどこで止まるかが変わります。</p>
+<p>運動を区切って、区切りごとに使う法則を選ぶのが要点です。</p>
+<p>1. 摩擦のある区間を進む　→　<b>仕事と運動エネルギーの関係</b>（摩擦力の仕事の分だけエネルギーがへる）<br>2. 衝突して一体になる　→　<b>運動量保存則</b>（力学的エネルギーは保存しない）<br>3. 摩擦のない所でばねに押し返される　→　<b>力学的エネルギー保存則</b><br>4. 止まったあと　→　<b>力のつり合い</b>と最大摩擦力の比較</p>
+<p>最後の (f) では、\(E\) の大きさによる場合分けを 1 つのグラフにまとめます。途中で、止まる位置が不連続にとぶところがあります。</p></div>
+
+<p class="qlead">図のように，水平面上に質量 \(m\) の物体 A を置き，ばね定数 \(k\) のばねをつなぐ。ばねが自然長となる物体 A の位置を原点 O とし，水平方向に \(x\) 軸をとり，右向きを正の向きとする。原点 O から点 P（位置 \(x=l\)）までの区間は摩擦のある領域であり，それ以外の領域は摩擦がないものとする。点 P の右側に質量 \(m\) の物体 B を置く。物体 A および物体 B の OP 間における静止摩擦係数を \(\mu\)，動摩擦係数を \(\mu'\) とする。重力加速度を \(g\) として以下の問いに答えよ。ただし，物体 A と B の大きさは無視できるものとする。</p>
+<p class="qlead">〔A〕　はじめに物体 A を原点 O に静止させておく。物体 B に原点 O に向かう速度を与え，摩擦のある領域を通過させたところ，物体 B は A に衝突し，その後 1 つの物体 AB となって運動した。はじめに物体 B に与えた運動エネルギーを \(E\) とする。</p>
+
+<details id="d-a"><summary><span class="qn">〔A〕(a)</span><span class="qt">衝突直前の物体 B の運動エネルギー \(E'\) を，\(E\)，\(\mu'\)，\(m\)，\(g\)，\(l\) を用いて表せ。</span><span class="ans">答　\(E'=E-\mu'mgl\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>B は摩擦のある区間（長さ \(l\)）を通る間、動摩擦力を受けて減速する。動摩擦力は一定で、進む距離もわかっているので、摩擦力がした仕事から運動エネルギーの変化を求める。</p>
+<h3>解答</h3>
+<p>鉛直方向の力のつり合いから、B が面から受ける垂直抗力は \(mg\)、動摩擦力の大きさは \(\mu'mg\) である。動摩擦力は進む向きと逆向きにはたらく。</p>
+<p class="law">仕事と運動エネルギーの関係（物体 B、P から O まで）</p>
+$$E'-E=-\mu'mg\cdot l\qquad\therefore\ \cfr{E'=E-\mu'mgl}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p><b>なぜ仕事と運動エネルギーの関係か</b>：聞かれているのは運動エネルギーで、かかる時間は聞かれていません。動摩擦力は非保存力なので、力学的エネルギーは保存しませんが、「運動エネルギーの変化 ＝ された仕事」はいつでも成り立ちます。力が一定で距離がわかっているので、仕事は（力）×（距離）ですぐに書けます。</p>
+<p><b>仕事の符号</b>：動摩擦力は左向きに進む B に対して右向きにはたらきます。力の向きと進む向きが逆なので、仕事は負（\(-\mu'mgl\)）です。</p></div>
+<div class="box"><b>別解（運動方程式と等加速度運動の式）</b>
+<p>B のはじめの速さを \(v_0\)、衝突直前の速さを \(v\)、進む向き（左向き）を正とした加速度を \(a\) とします。</p>
+$$ma=-\mu'mg\qquad v^2-v_0^2=2al=-2\mu'gl$$
+<p>両辺に \(\dfrac12m\) をかけると \(E'-E=-\mu'mgl\) で、同じ結果になります。等加速度運動の式 \(v^2-v_0^2=2ax\) は、仕事と運動エネルギーの関係そのものです。この問題のように速さではなくエネルギーを聞かれているときは、本解の方が速いです。</p></div>
+<div class="box"><b>補足</b><br><b>A にとどく条件</b>　\(E'\gt0\)、つまり \(E\gt\mu'mgl\) でなければ、B は区間の途中で止まり、A にとどきません。この条件は (f) のグラフで使います。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：B（だいだい）が摩擦のある区間を通る間、右下の帯で、運動エネルギー（青）がへり、摩擦熱（だいだい）がふえます。\(E\) を 0.33 より小さくすると、B は A にとどかずに止まります。</div>
+<button class="goto" data-q="a">この状況にする</button>
+</div></details>
+
+<details id="d-b"><summary><span class="qn">(b)</span><span class="qt">衝突直後の物体 AB の運動エネルギーを，\(E\)，\(\mu'\)，\(m\)，\(g\)，\(l\) を用いて表せ。ただし物体 B と A の衝突は瞬間的に起こり，その際，摩擦力の影響は無視できるものとする。</span><span class="ans">答　\(\dfrac12(E-\mu'mgl)\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「衝突」「1 つの物体となって」とあるので、力学的エネルギーは保存しない。衝突の直前と直後で保存するのは運動量である。運動量保存則で直後の速さを求め、運動エネルギーを計算する。</p>
+<h3>解答</h3>
+<p>衝突直前の B の速さを \(v\)、直後の AB の速さを \(V\) とする（左向きを正）。</p>
+<p class="law">運動量保存則（衝突の直前と直後）</p>
+$$mv=(m+m)V\qquad\therefore\ V=\frac{v}{2}$$
+<p>衝突直後の AB の運動エネルギーは</p>
+$$\frac12(2m)V^2=\frac12\cdot\frac12mv^2=\frac12E'\nobreak=\cfr{\frac12(E-\mu'mgl)}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p><b>なぜ運動量保存則か</b>：A と B を合わせた全体を考えます。衝突のときに A と B が押し合う力は、全体から見れば内力で、作用・反作用で打ち消し合います。外力は、ばねの力と摩擦力です。ばねは自然長なので力は 0、摩擦力は大きさが限られていて、衝突は一瞬なので、力積（力 × 時間）は無視できます。外力の力積が 0 とみなせるので、全体の運動量が保存します。問題文の「瞬間的に起こり」「摩擦力の影響は無視できる」は、このことを言っています。</p>
+<p><b>なぜエネルギー保存ではないか</b>：2 つの物体が一体になる衝突では、物体が変形したり熱が出たりして、力学的エネルギーの一部が必ず失われます。衝突の前後を力学的エネルギー保存則でつなぐことはできません。</p></div>
+<div class="box"><b>補足</b><br><b>半分が失われる</b>　運動エネルギーは \(\dfrac{(\text{運動量})^2}{2\times\text{質量}}\) と書けます。衝突で運動量は変わらず、質量が 2 倍になるので、運動エネルギーはちょうど半分になります。
+<br><b>重心の運動と相対運動に分けて見る</b>　衝突前の全体の運動エネルギー \(E'\) は、「重心の運動エネルギー」と「相対運動のエネルギー」に分けられます。重心の速度は \(\dfrac{mv}{2m}=\dfrac v2\) で、衝突しても変わりません（運動量保存）。
+$$E'=\underbrace{\frac12(2m)\Bigl(\frac v2\Bigr)^2}_{\text{重心：}\frac12E'}\nobreak+\underbrace{\frac12\cdot\frac m2\,v^2}_{\text{相対運動：}\frac12E'}$$
+一体になるとは、相対速度が 0 になることです。相対運動のエネルギーがすべて失われ、重心の運動エネルギーだけが残ります。</div>
+<div class="box chui"><b>注意点</b>　\(E'\) をそのまま AB の運動エネルギーとしないこと。また、答えは \(E'\) ではなく、指定された文字 \(E\)，\(\mu'\)，\(m\)，\(g\)，\(l\) で書きます。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：衝突の瞬間、右下の帯で、運動エネルギー（青）の半分が「衝突で失う」（灰色）に変わります。</div>
+<button class="goto" data-q="b">この状況にする</button>
+</div></details>
+
+<p class="qlead">設問〔A〕において，物体 B にはじめに与える運動エネルギー \(E\) を変化させて，物体 A と B の運動を調べる。ただし以下の問いでは，\(\mu\)，\(\mu'\)，\(l\)，\(k\)，\(m\)，\(g\) は \(\mu=2\mu'\) および \(kl=3\mu'mg\) を満たすものとする。</p>
+<p class="qlead">〔B〕　ある運動エネルギー \(E\) をはじめに物体 B に与えたところ，物体 A と B は，衝突して一体となった後，再び原点 O に戻り，OP 間のある位置 \(x\) で速度が 0 になった。</p>
+
+<details id="d-c"><summary><span class="qn">〔B〕(c)</span><span class="qt">速度が 0 になる位置 \(x\) を，\(E\)，\(k\)，\(l\) を用いて表せ。</span><span class="ans">答　\(x=\left(\sqrt{\dfrac{E}{kl^2}+\dfrac19}-\dfrac23\right)l\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>O より左側には摩擦がないので、AB はばねを縮めてから、衝突直後と同じ運動エネルギーで O にもどってくる。そのあと摩擦のある区間に入り、ばねの力と動摩擦力を受けて止まる。O から止まる位置までについて、「力学的エネルギーの変化 ＝ 動摩擦力がした仕事」を書く。</p>
+<h3>解答</h3>
+<p class="law">力学的エネルギー保存則（衝突直後から、O にもどるまで）</p>
+<p>O ではばねは自然長なので、O にもどったときの AB の運動エネルギーは、衝突直後と同じ \(\dfrac12(E-\mu'mgl)\) である。</p>
+<p>AB の質量は \(2m\) なので、垂直抗力は \(2mg\)、動摩擦力の大きさは \(2\mu'mg\) である。</p>
+<p class="law">力学的エネルギーの変化 ＝ 動摩擦力がした仕事（O から位置 \(x\) まで）</p>
+$$\frac12kx^2-\frac12(E-\mu'mgl)=-2\mu'mg\cdot x$$
+<p>条件 \(kl=3\mu'mg\) より \(\mu'mg=\dfrac{kl}{3}\) を代入して整理する。</p>
+$$\frac12kx^2+\frac23kl\,x-\frac12\Bigl(E-\frac13kl^2\Bigr)=0\qquad\Rightarrow\qquad x^2+\frac43l\,x-\Bigl(\frac{E}{k}-\frac13l^2\Bigr)=0$$
+<p>\(x\gt0\) の解をとって</p>
+$$x=-\frac23l+\sqrt{\frac49l^2+\frac Ek-\frac13l^2}\nobreak=\cfr{\Bigl(\sqrt{\frac{E}{kl^2}+\frac19}-\frac23\Bigr)l}$$
+<figure class="fig"><div class="fg" role="img" aria-label="〔B〕では O から x まで進んで止まる。〔C〕では O から P をこえて右へ出て、もどってきて x で止まる" style="width:440px;height:170px"><svg width="440" height="170" viewBox="0 0 440 170"><polyline points="40,52 410,52" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><rect x="150" y="52" width="150" height="7" rx="0" style="fill:color-mix(in srgb,var(--fr) 34%,transparent)"/><polyline points="150,52 150,64" style="fill:none;stroke:var(--ink);stroke-width:1.3"/><polyline points="300,52 300,64" style="fill:none;stroke:var(--ink);stroke-width:1.3"/><polyline points="40,128 410,128" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><rect x="150" y="128" width="150" height="7" rx="0" style="fill:color-mix(in srgb,var(--fr) 34%,transparent)"/><polyline points="150,128 150,140" style="fill:none;stroke:var(--ink);stroke-width:1.3"/><polyline points="300,128 300,140" style="fill:none;stroke:var(--ink);stroke-width:1.3"/><line x1="150" y1="40" x2="236" y2="40" style="stroke:var(--acc);stroke-width:2.4"/><path d="M243,40 L234,44.5 L234,35.5 Z" style="fill:var(--acc)"/><circle cx="243" cy="40" r="3.4" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><line x1="150" y1="110" x2="326" y2="110" style="stroke:var(--acc);stroke-width:2.2"/><path d="M333,110 L324,114.5 L324,105.5 Z" style="fill:var(--acc)"/><polyline points="333,110 333,118" style="fill:none;stroke:var(--acc);stroke-width:2.2"/><line x1="333" y1="118" x2="187" y2="118" style="stroke:var(--fic);stroke-width:2.2"/><path d="M180,118 L189,113.5 L189,122.5 Z" style="fill:var(--fic)"/><circle cx="180" cy="118" r="3.4" style="fill:var(--fic);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:150px;top:74px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(\mathrm{O}\)</span><span class="lab" style="left:300px;top:74px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(\mathrm{P}\)</span><span class="lab" style="left:30px;top:36px;transform:translate(0,-50%);font-size:12.5px;color:var(--ink)">〔B〕</span><span class="lab" style="left:150px;top:150px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(\mathrm{O}\)</span><span class="lab" style="left:300px;top:150px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(\mathrm{P}\)</span><span class="lab" style="left:30px;top:112px;transform:translate(0,-50%);font-size:12.5px;color:var(--ink)">〔C〕</span><span class="lab" style="left:196.5px;top:26px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--acc)">摩擦のある道のり \(x\)</span><span class="lab" style="left:251px;top:40px;transform:translate(0,-50%);font-size:11.5px;color:var(--acc)">止まる</span><span class="lab" style="left:225px;top:97px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--acc)">行き：\(l\)</span><span class="lab" style="left:240px;top:142px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--fic)">帰り：\(l-x\)</span><span class="lab" style="left:341px;top:104px;transform:translate(0,-50%);font-size:11px;color:var(--mute)">P の右は摩擦なし</span></div><figcaption>O にもどってから止まるまでに、摩擦のある区間を進む道のり。〔B〕は \(x\)、〔C〕は \(l+(l-x)\)</figcaption></figure>
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p><b>なぜエネルギーの式か</b>：求めたいのは「止まる位置」で、時間は聞かれていません。区間の中では、位置で大きさが変わるばねの力と、動摩擦力の両方がはたらくので、運動方程式から時間を追うのは大変です。ばねの力は保存力なので位置エネルギー \(\dfrac12kx^2\) で表し、非保存力である動摩擦力の仕事の分だけ力学的エネルギーがへる、と書けば、止まる位置が 1 つの式で決まります。</p>
+<p><b>なぜ O より左はエネルギー保存か</b>：O より左では、AB にはたらく水平方向の力はばねの力だけです。ばねの力は保存力なので、力学的エネルギーが保存します。O を出て O にもどると、ばねの弾性エネルギーは同じ（0）なので、運動エネルギーも同じです。速度の向きだけが逆になります。</p>
+<p><b>式の立て方</b>：左辺は（あとの力学的エネルギー）−（はじめの力学的エネルギー）です。あとは速度 0 で、ばねが \(x\) だけのびているので \(\dfrac12kx^2\)。はじめは O で、弾性エネルギー 0、運動エネルギー \(\dfrac12(E-\mu'mgl)\) です。右辺の仕事は、動摩擦力（左向き、\(2\mu'mg\)）と進む向き（右向き）が逆なので負です。</p></div>
+<div class="box"><b>補足</b><br><b>この式が使える \(E\) の範囲</b>　B が A にとどくには \(E\gt\mu'mgl=\dfrac13kl^2\) が必要です（(a)）。また、OP 間で止まるには \(x\le l\) が必要で、
+$$\sqrt{\frac{E}{kl^2}+\frac19}-\frac23\le1\qquad\Rightarrow\qquad E\le\frac83kl^2$$
+です。\(E=\dfrac13kl^2\) のとき \(x=0\)、\(E=\dfrac83kl^2\) のとき \(x=l\) になります。
+<br><b>別の書き方</b>　答えは \(x=\dfrac{\sqrt{l^2+\dfrac{9E}{k}}-2l}{3}\) と書いても同じです。
+<br><b>O より左での運動</b>　AB は、ばねを最も縮めたところで折り返します。この間の運動は、単振動の半分（半周期）です。</div>
+<div class="box chui"><b>注意点</b>　動摩擦力を \(\mu'mg\) としないこと。一体となった AB の質量は \(2m\) なので、垂直抗力は \(2mg\)、動摩擦力は \(2\mu'mg\) です。また、答えに \(\mu'\)，\(m\)，\(g\) を残さないこと（使える文字は \(E\)，\(k\)，\(l\)）。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：AB はばねを縮めてから O にもどり、摩擦のある区間に入って止まります。左下のグラフのだいだい色の点が、いまの \(E\) での止まる位置です。\(E\) を変えると、点が曲線の上を動きます。</div>
+<button class="goto" data-q="c">この状況にする</button>
+</div></details>
+
+<details id="d-d"><summary><span class="qn">(d)</span><span class="qt">速度が 0 になった後，一体となった物体 AB はどのような運動をするか，理由をつけて答えよ。</span><span class="ans">答　静止し続ける（理由：ばねの力 \(kx\le kl\) が、最大摩擦力 \(\dfrac43kl\) より小さいから）</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>速度が 0 になった瞬間に、ばねは \(x\) だけのびていて、AB を左向きに引いている。この力を静止摩擦力で支えられるかどうかを調べる。ばねの力が最大摩擦力以下なら、そのまま静止する。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="摩擦のある区間の中で止まった物体 AB。左向きのばねの力と、右向きの静止摩擦力がつり合っている" style="width:440px;height:150px"><svg width="440" height="150" viewBox="0 0 440 150"><polyline points="20,104 420,104" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><rect x="170" y="104" width="170" height="8" rx="0" style="fill:color-mix(in srgb,var(--fr) 34%,transparent)"/><rect x="12" y="42" width="8" height="62" rx="0" style="fill:color-mix(in srgb,var(--mute) 50%,transparent)"/><polyline points="20,91 26,91 31,97 41,85 51,97 61,85 71,97 81,85 91,97 101,85 111,97 121,85 131,97 141,85 151,97 161,85 171,97 181,85 191,97 201,85 211,97 221,85 226,91 232,91" style="fill:none;stroke:var(--mute);stroke-width:1.5"/><rect x="232" y="78" width="52" height="26" style="fill:color-mix(in srgb,var(--acc) 30%,transparent);stroke:var(--ink);stroke-width:1.4"/><line x1="232" y1="91" x2="189" y2="91" style="stroke:var(--grav);stroke-width:3"/><path d="M182,91 L191,86.5 L191,95.5 Z" style="fill:var(--grav)"/><line x1="258" y1="107" x2="295" y2="107" style="stroke:var(--frc);stroke-width:3"/><path d="M302,107 L293,111.5 L293,102.5 Z" style="fill:var(--frc)"/><polyline points="170,104 170,117" style="fill:none;stroke:var(--ink);stroke-width:1.3"/><polyline points="340,104 340,117" style="fill:none;stroke:var(--ink);stroke-width:1.3"/></svg><span class="lab" style="left:258px;top:66px;transform:translate(-50%,-50%);font-size:12.5px;color:var(--ink)">\(\mathrm{AB}\)</span><span class="lab" style="left:170px;top:128px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(\mathrm{O}\)</span><span class="lab" style="left:340px;top:128px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(\mathrm{P}\)</span><span class="lab" style="left:258px;top:128px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(x\)</span><span class="lab" style="left:190px;top:60px;transform:translate(-100%,-50%);font-size:12.5px;color:var(--grav)">ばねの力 \(kx\)</span><span class="lab" style="left:310px;top:70px;transform:translate(0,-50%);font-size:12px;color:var(--frc)">静止摩擦力 \(kx\)<br>（最大 \(\mu\cdot2mg=\frac43kl\)）</span></div><figcaption>止まったあとの AB にはたらく水平方向の力。ばねの力は最大でも \(kl\) で、最大摩擦力 \(\frac43kl\) より小さい</figcaption></figure>
+<p>止まった位置は OP 間なので \(0\lt x\le l\)。ばねの力の大きさは</p>
+$$kx\le kl=3\mu'mg$$
+<p>AB にはたらく最大摩擦力は、垂直抗力が \(2mg\)、\(\mu=2\mu'\) なので</p>
+$$\mu\cdot2mg=4\mu'mg\ \Bigl(=\frac43kl\Bigr)$$
+<p>よって、ばねの力は最大摩擦力より必ず小さい。</p>
+<p class="law">力のつり合い（静止摩擦力 ＝ ばねの力）</p>
+$$\cfr{\text{AB は、速度が 0 になった位置で}}\nobreak\cfr{\text{静止し続ける。}}$$
+<p>理由：ばねが AB を引く力 \(kx\)（\(\le3\mu'mg\)）が、最大摩擦力 \(4\mu'mg\) より小さく、静止摩擦力とつり合うから。</p>
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p><b>なぜ最大摩擦力とくらべるか</b>：「速度が 0」と「静止し続ける」は同じではありません。投げ上げた球は最高点で速度が 0 になりますが、すぐに落ちてきます。止まり続けるには、力がつり合う必要があります。面の上の物体では、静止摩擦力が必要な大きさだけはたらいてつり合いを保とうとしますが、出せる大きさには上限（最大摩擦力 \(\mu N\)）があります。必要な力が上限以下なら静止、上限をこえればすべり出します。</p>
+<p><b>手順</b>：1. つり合うために必要な静止摩擦力を求める（ここでは、ばねの力と同じ \(kx\)）。2. 最大摩擦力 \(\mu N\) を求める。3. くらべる。</p></div>
+<div class="box"><b>補足</b><br><b>条件 \(\mu=2\mu'\)，\(kl=3\mu'mg\) の役目</b>　この 2 つの条件のおかげで、区間内のどこで止まっても（\(x\) がいくらでも）、ばねの力は最大摩擦力に届きません。だから、\(E\) の値によらず「止まった位置が最後の位置」になります。(f) のグラフは、この結論を使って描きます。
+<br><b>動いている間とのちがい</b>　動いている間の摩擦力は動摩擦力 \(2\mu'mg=\dfrac23kl\) で、ばねの力 \(kx\) は \(x\gt\dfrac23l\) ならこれより大きくなります。それでも止まったあとは動き出しません。止まった瞬間から摩擦力は静止摩擦力に変わり、その上限は \(\dfrac43kl\) と大きいからです。</div>
+<div class="box chui"><b>注意点</b>　理由には、<b>何と何をくらべたか</b>を書きます。「摩擦があるから止まる」だけでは理由になりません。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：止まったあと、緑の矢印（ばねの力）と赤い矢印（静止摩擦力）がつり合っています。図の上に、ばねの力と最大摩擦力の値を表示しています。</div>
+<button class="goto" data-q="d">この状況にする</button>
+</div></details>
+
+<p class="qlead">〔C〕　設問〔B〕で与えた運動エネルギーより大きい運動エネルギー \(E\) をはじめに物体 B に与えたところ，一体となった物体 AB は P の右側に飛び出し，P から再び摩擦のある領域に入った後，OP 間のある位置 \(x\) で速度 0 となった。</p>
+
+<details id="d-e"><summary><span class="qn">〔C〕(e)</span><span class="qt">位置 \(x\) を，\(E\)，\(k\)，\(l\) で表せ。</span><span class="ans">答　\(x=\left(\dfrac23-\sqrt{\dfrac{E}{kl^2}-\dfrac{23}{9}}\right)l\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>(c) と同じく、O にもどったときから止まるまでについて、エネルギーの式を書く。ちがいは、摩擦のある区間を進む道のりである。行きに \(l\)、P の右側（摩擦なし）で折り返し、帰りに \(l-x\) だけ進むので、合わせて \(2l-x\) になる。</p>
+<h3>解答</h3>
+<p class="law">力学的エネルギーの変化 ＝ 動摩擦力がした仕事（O にもどってから、位置 \(x\) で止まるまで）</p>
+$$\frac12kx^2-\frac12(E-\mu'mgl)=-2\mu'mg\,(2l-x)$$
+<p>\(\mu'mg=\dfrac{kl}{3}\) を代入して整理する。</p>
+$$\frac12kx^2-\frac12E+\frac16kl^2=-\frac43kl^2+\frac23kl\,x\qquad\Rightarrow\qquad x^2-\frac43l\,x+3l^2-\frac Ek=0$$
+$$\therefore\ x=\Bigl(\frac23\pm\sqrt{\frac{E}{kl^2}-\frac{23}{9}}\Bigr)l$$
+<p>AB が P の右側に飛び出すのは \(E\gt\dfrac83kl^2\) のときで（(c) の補足）、このとき根号の中は \(\dfrac19\) より大きい。＋ の解は \(l\) より大きくなり、OP 間にないので合わない。</p>
+$$\cfr{x=\Bigl(\frac23-\sqrt{\frac{E}{kl^2}-\frac{23}{9}}\Bigr)l}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p><b>なぜ同じ式でよいか</b>：P の右側には摩擦がなく、はたらく力はばねの力だけなので、そこでは力学的エネルギーが保存します。だから、途中で P の右側に出ても、「力学的エネルギーの変化 ＝ 動摩擦力がした仕事」の式は、はじめ（O）とおわり（位置 \(x\)）だけで書けます。変わるのは、摩擦力がした仕事だけです。</p>
+<p><b>摩擦力の仕事は道のりで決まる</b>：動摩擦力は、いつも進む向きと逆向きにはたらきます。行きも帰りも仕事は負で、大きさは（力）×（進んだ道のり）です。変位（O から \(x\) まで）ではなく、摩擦のある区間を実際に進んだ道のり \(l+(l-x)\) を使います。保存力（ばねの力）の仕事が位置だけで決まるのと、ここがちがいます。</p>
+<p><b>解の選び方</b>：2 次方程式の 2 つの解のうち、問題の状況（OP 間で止まる）に合う方を選びます。</p></div>
+<div class="box"><b>補足</b><br><b>止まる位置がとぶ理由</b>　\(E\) が \(\dfrac83kl^2\) をほんの少しこえると、根号の中は \(\dfrac19\) に近く、\(x\) は \(\dfrac13l\) に近い値になります。\(E=\dfrac83kl^2\) ちょうどなら P（\(x=l\)）で止まるのに、少しこえただけで \(\dfrac13l\) の近くまでもどってしまいます。P の近くでは、ばねの力 \(kx\)（ほぼ \(kl\)）が動摩擦力 \(\dfrac23kl\) より大きいからです。左向きに動き出した AB は、\(x=\dfrac23l\) を通りすぎるまで加速されます。
+<br><b>この式が使える範囲と \(E_1\)</b>　\(x\ge0\) となるのは \(\dfrac{E}{kl^2}-\dfrac{23}{9}\le\dfrac49\)、つまり \(E\le3kl^2\) のときです。\(x=0\) となる \(E\) が、次の〔D〕の \(E_1=3kl^2\) です。
+<br><b>止まったあと</b>　(d) と同じ理由で、止まった位置で静止し続けます。</div>
+<div class="box chui"><b>注意点</b>　摩擦力の仕事を \(-2\mu'mg\cdot x\) や \(-2\mu'mg(l-x)\) としないこと。行きの \(l\) と帰りの \(l-x\) の両方が必要です。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：AB が P の右へ飛び出し、もどってきて止まります。「位置と時刻」のグラフで、帯（摩擦のある区間）の中を行きと帰りの 2 回通ることがわかります。\(E\) を 2.66 と 2.68 で切りかえると、止まる位置が大きくとびます。</div>
+<button class="goto" data-q="e">この状況にする</button>
+</div></details>
+
+<p class="qlead">〔D〕　問い(e)の答 \(x\) を 0 とするような，物体 B に与える運動エネルギー \(E\) を \(E_1\) とする。</p>
+
+<details id="d-f"><summary><span class="qn">〔D〕(f)</span><span class="qt">物体 A（一体となった後は物体 AB）が最終的に静止する位置 \(x\) を，\(E\) の関数とみなし，\(0\leqq E\leqq E_1\) における関数のグラフの概略を描け。</span><span class="ans">答　下の図</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>\(E\) の大きさで運動のしかたが変わる。(a)(c)(e) で求めた境目の値を使って場合分けし、それぞれの場合の式をグラフにつなぐ。(d) より、止まった位置がそのまま最後の位置になる。</p>
+<h3>解答</h3>
+<p>(e) の答えで \(x=0\) とすると \(\dfrac{E_1}{kl^2}-\dfrac{23}{9}=\dfrac49\)、よって \(E_1=3kl^2\) である。</p>
+<p>1. \(0\le E\le\dfrac13kl^2\)：B は A にとどかない（とどいても速さ 0）。A は O に静止したままで \(x=0\)。</p>
+<p>2. \(\dfrac13kl^2\lt E\le\dfrac83kl^2\)：(c) の場合。\(x=\Bigl(\sqrt{\dfrac{E}{kl^2}+\dfrac19}-\dfrac23\Bigr)l\)。\(x\) は 0 から \(l\) まで、上に凸の曲線でふえる。</p>
+<p>3. \(\dfrac83kl^2\lt E\le3kl^2\)：(e) の場合。\(x=\Bigl(\dfrac23-\sqrt{\dfrac{E}{kl^2}-\dfrac{23}{9}}\Bigr)l\)。\(x\) は \(\dfrac13l\) の近くから 0 までへる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="最後に止まる位置 x とはじめの運動エネルギー E のグラフ。0 から kl²/3 までは 0、そこから 8kl²/3 まで増えて l になり、l/3 にとんで、3kl² で 0 になる" style="width:440px;height:300px"><svg width="440" height="300" viewBox="0 0 440 300"><line x1="56" y1="254" x2="409" y2="254" style="stroke:var(--mute);stroke-width:1.3"/><path d="M414,254 L407,257.5 L407,250.5 Z" style="fill:var(--mute)"/><line x1="60" y1="258" x2="60" y2="25" style="stroke:var(--mute);stroke-width:1.3"/><path d="M60,20 L63.5,27 L56.5,27 Z" style="fill:var(--mute)"/><polyline points="334.7,254 334.7,70.7 60,70.7" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="60,192.9 334.7,192.9" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="60,254 94.3,254" style="fill:none;stroke:var(--frc);stroke-width:4"/><polyline points="94.3,254 97.3,250.1 100.4,246.2 103.4,242.5 106.4,238.9 109.4,235.4 112.4,231.9 115.4,228.6 118.4,225.3 121.4,222.1 124.4,218.9 127.4,215.8 130.4,212.8 133.4,209.8 136.4,206.9 139.4,204.1 142.4,201.2 145.4,198.4 148.4,195.7 151.4,193 154.4,190.4 157.4,187.7 160.5,185.2 163.5,182.6 166.5,180.1 169.5,177.6 172.5,175.2 175.5,172.7 178.5,170.3 181.5,168 184.5,165.6 187.5,163.3 190.5,161 193.5,158.8 196.5,156.5 199.5,154.3 202.5,152.1 205.5,149.9 208.5,147.8 211.5,145.6 214.5,143.5 217.6,141.4 220.6,139.3 223.6,137.3 226.6,135.2 229.6,133.2 232.6,131.2 235.6,129.2 238.6,127.2 241.6,125.3 244.6,123.3 247.6,121.4 250.6,119.5 253.6,117.6 256.6,115.7 259.6,113.8 262.6,112 265.6,110.1 268.6,108.3 271.6,106.4 274.6,104.6 277.7,102.8 280.7,101.1 283.7,99.3 286.7,97.5 289.7,95.8 292.7,94 295.7,92.3 298.7,90.6 301.7,88.9 304.7,87.2 307.7,85.5 310.7,83.8 313.7,82.1 316.7,80.4 319.7,78.8 322.7,77.2 325.7,75.5 328.7,73.9 331.7,72.3 334.7,70.7" style="fill:none;stroke:var(--frc);stroke-width:2.6"/><polyline points="334.7,192.9 335.6,195.1 336.5,197.3 337.3,199.4 338.2,201.5 339,203.4 339.9,205.4 340.8,207.2 341.6,209.1 342.5,210.9 343.3,212.6 344.2,214.3 345.1,216 345.9,217.7 346.8,219.3 347.6,220.9 348.5,222.4 349.3,224 350.2,225.5 351.1,226.9 351.9,228.4 352.8,229.8 353.6,231.3 354.5,232.7 355.4,234 356.2,235.4 357.1,236.7 357.9,238.1 358.8,239.4 359.6,240.7 360.5,241.9 361.4,243.2 362.2,244.5 363.1,245.7 363.9,246.9 364.8,248.1 365.7,249.3 366.5,250.5 367.4,251.7 368.2,252.8 369.1,254" style="fill:none;stroke:var(--frc);stroke-width:2.6"/><circle cx="334.7" cy="70.7" r="4" style="fill:var(--frc);stroke:var(--frc);stroke-width:1.5"/><circle cx="334.7" cy="192.9" r="4" style="fill:var(--bg);stroke:var(--frc);stroke-width:1.5"/><circle cx="369.1" cy="254" r="3.6" style="fill:var(--frc);stroke:var(--frc);stroke-width:1.5"/><polyline points="94.3,250 94.3,258" style="fill:none;stroke:var(--mute);stroke-width:1.2"/><polyline points="334.7,250 334.7,258" style="fill:none;stroke:var(--mute);stroke-width:1.2"/><polyline points="56,70.7 64,70.7" style="fill:none;stroke:var(--mute);stroke-width:1.2"/><polyline points="56,192.9 64,192.9" style="fill:none;stroke:var(--mute);stroke-width:1.2"/></svg><span class="lab" style="left:420px;top:254px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(E\)</span><span class="lab" style="left:60px;top:10px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(x\)</span><span class="lab" style="left:51px;top:265px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(\mathrm{O}\)</span><span class="lab" style="left:94.3px;top:271px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(\frac13kl^2\)</span><span class="lab" style="left:334.7px;top:271px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(\frac83kl^2\)</span><span class="lab" style="left:371.1px;top:271px;transform:translate(0,-50%);font-size:12px;color:var(--mute)">\(3kl^2\)</span><span class="lab" style="left:52px;top:70.7px;transform:translate(-100%,-50%);font-size:12px;color:var(--mute)">\(l\)</span><span class="lab" style="left:52px;top:192.9px;transform:translate(-100%,-50%);font-size:12px;color:var(--mute)">\(\frac13l\)</span><span class="lab" style="left:180.8px;top:128.3px;transform:translate(-100%,-50%);font-size:11.5px;color:var(--ink)">(c) の式</span><span class="lab" style="left:346.2px;top:140.3px;transform:translate(0,-50%);font-size:11.5px;color:var(--ink)">(e) の式</span></div><figcaption>(f) の答え。\(E=\frac83kl^2\) では \(x=l\)（黒丸）。それをこえると \(x\) は \(\frac13l\) の近くへとび（白丸はふくまない）、\(E_1=3kl^2\) で 0 になる</figcaption></figure>
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p>新しい法則は使いません。これまでの結果を、\(E\) の小さい方から順に並べます。</p>
+<p><b>場合分けの境目の見つけ方</b>：境目は、運動のしかたが変わる \(E\) です。「B が A にとどくかどうか」（(a) の \(E'=0\)）、「AB が P をこえるかどうか」（(c) の \(x=l\)）の 2 つです。それぞれの式に境目の値を入れて、グラフがつながるか、とぶかを確かめます。</p>
+<p><b>「最終的に静止する位置」</b>：(d) の結論から、区間内のどこで止まっても動き出さないので、(c)(e) の \(x\) がそのまま最後の位置です。もし (d) の条件が成り立たなければ、止まったあとまた動き出すので、話がもっと複雑になります。</p></div>
+<div class="box"><b>補足</b><br><b>グラフの特徴</b>　\(E=\dfrac13kl^2\) では、1 と 2 の式がどちらも \(x=0\) で、グラフはつながります。\(E=\dfrac83kl^2\) では、2 の式は \(x=l\)、3 の式は \(x=\dfrac13l\) で、グラフが不連続にとびます。\(E=\dfrac83kl^2\) ちょうどのときは P で止まるので、点 \(\Bigl(\dfrac83kl^2,\ l\Bigr)\) がグラフにふくまれます。
+<br><b>曲線の形</b>　2 は \(\sqrt{E}\) の形なので上に凸で、\(E\) がふえるとふえ方がゆるやかになります。3 は \(-\sqrt{E}\) の形なので下に凸で、とんだ直後がいちばん急に下がります。
+<br><b>エネルギーの行き先</b>　どの場合も、はじめの \(E\) は、摩擦熱・衝突で失われた分・最後に残るばねの弾性エネルギー \(\dfrac12kx^2\) に分かれます。</div>
+<div class="box chui"><b>注意点</b>　グラフには、境目の \(E\) の値（\(\dfrac13kl^2\)，\(\dfrac83kl^2\)，\(3kl^2\)）と、\(x\) の値（\(l\)，\(\dfrac13l\)）を書きこみます。不連続なところは、ふくむ点を黒丸、ふくまない点を白丸で区別します。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：\(E\) を 0 から 3 まで動かすと、左下のグラフの上を点が動き、上の図の動きが変わります。3 つの場合（とどかない・区間内で止まる・P の右へ出てもどる）を見くらべてください。</div>
+<button class="goto" data-q="f">この状況にする</button>
+</div></details>
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","ᵃ":"a","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);c2.fillText(r.t,cx,yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0));cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0-14,CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared small helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{const fit=(u,z,bb)=>{const w=mwid(c,u,{s:z,b:bb});return w>B.w-22?Math.max(8,z*(B.w-22)/w):z};txt(c,t,B.x+12,B.y+16,CL.ink,{s:fit(t,13,1),b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:fit(s,11,0),m:1})};
+function gbox(B,l=58,rr=24,t=70,b=36){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+function panels(c,list){list.forEach(([B,f])=>{c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function nextQ(){if(typeof PMODE!=="undefined"&&PMODE.c()){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}else restart()}
+function hatch(c,x0,x1,y,col,up){line(c,[[x0,y],[x1,y]],col||CL.ink,1.8);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+(up?-8:8)]],CL.mute,1)}
+function springH(c,x1,x2,y,n,amp,col,w){const pts=[[x1,y]],L=x2-x1,ld=Math.min(8,Math.abs(L)*.1),seg=(L-2*ld)/(2*n);pts.push([x1+ld,y]);for(let i=0;i<2*n;i++)pts.push([x1+ld+seg*(i+.5),y+(i%2?amp:-amp)]);pts.push([x2-ld,y],[x2,y]);line(c,pts,col||CL.mute,w||1.6)}
+function gridN(c,g,A,xs,ys){xs.forEach(v=>line(c,[[A.X(v),g.y],[A.X(v),g.y+g.h]],CL.line,1));ys.forEach(v=>line(c,[[g.x,A.Y(v)],[g.x+g.w,A.Y(v)]],CL.line,1))}
+function eqNarrow(E_){if(cv.narrow)E_.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E_}
+
+/* ================= model =================
+ Units: length l, spring constant k, mass m  ->  energy kl^2, force kl, time sqrt(m/k).  mu' g = 1/3 (from kl = 3 mu' m g), mu = 2 mu'.
+ B (mass 1) starts right of P with kinetic energy E, moving left; kinetic friction 1/3 in 0<x<1.
+ If it reaches O: perfectly inelastic collision with A -> AB (mass 2).  AB: spring force -x; kinetic friction 2/3 in 0<x<1; stops when v changes sign there
+ (spring force <= 1 < maximum static friction 4/3, so it stays).
+ Final position: 0 (E<=1/3);  sqrt(E+1/9)-2/3 (1/3<E<=8/3);  2/3-sqrt(E-23/9) (8/3<E<=3). */
+const QS=["a","b","c","d","e","f"];
+const st={q:"a",E:1.5,spd:1};
+const SL=[
+ ["E","","物体 B にはじめに与える運動エネルギー E（kl² の何倍か）","倍",0,3,0.02,2,"all"],
+ ["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={KE:"運動エネルギー",PE:"ばねの弾性エネルギー ½kx²",Q:"摩擦で熱になったエネルギー",L:"衝突で失われたエネルギー",fk:"動摩擦力",fs:"ばねの力 kx",x:"止まる位置 x"};
+const cv=mkCv($("#cv"),n=>n?[480,1240]:[1000,620]);
+let S=null,TR=null,LASTQ=null;
+const DTR=0.016,X0B=1.45;
+const xfin=E=>E<=1/3?0:E<=8/3+1e-9?Math.sqrt(E+1/9)-2/3:2/3-Math.sqrt(Math.max(0,E-23/9));
+function sim(){const E=st.E,dt=0.002,T=[];let t=0,xb=X0B,vb=-Math.sqrt(2*E),xa=0,va=0,ph=0,heat=0,loss=0,tc=null,done=false,i=0;
+ const rec=()=>T.push({t,xa,xb:ph===1?xa:xb,v:ph===1?va:vb,ph,heat,loss,KE:ph===1?va*va:0.5*vb*vb,PE:0.5*xa*xa});rec();
+ if(E<=0)done=true;
+ while(!done&&t<70){
+  if(ph===0){const a=(xb>0&&xb<1)?1/3:0;let nv=vb+a*dt;if(nv>=0){nv=0;done=true}const nx=xb+(vb+nv)/2*dt;if(a)heat+=Math.abs(nx-xb)/3;xb=nx;vb=nv;
+   if(xb<=0&&!done){xb=0;loss=0.25*vb*vb;va=vb/2;ph=1;tc=t+dt}}
+  else{const inz=xa>0&&xa<1,fr=inz?(2/3)*Math.sign(va||1):0,a=(-xa-fr)/2,nv=va+a*dt;if(inz&&va!==0&&nv*va<0){va=0;done=true}else{const nx=xa+nv*dt;if(inz)heat+=(2/3)*Math.abs(nx-xa);xa=nx;va=nv}}
+  t+=dt;i++;if(i%8===0||done)rec()}
+ TR={T,tc,tEnd:t,E}}
+function restart(){if(LASTQ!==st.q){const q=st.q;let e=st.E;if((q==="c"||q==="d")&&!(e>0.34&&e<=2.66))e=1.5;if(q==="e"&&!(e>2.67))e=2.86;if((q==="a"||q==="b")&&e<0.34)e=1.5;if(e!==st.E){st.E=e;setTimeout(syncUI,0)}LASTQ=st.q}sim();S={t:0,hold:0}}
+function onParam(){LASTQ=st.q;sim();S={t:0,hold:0}}
+const tStop=()=>st.q==="a"&&TR.tc?TR.tc:st.q==="b"&&TR.tc?Math.min(TR.tEnd,TR.tc+2.2):TR.tEnd;
+function step(dt){if(!S)return;const e=tStop();if(S.t<e)S.t=Math.max(0,Math.min(e,S.t+dt*1.7));else{S.hold+=dt;if(S.hold>2.2)nextQ()}}
+const now=()=>TR.T[Math.max(0,Math.min(TR.T.length-1,Math.floor(S.t/DTR)))];
+/* ---------- drawing ---------- */
+function scene(c,B){const n=cv.narrow,q=st.q,R=now(),xl=-2.45,xr=1.85,sx=(B.w-30)/(xr-xl),X=x=>B.x+15+sx*(x-xl),yg=B.y+B.h-52,bs=n?20:26,fin=S.t>=TR.tEnd-1e-6;
+ ttl(c,B,"ばねにつないだ物体 ‹A› と、右から来る物体 ‹B›（‹O› から ‹P› までが摩擦のある区間）",R.ph===0?(fin?"‹B› は ‹A› にとどく前に止まった":"‹B› が摩擦のある区間を通って ‹A› に向かう"):fin?"一体となった ‹AB› は、摩擦のある区間の中で止まったまま動かない":"一体となった ‹AB› の運動（ばねの力と、区間内では動摩擦力がはたらく）");
+ line(c,[[X(xl),yg],[X(xr),yg]],CL.ink,1.8);rect(c,X(0),yg,X(1)-X(0),9,alpha(CL.fr,.35));for(let x=X(0)+5;x<X(1);x+=9)line(c,[[x,yg+9],[x-6,yg]],CL.fr,1.2);
+ rect(c,X(xl)-10,yg-74,10,74,alpha(CL.mute,.5),CL.ink,1.2);
+ [[0,"‹O›"],[1,"‹P›"]].forEach(([x,l])=>{line(c,[[X(x),yg],[X(x),yg+14]],CL.ink,1.4);txt(c,l,X(x),yg+26,CL.ink,{m:1,s:13,al:"center"})});txt(c,"x ＝ l",X(1),yg+41,CL.mute,{m:1,s:11,al:"center"});
+ const xa=X(R.xa),xb=X(R.ph===1?R.xa:R.xb);springH(c,X(xl),xa-bs,yg-bs/2,9,7,CL.mute,1.6);
+ rect(c,xa-bs,yg-bs,bs,bs,alpha(CL.acc,.8),CL.ink,1.4);txt(c,"‹A›",xa-bs/2,yg-bs-11,CL.acc,{m:1,s:13,b:1,al:"center"});
+ rect(c,xb,yg-bs,bs,bs,alpha(CL.fr,.85),CL.ink,1.4);txt(c,"‹B›",xb+bs/2,yg-bs-11,CL.fr,{m:1,s:13,b:1,al:"center"});
+ const xc=R.ph===1?xa:xb+bs/2,v=R.v;if(Math.abs(v)>0.02)arrow(c,xc,yg-bs-34,xc+v*(n?26:38),yg-bs-34,CL.ink,2.4);
+ const xp=R.ph===1?R.xa:R.xb,inz=xp>0&&xp<1;
+ if(inz&&Math.abs(v)>0.02){const s=-Math.sign(v);karrow(c,"fk",xc,yg+3,xc+s*(R.ph===1?44:26),yg+3,CL.frc,3.2);ktag(c,"fk","動摩擦力",xc+s*(R.ph===1?50:32),yg+3+(n?14:0),CL.frc,{s:11,al:s>0?"left":"right"})}
+ if(R.ph===1&&Math.abs(R.xa)>0.03){const s=-Math.sign(R.xa),L=Math.min(70,Math.abs(R.xa)*52);karrow(c,"fs",xa-bs,yg-bs/2,xa-bs+s*L,yg-bs/2,CL.grav,3.2)}
+ if(fin&&R.ph===1&&(q==="d"||q==="c"||q==="e"||q==="f")){const kx=Math.abs(R.xa);txt(c,"ばねの力 kx ＝ "+nf(kx,2)+" kl　＜　最大摩擦力 2μmg ＝ 1.33 kl　→　静止したまま",B.x+14,B.y+56,CL.grav,{m:1,s:n?10.5:12,b:1});if(kx>0.03){karrow(c,"fk",xc,yg+3,xc+Math.min(70,kx*52),yg+3,CL.frc,3.2);ktag(c,"fk","静止摩擦力",xc+Math.min(70,kx*52)+10,yg+3,CL.frc,{s:11,bg:1})}}
+ if(S.t>=(TR.tc||1e9)&&S.t<TR.tc+0.9)txt(c,"衝突して一体になる",X(0)+8,yg-bs-58,CL.ng,{s:12,b:1,al:"center"})}
+function pF(c,B){const g=gbox(B,56,40,70,44),A=axes(c,g,[0,3.25],[0,1.2],{xl:"E",yl:"x",xt:[[1/3,"kl²/3"],[8/3,"8kl²/3"],[3,"3kl²"]],yt:[[1/3,"l/3"],[1,"l"]]});
+ ttl(c,B,"最後に止まる位置 x と、はじめの運動エネルギー E","(f) の答えのグラフ。点はいまの E");
+ line(c,[[A.X(8/3),A.Y(0)],[A.X(8/3),A.Y(1)],[A.X(0),A.Y(1)]],CL.mute,1,[3,3]);line(c,[[A.X(0),A.Y(1/3)],[A.X(8/3),A.Y(1/3)]],CL.mute,1,[3,3]);
+ const lw=W_("x",2.8);line(c,[[A.X(0),A.Y(0)],[A.X(1/3),A.Y(0)]],CL.acc,lw+1);const p1=[],p2=[];for(let e=1/3;e<=8/3+1e-6;e+=0.02)p1.push([A.X(e),A.Y(xfin(e))]);p1.push([A.X(8/3),A.Y(1)]);for(let e=8/3+1e-4;e<=3.0001;e+=0.01)p2.push([A.X(e),A.Y(xfin(e))]);
+ line(c,p1,CL.acc,lw);line(c,p2,CL.acc,lw);dot(c,A.X(8/3),A.Y(1),4.5,CL.acc);dot(c,A.X(8/3),A.Y(1/3),4.5,CL.bg,CL.acc,2);dot(c,A.X(3),A.Y(0),4.5,CL.acc);
+ txt(c,"↑ ‹B› が ‹A› にとどかない",A.X(0.02),A.Y(0)+33,CL.mute,{s:10.5,m:1});txt(c,"(c) の式",A.X(1.3),A.Y(xfin(1.3))-16,CL.acc,{s:11.5,m:1,al:"right"});txt(c,"(e) の式",A.X(2.8)+2,A.Y(0.36),CL.acc,{s:11.5,m:1});
+ const xf=xfin(st.E);line(c,[[A.X(st.E),A.Y(0)],[A.X(st.E),A.Y(xf)]],alpha(CL.fr,.9),1.3,[3,3]);dot(c,A.X(st.E),A.Y(xf),6,CL.fr,CL.ink,1.2)}
+function pX(c,B){const R=now(),te=Math.max(6,TR.tEnd*1.06),g=gbox(B,50,26,54,22),A=axes(c,g,[0,te],[-1.8,1.6],{y0:0,xl:"t",yl:"x",yt:[[1,"l"],[-1,"−l"]]});
+ ttl(c,B,"位置 x と時刻 t（だいだい：‹B›　青：‹A›，‹AB›）","帯：摩擦のある区間");
+ c.fillStyle=alpha(CL.fr,.14);c.fillRect(g.x,A.Y(1),g.w,A.Y(0)-A.Y(1));
+ const pb=[],pa=[];TR.T.forEach(r_=>{if(r_.t>S.t)return;if(r_.ph===0)pb.push([A.X(r_.t),A.Y(r_.xb)]);pa.push([A.X(r_.t),A.Y(r_.xa)])});line(c,pb,CL.fr,2);line(c,pa,CL.acc,2.2);
+ dot(c,A.X(R.t),A.Y(R.xa),4.5,CL.acc);if(R.ph===0)dot(c,A.X(R.t),A.Y(R.xb),4.5,CL.fr)}
+function pE(c,B){const R=now(),E=st.E,x0=B.x+18,wm=B.w-36,k=wm/3,y1=B.y+58,h=24;ttl(c,B,"エネルギーの内わけ（単位 kl²）","全体の長さ ＝ はじめに与えた運動エネルギー E");
+ let x=x0;[["KE",R.KE,CL.acc],["PE",R.ph===1?R.PE:0,CL.grav],["Q",R.heat,CL.fr],["L",R.loss,CL.mute]].forEach(([key,v,col])=>{glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.95:.72);c.fillRect(x,y1,k*v,h);noglow(c);x+=k*v});rect(c,x0,y1,k*E,h,null,CL.ink,1.2);
+ [["運動 ",R.KE,CL.acc],["ばね ",R.ph===1?R.PE:0,CL.grav],["摩擦熱 ",R.heat,CL.fr],["衝突で失う ",R.loss,CL.mute]].forEach(([l,v,col],i)=>txt(c,l+nf(v,3),x0+i*(wm/4),y1+h+20,col,{s:cv.narrow?11:12,m:1,b:1}))}
+function drawAll(){const c=begin(cv),n=cv.narrow;if(!S)restart();
+ panels(c,n?[[{x:0,y:0,w:480,h:250},scene],[{x:0,y:250,w:480,h:130},pE],[{x:0,y:380,w:480,h:440},pF],[{x:0,y:820,w:480,h:420},pX]]:[[{x:0,y:0,w:1000,h:210},scene],[{x:0,y:210,w:500,h:410},pF],[{x:500,y:210,w:500,h:280},pX],[{x:500,y:490,w:500,h:130},pE]])}
+/* ---------- live equations ---------- */
+function eqs(){const q=st.q,E=st.E,Ep=E-1/3,xf=xfin(E);
+ if(q==="a")return eqNarrow({title:"仕事と運動エネルギーの関係（物体 ‹B›、‹P› から ‹O› まで）",list:[{t:r`E'-E=-`+TK("fk","frc",r`\mu'mg`)+r`\cdot l\quad\Rightarrow\quad E'=E-\mu'mgl`,n:`E = ${nf(E,2)} kl²，μ′mgl = 0.333 kl²　→　${Ep>0?`E′ = ${NS(nf(Ep,3),"acc")} kl²`:"‹B› は ‹A› にとどく前に止まる"}`}]});
+ if(q==="b")return eqNarrow({title:"運動量保存則（衝突の直前と直後、摩擦力の力積は無視できる）",list:[{t:r`mv=2mV\quad\Rightarrow\quad V=\frac{v}{2},\quad \frac12(2m)V^2=\frac12\cdot\frac12mv^2=\frac12E'=\frac12(E-\mu'mgl)`,n:Ep>0?`衝突直前 E′ = ${nf(Ep,3)} kl²　→　直後 ${NS(nf(Ep/2,3),"acc")} kl²　（半分が ${NS("失われる","mute")}）`:"‹B› は ‹A› にとどく前に止まる"}]});
+ if(q==="c")return eqNarrow({title:"力学的エネルギーの変化 ＝ 動摩擦力がした仕事（‹AB›、‹O› にもどってから止まるまで）",list:[{t:TK("PE","grav",r`\frac12kx^2`)+r`-\frac12(E-\mu'mgl)`+(cv.narrow?r`\qquad `:"")+r`=-`+TK("fk","frc",r`2\mu'mg`)+r`\cdot x\quad\Rightarrow\quad `+TK("x","acc","x")+r`=\Bigl(\sqrt{\frac{E}{kl^2}+\frac19}-\frac23\Bigr)l`,n:E>1/3&&E<=8/3+1e-9?`E = ${nf(E,2)} kl²　→　x = ${NS(nf(xf,3),"acc")} l`:"この E では、この式の場合にあたらない（E を kl²/3 と 8kl²/3 の間にする）"}]});
+ if(q==="d")return eqNarrow({title:"止まったあと：ばねの力と、最大摩擦力をくらべる",list:[{t:TK("fs","grav","kx")+r`\le kl=3\mu'mg\ \lt\ \mu\cdot2mg=4\mu'mg`,n:`ばねの力 kx = ${NS(nf(xf,3),"grav")} kl，最大摩擦力 = 1.333 kl　→　すべり出さない。静止したまま`}]});
+ if(q==="e")return eqNarrow({title:"力学的エネルギーの変化 ＝ 動摩擦力がした仕事（摩擦のある区間を進む道のりは l ＋ (l − x)）",list:[{t:TK("PE","grav",r`\frac12kx^2`)+r`-\frac12(E-\mu'mgl)`+(cv.narrow?r`\qquad `:"")+r`=-`+TK("fk","frc",r`2\mu'mg`)+r`(2l-x)\quad\Rightarrow\quad `+TK("x","acc","x")+r`=\Bigl(\frac23-\sqrt{\frac{E}{kl^2}-\frac{23}{9}}\Bigr)l`,n:E>8/3?`E = ${nf(E,2)} kl²　→　x = ${NS(nf(xf,3),"acc")} l`:"この E では ‹P› の右側に飛び出さない（E を 8kl²/3 より大きくする）"}]});
+ return eqNarrow({title:"E の大きさで 3 つの場合に分かれる",list:[{t:r`0\le E\le\frac{kl^2}{3}:\ x=0,\quad \frac{kl^2}{3}\lt E\le\frac83kl^2:\ \text{(c) の式},\quad \frac83kl^2\lt E\le 3kl^2:\ \text{(e) の式}`,n:`E = ${nf(E,2)} kl²　→　最後に止まる位置 x = ${NS(nf(xf,3),"acc")} l　　（E₁ = 3kl²）`}]})}
+function note(){return"E を 2.66 から 2.68 に変えると、止まる位置が l から l/3 へとびます。‹P› の右側へ少しでも飛び出すと、もどってくるときにばねに引かれて勢いがつくからです。"}
+function readout(){const R=now(),E=st.E;$("#rnote").textContent="単位：長さ l，力 kl，エネルギー kl²。μ ＝ 2μ′，kl ＝ 3μ′mg。";
+ return[["はじめの運動エネルギー E",nf(E,2)+" kl²"],["衝突直前の B の運動エネルギー E′",E>1/3?nf(E-1/3,3)+" kl²":"とどかない"],["衝突直後の AB の運動エネルギー",E>1/3?nf((E-1/3)/2,3)+" kl²":"—"],["A（AB）の位置",nf(R.xa,3)+" l"],["運動エネルギー",nf(R.KE,3)+" kl²"],["ばねの弾性エネルギー",nf(R.ph===1?R.PE:0,3)+" kl²"],["摩擦熱",nf(R.heat,3)+" kl²"],["最後に止まる位置（式の値）",nf(xfin(E),3)+" l"]]}
+if(typeof PMODE!=="undefined"&&PMODE.onChange)PMODE.onChange(()=>syncUI());
+initUI("a");
+
+}
+</script>
+</body>
+</html>
