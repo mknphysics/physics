@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>探査機の減速と、連星のまわりでつり合う位置</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E5%8A%9B%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>探査機の減速と、連星のまわりでつり合う位置（名古屋大学 2008年 第1問）</h1>
+<p class="lead">ガスを噴射して円軌道に入る探査機と、2 つの星が共通の点を中心に回る連星、その間で力がつり合う位置を調べます。</p>
+
+<style>@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="左は星のまわりで減速して円軌道に入る探査機、または共通の点を中心に回る2つの星と探査機。右は探査機にはたらく遠心力と万有引力の合力のグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">1(1)〜(3)</button>
+<button class="qb" data-q="b">2(1)(2)</button>
+<button class="qb" data-q="c">2(3)(4)</button>
+<span style="flex:1"></span>
+<button id="vw">見る立場：いっしょに回る</button><button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>前半（1）は、探査機がガスを前に噴射して減速し、星のまわりの円軌道に入る話です。後半（2）は、2 つの星がたがいの万有引力で共通の点を中心に回る「連星」と、その間でいっしょに回る探査機にはたらく力を調べます。</p>
+<p>使う法則は、<b>円運動の運動方程式</b>（遠心力を使うなら力のつり合い）、<b>運動量保存則</b>、<b>万有引力の法則</b>、そして気体分子運動論の結果です。場面ごとに「どの物体に」「どの立場で」式を立てるかをはっきりさせて進めます。</p></div>
+
+<p class="qlead">答えにいたるまでの過程の要点（法則，関係式，論理，計算など）を書け。</p>
+<p class="qlead">1.　図 1 のように宇宙空間を進む探査機が，点 P で探査機から \(n\) モルのアルゴンガス（単原子分子気体，1 モルの質量 \(M_{\mathrm{Ar}}\)）を，探査機の進行方向に瞬間的に噴射した。探査機は点 P で速さが \(v_0\) から \(v_1\) に減速され，その後，星 1 のまわりを等速円運動した。ここで，アルゴンガス噴射前の探査機の質量 \(m\) は星 1 の質量 \(M_1\) に比べじゅうぶんに小さいものとする。また，万有引力定数を \(G\)，気体定数を \(R\) とし，星 1 は静止しているものとする。以下の問いに答えよ。</p>
+<details id="d-a"><summary><span class="qn">1 (1)</span><span class="qt">探査機が星 1 のまわりを半径 \(h\) で等速円運動するための速さ \(v_1\) を求めよ。</span><span class="ans">答　\(v_1=\sqrt{\dfrac{GM_1}{h}}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「等速円運動」とあるので、中心向きの運動方程式を立てる。向心力になるのは星 1 からの万有引力だけ。</p>
+<h3>解答</h3>
+<p>噴射後の探査機の質量を \(m'=m-nM_{\mathrm{Ar}}\) とする。</p>
+<p class="law">円運動の運動方程式（中心向き）・万有引力の法則</p>
+$$m'\frac{v_1^{\,2}}{h}=\frac{Gm'M_1}{h^2}\qquad\therefore\ v_1=\cacc{\sqrt{\frac{GM_1}{h}}}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p>等速円運動では、速さは変わらず向きだけが変わります。向きを変えるには、中心に向かう力（向心力）が \(m'\dfrac{v^2}{r}\) だけ必要です。探査機にはたらく力は星 1 からの万有引力だけなので、これがそのまま向心力になります。</p>
+<p>両辺に探査機の質量 \(m'\) があって消えるので、\(v_1\) は探査機の質量によりません。噴射でどれだけ軽くなったかを知らなくても、(1) は答えられます。</p></div>
+<div class="box"><b>補足</b><br><b>星 1 が動かないとしてよい理由</b>　探査機も星 1 を同じ大きさの力で引きますが、\(m\) が \(M_1\) よりじゅうぶん小さいので、星 1 の加速度は無視できます。後半の連星では 2 つの星の質量が同じくらいなので、どちらも動きます。そのちがいが 2 の主題です。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：噴射のあと、探査機は緑の矢印（万有引力）にいつも垂直に進み、速さ \(v_1\) のまま円をえがきます。</div>
+<button class="goto" data-q="a">この状況にする</button>
+</div></details>
+
+<details id="d-a2"><summary><span class="qn">1 (2)</span><span class="qt">噴射されたアルゴンガスの平均速度の大きさは，星 1 から見て \(v_2\) であった。探査機の速さを \(v_0\) から \(v_1\) に減速するために噴射されるアルゴンガスのモル数 \(n\) を \(M_{\mathrm{Ar}}\)，\(m\)，\(v_0\)，\(v_1\)，\(v_2\) を用いて表せ。ただし，噴射による探査機の質量変化も考慮せよ。</span><span class="ans">答　\(n=\dfrac{m(v_0-v_1)}{M_{\mathrm{Ar}}(v_2-v_1)}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「瞬間的に噴射」とあるので、噴射の前後で、探査機とガスを合わせた全体の運動量が保存する。速度はすべて「星 1 から見た」値でそろえる。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="噴射前は質量mの探査機が速さv0で進み、噴射後は質量m−nM_Arの探査機が速さv1、質量nM_Arのガスが速さv2で同じ向きに進む" style="width:460px;height:190px"><svg width="460" height="190" viewBox="0 0 460 190"><polyline points="70,74 440,74" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="70,158 440,158" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><rect x="110" y="38" width="56" height="28" rx="4" style="fill:var(--ink);opacity:0.85"/><line x1="170" y1="52" x2="283" y2="52" style="stroke:var(--acc);stroke-width:2.6"/><path d="M290,52 L281,56.5 L281,47.5 Z" style="fill:var(--acc)"/><rect x="110" y="122" width="44" height="28" rx="4" style="fill:var(--ink);opacity:0.85"/><line x1="158" y1="136" x2="215" y2="136" style="stroke:var(--acc);stroke-width:2.6"/><path d="M222,136 L213,140.5 L213,131.5 Z" style="fill:var(--acc)"/><circle cx="262" cy="136" r="11" style="fill:color-mix(in srgb,var(--fr) 55%,transparent);stroke:none;stroke-width:1.5"/><circle cx="276" cy="128" r="6" style="fill:color-mix(in srgb,var(--fr) 55%,transparent);stroke:none;stroke-width:1.5"/><circle cx="276" cy="145" r="6" style="fill:color-mix(in srgb,var(--fr) 55%,transparent);stroke:none;stroke-width:1.5"/><line x1="290" y1="136" x2="423" y2="136" style="stroke:var(--fr);stroke-width:2.6"/><path d="M430,136 L421,140.5 L421,131.5 Z" style="fill:var(--fr)"/></svg><span class="lab" style="left:34px;top:52px;transform:translate(-50%,-50%);font-size:12.5px;color:var(--ink)">噴射前</span><span class="lab" style="left:34px;top:136px;transform:translate(-50%,-50%);font-size:12.5px;color:var(--ink)">噴射後</span><span class="lab" style="left:138px;top:24px;transform:translate(-50%,-50%);font-size:12.5px;color:var(--ink)">\(m\)</span><span class="lab" style="left:232px;top:38px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(v_0\)</span><span class="lab" style="left:132px;top:108px;transform:translate(-50%,-50%);font-size:12.5px;color:var(--ink)">\(m-nM_{\mathrm{Ar}}\)</span><span class="lab" style="left:194px;top:122px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(v_1\)</span><span class="lab" style="left:268px;top:108px;transform:translate(-50%,-50%);font-size:12.5px;color:var(--fr)">\(nM_{\mathrm{Ar}}\)</span><span class="lab" style="left:364px;top:122px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(v_2\)</span><span class="lab" style="left:440px;top:170px;transform:translate(-100%,-50%);font-size:11.5px;color:var(--mute)">進む向き（正）</span></div><figcaption>速度はすべて星 1 から見たもの。ガスは前向きに \(v_2\)（\(v_2\gt v_0\)）で出ていき、探査機は \(v_1\) におそくなる</figcaption></figure>
+<p>噴射されるガスの質量は \(nM_{\mathrm{Ar}}\)、噴射後の探査機の質量は \(m-nM_{\mathrm{Ar}}\) である。進む向きを正とする。</p>
+<p class="law">運動量保存則（探査機 ＋ ガス，進む向きが正）</p>
+$$mv_0=(m-nM_{\mathrm{Ar}})v_1+nM_{\mathrm{Ar}}v_2$$
+<p>\(n\) について整理すると \(m(v_0-v_1)=nM_{\mathrm{Ar}}(v_2-v_1)\) より</p>
+$$n=\cacc{\frac{m(v_0-v_1)}{M_{\mathrm{Ar}}(v_2-v_1)}}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p>噴射のとき、探査機はガスを前に押し、ガスは探査機を同じ大きさの力で後ろに押し返します。これは探査機とガスの間でおよぼしあう力（内力）なので、2 つを合わせた全体の運動量は変えません。</p>
+<p>外からはたらく力は星 1 の万有引力ですが、噴射は「瞬間的」なので、その短い時間に万有引力があたえる力積は無視できます。だから<b>運動量保存則</b>が使えます。</p>
+<p>力学的エネルギー保存則は使えません。噴射ではガスにたくわえられていたエネルギーが運動エネルギーに変わるので、運動エネルギーの和は噴射の前後で変わるからです。</p>
+<p>運動量保存則の速度は、同じ立場から見た値でそろえます。問題文が \(v_2\) を「星 1 から見て」とことわっているのはそのためです。</p></div>
+<div class="box"><b>補足</b><br><b>符号の確かめ</b>　減速するには、ガスは探査機より速く前に出なければならないので \(v_2\gt v_0\gt v_1\) です。分子も分母も正になり、\(n\gt0\) です。\(v_2\) が大きい（勢いよく噴射する）ほど、少ないガスですみます。
+<br><b>探査機から見たガスの速さ</b>　噴射後の探査機から見ると、ガスは \(v_2-v_1\) で前に出ていきます。答えの分母はこの相対速度です。</div>
+<div class="box chui"><b>注意点</b>　噴射後の探査機の質量を \(m\) のままにすると \(n=\dfrac{m(v_0-v_1)}{M_{\mathrm{Ar}}v_2}\) となり、まちがいです。問題文の「質量変化も考慮せよ」に合わせて、\(m-nM_{\mathrm{Ar}}\) とします。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：右上の帯が噴射の前後の運動量です。\(v_0\) や \(v_2\) を変えても、上の帯と下の帯（探査機 ＋ ガス）の長さはいつも同じです。</div>
+<button class="goto" data-q="a">この状況にする</button>
+</div></details>
+
+<details id="d-a3"><summary><span class="qn">1 (3)</span><span class="qt">絶対温度 \(T\) のアルゴンガスにおける気体分子の熱運動の 2 乗平均速度 \(\sqrt{\overline{v^2}}\) を \(M_{\mathrm{Ar}}\)，\(R\)，\(T\) を用いて表せ。</span><span class="ans">答　\(\sqrt{\overline{v^2}}=\sqrt{\dfrac{3RT}{M_{\mathrm{Ar}}}}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「単原子分子気体」「絶対温度 \(T\)」から、分子 1 個の平均運動エネルギーが \(\dfrac32kT\) であることを使う。</p>
+<h3>解答</h3>
+<p>アボガドロ定数を \(N_A\)、アルゴン分子 1 個の質量を \(m_{\mathrm{Ar}}\) とする。ボルツマン定数は \(k=\dfrac{R}{N_A}\)、1 モルの質量は \(M_{\mathrm{Ar}}=N_Am_{\mathrm{Ar}}\) である。</p>
+<p class="law">気体分子運動論（分子 1 個の平均運動エネルギー）</p>
+$$\frac12m_{\mathrm{Ar}}\overline{v^2}=\frac32\cdot\frac{R}{N_A}T\qquad\therefore\ \overline{v^2}=\frac{3RT}{N_Am_{\mathrm{Ar}}}\nobreak=\frac{3RT}{M_{\mathrm{Ar}}}$$
+$$\sqrt{\overline{v^2}}=\cacc{\sqrt{\frac{3RT}{M_{\mathrm{Ar}}}}}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p>気体の温度は、分子の乱雑な運動（熱運動）のはげしさを表します。気体分子運動論では、分子が壁に衝突して力積をあたえることから圧力を計算し、状態方程式 \(pV=nRT\) とくらべることで、分子 1 個の平均運動エネルギーが \(\dfrac32kT\) になることがわかります。温度と速さを結ぶ式はこれなので、この関係を使います。</p>
+<p>答えに使える文字が \(M_{\mathrm{Ar}}\)，\(R\)，\(T\) なので、分子 1 個についての量（\(m_{\mathrm{Ar}}\)，\(k\)）を、両辺に \(N_A\) をかけて 1 モルについての量（\(M_{\mathrm{Ar}}\)，\(R\)）になおします。</p></div>
+<div class="box"><b>補足</b><br><b>平均速度と 2 乗平均速度</b>　熱運動の向きはばらばらなので、止まっている気体では速度の平均は 0 です。そこで速さの目安には、\(v^2\) を平均してから平方根をとった 2 乗平均速度を使います。(2) の \(v_2\) は噴射されたガス全体の流れの速度で、ガスはこの流れに熱運動を重ねた動きをします。
+<br><b>大きさの目安</b>　アルゴン 1 モルは約 \(0.040\ \mathrm{kg}\) なので、\(T=300\ \mathrm{K}\) なら \(\sqrt{3\times8.31\times300/0.040}\fallingdotseq4.3\times10^2\ \mathrm{m/s}\) です。\(M_{\mathrm{Ar}}\) は kg 単位の値を入れます。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：温度 \(T\) を上げると、右下のグラフの点が右上に動き、噴射されたガスのかたまりが速く広がります。</div>
+<button class="goto" data-q="a">この状況にする</button>
+</div></details>
+
+<p class="qlead">2.　図 2 のように，質量 \(M_2\) の星 2 と質量 \(M_3\) の星 3 が，点 A を中心に，同じ角速度 \(\omega\) で等速円運動している。ここで，星 2 と星 3 の距離を \(L\)，点 A から星 2 までの距離を \(l_2\) とし，\(M_2\gt M_3\) とする。また，星 2 と星 3 以外の天体の影響は無視できるものとして以下の問いに答えよ。</p>
+<details id="d-b"><summary><span class="qn">2 (1)</span><span class="qt">星 2 と星 3 について，それぞれ遠心力と万有引力のつりあいの式を \(G\)，\(M_2\)，\(M_3\)，\(L\)，\(l_2\)，\(\omega\) を用いて表せ。</span><span class="ans">答　星 2：\(M_2l_2\omega^2=\dfrac{GM_2M_3}{L^2}\)　　星 3：\(M_3(L-l_2)\omega^2=\dfrac{GM_2M_3}{L^2}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>「遠心力と万有引力のつりあい」とあるので、星といっしょに角速度 \(\omega\) で回る立場で考える。円運動の半径（A からの距離）と、万有引力の距離（星どうしの距離 \(L\)）を区別する。</p>
+<h3>解答</h3>
+<p>星 2 の円運動の半径は \(l_2\)、星 3 の半径は \(L-l_2\) である。万有引力は、2 つの星の間の距離 \(L\) で決まる。</p>
+<p class="law">力のつり合い（いっしょに回る立場，遠心力 ＝ 万有引力）</p>
+$$\text{星 2：}\ \cacc{M_2l_2\omega^2=\frac{GM_2M_3}{L^2}}\qquad\nobreak\text{星 3：}\ \cacc{M_3(L-l_2)\omega^2=\frac{GM_2M_3}{L^2}}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p>2 つの星といっしょに回る立場で見ると、星は止まって見えます。止まっているなら力はつり合っているはずなので、実際にはたらく万有引力と、回る立場で現れる遠心力 \(Mr\omega^2\)（外向き）がつり合います。</p>
+<p>静止した立場で見るなら遠心力は現れず、「万有引力が向心力になる」円運動の運動方程式 \(M_2l_2\omega^2=\dfrac{GM_2M_3}{L^2}\) を立てます。式の形は同じで、どちらの立場でも答えは変わりません。</p>
+<p>遠心力の半径は「回転の中心 A からの距離」、万有引力の距離は「相手の星までの距離」です。この 2 つがちがう長さになるのが、連星の式の特徴です。</p></div>
+<div class="box chui"><b>注意点</b>　万有引力の分母を \(l_2^{\,2}\) や \((L-l_2)^2\) としないこと。引きあう相手は点 A ではなく、もう一方の星です。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：「見る立場」のボタンを押すと、いっしょに回る立場（遠心力が現れる）、静止した立場（重心 A が止まっている）、星 2 から見た立場を切りかえられます。</div>
+<button class="goto" data-q="b">この状況にする</button>
+</div></details>
+
+<details id="d-b2"><summary><span class="qn">2 (2)</span><span class="qt">距離 \(l_2\) を \(M_2\)，\(M_3\)，\(L\) を用いて表し，角速度 \(\omega\) を \(G\)，\(M_2\)，\(M_3\)，\(L\) を用いて表せ。</span><span class="ans">答　\(l_2=\dfrac{M_3}{M_2+M_3}L\)，\(\omega=\sqrt{\dfrac{G(M_2+M_3)}{L^3}}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>(1) の 2 式は右辺が同じ（作用反作用で、万有引力の大きさは等しい）。左辺どうしを等しいとおいて \(l_2\) を出し、もとの式にもどして \(\omega\) を出す。</p>
+<h3>解答</h3>
+<p>(1) の 2 式の左辺を等しいとおくと</p>
+$$M_2l_2\omega^2=M_3(L-l_2)\omega^2\qquad\therefore\ l_2=\cacc{\frac{M_3}{M_2+M_3}L}$$
+<p>これを星 2 の式 \(l_2\omega^2=\dfrac{GM_3}{L^2}\) に代入すると</p>
+$$\omega^2=\frac{GM_3}{L^2}\cdot\frac{M_2+M_3}{M_3L}\qquad\therefore\ \omega=\cacc{\sqrt{\frac{G(M_2+M_3)}{L^3}}}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p>未知量は \(l_2\) と \(\omega\) の 2 つで、(1) の式も 2 つなので、連立すれば決まります。2 つの星にはたらく万有引力は作用反作用の関係で大きさが等しいので、まず右辺を消すのが早道です。</p></div>
+<div class="box"><b>補足</b><br><b>点 A は重心</b>　\(M_2l_2=M_3(L-l_2)\) は、てんびんのつり合いと同じ形で、点 A が 2 つの星の重心であることを表します。外から力を受けない 2 つの星の重心は動かない（等速直線運動を続ける）ので、2 つの星は重心を中心に、いつも重心をはさんで反対側にいるように回ります。\(M_2\gt M_3\) なら \(l_2\lt\dfrac L2\) で、重い星ほど小さな円をえがきます。
+<br><b>確かめ</b>　\(M_2\) が \(M_3\) よりずっと大きいとすると \(l_2\to0\)，\(\omega\to\sqrt{\dfrac{GM_2}{L^3}}\) で、1 (1) の「止まった星のまわりを回る」場合（\(v=L\omega=\sqrt{GM_2/L}\)）と一致します。
+<br><b>運動エネルギー</b>　2 つの星の運動エネルギーの和は \(\dfrac12M_2(l_2\omega)^2+\dfrac12M_3\{(L-l_2)\omega\}^2=\dfrac12\cdot\dfrac{M_2M_3}{M_2+M_3}(L\omega)^2\) とまとめられます。重心が止まっているので、相対運動（速さ \(L\omega\)）の分だけになっています。</div>
+<div class="box"><b>別解</b>（星 2 から見た星 3 の運動で \(\omega\) を出す）
+<p>星 2 から見ると、星 3 は半径 \(L\)、角速度 \(\omega\) の円運動をします。二体問題では、相対運動は質量を \(\mu=\dfrac{M_2M_3}{M_2+M_3}\)（換算質量）におきかえた 1 つの物体の運動として扱えるので</p>
+$$\mu L\omega^2=\frac{GM_2M_3}{L^2}\qquad\therefore\ \omega=\sqrt{\frac{G(M_2+M_3)}{L^3}}$$
+<p>結果は同じです。この問題は (1) の 2 式から求める流れなので、試験では上の解き方で十分です。「相手から見た運動は換算質量で書ける」ことは、二体問題に共通する見方として知っておくと役に立ちます。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：質量の比 \(M_2/M_3\) を変えると、点 A の位置が右上のてんびんの支点といっしょに動きます。「見る立場」を星 2 にすると、星 3 が半径 \(L\) の円をえがきます。</div>
+<button class="goto" data-q="b">この状況にする</button>
+</div></details>
+
+<p class="qlead">次に，質量 \(m\) の探査機を操作し，図 3 のように，点 A と星 3 を結ぶ線分上に置き，点 A を中心とする半径 \(x\) で，星 2 と星 3 と同じ角速度 \(\omega\) で等速円運動させた。ただし，探査機の質量 \(m\) は星 2，星 3 の質量に比べじゅうぶんに小さいものとし，探査機の操作にともなう質量 \(m\) の変化は無視できるものとする。</p>
+<details id="d-c"><summary><span class="qn">2 (3)</span><span class="qt">探査機に働く遠心力 \(F_\omega\) を \(m\)，\(\omega\)，\(x\) を用いて表し，探査機に働く万有引力の合力 \(F_G\) を \(G\)，\(m\)，\(M_2\)，\(M_3\)，\(L\)，\(l_2\)，\(x\) を用いて表せ。力の符号は点 A から星 3 への向きを正とする。</span><span class="ans">答　\(F_\omega=mx\omega^2\)，\(F_G=\dfrac{GmM_3}{(L-l_2-x)^2}-\dfrac{GmM_2}{(l_2+x)^2}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>いっしょに回る立場で、探査機にはたらく力を図にかく。遠心力は回転の中心 A から遠ざかる向き。万有引力は、それぞれの星までの距離を図から読む。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="星2、点A、探査機、星3が一直線に並び、探査機には星3向きの万有引力と遠心力、星2向きの万有引力がはたらく" style="width:460px;height:215px"><svg width="460" height="215" viewBox="0 0 460 215"><polyline points="50,108 410,108" style="fill:none;stroke:var(--mute);stroke-width:1.2"/><circle cx="50" cy="108" r="15" style="fill:color-mix(in srgb,var(--grav) 80%,transparent);stroke:none;stroke-width:1.5"/><circle cx="410" cy="108" r="8" style="fill:color-mix(in srgb,var(--grav) 80%,transparent);stroke:none;stroke-width:1.5"/><circle cx="122" cy="108" r="3.5" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="280.4" cy="108" r="6" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><line x1="280.4" y1="96" x2="335.4" y2="96" style="stroke:var(--grav);stroke-width:2.6"/><path d="M342.4,96 L333.4,100.5 L333.4,91.5 Z" style="fill:var(--grav)"/><line x1="280.4" y1="96" x2="209.4" y2="96" style="stroke:var(--grav);stroke-width:2.6"/><path d="M202.4,96 L211.4,91.5 L211.4,100.5 Z" style="fill:var(--grav)"/><line x1="280.4" y1="120" x2="299.4" y2="120" style="stroke:var(--fic);stroke-width:2.6"/><path d="M306.4,120 L297.4,124.5 L297.4,115.5 Z" style="fill:var(--fic)"/><polyline points="50,152 122,152" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polyline points="50,147 50,157" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polyline points="122,147 122,157" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polyline points="122,152 280.4,152" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polyline points="122,147 122,157" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polyline points="280.4,147 280.4,157" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polyline points="280.4,152 410,152" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polyline points="280.4,147 280.4,157" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polyline points="410,147 410,157" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polyline points="50,184 280.4,184" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polyline points="50,179 50,189" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polyline points="280.4,179 280.4,189" style="fill:none;stroke:var(--mute);stroke-width:1.3"/></svg><span class="lab" style="left:50px;top:80px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">星 2</span><span class="lab" style="left:410px;top:130px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">星 3</span><span class="lab" style="left:122px;top:92px;transform:translate(-50%,-50%);font-size:12.5px;color:var(--ink)">A</span><span class="lab" style="left:280.4px;top:78px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--ink)">探査機</span><span class="lab" style="left:364.4px;top:68px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--grav)">\(\dfrac{GmM_3}{(L-l_2-x)^2}\)</span><span class="lab" style="left:180.4px;top:64px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--grav)">\(\dfrac{GmM_2}{(l_2+x)^2}\)</span><span class="lab" style="left:314.4px;top:122px;transform:translate(0,-50%);font-size:12.5px;color:var(--fic)">\(mx\omega^2\)</span><span class="lab" style="left:86px;top:166px;transform:translate(-50%,-50%);font-size:12.5px;color:var(--mute)">\(l_2\)</span><span class="lab" style="left:201.2px;top:166px;transform:translate(-50%,-50%);font-size:12.5px;color:var(--mute)">\(x\)</span><span class="lab" style="left:345.2px;top:166px;transform:translate(-50%,-50%);font-size:12.5px;color:var(--mute)">\(L-l_2-x\)</span><span class="lab" style="left:165.2px;top:198px;transform:translate(-50%,-50%);font-size:12.5px;color:var(--mute)">\(l_2+x\)</span><span class="lab" style="left:444px;top:198px;transform:translate(-100%,-50%);font-size:11.5px;color:var(--mute)">右向きが正</span></div><figcaption>いっしょに回る立場で見た、探査機にはたらく 3 つの力。万有引力の分母は、それぞれの星までの距離</figcaption></figure>
+<p>探査機は A から星 3 の側に \(x\) の位置にあるので、遠心力は星 3 の向き（正）である。</p>
+<p class="law">遠心力（半径 \(x\)，角速度 \(\omega\)）</p>
+$$F_\omega=\cacc{mx\omega^2}$$
+<p>探査機から星 3 までの距離は \(L-l_2-x\)、星 2 までの距離は \(l_2+x\) である。星 3 からの引力は正の向き、星 2 からの引力は負の向きにはたらく。</p>
+<p class="law">万有引力の法則</p>
+$$F_G=\cacc{\frac{GmM_3}{(L-l_2-x)^2}-\frac{GmM_2}{(l_2+x)^2}}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p>探査機は 2 つの星と同じ角速度で回るので、いっしょに回る立場で見れば、2 つの星も探査機も止まって見えます。この立場では、実際にはたらく力（2 つの星からの万有引力）に遠心力を加えて、力のつり合いを考えます。</p>
+<p>万有引力は引力なので、向きは「相手の星に向かう向き」です。大きさは距離の 2 乗に反比例するので、探査機からそれぞれの星までの距離を、図の長さ \(l_2\)，\(x\)，\(L\) で表します。</p>
+<p>探査機の質量は星にくらべてじゅうぶん小さいので、探査機を置いても 2 つの星の運動（\(l_2\) や \(\omega\)）は変わりません。</p></div>
+<div class="box"><b>アニメーションで確かめよう</b>：\(x\) を変えると、探査機にはたらく 3 つの力の矢印の長さが変わります。星 3 に近づくと星 3 からの引力が急に大きくなります。</div>
+<button class="goto" data-q="c">この状況にする</button>
+</div></details>
+
+<details id="d-c2"><summary><span class="qn">2 (4)</span><span class="qt">\(M_2=4M_3\) とするとき，点 A と星 3 を結ぶ線分上では探査機に働く遠心力と万有引力の合力 \(F=F_\omega+F_G\) がゼロとなる位置が \(0\leqq x\lt\dfrac35L\) の範囲には 1 つある。その位置を求めるため，合力 \(F\) を \(G\)，\(m\)，\(M_3\)，\(L\)，\(x\) を用いて表せ。さらに，\(F=0\) となる \(x\) が存在する範囲を次の (ア)〜(ウ) の中から選び，その記号を記せ。<br>(ア) \(0\leqq x\lt\dfrac15L\)　　(イ) \(\dfrac15L\leqq x\lt\dfrac25L\)　　(ウ) \(\dfrac25L\leqq x\lt\dfrac35L\)</span><span class="ans">答　\(F=GmM_3\left\{\dfrac{5x}{L^3}+\dfrac{1}{\left(\frac45L-x\right)^2}-\dfrac{4}{\left(\frac15L+x\right)^2}\right\}\)，（ウ）</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>(2) の結果に \(M_2=4M_3\) を入れて \(l_2\) と \(\omega^2\) を消す。\(F=0\) は解きにくい方程式なので、範囲の境目での \(F\) の符号を調べる。</p>
+<h3>解答</h3>
+<p>(2) より</p>
+$$l_2=\frac{M_3}{4M_3+M_3}L=\frac L5,\qquad\nobreak\omega^2=\frac{G(4M_3+M_3)}{L^3}=\frac{5GM_3}{L^3}$$
+<p>(3) に代入すると</p>
+$$F=mx\cdot\frac{5GM_3}{L^3}\nobreak+\frac{GmM_3}{\left(\frac45L-x\right)^2}\nobreak-\frac{4GmM_3}{\left(\frac15L+x\right)^2}$$
+<p>\(GmM_3\) でくくると</p>
+$$F=\cacc{GmM_3\!\left\{\tfrac{5x}{L^3}+\tfrac{1}{\left(\frac45L-x\right)^2}-\tfrac{4}{\left(\frac15L+x\right)^2}\right\}}$$
+<p>境目の値を調べる。\(F\) を \(\dfrac{GmM_3}{L^2}\) の何倍かで表すと</p>
+$$x=\frac L5:\ 1+\frac{25}{9}-25\lt0\qquad\nobreak x=\frac{2L}5:\ 2+\frac{25}{4}-\frac{100}{9}=-\frac{103}{36}\lt0\qquad\nobreak x=\frac{3L}5:\ 3+25-\frac{25}{4}\gt0$$
+<p>\(x=\dfrac25L\) で負、\(x=\dfrac35L\) で正なので、この間で \(F=0\) になる。\(F=0\) の位置は 1 つだけなので、答えは <b>（ウ）</b>。</p>
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p>\(F=0\) は \(x\) の高次の方程式になり、そのままでは解けません。そこで「連続して変わる量が、ある点で負、別の点で正なら、その間で 0 になる」ことを使います。問題文が「範囲を選べ」としているのは、この調べ方をさせるためです。</p>
+<p>境目の \(x\) を入れるときは、\(\left(\dfrac45-\dfrac25\right)^2=\dfrac{4}{25}\) のように、かっこの中を先に計算してから逆数をとると、まちがいにくくなります。</p></div>
+<div class="box"><b>補足</b><br><b>力の変わり方</b>　A の近くでは、近くて重い星 2 の引力が勝って \(F\lt0\)（星 2 の向き）。星 3 に近づくと星 3 の引力と遠心力が大きくなり、\(F\gt0\) に変わります。数値で解くと \(F=0\) の位置は \(x\fallingdotseq0.44L\) です。
+<br><b>つり合いの点の性質</b>　この点から少し星 3 の側にずれると \(F\gt0\) で、さらに星 3 の側へ押されます。星 2 の側にずれると \(F\lt0\) で、さらに星 2 の側へ押されます。つまり、この線の上ではずれが大きくなっていく不安定なつり合いです。2 つの天体の間にあるこのような点は、ラグランジュ点とよばれるものの 1 つで、実際の探査機も、位置を少しずつ直しながらこの近くにとどまります。
+<br><b>静止した立場で見ると</b>　遠心力は現れません。探査機が A を中心に半径 \(x\) の円運動を続けるには、A に向かう力 \(mx\omega^2\) が必要で、万有引力の合力がちょうどそれになる条件 \(-F_G=mx\omega^2\) が、\(F=0\) と同じ式です。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：右上のグラフの赤い線が合力 \(F\) です。横軸を切る点が (ウ) の範囲にあることと、\(x\) を動かしたときに合力の矢印の向きがそこで入れかわることを確かめられます。</div>
+<button class="goto" data-q="c">この状況にする</button>
+</div></details>
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);c2.fillText(r.t,cx,yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0));cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0-14,CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* 名大2008 第1問: probe braking into a circular orbit; binary stars and the balance point. Units: a) h = 1, v1 = 1. b,c) L = 1, G(M2+M3) = 1 (ω = 1); forces on the probe in units of G m M3 / L². */
+const QS=["a","b","c"];
+const st={q:"a",v0:1.5,v2:3,T:300,k:4,x:0.44,spd:1,vw:1};
+const SL=[["v0","v₀","噴射前の探査機の速さ","v₁",1.1,2,0.05,2,"a"],["v2","v₂","噴射されたガスの速さ","v₁",2,6,0.1,1,"a"],["T","T","アルゴンガスの絶対温度","K",100,2000,10,0,"a"],["k","M₂/M₃","星 2 と星 3 の質量の比","倍",1.5,6,0.1,1,"b c"],["x","x","点 A から探査機までの距離","L",0,0.59,0.005,3,"c"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={v:"探査機の速度",gas:"噴射されたアルゴンガス",G:"万有引力",c:"遠心力（いっしょに回る立場で現れる力）",F3:"星 3 からの万有引力",F2:"星 2 からの万有引力",Fw:"遠心力 F_ω",F:"合力 F ＝ F_ω ＋ F_G",FG:"万有引力の合力 F_G",l2:"点 A から星 2 までの距離 l₂",pb:"噴射後の探査機の運動量",pg:"噴射されたガスの運動量",p0:"噴射前の探査機の運動量"};
+const cv=mkCv($("#cv"),n=>n?[480,1010]:[1000,600]);
+let S=null;
+const l2=()=>1/(1+st.k),frac=()=>(st.v0-1)/(st.v2-1);
+const Fw=x=>(1+st.k)*x,F3=x=>1/((1-l2()-x)**2),F2=x=>st.k/((l2()+x)**2),Ft=x=>Fw(x)+F3(x)-F2(x);
+function root(){let a=0.001,b=0.6*0+Math.min(0.99-l2(),0.95);if(Ft(a)>0)return null;for(let i=0;i<50;i++){const m=(a+b)/2;if(Ft(m)>0)b=m;else a=m}return(a+b)/2}
+function restart(){S={t:st.q==="a"?-1.7/st.v0:0,hold:0}}
+function onParam(k){if(st.q==="a"&&(k==="v0"||k==="v2"))restart()}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function step(dt){dt=Math.max(0,dt);if(st.q==="a"){if(S.hold>0){S.hold-=dt;return}const t0=S.t;S.t+=dt*0.9;if(t0<0&&S.t>=0){S.t=0;S.hold=1.6}if(S.t>2*PI+0.4){if(PMODE.c())nextQ();else restart()}}
+ else{S.t+=dt*0.7;if(PMODE.c()&&S.t>2*PI)nextQ()}}
+const RND=[...Array(26)].map((_,i)=>[Math.sin(i*12.9898)*43758.5453%1,Math.sin(i*78.233)*12543.123%1]);
+function sA(c,B){const n=cv.narrow,cx=B.x+B.w*0.56,cy=B.y+B.h*0.6,sc=Math.min(B.w,B.h)*0.29,X=x=>cx+x*sc,Y=y=>cy-y*sc,t=S.t,hold=S.hold>0;
+ ttl(c,B,"進む向きにガスを噴射して減速し、円軌道に入る","点 P で瞬間的に噴射。探査機は v₀ から v₁ に減速し、星 1 のまわりを等速円運動する");
+ arc(c,cx,cy,sc,0,2*PI,CL.line,1.3,false,[5,4]);line(c,[[X(-1.75),Y(1)],[X(0),Y(1)]],CL.line,1.3,[5,4]);
+ line(c,[[cx,cy],[X(0),Y(1)]],CL.mute,1.1,[3,3]);txt(c,"h",cx+8,Y(0.5),CL.mute,{m:1,s:13});
+ dot(c,cx,cy,13,CL.grav);txt(c,"星 1（質量 M₁）",cx,cy+28,CL.ink,{m:1,s:11.5,al:"center"});dot(c,X(0),Y(1),3,CL.mute);txt(c,"P",X(0)-14,Y(1)+15,CL.ink,{m:1,s:13,al:"center"});
+ let px,py,ux,uy,v;if(t<0){px=st.v0*t;py=1;ux=1;uy=0;v=st.v0}else{px=Math.sin(t);py=Math.cos(t);ux=Math.cos(t);uy=-Math.sin(t);v=1}
+ /* gas cloud */
+ if(t>=0){const tg=hold?0.02:t,gx=st.v2*tg,sp=0.05+0.5*tg*Math.sqrt(st.T/300),a=cl(1.2-gx/2.2,0,1);if(a>0){glow(c,"gas",CL.fr);RND.forEach(([u,w])=>dot(c,X(gx+u*sp),Y(1+w*sp),2.4,alpha(CL.fr,.75*a)));noglow(c)}
+  if(hold){karrow(c,"gas",X(0.1),Y(1)-16,X(0.1)+sc*0.26*st.v2,Y(1)-16,CL.fr,2.6);ktag(c,"gas","ガス v₂",X(0.1)+sc*0.26*st.v2+6,Y(1)-16,CL.fr,{m:1,s:12.5})}}
+ if(hold){arrow(c,X(0),Y(1)+18,X(0)+sc*0.26*st.v0,Y(1)+18,alpha(CL.acc,.45),2.4,[4,3]);txt(c,"噴射前 v₀",X(0)+sc*0.26*st.v0+6,Y(1)+18,alpha(CL.acc,.8),{m:1,s:12})}
+ karrow(c,"v",X(px),Y(py),X(px)+ux*sc*0.26*v,Y(py)+uy*sc*0.26*v*-1*-1,CL.acc,3);ktag(c,"v",t<0?"v₀":"v₁",X(px)+ux*sc*0.26*v+8*ux+2,Y(py)+uy*sc*0.26*v+8*uy-(t<0?12:0),CL.acc,{m:1,s:13.5});
+ if(t>=0&&!hold){const gl=sc*0.3;karrow(c,"G",X(px),Y(py),X(px)-px*gl,Y(py)+py*gl,CL.grav,2.6);ktag(c,"G","万有引力",X(px)-px*gl*1.25,Y(py)+py*gl*1.25,CL.grav,{s:11.5,al:"center"})}
+ c.save();c.translate(X(px),Y(py));c.rotate(Math.atan2(uy,ux));rect(c,-9,-6,18,12,CL.ink);rect(c,-3,-13,6,26,CL.mute);c.restore();
+ txt(c,hold?"噴射の瞬間":t<0?"噴射前":"噴射後：等速円運動",B.x+12,B.y+B.h-16,CL.ink,{s:12.5,b:1});
+ txt(c,"噴射する質量の割合 nM_{Ar}/m ＝ "+nf(frac()*100,0)+" %",B.x+B.w-12,B.y+B.h-16,CL.mute,{m:1,s:12,al:"right"})}
+function gMom(c,B){const f=frac(),x=B.x+24,w=B.w-48,tot=2.2;ttl(c,B,"噴射の前後の運動量（星 1 から見た速度で）","外から力積を受けないので、和は変わらない");
+ txt(c,"噴射前　m v₀",x,B.y+70,CL.ink,{m:1,s:12});bar(c,x,B.y+82,w,24,[[st.v0,alpha(CL.acc,.75),"p0"]],tot,"p0");
+ txt(c,"噴射後　(m − nM_{Ar}) v₁ ＋ nM_{Ar} v₂",x,B.y+138,CL.ink,{m:1,s:12});bar(c,x,B.y+150,w,24,[[(1-f),alpha(CL.acc,.75),"pb"],[f*st.v2,alpha(CL.fr,.8),"pg"]],tot,"pb");
+ txt(c,"探査機 "+nf(1-f,2),x,B.y+190,CL.acc,{s:12});txt(c,"ガス "+nf(f*st.v2,2),x+w*(1-f)/tot+4,B.y+190,CL.fr,{s:12});
+ txt(c,"（単位は m v₁）　和 ＝ "+nf(st.v0,2),x,B.y+B.h-34,CL.mute,{m:1,s:11.5});txt(c,"ガスが速いほど、少ない量で減速できる",x,B.y+B.h-16,CL.mute,{s:11.5})}
+const vrms=T=>Math.sqrt(3*8.31*T/0.040);
+function gT(c,B){ttl(c,B,"アルゴンの 2 乗平均速度と温度","√(3RT/M_{Ar})。1 mol の質量を 0.040 kg として計算");const G=gbox(B,58,26,62,36),A=axes(c,G,[0,2000],[0,1300],{xl:"T [K]",yl:"[m/s]",xt:[[500,"500"],[1000,"1000"],[1500,"1500"]],yt:[[500,"500"],[1000,"1000"]]});
+ plot(c,A,vrms,0,2000,CL.fr,2.2);const v=vrms(st.T);line(c,[[A.X(st.T),G.y+G.h],[A.X(st.T),A.Y(v)]],CL.fr,1,[3,3]);dot(c,A.X(st.T),A.Y(v),5.5,CL.fr);txt(c,nf(v,0)+" m/s",A.X(st.T)+(st.T>1400?-10:10),A.Y(v)+(st.T>1400?-14:14),CL.fr,{m:1,s:12.5,al:st.T>1400?"right":"left"})}
+function sBin(c,B){const n=cv.narrow,q=st.q,rot=st.vw===1,s2v=st.vw===2,th=rot?0:S.t,cx=B.x+B.w/2-(rot?B.w*0.12:0),cy=B.y+B.h/2+16,L=Math.min(B.w,B.h-70)*(rot?0.6:s2v?0.42:0.5),og=s2v?l2():0,u=[Math.cos(th),Math.sin(th)],p=[-Math.sin(th),Math.cos(th)],a=l2(),
+ P=(x,off=0)=>[cx+L*(x+og)*u[0]+off*p[0],cy-(L*(x+og)*u[1]+off*p[1])];
+ ttl(c,B,q==="b"?"点 A を中心に回る 2 つの星":"2 つの星といっしょに回る探査機",rot?"いっしょに回る立場：星は止まって見え、遠心力が現れる":s2v?"星 2 から見た立場：星 3 は星 2 を中心とする半径 L の円運動に見える":"静止した立場（重心 A が止まっている）：万有引力が向心力になって円運動する");
+ arc(c,cx,cy,L*a,0,2*PI,CL.line,1.1,false,[4,4]);arc(c,cx,cy,L*(s2v?1:1-a),0,2*PI,CL.line,1.1,false,[4,4]);if(q==="c"&&st.x>0.005)arc(c,cx,cy,L*(st.x+og),0,2*PI,CL.line,1,false,[2,4]);
+ line(c,[P(-a),P(1-a)],CL.mute,1.2);const s2=P(-a),s3=P(1-a),A0=P(0);
+ /* dimensions */
+ const d1=P(-a,-30),d2=P(0,-30),d3=P(-a,-52),d4=P(1-a,-52);glow(c,"l2",CL.ink);line(c,[d1,d2],CL.mute,W_("l2",1.2));noglow(c);line(c,[d3,d4],CL.mute,1.2);[[d1,P(-a,-24),P(-a,-36)],[d2,P(0,-24),P(0,-36)],[d3,P(-a,-46),P(-a,-58)],[d4,P(1-a,-46),P(1-a,-58)]].forEach(([_,e,f])=>line(c,[e,f],CL.mute,1.2));
+ const m1=P(-a/2,-18),m2=P(0.5-a,-64);ktag(c,"l2","l₂",m1[0],m1[1],CL.ink,{m:1,s:12.5,al:"center"});txt(c,"L",m2[0],m2[1],CL.ink,{m:1,s:12.5,al:"center"});
+ /* forces on the stars (b) */
+ if(q==="b"){const g=46,e2=P(-a+g/L),e3=P(1-a-g/L);karrow(c,"G",s2[0],s2[1],e2[0],e2[1],CL.grav,3);karrow(c,"G",s3[0],s3[1],e3[0],e3[1],CL.grav,3);
+  if(rot){const f2=P(-a-g/L),f3=P(1-a+g/L);karrow(c,"c",s2[0],s2[1],f2[0],f2[1],CL.fic,3);karrow(c,"c",s3[0],s3[1],f3[0],f3[1],CL.fic,3);ktag(c,"c","遠心力",f2[0]-4,f2[1]+18,CL.fic,{s:11.5,al:"center"});ktag(c,"c","遠心力",f3[0]-10,f3[1]+18,CL.fic,{s:11.5,al:"center"})}
+  else if(s2v){arrow(c,s3[0],s3[1],s3[0]+p[0]*L*0.5,s3[1]-p[1]*L*0.5,CL.acc,2.4)}else{arrow(c,s2[0],s2[1],s2[0]-p[0]*L*a*0.8,s2[1]+p[1]*L*a*0.8,CL.acc,2.4);arrow(c,s3[0],s3[1],s3[0]+p[0]*L*(1-a)*0.8,s3[1]-p[1]*L*(1-a)*0.8,CL.acc,2.4)}
+  const t2=P(-a+g/L,34),t3=P(1-a-g/L,18);ktag(c,"G","万有引力",t2[0],t2[1],CL.grav,{s:11.5,al:"center"});ktag(c,"G","万有引力",t3[0],t3[1],CL.grav,{s:11.5,al:"center"})}
+ dot(c,s2[0],s2[1],8+2.2*Math.sqrt(st.k)*2,alpha(CL.grav,.9));dot(c,s3[0],s3[1],8,alpha(CL.grav,.9));dot(c,A0[0],A0[1],4,CL.ink);
+ const n2=P(-a,26+2.2*Math.sqrt(st.k)*2),n3=P(1-a,24),nA=P(0,16);txt(c,"星 2",n2[0],n2[1],CL.ink,{s:12,al:"center"});txt(c,"星 3",n3[0],n3[1],CL.ink,{s:12,al:"center"});txt(c,"A",nA[0],nA[1],CL.ink,{m:1,s:12.5,al:"center"});
+ if(q==="c"){const x=st.x,sc=6,mx=150,q0=P(x),ar=(k,f,off,col,lab,sgn)=>{const len=Math.min(mx,Math.abs(f)*sc)*Math.sign(f)*sgn,b=P(x,off),e=[b[0]+len*u[0],b[1]-len*u[1]];if(Math.abs(len)>2)karrow(c,k,b[0],b[1],e[0],e[1],col,2.8);const tg=[e[0]+(len>=0?1:-1)*8*u[0]+ (off>0?1:-1)*12*p[0],e[1]-(len>=0?1:-1)*8*u[1]-(off>0?1:-1)*12*p[1]];ktag(c,k,lab,tg[0],tg[1],col,{m:1,s:11.5,al:"center",bg:1})};
+  ar("F3",F3(x),8,CL.grav,"星 3 から",1);ar("F2",F2(x),8,CL.grav,"星 2 から",-1);if(rot)ar("Fw",Fw(x),-8,CL.fic,"遠心力",1);
+  if(rot)ar("F",Ft(x),-30,CL.frc,"合力 F",1);else ar("FG",F3(x)-F2(x),-30,CL.frc,"万有引力の合力 F_G",1);
+  dot(c,q0[0],q0[1],6,CL.ink);const nx=P(x/2,-18);if(x>0.08)txt(c,"x",nx[0],nx[1],CL.ink,{m:1,s:12.5,al:"center"});
+  txt(c,rot?(Math.abs(Ft(x))<0.15?"合力がほぼ 0：この位置でつり合う":Ft(x)>0?"合力は星 3 の向き（正）":"合力は星 2 の向き（負）"):"遠心力は現れない。万有引力の合力が −mxω²（A 向き）なら、A を中心とする円運動を続ける",B.x+12,B.y+B.h-16,CL.ink,{m:1,s:12})}
+ else txt(c,"M₂/M₃ ＝ "+nf(st.k,1)+"　　l₂ ＝ "+nf(a,3)+" L",B.x+12,B.y+B.h-16,CL.ink,{m:1,s:12.5})}
+function gBal(c,B){const a=l2(),x0=B.x+40,w=B.w-80,ax=x0+w*a,y=B.y+B.h*0.56;ttl(c,B,"点 A は 2 つの星の重心","M₂ l₂ ＝ M₃ (L − l₂)：てんびんのつり合いと同じ形");
+ line(c,[[x0,y],[x0+w,y]],CL.ink,3);c.fillStyle=CL.mute;c.beginPath();c.moveTo(ax,y+2);c.lineTo(ax-11,y+22);c.lineTo(ax+11,y+22);c.closePath();c.fill();
+ dot(c,x0,y-10-2.2*Math.sqrt(st.k)*2,8+2.2*Math.sqrt(st.k)*2,alpha(CL.grav,.9));dot(c,x0+w,y-10,8,alpha(CL.grav,.9));txt(c,"A",ax,y+34,CL.ink,{m:1,s:12.5,al:"center"});
+ txt(c,"M₂",x0,y+16,CL.ink,{m:1,s:12.5,al:"center"});txt(c,"M₃",x0+w,y+16,CL.ink,{m:1,s:12.5,al:"center"});
+ glow(c,"l2",CL.ink);line(c,[[x0,y+50],[ax,y+50]],CL.acc,W_("l2",1.6));noglow(c);line(c,[[ax,y+50],[x0+w,y+50]],CL.frc,1.6);txt(c,"l₂ ＝ "+nf(a,3)+" L",x0,y+66,CL.acc,{m:1,s:12});txt(c,"L − l₂ ＝ "+nf(1-a,3)+" L",x0+w,y+66,CL.frc,{m:1,s:12,al:"right"})}
+function gL2(c,B){ttl(c,B,"質量の比と点 A の位置","l₂ ＝ M₃L/(M₂＋M₃)。重い星ほど A に近い");const G=gbox(B,58,26,62,36),A=axes(c,G,[1,6.2],[0,0.55],{xl:"M₂/M₃",yl:"l₂/L",xt:[[2,"2"],[4,"4"],[6,"6"]],yt:[[0.2,"0.2"],[0.4,"0.4"]]});
+ plot(c,A,k=>1/(1+k),1,6.2,CL.acc,2.2);dot(c,A.X(st.k),A.Y(l2()),5.5,CL.acc);txt(c,nf(l2(),3),A.X(st.k)+8,A.Y(l2())-12,CL.acc,{m:1,s:12.5})}
+function gF(c,B){const rt=root();ttl(c,B,"合力 F と位置 x（M₂/M₃ ＝ "+nf(st.k,1)+"）","A から星 3 への向きを正。単位は GmM₃/L²");const G=gbox(B,50,22,62,36),A=axes(c,G,[0,0.6],[-30,30],{xl:"x/L",yl:"",xt:[[0.2,"0.2"],[0.4,"0.4"],[0.6,"0.6"]],yt:[[20,"20"],[-20,"−20"]],y0:0});
+ [["（ア）",0,0.2],["（イ）",0.2,0.4],["（ウ）",0.4,0.6]].forEach(([nm,a,b],i)=>{if(i===1)rect(c,A.X(a),G.y,A.X(b)-A.X(a),G.h,alpha(CL.mute,.09));txt(c,nm,(A.X(a)+A.X(b))/2,G.y+10,CL.mute,{s:11.5,al:"center"})});
+ clipG(c,G,()=>{glow(c,"Fw",CL.fic);plot(c,A,Fw,0,0.6,alpha(CL.fic,.8),W_("Fw",1.3));noglow(c);glow(c,"FG",CL.grav);plot(c,A,x=>F3(x)-F2(x),0,0.6,alpha(CL.grav,.8),W_("FG",1.3));noglow(c);glow(c,"F",CL.frc);plot(c,A,Ft,0,0.6,CL.frc,W_("F",2.6));noglow(c)});
+ if(rt&&rt<0.6){line(c,[[A.X(rt),G.y+G.h],[A.X(rt),A.Y(0)]],CL.frc,1,[3,3]);dot(c,A.X(rt),A.Y(0),4,null,CL.frc,2);txt(c,"F ＝ 0： x ＝ "+nf(rt,3)+" L",A.X(rt)-8,A.Y(0)-24,CL.frc,{m:1,s:12,al:"right",bg:1})}
+ const f=cl(Ft(st.x),-30,30);dot(c,A.X(st.x),A.Y(f),5.5,CL.ink);txt(c,"F_ω",A.X(0.03),A.Y(0)-12,CL.fic,{m:1,s:11.5});txt(c,"F_G",A.X(0.13),A.Y(-24),CL.grav,{m:1,s:11.5})}
+function gBars(c,B){const x=st.x,rows=[["遠心力 F_ω",Fw(x),CL.fic,"Fw"],["星 3 からの万有引力",F3(x),CL.grav,"F3"],["星 2 からの万有引力",-F2(x),CL.grav,"F2"],["合力 F",Ft(x),CL.frc,"F"]],x0=B.x+B.w*0.5,sc=(B.w*0.42)/30;ttl(c,B,"探査機にはたらく力（x ＝ "+nf(x,3)+" L）","右向き（A → 星 3）が正。単位は GmM₃/L²");
+ line(c,[[x0,B.y+58],[x0,B.y+B.h-14]],CL.mute,1);rows.forEach(([nm,v,col,k],i)=>{const y=B.y+72+i*(B.h-96)/4,w=cl(v,-30,30)*sc;glow(c,k,col);c.fillStyle=alpha(col,HL(k)?.95:.7);c.fillRect(Math.min(x0,x0+w),y+16,Math.abs(w),14);noglow(c);txt(c,nm,B.x+16,y+6,col,{m:1,s:11.5});txt(c,nf(v,2),B.x+B.w-16,y+6,col,{m:1,s:12.5,al:"right",b:i===3})})}
+function drawAll(){const c=begin(cv);if(!S)restart();const q=st.q,vb=$("#vw");if(vb)vb.style.display=q==="a"?"none":"";
+ if(q==="a")panels(c,[[[0,0,600,600],[0,0,480,470],sA],[[600,0,400,300],[0,470,480,260],gMom],[[600,300,400,300],[0,730,480,280],gT]]);
+ else if(q==="b")panels(c,[[[0,0,600,600],[0,0,480,470],sBin],[[600,0,400,300],[0,470,480,260],gBal],[[600,300,400,300],[0,730,480,280],gL2]]);
+ else panels(c,[[[0,0,600,600],[0,0,480,470],sBin],[[600,0,400,300],[0,470,480,280],gF],[[600,300,400,300],[0,750,480,260],gBars]])}
+function eqs(){const q=st.q;
+ if(q==="a")return narrowEq({title:"噴射後は万有引力が向心力。噴射の瞬間は運動量保存",list:[{t:r`(m-nM_{\mathrm{Ar}})\frac{v_1^{\,2}}{h}=`+TK("G","grav",r`\frac{G(m-nM_{\mathrm{Ar}})M_1}{h^2}`)+r`\quad\Rightarrow\quad v_1=\sqrt{\frac{GM_1}{h}}`,n:""},{t:TK("p0","acc",r`mv_0`)+"="+TK("pb","acc",r`(m-nM_{\mathrm{Ar}})v_1`)+"+"+TK("pg","fr",r`nM_{\mathrm{Ar}}v_2`)+r`\quad\Rightarrow\quad n=\frac{m(v_0-v_1)}{M_{\mathrm{Ar}}(v_2-v_1)}`,n:`v₀ = ${NS(nf(st.v0,2),"acc")} v₁，v₂ = ${NS(nf(st.v2,1),"fr")} v₁：nM_{Ar}/m = ${nf(frac(),3)}`}]});
+ if(q==="b")return narrowEq({title:"星 2・星 3 それぞれで、遠心力と万有引力のつり合い",list:[{t:TK("c","fic",r`M_2l_2\omega^2`)+"="+TK("G","grav",r`\frac{GM_2M_3}{L^2}`)+r`,\quad `+TK("c","fic",r`M_3(L-l_2)\omega^2`)+"="+TK("G","grav",r`\frac{GM_2M_3}{L^2}`),n:""},{t:TK("l2","ink",r`l_2=\frac{M_3}{M_2+M_3}L`)+r`,\quad \omega=\sqrt{\frac{G(M_2+M_3)}{L^3}}`,n:`M₂/M₃ = ${nf(st.k,1)}：l₂ = ${nf(l2(),3)} L`}]});
+ return narrowEq({title:"探査機にはたらく力（A から星 3 への向きが正）",list:[{t:TK("F","frc","F")+"="+TK("Fw","fic",r`mx\omega^2`)+"+"+TK("FG","grav","F_G")+r`,\quad `+TK("FG","grav","F_G")+"="+TK("F3","grav",r`\frac{GmM_3}{(L-l_2-x)^2}`)+"-"+TK("F2","grav",r`\frac{GmM_2}{(l_2+x)^2}`),n:`x = ${nf(st.x,3)} L：F = ${NS(nf(Ft(st.x),2),"frc")} × GmM₃/L²`}]})}
+function note(){return st.q==="a"?"":st.q==="b"?"":"x のスライダーで探査機の位置を変えられます。"}
+function readout(){$("#rnote").textContent="";const q=st.q;
+ if(q==="a")return[["噴射前の速さ v₀",nf(st.v0,2)+" v₁"],["ガスの速さ v₂",nf(st.v2,1)+" v₁"],["噴射する質量の割合 nM_{Ar}/m",nf(frac()*100,1)+" %"],["2 乗平均速度（"+nf(st.T,0)+" K）",nf(vrms(st.T),0)+" m/s"]];
+ if(q==="b")return[["M₂/M₃",nf(st.k,1)],["l₂",nf(l2(),3)+" L"],["L − l₂",nf(1-l2(),3)+" L"],["M₂l₂ と M₃(L − l₂)","等しい"]];
+ const rt=root();return[["x",nf(st.x,3)+" L"],["遠心力 F_ω",nf(Fw(st.x),2),"× GmM₃/L²"],["万有引力の合力 F_G",nf(F3(st.x)-F2(st.x),2),"× GmM₃/L²"],["合力 F",nf(Ft(st.x),2),"× GmM₃/L²"],["F ＝ 0 の位置",rt?nf(rt,3)+" L":"—"]]}
+const VWN={1:"いっしょに回る",0:"静止（重心 A）",2:"星 2"};const vwB=$("#vw");if(vwB)vwB.onclick=()=>{st.vw=st.vw===1?0:st.vw===0?2:1;vwB.textContent="見る立場："+VWN[st.vw]};
+PMODE.onChange(c=>{syncUI()});
+initUI("a");
+
+}
+</script>
+</body>
+</html>

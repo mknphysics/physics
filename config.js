@@ -99,6 +99,7 @@ const CONFIG = {
         { name: "千葉大学", nameEn: "Chiba University", url: "https://www.chiba-u.jp/admissions/gakubu/past-eq/r8zenki.html", note: "一般選抜（前期日程）過去問題（令和8年度）", noteEn: "General admission (first stage) past questions (2026)" },
         { name: "神戸大学", nameEn: "Kobe University", url: "https://www.office.kobe-u.ac.jp/stdnt-examinavi/juken/past_exam/", note: "過年度入試問題", noteEn: "Past exam questions" },
         { name: "筑波大学", nameEn: "University of Tsukuba", url: "https://ac.tsukuba.ac.jp/examination/exam_questions/", note: "過去問題（年度ごと）", noteEn: "Past questions by year" },
+        { name: "名古屋工業大学", nameEn: "Nagoya Institute of Technology", url: "https://www.nitech.ac.jp/examination/gakubu/test.html", note: "入学試験過去問題", noteEn: "Past entrance exam questions" },
       ],
     },
     {
