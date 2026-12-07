@@ -81,6 +81,7 @@ const MAX_IMGS = 10;
 const SEEN_KEY = "physics-hp-diary-seen"; // この端末で最後に見た日記の更新時刻
 const GLOW_HOURS = 6; // 日記を更新してから何時間「日記」を光らせるか
 const diaryCal = { y: new Date().getFullYear(), m: new Date().getMonth(), sel: "" }; // 日記のカレンダー（表示中の月・選んだ日）
+const diaryOpen = new Set(); // 中身を開いている日記のID（タイトルを押すと開く・閉じる）
 // 日記のコメント
 const COMMENTS_KEY = "physics-hp-diary-comments";
 const COMMENT_NAME_KEY = "physics-hp-comment-name"; // この端末で前に書いた名前（次に書くときに入れておく）
@@ -1544,9 +1545,14 @@ function photoImg(id, w, cls) {
 function diaryImages(d) { return (d.images || []).filter((id) => /^[\w-]{10,}$/.test(id)); }
 function diaryEntryHtml(d) {
   const title = L(d.title, d.titleEn || d.title), body = L(d.body, d.bodyEn || d.body), imgs = diaryImages(d);
-  return `<article class="diary-entry" id="diary-${esc(d.id)}">
+  const open = diaryOpen.has(String(d.id));
+  const head = `<button class="diary-head" type="button" data-diary-toggle aria-expanded="${open}">
       <time class="diary-date" datetime="${esc(d.date)}">${esc(diaryDate(d.date))}</time>
-      ${title ? `<h2 class="diary-title">${esc(title)}</h2>` : ""}
+      <span class="diary-title">${esc(title || L("（タイトルなし）", "(No title)"))}</span>
+    </button>`;
+  if (!open) return `<article class="diary-entry closed" id="diary-${esc(d.id)}">${head}</article>`;
+  return `<article class="diary-entry" id="diary-${esc(d.id)}">
+      ${head}
       ${body ? `<div class="diary-body">${diaryText(body)}</div>` : ""}
       ${imgs.length ? `<div class="diary-imgs${imgs.length === 1 ? " one" : ""}">${imgs.map((id, i) =>
         `<button class="diary-img" type="button" data-photo="${i}" aria-label="${L("画像を大きく見る", "View larger")}">${photoImg(id, imgs.length === 1 ? 1600 : 800)}</button>`).join("")}</div>` : ""}
@@ -1760,8 +1766,13 @@ function diaryPage() {
 }
 // カレンダーと画像のクリック（日記ページ）
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-day],[data-cal-move],[data-cal-today],[data-cal-all],[data-photo]");
+  const t = e.target.closest("[data-day],[data-cal-move],[data-cal-today],[data-cal-all],[data-photo],[data-diary-toggle]");
   if (!t || !t.closest("#view")) return;
+  if (t.dataset.diaryToggle != null) {
+    const id = t.closest(".diary-entry").id.slice(6);
+    diaryOpen.has(id) ? diaryOpen.delete(id) : diaryOpen.add(id);
+    return renderDiary();
+  }
   if (t.dataset.photo != null) {
     const entry = (diaryEntries() || []).find((d) => `diary-${d.id}` === t.closest(".diary-entry").id);
     if (entry) openPhotos(diaryImages(entry), +t.dataset.photo);
