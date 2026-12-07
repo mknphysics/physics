@@ -1390,6 +1390,12 @@ function updateEntries() {
 // （changelog.csv には今までどおり大問ごとに1行ずつ書いてよい。表示のときにまとめる）
 const EXAM_LOG_JA = /」（((?:[^「」（）]|（旧 [^）]*）)+?) (\d{4})年(?: (後期))?(?: 第(\d+)問)?）を追加しました。$/;
 const EXAM_LOG_EN = /\(([^()]+?) (\d{4})(?:, ([^,()]+?))?(?:, Question (\d+))?\) to [^()]+\.$/;
+// 学部で分ける大学（config.js の examTable.groups）：問題のタグに学部名があれば、その学部
+function examFacOf(i) {
+  const g = i && ((CONFIG.examTable || {}).groups || {})[i.university];
+  const f = g && g.find((x) => i.tagList.includes(x[0]));
+  return f ? { fac: f[0], facEn: f[1] || f[0] } : { fac: "", facEn: "" };
+}
 function examLogInfo(e) {
   if (e.kind === "item") {
     const i = data.items.find((x) => x.order === e.item);
@@ -1397,7 +1403,7 @@ function examLogInfo(e) {
     if (!i || !(i.isExam || i.isOther) || !i.university || !i.year) return null;
     const qt = i.tagList.find((t) => /^第\s*\d+\s*問$/.test(t));
     return { subj: i.isOther ? subjectOf(i) : "", part: i.tagList.includes("リーディング") ? "リーディング" : i.tagList.includes("リスニング") ? "リスニング" : "", uni: i.university, uniEn: uniNameEn(i.university), year: i.year, stage: i.tagList.includes("後期") ? "後期" : "",
-      stageEn: i.tagList.includes("後期") ? "second-round exam" : "", q: qt ? +qt.replace(/\D/g, "") : null, item: i };
+      stageEn: i.tagList.includes("後期") ? "second-round exam" : "", q: qt ? +qt.replace(/\D/g, "") : null, item: i , ...examFacOf(i) };
   }
   const m = e.text.match(EXAM_LOG_JA);
   if (!m) return null;
@@ -1408,7 +1414,7 @@ function examLogInfo(e) {
   const uni = item ? item.university : sheetUni ? sheetUni.university : m[1];
   const late = m[3] || (item && item.tagList.includes("後期") ? "後期" : "");
   return { uni, uniEn: me ? me[1] : uniNameEn(uni), year: m[2], stage: late, stageEn: late ? (m[3] && me && me[3] ? me[3].toLowerCase() : "second-round exam") : "",
-    q: m[4] ? +m[4] : null, item };
+    q: m[4] ? +m[4] : null, item, ...examFacOf(item) };
 }
 function uniNameEn(name) {
   const it = data.items.find((i) => i.university === name && i.en.university);
@@ -1425,7 +1431,7 @@ function compactExamEntries(list) {
   for (const e of list) {
     const info = examLogInfo(e);
     if (!info) { out.push(e); continue; }
-    const key = [formatDay(e.date), info.subj || "", info.uni, info.year, info.stage].join("|");
+    const key = [formatDay(e.date), info.subj || "", info.uni, info.fac || "", info.year, info.stage].join("|");
     if (!groups.has(key)) groups.set(key, { date: e.date, infos: [] });
     const g = groups.get(key);
     if (e.date > g.date) g.date = e.date;
@@ -1444,8 +1450,8 @@ function compactExamEntries(list) {
     if (f.subj) { out.push({ date: g.date, kind: "site", text: `${f.year}年 ${uni} ${part}を追加しました。`, textEn: `Added ${uniEn} ${f.year} ${partEn}.`,
       href: `#past/${encodeURIComponent(f.subj)}/${encodeURIComponent(uni)}/${encodeURIComponent(year)}` }); continue; }
     out.push({ date: g.date, kind: "site",
-      text: `${uni} ${f.year}年${f.stage ? " " + f.stage : ""}${qJa}を追加しました。`,
-      textEn: `Added ${uniEn} ${f.year}${f.stageEn ? ", " + f.stageEn : ""}${qEn}.`,
+      text: `${uni}${f.fac ? " " + f.fac : ""} ${f.year}年${f.stage ? " " + f.stage : ""}${qJa}を追加しました。`,
+      textEn: `Added ${uniEn}${f.facEn ? " (" + f.facEn + ")" : ""} ${f.year}${f.stageEn ? ", " + f.stageEn : ""}${qEn}.`,
       href: `#exams/${encodeURIComponent(uni)}/${encodeURIComponent(year)}` });
   }
   return out;
