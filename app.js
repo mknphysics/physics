@@ -530,7 +530,8 @@ function examTables(uni, inUni, exams, stageSel, subject, base) {
   const r = (cfg.ranges || {})[uni] || {};
   const nums = (list) => list.map((i) => parseInt(i.year)).filter((n) => n > 0);
   const latest = Math.max(...nums(exams), ...nums(data.items.filter((i) => i.university)), 0);
-  const to = r.to || latest, from = r.from || cfg.from || 2015;
+  // いちばん古い年：2015 か、この大学でサイトにあるいちばん古い年の、古いほう（あいだの年もすべて「まだ」で出す）
+  const to = r.to || latest, from = Math.min(r.from || cfg.from || 2015, ...nums(inUni));
   const qOf = (i) => { const t = i.tagList.find((x) => /^第\s*\d+\s*問$/.test(x)); return t ? +t.replace(/\D/g, "") : 0; };
   // 列：物理は分野、ほかの教科は大問（第1問・第2問…）
   let cols, colOf, colName, colColor;
