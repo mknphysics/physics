@@ -1488,7 +1488,7 @@ function linksPage(subject) {
   const subTabs = `<div class="tabs link-subjects" role="tablist">${LINK_SUBJECTS.map(([j, e]) =>
     `<button class="tab" role="tab" aria-selected="${j === sub}" data-href="#links/${encodeURIComponent(j)}">${L(j, e)}</button>`).join("")}</div>`;
   const urlOf = (l) => (l.subjects && l.subjects[sub]) || l.url;
-  const groups = (CONFIG.links || []).map((g) => `
+  const groups = [...((CONFIG.subjectLinks || {})[sub] || []), ...(CONFIG.links || [])].map((g) => `
     <div class="log-day">
       <h3 class="year-label">${esc(L(g.group, g.groupEn || g.group))}</h3>
       <ul class="log">${(g.items || []).map((l) => `<li><a class="log-link" href="${esc(urlOf(l))}" target="_blank" rel="noopener">
