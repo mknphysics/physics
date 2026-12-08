@@ -131,6 +131,7 @@ const CONFIG = {
         items: [
           { name: "BBC News", url: "https://www.bbc.com/news", note: "イギリスのニュース。世界のできごとを幅広く", noteEn: "British news on world events" },
           { name: "TIME", url: "https://time.com/", note: "アメリカの雑誌。社会・科学・政治の記事", noteEn: "American magazine: society, science and politics" },
+          { name: "The Economist", url: "https://www.economist.com/", note: "イギリスの週刊誌。経済・国際の硬めの記事（有料・無料は数本まで）", noteEn: "British weekly on economics and world affairs (paid; a few free articles)" },
           { name: "The Guardian", url: "https://www.theguardian.com/international", note: "イギリスの新聞。論説やコラムも多い", noteEn: "British newspaper with many opinion pieces" },
           { name: "NHK WORLD-JAPAN", url: "https://www3.nhk.or.jp/nhkworld/en/news/", note: "日本のニュースを英語で。話題が身近で読みやすい", noteEn: "Japan's news in English" },
           { name: "The Japan Times", url: "https://www.japantimes.co.jp/", note: "日本の英字新聞。日本の話題を英語で", noteEn: "Japan's English-language newspaper" },
