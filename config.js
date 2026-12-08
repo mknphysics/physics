@@ -127,6 +127,17 @@ const CONFIG = {
         ],
       },
       {
+        group: "英文ニュース・記事を読む", groupEn: "Read news and articles",
+        items: [
+          { name: "BBC News", url: "https://www.bbc.com/news", note: "イギリスのニュース。世界のできごとを幅広く", noteEn: "British news on world events" },
+          { name: "TIME", url: "https://time.com/", note: "アメリカの雑誌。社会・科学・政治の記事", noteEn: "American magazine: society, science and politics" },
+          { name: "The Guardian", url: "https://www.theguardian.com/international", note: "イギリスの新聞。論説やコラムも多い", noteEn: "British newspaper with many opinion pieces" },
+          { name: "NHK WORLD-JAPAN", url: "https://www3.nhk.or.jp/nhkworld/en/news/", note: "日本のニュースを英語で。話題が身近で読みやすい", noteEn: "Japan's news in English" },
+          { name: "The Japan Times", url: "https://www.japantimes.co.jp/", note: "日本の英字新聞。日本の話題を英語で", noteEn: "Japan's English-language newspaper" },
+          { name: "Scientific American", url: "https://www.scientificamerican.com/", note: "科学の記事。英検1級の長文に近い話題", noteEn: "Science articles, close to Eiken Grade 1 topics" },
+        ],
+      },
+      {
         group: "英語コーパス", groupEn: "Corpora",
         items: [
           { name: "COCA", url: "https://www.english-corpora.org/coca/", note: "現代アメリカ英語。ジャンル別の使用頻度・コロケーション", noteEn: "Contemporary American English" },
