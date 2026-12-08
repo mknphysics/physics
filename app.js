@@ -1616,20 +1616,25 @@ function commentFormHtml(id, parent, dr) {
 function commentsHtml(d) {
   if (!diaryComments()) return "";
   const list = commentsOf(d.id), dr = commentDraft[draftKey(d.id)] || {};
-  const tops = list.filter((c) => !c.parent), topIds = tops.map((c) => String(c.id));
-  // もとのコメントが見つからない返信は、ふつうのコメントとして出す
-  list.forEach((c) => { if (c.parent && !topIds.includes(String(c.parent))) tops.push(c); });
+  const ids = list.map((c) => String(c.id)), kids = {};
+  // 返信先が見つからない返信は、ふつうのコメントとして出す
+  const up = (c) => (c.parent && String(c.parent) !== String(c.id) && ids.includes(String(c.parent)) ? String(c.parent) : "");
+  list.forEach((c) => (kids[up(c)] = kids[up(c)] || []).push(c));
+  const seen = new Set();
+  // コメント1つと、その下の返信（返信への返信も）。深さ depth は字下げの段数
+  const node = (c, depth) => {
+    seen.add(String(c.id));
+    const rd = commentDraft[draftKey(d.id, c.id)] || {}, sub = (kids[String(c.id)] || []).filter((x) => !seen.has(String(x.id)));
+    return `<li class="${depth ? "dc-reply" : "dc-item"}" data-cid="${esc(c.id)}">
+        ${commentMetaHtml(c)}
+        ${rd.done ? `<p class="notice ok dc-done">${L("返信を送りました。", "Your reply was posted.")}</p>` : ""}
+        ${rd.open ? commentFormHtml(d.id, String(c.id), rd) : `<button class="dc-reply-btn" type="button" data-reply-open>${L("返信する", "Reply")}</button>`}
+        ${sub.length ? `<ul class="dc-replies${depth >= 2 ? " deep" : ""}">${sub.map((x) => node(x, depth + 1)).join("")}</ul>` : ""}</li>`;
+  };
+  const tops = kids[""] || [];
   return `<section class="diary-comments" data-comments="${esc(d.id)}">
       <h3 class="dc-head">${L("コメント", "Comments")}${list.length ? `<span class="dc-count">${list.length}</span>` : ""}</h3>
-      ${tops.length ? `<ul class="dc-list">${tops.map((c) => {
-        const replies = list.filter((x) => x.parent && String(x.parent) === String(c.id) && topIds.includes(String(c.id)));
-        const rd = commentDraft[draftKey(d.id, c.id)] || {};
-        return `<li class="dc-item" data-cid="${esc(c.id)}">
-        ${commentMetaHtml(c)}
-        ${replies.length ? `<ul class="dc-replies">${replies.map((x) => `<li class="dc-reply">${commentMetaHtml(x)}</li>`).join("")}</ul>` : ""}
-        ${rd.done ? `<p class="notice ok dc-done">${L("返信を送りました。", "Your reply was posted.")}</p>` : ""}
-        ${rd.open ? commentFormHtml(d.id, String(c.id), rd) : `<button class="dc-reply-btn" type="button" data-reply-open>${L("返信する", "Reply")}</button>`}</li>`;
-      }).join("")}</ul>` : ""}
+      ${tops.length ? `<ul class="dc-list">${tops.map((c) => node(c, 0)).join("")}</ul>` : ""}
       ${dr.done ? `<p class="notice ok dc-done">${L("コメントを送りました。ありがとうございます。", "Your comment was posted. Thank you!")}</p>` : ""}
       ${dr.open ? commentFormHtml(d.id, "", dr) : `<button class="btn ghost small dc-open" type="button" data-comment-open>${list.length || dr.done ? L("コメントを書く", "Write a comment") : L("最初のコメントを書く", "Be the first to comment")}</button>`}
     </section>`;
@@ -2183,8 +2188,8 @@ function bindAdmin() {
       entries.forEach((d) => commentsOf(d.id).forEach((c, i) => all.push({ c, d, i })));
       all.sort((x, y) => (x.c.time < y.c.time ? 1 : x.c.time > y.c.time ? -1 : y.i - x.i));
       // 返信なら、もとのコメント。コメントなら、ついている返信の数
-      const topOf = (c, d) => (c.parent ? commentsOf(d.id).find((x) => !x.parent && String(x.id) === String(c.parent)) : null);
-      const repliesOf = (c, d) => (c.parent ? 0 : commentsOf(d.id).filter((x) => String(x.parent || "") === String(c.id)).length);
+      const topOf = (c, d) => (c.parent ? commentsOf(d.id).find((x) => String(x.id) === String(c.parent)) : null);
+      const repliesOf = (c, d) => { const all = commentsOf(d.id), gone = [String(c.id)]; for (let i = 0; i < gone.length; i++) all.forEach((x) => { if (String(x.parent || "") === gone[i] && !gone.includes(String(x.id))) gone.push(String(x.id)); }); return gone.length - 1; };
       el.innerHTML = `<h3 class="admin-sub">${L("コメントと返信", "Comments and replies")}（${all.length}）</h3>` + (all.length ? `<ul class="admin-diary admin-comments">${all.map(({ c, d }) => `
         <li data-id="${esc(c.id)}" data-replies="${repliesOf(c, d)}"${topOf(c, d) ? ` class="is-reply"` : ""}><span class="ad-d-info"><span class="ad-d-date">${esc(commentTime(c.time))}・${esc(diaryDate(d.date))}${L("の日記", "")}${d.title ? `「${esc(d.title)}」` : ""}</span>
           ${topOf(c, d) ? `<span class="ad-c-to">↳ ${L(`${esc(topOf(c, d).name || "名前なし")} さんのコメント「${esc([...topOf(c, d).text].slice(0, 24).join(""))}${[...topOf(c, d).text].length > 24 ? "…" : ""}」への返信`,
@@ -2201,7 +2206,7 @@ function bindAdmin() {
           const n = +li.dataset.replies || 0, isReply = li.classList.contains("is-reply");
           if (!del.dataset.sure) { del.dataset.sure = "1"; del.textContent = n ? L(`返信${n}件も消えます。本当に消す？`, `Delete with ${n} repl${n > 1 ? "ies" : "y"}?`) : L("本当に消す？", "Really delete?"); setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = L("消す", "Delete"); } }, 4000); return; }
           const res = await busy(del, L("削除中…", "Deleting…"), () => adminCall({ _action: "commentDelete", _password: pw, _id: li.dataset.id }));
-          if (res.ok && res.comments) { setComments(res.comments); show("ad-comment-result", true, isReply ? L("返信を消しました。", "Reply deleted.") : n ? L(`コメントと返信${n}件を消しました。`, "Comment and its replies deleted.") : L("コメントを消しました。", "Comment deleted.")); gotList(); }
+          if (res.ok && res.comments) { setComments(res.comments); show("ad-comment-result", true, isReply && !n ? L("返信を消しました。", "Reply deleted.") : n ? L(`コメントと返信${n}件を消しました。`, "Comment and its replies deleted.") : L("コメントを消しました。", "Comment deleted.")); gotList(); }
           else failed("ad-comment-result", res);
         };
       });
