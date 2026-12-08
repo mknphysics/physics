@@ -308,7 +308,24 @@ for w in entries:
     else:
         entries[w].append("")
         if nm > 1: mex_left += 1
-# 16番目は空（1級の「派生語・類義語・反意語」の場所）。17番目：つながり（tg-NN.txt）。意味が2つ以上ある単語の、語源から見た意味のつながり
+# 16番目：派生語・類義語・反意語（rel-NN.txt）。1級と同じ形 [[関連語, 派/類/反/関, 品詞, 意味, ひとこと], …]
+#   単語|関連語|種類（派・類・反・関）|品詞（n v adj adv を / でつなぐ）|意味|ひとこと（空でもよい）
+rels = {}
+for f in sorted(glob.glob(os.path.join(here, "rel-*.txt"))):
+    for n, line in enumerate(open(f, encoding="utf8"), 1):
+        line = line.rstrip("\n")
+        if not line.strip() or line.startswith("#"): continue
+        where = "%s:%d" % (os.path.basename(f), n)
+        parts = [x.strip() for x in line.split("|")]
+        if len(parts) != 6: errors.append(where + " 項目が6つではありません: " + line[:40]); continue
+        w, rw, kind, rpos, rmean, note = parts
+        if w not in entries: errors.append(where + " 単語データにない単語: " + w); continue
+        if kind not in ("派", "類", "反", "関"): errors.append(where + " 種類は 派・類・反・関: " + rw)
+        if rpos and not set(rpos.split("/")) <= {"n", "v", "adj", "adv", "prep", "conj"}: errors.append(where + " 関連語の品詞がおかしい: " + rw)
+        if not rmean: errors.append(where + " 関連語の意味がない: " + rw)
+        if rw in [x[0] for x in rels.get(w, [])]: errors.append(where + " 同じ関連語が2回: " + w + " / " + rw)
+        rels.setdefault(w, []).append([rw, kind, rpos, rmean, note])
+# 17番目：つながり（tg-NN.txt）。意味が2つ以上ある単語の、語源から見た意味のつながり
 #   単語|語源ともとの意味|意味1の名前：説明|意味2の名前：説明|…|>まとめ   （意味の数と同じだけ。2つを1行にまとめるときは「2・3:…」と番号を先に書く）
 #   入れる形は [語源の文, [[番号の文字, 名前：説明], …], まとめ] か 空
 tgs = {}
@@ -336,7 +353,7 @@ for f in sorted(glob.glob(os.path.join(here, "tg-*.txt"))):
             if re.search(r"だ。|(です|でした|ました)(。|、|$)|[しきみりいけえれせてねべげ]ます(。|、|$)", re.sub(r"「[^」]*」", "", x)): errors.append(where + " 語尾（だ。／です・ます）: " + w)
         tgs[w] = [parts[1], items, summ]
 for w in entries:
-    entries[w].append("")
+    entries[w].append(rels.get(w, ""))
     entries[w].append(tgs.get(w, ""))
 tg_skip = set(l.strip() for l in open(os.path.join(here, "tgskip.txt"), encoding="utf8") if l.strip() and not l.startswith("#"))
 for w in tg_skip:
