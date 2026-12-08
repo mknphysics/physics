@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>直流モーターのしくみと、架線・レールの電圧降下</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E9%9B%BB%E7%A3%81%E6%B0%97%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>直流モーターのしくみと、架線・レールの電圧降下（東京大学 2005年 後期 第2問）</h1>
+<p class="lead">磁場の中で回る巻線にはたらく力と誘導起電力、2 つの変電所から電車へ流れる電流の分かれ方を調べます。</p>
+
+<style>@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="左は回転軸の方向から見た巻線と磁場、力、または変電所と架線・レール・電車の回路。右は偶力のモーメントや起電力のグラフ、または電車にかかる電圧のグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="I1">‹I›⑴</button>
+<button class="qb" data-q="I2">‹I›⑵</button>
+<button class="qb" data-q="I3">‹I›⑶</button>
+<button class="qb" data-q="II1">‹II›⑴</button>
+<button class="qb" data-q="II2">‹II›⑵</button>
+<button class="qb" data-q="II3">‹II›⑶</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>直流電車を題材に、前半（I）は<b>直流モーター</b>、後半（II）は<b>架線とレールの電圧降下</b>を扱います。</p>
+<p>I では、磁場の中の巻線を 2 つの向きから見ます。電流を流すと力を受けて回る（モーター）。回ると誘導起電力が生じる（発電機）。この起電力は電流をさまたげる向きなので、回路の式には「電源と逆向きの電池」として入ります。前期 第 2 問の回る円板と、同じ考え方です。</p>
+<p>II は、長さに比例する抵抗をもつ導線の回路です。2 つの変電所から電車へ、どれだけずつ電流が流れるかを、キルヒホッフの法則で求めます。</p></div>
+
+<p class="qlead">直流電車は，架線から電気を取って直流モーターを回す。モーターを通った電流はレールを伝わって変電所に戻る。架線やレールに電流が流れると電圧降下が生じ，電車に加わる電圧は低下する。直流モーターの仕組み，架線・レールによる電圧降下について考えよう。</p>
+<p class="qlead"><b>I</b>　はじめに，直流モーターについて考える。</p>
+
+<details id="d-I1"><summary><span class="qn">I ⑴</span><span class="qt">図 2 に示すような構造のモーターを作り，導線 OPQR（巻線と呼ぶ）に電流 \(i\) を流す。OPQR は長方形をなし，辺 OP は \(x\) 軸に平行である。モーターの回転軸は辺 PQ の中点を通り，\(x\) 軸に平行である。辺 OP の長さを \(a\)，辺 PQ の長さを \(d\) とする。整流子により，辺 OP が S 極側にあるときは O→P→Q→R の向きに，辺 OP が N 極側にあるときは R→Q→P→O の向きに電流が流れる。巻線を含む領域で，磁場は \(y\) 軸に平行であり，磁束密度の大きさは \(B\) で一様かつ一定とする。このとき，巻線の回転の方向は，図 2 の時計回り，反時計回りのいずれであるか，理由とともに答えよ。また，辺 PQ が \(z\) 軸方向となす角が \(\theta\) であるとき，巻線にかかる偶力のモーメントを求めよ。</span><span class="ans">答　時計回り（S 極側の辺 OP は下向き、N 極側の辺 QR は上向きの力を受けるから）。偶力のモーメントは \(iBad\sin\theta\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>巻線を回すのは、電流が磁場から受ける力である。磁場の向き（N 極から S 極）と、各辺の電流の向きから、辺 OP と辺 QR が受ける力の向きを決める。2 つの力は大きさが等しく逆向き（偶力）なので、モーメントは（力の大きさ）×（2 つの力の作用線の間隔）で求める。</p>
+<h3>解答</h3>
+<p><b>磁場の向き</b>　磁場は N 極から S 極へ向かう。図 2 では N 極が \(y\) の負の側、S 極が正の側にあるので、磁場は \(y\) 軸の正の向きである。</p>
+<p><b>電流の向き</b>　図 2 では辺 OP が S 極側にあるので、電流は O → P → Q → R の向きに流れる。辺 OP では \(x\) 軸の負の向き（図の奥向き）、辺 QR では \(x\) 軸の正の向き（手前向き）である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="N 極と S 極の間にある巻線を回転軸の方向から見た図。右上の辺に下向き、左下の辺に上向きの力" style="width:440px;height:250px"><svg width="440" height="250" viewBox="0 0 440 250"><rect x="40" y="40" width="46" height="164" rx="0" style="fill:color-mix(in srgb,var(--frc) 16%,transparent)"/><rect x="354" y="40" width="46" height="164" rx="0" style="fill:color-mix(in srgb,var(--acc) 16%,transparent)"/><line x1="96" y1="64" x2="339" y2="64" style="stroke:var(--grav);stroke-width:1.2"/><path d="M344,64 L337,67.5 L337,60.5 Z" style="fill:var(--grav)"/><line x1="96" y1="122" x2="339" y2="122" style="stroke:var(--grav);stroke-width:1.2"/><path d="M344,122 L337,125.5 L337,118.5 Z" style="fill:var(--grav)"/><line x1="96" y1="180" x2="339" y2="180" style="stroke:var(--grav);stroke-width:1.2"/><path d="M344,180 L337,183.5 L337,176.5 Z" style="fill:var(--grav)"/><polyline points="220,214 220,24" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><polyline points="164.8,165.1 275.2,78.9" style="fill:none;stroke:var(--ink);stroke-width:3"/><polyline points="220,96 222,96.1 223.9,96.3 225.8,96.7 227.7,97.2 229.6,97.8 231.4,98.6 233.1,99.6 234.8,100.6 236.4,101.8 237.8,103.1 239.2,104.5 240.5,106" style="fill:none;stroke:var(--mute);stroke-width:1"/><circle cx="275.2" cy="78.9" r="9" style="fill:var(--bg);stroke:var(--fr);stroke-width:1.8"/><polyline points="269.8,73.5 280.6,84.3" style="fill:none;stroke:var(--fr);stroke-width:1.8"/><polyline points="269.8,84.3 280.6,73.5" style="fill:none;stroke:var(--fr);stroke-width:1.8"/><circle cx="164.8" cy="165.1" r="9" style="fill:var(--bg);stroke:var(--fr);stroke-width:1.8"/><circle cx="164.8" cy="165.1" r="2.6" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><line x1="275.2" y1="90.9" x2="275.2" y2="133.9" style="stroke:var(--frc);stroke-width:3"/><path d="M275.2,140.9 L270.7,131.9 L279.7,131.9 Z" style="fill:var(--frc)"/><line x1="164.8" y1="153.1" x2="164.8" y2="110.1" style="stroke:var(--frc);stroke-width:3"/><path d="M164.8,103.1 L169.3,112.1 L160.3,112.1 Z" style="fill:var(--frc)"/><polyline points="275.2,140.9 275.2,222" style="fill:none;stroke:var(--frc);stroke-width:1;stroke-dasharray:3 3"/><polyline points="164.8,165.1 164.8,222" style="fill:none;stroke:var(--frc);stroke-width:1;stroke-dasharray:3 3"/><polyline points="164.8,222 275.2,222" style="fill:none;stroke:var(--fic);stroke-width:2.4"/></svg><span class="lab" style="left:63px;top:122px;transform:translate(-50%,-50%);font-size:17px;color:var(--frc)">N</span><span class="lab" style="left:377px;top:122px;transform:translate(-50%,-50%);font-size:17px;color:var(--acc)">S</span><span class="lab" style="left:330px;top:168px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(B\)</span><span class="lab" style="left:228px;top:24px;transform:translate(0,-50%);font-size:12px;color:var(--mute)">\(z\)</span><span class="lab" style="left:291.2px;top:66.9px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">P</span><span class="lab" style="left:148.8px;top:177.1px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">Q</span><span class="lab" style="left:236px;top:92px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(\theta\)</span><span class="lab" style="left:285.2px;top:122.9px;transform:translate(0,-50%);font-size:13px;color:var(--frc)">\(iBa\)</span><span class="lab" style="left:154.8px;top:121.1px;transform:translate(-100%,-50%);font-size:13px;color:var(--frc)">\(iBa\)</span><span class="lab" style="left:220px;top:236px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">\(d\sin\theta\)</span><span class="lab" style="left:289.2px;top:84.9px;transform:translate(0,-50%);font-size:11px;color:var(--fr)">電流：奥向き</span><span class="lab" style="left:150.8px;top:161.1px;transform:translate(-100%,-50%);font-size:11px;color:var(--fr)">電流：手前向き</span></div><figcaption>\(x\) 軸の正の側から見た図（図 2 を手前から見る）。辺 OP（点 P）の電流は奥向きで、力は下向き。辺 QR（点 Q）の電流は手前向きで、力は上向き</figcaption></figure>
+<p class="law">電流が磁場から受ける力（フレミングの左手の法則）</p>
+<p>辺 OP（電流は奥向き、磁場は右向き）が受ける力は \(z\) 軸の負の向き（下向き）、辺 QR（電流は手前向き）が受ける力は \(z\) 軸の正の向き（上向き）である。大きさはどちらも</p>
+$$F=iBa$$
+<p>S 極側の辺が下へ、N 極側の辺が上へ押されるので、巻線は<span class="hl">時計回り</span>に回る。</p>
+<p class="law">偶力のモーメント ＝ 力の大きさ × 作用線の間隔</p>
+<p>2 つの力はどちらも \(z\) 軸に平行で、作用線の間隔は、辺 PQ の長さ \(d\) の \(y\) 方向の成分 \(d\sin\theta\) である。</p>
+$$\cfr{N=iBa\times d\sin\theta=iBad\sin\theta}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p><b>なぜ「電流が磁場から受ける力」か</b>：巻線にはたらいて回転を起こす力は、磁場が電流に及ぼす力しかありません。長さ \(a\) の導線が、電流に垂直な磁場から受ける力の大きさは \(iBa\) で、向きは電流と磁場の両方に垂直です。</p>
+<p><b>辺 PQ が受ける力はどうなるか</b>：辺 PQ にも電流が流れていて、磁場から力を受けます（\(\theta=90^\circ\) のときだけ、電流が磁場に平行になり 0）。この力は \(x\) 軸に平行、つまり回転軸に平行なので、巻線を回すはたらきはありません。回転に関係するのは、辺 OP と辺 QR の力だけです。</p>
+<p><b>なぜ「力 × 作用線の間隔」でよいか</b>：大きさが等しく逆向きの 2 つの力（偶力）は、合力が 0 で、回すはたらきだけをもちます。偶力のモーメントは、どの点のまわりで計算しても同じで、（力の大きさ）×（作用線の間隔）です。回転軸のまわりで計算しても、\(iBa\times\dfrac d2\sin\theta\) が 2 つで、同じ結果です。</p>
+<p><b>図のかき方</b>：回転軸の方向から見た図（\(y\) 軸が右、\(z\) 軸が上）をかくと、磁場・力・うでの長さが 1 枚の平面にかけます。電流は紙面に垂直なので、⊗（奥向き）と ⊙（手前向き）でかきます。</p></div>
+<div class="box"><b>補足</b><br><b>整流子のはたらき</b>　巻線が半回転して、辺 OP が N 極側に来たとします。電流の向きが O → P → Q → R のままだと、辺 OP は N 極側で下向きの力を受け、今度は反時計回りに回そうとします。これでは回りつづけられません。整流子は、半回転ごとに電流の向きを逆にして、「S 極側の辺は下向き、N 極側の辺は上向き」の力をいつも保ちます。だから、いつも時計回りです。
+<br><b>モーメントが 0 になる位置</b>　\(\theta=0^\circ\)（巻線の面が磁場に垂直）のときは、2 つの力が同じ直線の上で引き合うだけで、モーメントは 0 です。実際のモーターは、向きのちがう巻線をいくつも組み合わせて、モーメントがとぎれないようにしています。
+<br><b>\(\theta\) が 90° をこえたとき</b>　\(\sin\theta\) は 180° までは正なので、式はそのまま使えます。180° をこえると電流が逆になるので、モーメントの大きさは \(iBad|\sin\theta|\) と書けます。</div>
+<div class="box chui"><b>注意点</b>　うでの長さを \(d\cos\theta\) にしないようにします。\(\theta\) は辺 PQ が \(z\) 軸となす角で、力は \(z\) 軸に平行です。力に垂直な方向（\(y\) 方向）にはかった間隔が \(d\sin\theta\) です。\(\theta=90^\circ\) のとき、うでがいちばん長くなることで確かめられます。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：左は図 2 と同じ向きから見た図、右上は回転軸の方向から見た図です。巻線が回っても、S 極側の辺の力はいつも下向きです。下のグラフで、整流子がない場合（破線）とくらべられます。</div>
+<button class="goto" data-q="I1">この状況にする</button>
+</div></details>
+
+<details id="d-I2"><summary><span class="qn">I ⑵</span><span class="qt">モーターの巻線が設問 I ⑴ で求めた方向に回転している場合を考える。巻線が磁場中を回転すると，誘導起電力が生じ，その大きさは \(\theta\) に依存して変化する。巻線が図 2 で示した位置にあるとき，誘導起電力は，電流を (a) O→P→Q→R，(b) R→Q→P→O のいずれの方向に流そうとするか，理由とともに答えよ。また，このモーターを電車で使った場合，巻線に生ずる誘導起電力の各回転ごとの最大値は，そのときの電車の速度に比例する。この理由を説明せよ。</span><span class="ans">答　(b)。時計回りに回る辺 OP の中の正の電荷が、磁場から P → O の向きにローレンツ力を受けるから。最大値は \(Bad\omega\) で巻線の角速度 \(\omega\) に比例し、\(\omega\) は車輪の回転の速さ、つまり電車の速度に比例するから</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>巻線の辺が磁場の中を動くと、中の電荷がいっしょに動いて、ローレンツ力を受ける。その向きが起電力の向きである。大きさも、辺の速度から求める。そのうえで、巻線の角速度と電車の速度の関係を考える。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="回転軸の方向から見た巻線。右上の辺は右下向きに、左下の辺は左上向きに動く" style="width:440px;height:250px"><svg width="440" height="250" viewBox="0 0 440 250"><rect x="40" y="40" width="46" height="164" rx="0" style="fill:color-mix(in srgb,var(--frc) 16%,transparent)"/><rect x="354" y="40" width="46" height="164" rx="0" style="fill:color-mix(in srgb,var(--acc) 16%,transparent)"/><line x1="96" y1="64" x2="339" y2="64" style="stroke:var(--grav);stroke-width:1.2"/><path d="M344,64 L337,67.5 L337,60.5 Z" style="fill:var(--grav)"/><line x1="96" y1="122" x2="339" y2="122" style="stroke:var(--grav);stroke-width:1.2"/><path d="M344,122 L337,125.5 L337,118.5 Z" style="fill:var(--grav)"/><line x1="96" y1="180" x2="339" y2="180" style="stroke:var(--grav);stroke-width:1.2"/><path d="M344,180 L337,183.5 L337,176.5 Z" style="fill:var(--grav)"/><polyline points="220,214 220,24" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><polyline points="164.8,165.1 275.2,78.9" style="fill:none;stroke:var(--ink);stroke-width:3"/><polyline points="220,96 222,96.1 223.9,96.3 225.8,96.7 227.7,97.2 229.6,97.8 231.4,98.6 233.1,99.6 234.8,100.6 236.4,101.8 237.8,103.1 239.2,104.5 240.5,106" style="fill:none;stroke:var(--mute);stroke-width:1"/><circle cx="275.2" cy="78.9" r="9" style="fill:var(--bg);stroke:var(--fr);stroke-width:1.8"/><circle cx="275.2" cy="78.9" r="2.6" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="164.8" cy="165.1" r="9" style="fill:var(--bg);stroke:var(--fr);stroke-width:1.8"/><polyline points="159.4,159.7 170.2,170.5" style="fill:none;stroke:var(--fr);stroke-width:1.8"/><polyline points="159.4,170.5 170.2,159.7" style="fill:none;stroke:var(--fr);stroke-width:1.8"/><line x1="280.1" y1="85.2" x2="304.1" y2="115.9" style="stroke:var(--fic);stroke-width:2.6"/><path d="M308.4,121.5 L299.3,117.1 L306.4,111.6 Z" style="fill:var(--fic)"/><line x1="159.9" y1="158.8" x2="135.9" y2="128.1" style="stroke:var(--fic);stroke-width:2.6"/><path d="M131.6,122.5 L140.7,126.9 L133.6,132.4 Z" style="fill:var(--fic)"/><polyline points="308.4,85.2 308.4,121.5" style="fill:none;stroke:var(--fic);stroke-width:1.2;stroke-dasharray:3 3"/></svg><span class="lab" style="left:63px;top:122px;transform:translate(-50%,-50%);font-size:17px;color:var(--frc)">N</span><span class="lab" style="left:377px;top:122px;transform:translate(-50%,-50%);font-size:17px;color:var(--acc)">S</span><span class="lab" style="left:330px;top:168px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(B\)</span><span class="lab" style="left:228px;top:24px;transform:translate(0,-50%);font-size:12px;color:var(--mute)">\(z\)</span><span class="lab" style="left:291.2px;top:66.9px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">P</span><span class="lab" style="left:148.8px;top:177.1px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">Q</span><span class="lab" style="left:236px;top:92px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(\theta\)</span><span class="lab" style="left:314.4px;top:131.5px;transform:translate(0,-50%);font-size:12px;color:var(--fic)">速度 \(\frac d2\omega\)</span><span class="lab" style="left:316.4px;top:99.2px;transform:translate(0,-50%);font-size:12px;color:var(--fic)">\(\frac d2\omega\sin\theta\)</span><span class="lab" style="left:271.2px;top:47.9px;transform:translate(-100%,-50%);font-size:11px;color:var(--fr)">力：手前向き</span><span class="lab" style="left:150.8px;top:157.1px;transform:translate(-100%,-50%);font-size:11px;color:var(--fr)">力：奥向き</span></div><figcaption>時計回りに回る巻線。辺 OP の中の正の電荷は、速度の \(z\) 成分（下向き）のために、磁場から手前向き（P → O）の力を受ける</figcaption></figure>
+<p>巻線の角速度を \(\omega\) とする。辺 OP は回転軸から \(\dfrac d2\) の距離にあるので、速さは \(\dfrac d2\omega\) である。時計回りに回っているので、図 2 の位置では、辺 OP の速度の \(z\) 成分は負（下向き）で、大きさは \(\dfrac d2\omega\sin\theta\) である。</p>
+<p class="law">ローレンツ力（辺 OP の中の正の電荷）</p>
+<p>速度のうち、磁場に平行な成分（\(y\) 成分）は力に関係しない。下向きの速度成分をもつ正の電荷が、\(y\) 軸の正の向きの磁場から受ける力は、\(x\) 軸の正の向き、つまり P → O の向きである。同じように、辺 QR の中では R → Q の向きである。</p>
+<p>したがって、誘導起電力が電流を流そうとする向きは、R → Q → P → O の<span class="hl">(b)</span>である。</p>
+<p class="law">誘導起電力（磁場を横切る導線，\(vBl\)）</p>
+<p>辺 OP に生じる起電力は \(\left(\dfrac d2\omega\sin\theta\right)Ba\) で、辺 QR にも同じ大きさの起電力が、回路をまわる同じ向きに生じる。巻線全体では</p>
+$$V_{\mathrm R}=2\times\left(\frac d2\omega\sin\theta\right)Ba=Bad\,\omega\sin\theta$$
+<p>1 回転の中での最大値は \(Bad\,\omega\)（\(\theta=90^\circ\) のとき）である。\(B\)，\(a\)，\(d\) は一定なので、最大値は角速度 \(\omega\) に比例する。モーターの軸は（歯車を通して）車輪を回しているので、\(\omega\) は車輪の角速度に比例する。車輪はレールの上をすべらずに転がるので、車輪の角速度は電車の速度に比例する。したがって、誘導起電力の最大値は電車の速度に比例する。</p>
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p><b>なぜローレンツ力で考えるか</b>：誘導起電力の向きを決める方法は 2 つあります。「回路を貫く磁束の変化（レンツの法則）」と「動く導線の中の電荷が受けるローレンツ力」です。ここでは、導線そのものが磁場の中を動いているので、どの辺に、どちら向きの起電力が生じるかを直接言えるローレンツ力が、理由の説明に向いています。</p>
+<p><b>速度を成分に分ける</b>：ローレンツ力の大きさは \(qvB\) ですが、効くのは磁場に垂直な速度の成分だけです。辺 OP の速度は円の接線方向で、\(y\) 成分と \(z\) 成分をもちます。磁場は \(y\) 方向なので、\(z\) 成分 \(\dfrac d2\omega\sin\theta\) だけを使います。</p>
+<p><b>辺 PQ はどうか</b>：辺 PQ の中の電荷が受けるローレンツ力は、辺 PQ に垂直な方向（\(x\) 方向）です。導線にそって電荷を動かさないので、起電力にはなりません。</p></div>
+<div class="box"><b>別解 1</b>　<b>レンツの法則で向きを決める</b>
+<p>⑴ では、O → P → Q → R の向きの電流が、巻線を時計回りに回す力を受けました。逆に、巻線が時計回りに回っているとき、誘導電流は「その回転をさまたげる向きの力」を受ける向きに流れます（レンツの法則）。回転をさまたげる力を受けるのは、⑴ と逆向きの電流、つまり R → Q → P → O です。⑴ の結果を使えば、一言で答えられます。</p></div>
+<div class="box"><b>別解 2</b>　<b>磁束の変化から大きさを求める</b>
+<p>巻線の面積は \(ad\) で、面が磁場に垂直になるのは \(\theta=0^\circ\) のときです。巻線を貫く磁束は \(\varPhi=Bad\cos\theta\) で、\(\theta\) が角速度 \(\omega\) で増えるので、磁束の変化の速さの大きさは</p>
+$$\left|\frac{\Delta\varPhi}{\Delta t}\right|=Bad\,\omega\sin\theta$$
+<p>となり、同じ結果です。微分を使うので、高校の範囲では少し進んだ計算です。\(vBl\) で求めるほうが確実です。</p></div>
+<div class="box"><b>補足</b><br><b>逆起電力</b>　この起電力は、電源が流す電流（O → P → Q → R）と逆向きです。モーターは、回っているかぎり、電流をさまたげる向きの起電力を自分で作ります。これを逆起電力と呼ぶことがあります。前期 第 2 問の回る円板でも、同じことが起きていました。
+<br><b>エネルギーで見る</b>　電源は、この逆向きの起電力にさからって電流を流します。そのとき電源がする仕事（毎秒 \(V_{\mathrm R}i\)）が、モーターが外にする仕事（電車を動かす仕事）になります。実際、⑴ のモーメント \(iBad\sin\theta\) に角速度 \(\omega\) をかけた仕事率は、\(V_{\mathrm R}i=Bad\,\omega\sin\theta\cdot i\) と一致します。
+<br><b>整流子を通して見ると</b>　巻線の中の起電力は、半回転ごとに向きが逆になります。整流子も半回転ごとにつなぎかえるので、外の回路から見ると、起電力はいつも電源と逆向きで、大きさは \(Bad\,\omega|\sin\theta|\) です。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：紫の矢印が辺の速度、橙の印と矢印が、起電力が電流を流そうとする向きです。角速度を変えると、起電力の最大値が比例して変わります。</div>
+<button class="goto" data-q="I2">この状況にする</button>
+</div></details>
+
+<details id="d-I3"><summary><span class="qn">I ⑶</span><span class="qt">図 3 に示すように，このモーターを電車に取りつけ，可変抵抗 \(R_{\mathrm N}\) を通してモーターに電流を流す。架線とレールの間の電圧を \(V_{\mathrm P}\)，誘導起電力の大きさを \(V_{\mathrm R}\)，巻線の電気抵抗を \(R_{\mathrm M}\) とし，\(R_{\mathrm M}\)，\(R_{\mathrm N}\) 以外の電気抵抗は無視できるとする。このとき，巻線に流れる電流 \(i\) を求めよ。</span><span class="ans">答　\(i=\dfrac{V_{\mathrm P}-V_{\mathrm R}}{R_{\mathrm N}+R_{\mathrm M}}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>回っているモーターを、「抵抗 \(R_{\mathrm M}\)」と「電流と逆向きの起電力 \(V_{\mathrm R}\) の電池」が直列につながったものと見る。架線からレールまで、電流にそって電位の変化を足し合わせる。</p>
+<h3>解答</h3>
+<p>電流は、架線 → パンタグラフ → 可変抵抗 → モーター → 車輪 → レールの順に流れる。⑵ より、誘導起電力はこの電流と逆向きである。</p>
+<p class="law">キルヒホッフの第 2 法則（架線からレールまで）</p>
+$$V_{\mathrm P}=R_{\mathrm N}i+R_{\mathrm M}i+V_{\mathrm R}\qquad\therefore\ \cfr{i=\frac{V_{\mathrm P}-V_{\mathrm R}}{R_{\mathrm N}+R_{\mathrm M}}}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p><b>なぜキルヒホッフの第 2 法則か</b>：モーターには抵抗だけでなく起電力もあるので、オームの法則 \(V=RI\) をモーターにそのまま使うことはできません。起電力と抵抗がまざった回路では、「回路を 1 周すると電位は元にもどる」（キルヒホッフの第 2 法則）を使います。架線とレールの間の電圧 \(V_{\mathrm P}\) が、途中の電位の下がりの合計に等しい、という式です。</p>
+<p><b>起電力の符号</b>：電流の向きに進むとき、抵抗では電位が \(Ri\) だけ下がります。誘導起電力は電流と逆向き、つまり電流が入る側が正極の電池と同じなので、ここでも電位が \(V_{\mathrm R}\) だけ下がります。だから、\(V_{\mathrm R}\) は 2 つの電圧降下と同じ側に足します。</p></div>
+<div class="box"><b>補足</b><br><b>速くなると電流が減る</b>　⑵ より、\(V_{\mathrm R}\) は電車の速度に比例します。走り出すとき（\(V_{\mathrm R}=0\)）は電流が最大で、速くなるほど電流は減ります。\(V_{\mathrm R}=V_{\mathrm P}\) になる速さでは電流が 0 になり、モーターは力を出さなくなります。
+<br><b>可変抵抗の役目</b>　走り出すときは \(V_{\mathrm R}=0\) なので、\(R_{\mathrm N}\) がないと、小さな \(R_{\mathrm M}\) だけで電流が決まり、大きすぎる電流が流れます。はじめは \(R_{\mathrm N}\) を大きくしておき、速くなって \(V_{\mathrm R}\) が大きくなるにつれて \(R_{\mathrm N}\) を小さくしていけば、電流（＝モーターの力）をほぼ一定に保てます。
+<br><b>エネルギーの式</b>　両辺に \(i\) をかけると \(V_{\mathrm P}i=(R_{\mathrm N}+R_{\mathrm M})i^2+V_{\mathrm R}i\) です。架線から受け取る電力が、抵抗で出るジュール熱と、モーターがする仕事に分かれます。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：電車の速度と可変抵抗を動かすと、\(V_{\mathrm P}\) が 3 つ（\(R_{\mathrm N}i\)，\(R_{\mathrm M}i\)，\(V_{\mathrm R}\)）に分かれる割合が、右の棒で見られます。</div>
+<button class="goto" data-q="I3">この状況にする</button>
+</div></details>
+
+<p class="qlead"><b>II</b>　つぎに，架線・レールによる電圧降下について考えよう。図 4 に示すように，2 つの変電所 A，B に挟まれた，距離 \(L\) の区間上の点 X に 1 台だけ電車があり，電流 \(i\) が流れている。このとき変電所 A，B より，それぞれ電流 \(I_{\mathrm A}\)，\(I_{\mathrm B}\) が供給されている。変電所 A から電車までの距離を \(l\)，架線の単位長さあたりの電気抵抗を \(r_{\mathrm F}\)，レールの単位長さあたりの電気抵抗を \(r_{\mathrm R}\) とし，\(r_{\mathrm F}\) と \(r_{\mathrm R}\) との和を \(r\) とする。変電所 A，B の出力電圧はともに \(V\) である。</p>
+
+<details id="d-II1"><summary><span class="qn">II ⑴</span><span class="qt">変電所の出力電圧 \(V\) と，電車にかかっている電圧 \(V_{\mathrm P}\) との差を，\(I_{\mathrm A}\) を用いて表せ。</span><span class="ans">答　\(V-V_{\mathrm P}=rlI_{\mathrm A}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>変電所 A から出た電流 \(I_{\mathrm A}\) は、長さ \(l\) の架線を通って電車に入り、長さ \(l\) のレールを通って A にもどる。この 1 周で、電位の変化を足し合わせる。</p>
+<h3>解答</h3>
+<p>長さ \(l\) の架線の抵抗は \(r_{\mathrm F}l\)，長さ \(l\) のレールの抵抗は \(r_{\mathrm R}l\) である。</p>
+<p class="law">キルヒホッフの第 2 法則（変電所 A → 架線 → 電車 → レール → A）</p>
+$$V=r_{\mathrm F}l\,I_{\mathrm A}+V_{\mathrm P}+r_{\mathrm R}l\,I_{\mathrm A}$$
+$$\therefore\ \cfr{V-V_{\mathrm P}=(r_{\mathrm F}+r_{\mathrm R})\,l\,I_{\mathrm A}=rlI_{\mathrm A}}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p><b>なぜキルヒホッフの第 2 法則か</b>：変電所（電池）、架線の抵抗、電車、レールの抵抗が 1 つの輪になっています。輪を 1 周して電位の上がり下がりを足すと 0 になる、という法則をそのまま使えます。電車の中身（モーターや可変抵抗）がどうなっていても、電車の両はしの電圧を \(V_{\mathrm P}\) と置けば式が立ちます。</p>
+<p><b>行きと帰りの両方で下がる</b>：電圧降下は、架線（行き）とレール（帰り）の両方で起こります。同じ電流 \(I_{\mathrm A}\) が同じ長さ \(l\) を流れるので、まとめて \((r_{\mathrm F}+r_{\mathrm R})l\,I_{\mathrm A}\) になります。問題が \(r=r_{\mathrm F}+r_{\mathrm R}\) と置いているのは、このためです。</p>
+<p><b>A と X の間のレールを流れる電流</b>：電車から出た電流 \(i\) は、レールで A 側と B 側に分かれます。A へもどる分は、A から出た分と同じ \(I_{\mathrm A}\) です（A で電荷がたまらないから）。</p></div>
+<div class="box"><b>補足</b><br><b>抵抗は長さに比例する</b>　同じ太さ・同じ材質の導線の抵抗は、長さに比例します。単位長さあたり \(r_{\mathrm F}\) の架線が長さ \(l\) あれば、抵抗は \(r_{\mathrm F}l\) です。電車が変電所からはなれるほど、とちゅうの抵抗が大きくなります。
+<br><b>B 側でも同じ式</b>　変電所 B の側で同じ式を立てると、\(V-V_{\mathrm P}=r(L-l)I_{\mathrm B}\) です。電車にかかる電圧 \(V_{\mathrm P}\) は 1 つなので、この 2 つは等しくなります。これが ⑵ の式になります。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：下のグラフは、架線とレールの間の電圧を場所ごとに表しています。A からはなれるにつれて一定の傾きで下がり、電車のところでいちばん低くなります。</div>
+<button class="goto" data-q="II1">この状況にする</button>
+</div></details>
+
+<details id="d-II2"><summary><span class="qn">II ⑵</span><span class="qt">\(I_{\mathrm A}\) および \(I_{\mathrm B}\) を，それぞれ \(i\) を用いて表せ。</span><span class="ans">答　\(I_{\mathrm A}=\dfrac{L-l}{L}i\)，\(I_{\mathrm B}=\dfrac{l}{L}i\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>未知数は \(I_{\mathrm A}\) と \(I_{\mathrm B}\) の 2 つなので、式が 2 つ必要である。1 つは電車のところでの電流の関係、もう 1 つは、A 側から見ても B 側から見ても電車にかかる電圧が同じ、という関係である。</p>
+<h3>解答</h3>
+<p class="law">キルヒホッフの第 1 法則（電車と架線の接点）</p>
+$$I_{\mathrm A}+I_{\mathrm B}=i$$
+<p class="law">キルヒホッフの第 2 法則（A 側の輪と B 側の輪）</p>
+<p>⑴ と同じ式を B 側でも立てると \(V-V_{\mathrm P}=r(L-l)I_{\mathrm B}\)。⑴ の結果と合わせて</p>
+$$rlI_{\mathrm A}=r(L-l)I_{\mathrm B}$$
+<p>2 つの式を連立して解く。</p>
+$$\cfr{I_{\mathrm A}=\frac{L-l}{L}\,i}\nobreak,\qquad\cfr{I_{\mathrm B}=\frac lL\,i}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p><b>式の数え方</b>：未知数が 2 つ（\(I_{\mathrm A}\)，\(I_{\mathrm B}\)。\(V_{\mathrm P}\) も入れれば 3 つ）なので、同じ数だけ式を立てます。分かれ道のある回路では、「分かれ道での電流の関係（第 1 法則）」と「輪ごとの電位の関係（第 2 法則）」を組み合わせるのが基本です。ここでは輪が 2 つ（A 側と B 側）あるので、第 2 法則の式が 2 つ、第 1 法則の式が 1 つで、ちょうど足ります。</p>
+<p><b>なぜ第 1 法則が成り立つか</b>：電流が一定のとき、導線のつなぎ目に電荷がたまりつづけることはありません（電荷の保存）。接点に入る電流の和と、出る電流の和は等しくなります。</p>
+<p><b>結果の読み方</b>：\(I_{\mathrm A}:I_{\mathrm B}=(L-l):l\) で、電車までの距離の<b>逆比</b>です。近い変電所ほど、とちゅうの抵抗が小さいので、たくさん電流を送ります。</p></div>
+<div class="box"><b>別解</b>　<b>並列回路の分かれ方として見る</b>
+<p>A 側の道（抵抗 \(rl\)）と B 側の道（抵抗 \(r(L-l)\)）は、どちらも両はしの電位差が \(V-V_{\mathrm P}\) で等しいので、並列につながった 2 つの抵抗と同じです。電流は抵抗の逆比に分かれるので、\(I_{\mathrm A}:I_{\mathrm B}=(L-l):l\) がすぐに出ます。式の中身は上の解答と同じです。</p></div>
+<div class="box"><b>補足</b><br><b>電車にかかる電圧</b>　⑴ に代入すると \(V-V_{\mathrm P}=\dfrac{r\,l(L-l)}{L}\,i\) です。\(l(L-l)\) は \(l=\dfrac L2\) で最大なので、電車が 2 つの変電所のちょうど真ん中にいるとき、電圧がいちばん下がります。そのときの下がりは \(\dfrac{rLi}{4}\) です。
+<br><b>変電所が 1 つだけだったら</b>　B がなく A だけから送ると、下がりは \(rli\) で、区間の終わり（\(l=L\)）では \(rLi\) になります。両側から送ると、最悪の場所でもその \(\dfrac14\) ですみます。変電所を線路ぞいに並べる理由です。
+<br><b>答えに \(r\) が入らない</b>　\(I_{\mathrm A}\)，\(I_{\mathrm B}\) には \(r\) が入りません。電流の分かれ方は抵抗の<b>比</b>で決まり、どちらの道も同じ \(r\) をもつので、長さの比だけが残ります。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：電車が A から B へ走ると、\(I_{\mathrm A}\) は直線的に減り、\(I_{\mathrm B}\) は直線的に増えます。電圧のグラフの谷は、真ん中でいちばん深くなります。</div>
+<button class="goto" data-q="II2">この状況にする</button>
+</div></details>
+
+<details id="d-II3"><summary><span class="qn">II ⑶</span><span class="qt">図 5 に示すように，電車の数を \(N\) 台に増やす。それぞれの電車の変電所 A からの距離を \(l_1,\ l_2,\ \cdots,\ l_N\) とする。それぞれの電車に \(i_1,\ i_2,\ \cdots,\ i_N\) の電流が流れているとき，\(I_{\mathrm A}\) および \(I_{\mathrm B}\) を求めよ。</span><span class="ans">答　\(I_{\mathrm A}=\dfrac1L\displaystyle\sum_{k=1}^{N}(L-l_k)\,i_k\)，\(I_{\mathrm B}=\dfrac1L\displaystyle\sum_{k=1}^{N}l_k\,i_k\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>変電所 A と B の出力電圧はどちらも \(V\) である。だから、A から B まで架線とレールをたどったときの電圧降下の合計は 0 になる。区間ごとの電流を \(I_{\mathrm A}\) で表して、この条件を式にする。</p>
+<h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="2 つの変電所の間の架線とレールに N 台の電車がある回路図と、区間ごとの電流" style="width:460px;height:210px"><svg width="460" height="210" viewBox="0 0 460 210"><polyline points="60,70 400,70" style="fill:none;stroke:var(--ink);stroke-width:2.6"/><polyline points="60,150 400,150" style="fill:none;stroke:var(--ink);stroke-width:2.6"/><polyline points="60,70 60,105" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="60,115 60,150" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="48,105 72,105" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="54,115 66,115" style="fill:none;stroke:var(--ink);stroke-width:3.2"/><polyline points="400,70 400,105" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="400,115 400,150" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="388,105 412,105" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="394,115 406,115" style="fill:none;stroke:var(--ink);stroke-width:3.2"/><rect x="117" y="98" width="26" height="22" rx="0" style="fill:color-mix(in srgb,var(--fr) 30%,transparent)"/><polyline points="130,70 130,98" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><polyline points="130,120 130,150" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><line x1="150" y1="96" x2="150" y2="121" style="stroke:var(--fr);stroke-width:2"/><path d="M150,126 L146.5,119 L153.5,119 Z" style="fill:var(--fr)"/><rect x="202" y="98" width="26" height="22" rx="0" style="fill:color-mix(in srgb,var(--fr) 30%,transparent)"/><polyline points="215,70 215,98" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><polyline points="215,120 215,150" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><line x1="235" y1="96" x2="235" y2="121" style="stroke:var(--fr);stroke-width:2"/><path d="M235,126 L231.5,119 L238.5,119 Z" style="fill:var(--fr)"/><rect x="317" y="98" width="26" height="22" rx="0" style="fill:color-mix(in srgb,var(--fr) 30%,transparent)"/><polyline points="330,70 330,98" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><polyline points="330,120 330,150" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><line x1="350" y1="96" x2="350" y2="121" style="stroke:var(--fr);stroke-width:2"/><path d="M350,126 L346.5,119 L353.5,119 Z" style="fill:var(--fr)"/><line x1="81" y1="58" x2="104" y2="58" style="stroke:var(--acc);stroke-width:2"/><path d="M109,58 L102,61.5 L102,54.5 Z" style="fill:var(--acc)"/><line x1="158.5" y1="58" x2="181.5" y2="58" style="stroke:var(--acc);stroke-width:2"/><path d="M186.5,58 L179.5,61.5 L179.5,54.5 Z" style="fill:var(--acc)"/><line x1="258.5" y1="58" x2="281.5" y2="58" style="stroke:var(--acc);stroke-width:2"/><path d="M286.5,58 L279.5,61.5 L279.5,54.5 Z" style="fill:var(--acc)"/><line x1="351" y1="58" x2="374" y2="58" style="stroke:var(--acc);stroke-width:2"/><path d="M379,58 L372,61.5 L372,54.5 Z" style="fill:var(--acc)"/></svg><span class="lab" style="left:40px;top:110px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(V\)</span><span class="lab" style="left:420px;top:110px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(V\)</span><span class="lab" style="left:60px;top:166px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">A</span><span class="lab" style="left:400px;top:166px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">B</span><span class="lab" style="left:160px;top:110px;transform:translate(0,-50%);font-size:12px;color:var(--fr)">\(i_1\)</span><span class="lab" style="left:245px;top:110px;transform:translate(0,-50%);font-size:12px;color:var(--fr)">\(i_2\)</span><span class="lab" style="left:360px;top:110px;transform:translate(0,-50%);font-size:12px;color:var(--fr)">\(i_N\)</span><span class="lab" style="left:272px;top:110px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">…</span><span class="lab" style="left:95px;top:42px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--acc)">\(I_{\mathrm A}\)</span><span class="lab" style="left:172.5px;top:42px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--acc)">\(I_{\mathrm A}-i_1\)</span><span class="lab" style="left:272.5px;top:42px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--acc)">\(I_{\mathrm A}-i_1-i_2-\cdots\)</span><span class="lab" style="left:365px;top:42px;transform:translate(-50%,-50%);font-size:11.5px;color:var(--acc)">\(-I_{\mathrm B}\)</span><span class="lab" style="left:230px;top:184px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute)">架線を右向きに流れる電流（区間ごと）。レールには、同じ大きさの電流が左向きに流れる</span></div><figcaption>電車を 1 台通りすぎるごとに、架線を右向きに流れる電流は、その電車の分だけ減る</figcaption></figure>
+<p class="law">キルヒホッフの第 1 法則（各電車の接点）</p>
+<p>A に近い順に電車 1，2，…，\(N\) とする。架線を A から B の向きに流れる電流は、A と電車 1 の間で \(I_{\mathrm A}\)，電車 1 を通りすぎると \(I_{\mathrm A}-i_1\)，電車 2 を通りすぎると \(I_{\mathrm A}-i_1-i_2\)，… と、電車を 1 台通りすぎるごとにその電車の分だけ減る。レールには、同じ区間に同じ大きさの電流が逆向きに流れる。</p>
+<p class="law">キルヒホッフの第 2 法則（A → 架線 → B → レール → A の 1 周）</p>
+<p>1 周の中で、2 つの変電所の起電力 \(V\) は逆向きなので打ち消し合う。残るのは、架線とレールの電圧降下で、区間ごとに（\(r\) × 区間の長さ × その区間の電流）である。これを全部足すと 0 になる。</p>
+$$r\,l_1I_{\mathrm A}+r\,(l_2-l_1)(I_{\mathrm A}-i_1)+\cdots\nobreak+r\,(L-l_N)(I_{\mathrm A}-i_1-\cdots-i_N)=0$$
+<p>\(I_{\mathrm A}\) は全部の区間（合わせて長さ \(L\)）に入っている。\(i_k\) は、電車 \(k\) より B 側の区間（合わせて長さ \(L-l_k\)）にだけ入っている。したがって</p>
+$$L\,I_{\mathrm A}-\sum_{k=1}^{N}(L-l_k)\,i_k=0\qquad\therefore\ \cfr{I_{\mathrm A}=\frac1L\sum_{k=1}^{N}(L-l_k)\,i_k}$$
+<p>全体では \(I_{\mathrm A}+I_{\mathrm B}=i_1+i_2+\cdots+i_N\) なので</p>
+$$\cfr{I_{\mathrm B}=\frac1L\sum_{k=1}^{N}l_k\,i_k}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p><b>使う法則は ⑵ と同じ</b>：電車が何台になっても、使うのはキルヒホッフの 2 つの法則だけです。接点ごとに第 1 法則を使うと、区間ごとの電流が \(I_{\mathrm A}\) と \(i_k\) で書けます。未知数は \(I_{\mathrm A}\) の 1 つだけになるので、第 2 法則の式が 1 つあれば決まります。</p>
+<p><b>どの輪を選ぶか</b>：電車にかかる電圧 \(V_{\mathrm P}\) は電車ごとにちがい、問題では与えられていません。電車を通る輪を選ぶと、わからない電圧が式に入ってしまいます。そこで、電車を通らない輪、つまり A から架線を B まで行き、レールを A までもどる大きな輪を選びます。この輪には、電圧のわかっているものしかありません。</p>
+<p><b>電流の向き</b>：架線の電流は、全部「A から B の向き」を正として置きます。B に近い区間では、実際には B から電車に向かって流れるので、値は負になります。向きを区間ごとに考えなくても、符号が自動的に表してくれます。最後の区間の電流 \(I_{\mathrm A}-i_1-\cdots-i_N\) は \(-I_{\mathrm B}\) です。</p></div>
+<div class="box"><b>別解</b>　<b>1 台ずつの結果を足す（重ね合わせ）</b>
+<p>電車 \(k\) だけがあるとき、⑵ より A からの電流は \(\dfrac{L-l_k}{L}i_k\)，B からの電流は \(\dfrac{l_k}{L}i_k\) です。上の解答の式は、\(I_{\mathrm A}\) と \(i_k\) について 1 次式なので、電車が何台もあるときの答えは、1 台ずつのときの答えの和になります。</p>
+$$I_{\mathrm A}=\sum_{k=1}^{N}\frac{L-l_k}{L}\,i_k,\qquad I_{\mathrm B}=\sum_{k=1}^{N}\frac{l_k}{L}\,i_k$$
+<p>試験では、⑵ の結果を見てこの方法を思いつく人が多いはずで、これで十分です。ただし、「なぜ足してよいのか」の理由は、上の解答のように式が 1 次式であること（抵抗の電圧降下が電流に比例すること）にあります。</p></div>
+<div class="box"><b>補足</b><br><b>てこのつり合いと同じ形</b>　\(I_{\mathrm B}L=\sum l_ki_k\) は、長さ \(L\) の棒の上の位置 \(l_k\) に重さ \(i_k\) のおもりをのせて、両はし A，B で支えたときの、B の支える力を求める式（A のまわりの力のモーメントのつり合い）と同じ形です。近くにのった重いおもりほど、その支点に大きな力がかかります。
+<br><b>各電車にかかる電圧</b>　電車 1 にかかる電圧は \(V-r\,l_1I_{\mathrm A}\)，電車 2 は、そこからさらに \(r(l_2-l_1)(I_{\mathrm A}-i_1)\) だけ低い、というように、A 側から順に求められます。電流が正の区間では B に向かって下がり、負の区間では上がるので、電圧のグラフは下に出た折れ線になります。</div>
+<div class="box"><b>アニメーションで確かめよう</b>：電車 3 台の位置を動かせます。右下のグラフは、架線を右向きに流れる電流です。青い部分と紫の部分の面積が等しくなるように、\(I_{\mathrm A}\) が決まっています。</div>
+<button class="goto" data-q="II3">この状況にする</button>
+</div></details>
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","ᵃ":"a","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);c2.fillText(r.t,cx,yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0));cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0-14,CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared small helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{const fit=(u,z,bb)=>{const w=mwid(c,u,{s:z,b:bb});return w>B.w-22?Math.max(8,z*(B.w-22)/w):z};txt(c,t,B.x+12,B.y+16,CL.ink,{s:fit(t,13,1),b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:fit(s,11,0),m:1})};
+function gbox(B,l=58,rr=24,t=70,b=36){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+function panels(c,list){list.forEach(([B,f])=>{c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function nextQ(){if(typeof PMODE!=="undefined"&&PMODE.c()){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}else restart()}
+function hatch(c,x0,x1,y,col,up){line(c,[[x0,y],[x1,y]],col||CL.ink,1.8);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+(up?-8:8)]],CL.mute,1)}
+function springH(c,x1,x2,y,n,amp,col,w){const pts=[[x1,y]],L=x2-x1,ld=Math.min(8,Math.abs(L)*.1),seg=(L-2*ld)/(2*n);pts.push([x1+ld,y]);for(let i=0;i<2*n;i++)pts.push([x1+ld+seg*(i+.5),y+(i%2?amp:-amp)]);pts.push([x2-ld,y],[x2,y]);line(c,pts,col||CL.mute,w||1.6)}
+function gridN(c,g,A,xs,ys){xs.forEach(v=>line(c,[[A.X(v),g.y],[A.X(v),g.y+g.h]],CL.line,1));ys.forEach(v=>line(c,[[g.x,A.Y(v)],[g.x+g.w,A.Y(v)]],CL.line,1))}
+function eqNarrow(E_){if(cv.narrow)E_.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E_}
+
+
+/* ================= model =================
+ Part I: coil OPQR between poles N (y<0) and S (y>0), B = +y.  Seen from +x (y to the right, z up): P = (d/2)(sin th, cos th), Q = -P.
+   OP on the S side: current O->P (= -x), force on OP = -z, on QR = +z  -> clockwise.  Torque = i B a d |sin th| (commutator).
+   Back emf (clockwise rotation, angular speed w): B a d w |sin th|, against the current.
+   I3: V_‹P› = (R_‹N› + R_‹M›) i + V_‹R›.
+ Part II: substations A, B (voltage V) at the ends of a section L; r = r_‹F› + r_‹R› per unit length.
+   One train at l: V - V_‹P› = r l I_‹A› = r (L - l) I_‹B›, I_‹A› + I_‹B› = i.   N trains: I_‹A› = sum (L - l_k) i_k / L. */
+const QS=["I1","I2","I3","II1","II2","II3"],LL=10,V0=1500,RM=0.5,KV=12;
+const st={q:"I1",ci:1,B:1,w:1,RN:1.5,sp:40,l:4,i:1000,r:0.04,l1:2,l2:5,l3:8.5,i3:600,spd:1};
+const SL=[
+ ["ci","i","巻線の電流（基準の何倍か）","倍",0.5,2,0.05,2,"I1"],
+ ["w","ω","回転の角速度（基準の何倍か）","倍",0.5,2,0.05,2,"I2"],
+ ["B","B","磁束密度（基準の何倍か）","倍",0.5,2,0.05,2,"I1 I2"],
+ ["RN","R_‹N›","可変抵抗","Ω",0,4,0.1,1,"I3"],
+ ["sp","","電車の速度","km/h",0,100,1,0,"I3"],
+ ["l","l","変電所 ‹A› から電車までの距離","km",0.5,9.5,0.1,1,"II1"],
+ ["l1","l₁","電車 1 の位置","km",0.5,3.5,0.1,1,"II3"],
+ ["l2","l₂","電車 2 の位置","km",3.8,6.5,0.1,1,"II3"],
+ ["l3","l₃","電車 3 の位置","km",6.8,9.5,0.1,1,"II3"],
+ ["i","i","電車に流れる電流","A",200,2000,50,0,"II1 II2"],
+ ["i3","i","電車 1 台に流れる電流","A",200,1000,50,0,"II3"],
+ ["r","r","架線とレールの 1 km あたりの抵抗の和","Ω/km",0.02,0.06,0.005,3,"II"],
+ ["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={N:"偶力のモーメント",F:"電流が磁場から受ける力",E:"誘導起電力",v:"辺の速度",IA:"変電所 A から流れこむ電流",IB:"変電所 B から流れこむ電流",VP:"電車にかかる電圧",i:"電車（モーター）に流れる電流",l:"変電所 A から電車までの距離",VR:"誘導起電力の大きさ"};
+const PH=d=>typeof PMODE!=="undefined"?PMODE.h(d):d;
+const cv=mkCv($("#cv"),n=>n?[480,1240]:[1000,600]);
+let S=null;
+const two=()=>part()==="II";
+function restart(){const q=st.q;S={t:0,hold:0,endh:0,b:q==="I1"||q==="I2"?4*PI/0.9:q==="II2"?9:6.5}}
+function onParam(){}
+function step(dt){if(!S)return;if(S.hold>0){S.hold-=dt;if(S.hold<=0&&S.endh)nextQ();return}dt=Math.max(dt,0);S.t+=dt;if(S.t>=S.b){if(typeof PMODE!=="undefined"&&PMODE.c()){S.t=S.b;S.hold=1.2;S.endh=1}else if(st.q==="II2")S.t=0}}
+const TH=()=>(0.5+S.t*0.9*(st.q==="I2"?st.w:1))%(2*PI);
+const trains=()=>st.q==="II3"?[[st.l1,st.i3],[st.l2,st.i3],[st.l3,st.i3]]:[[st.q==="II2"?0.5+9*cl(S.t/8):st.l,st.i]];
+function net(){const T=trains(),IA=T.reduce((s,[l,i])=>s+(LL-l)*i/LL,0),IB=T.reduce((s,[l,i])=>s+l*i/LL,0),sec=[],Vs=[];let I=IA,V=V0,x=0;
+ T.forEach(([l,i])=>{sec.push([x,l,I]);V-=st.r*(l-x)*I;Vs.push(V);I-=i;x=l});sec.push([x,LL,I]);return{T,IA,IB,sec,Vs}}
+/* ---------- drawing helpers ---------- */
+function flow(c,pts,rate,col){if(Math.abs(rate)<1e-6)return;let len=0;const seg=[];for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push([len,d]);len+=d}
+ const gap=24,ph=((S.t*rate*40)%gap+gap)%gap;for(let s=ph;s<len;s+=gap){let k=0;while(k<seg.length-1&&s>seg[k][0]+seg[k][1])k++;const u=(s-seg[k][0])/Math.max(seg[k][1],1e-6);dot(c,pts[k][0]+(pts[k+1][0]-pts[k][0])*u,pts[k][1]+(pts[k+1][1]-pts[k][1])*u,2.6,col)}}
+function sym(c,x,y,out,col,r=9){dot(c,x,y,r,CL.bg,col,1.8);if(out)dot(c,x,y,2.6,col);else{const k=r*0.6;line(c,[[x-k,y-k],[x+k,y+k]],col,1.8);line(c,[[x-k,y+k],[x+k,y-k]],col,1.8)}}
+function cell(c,x,y,col){line(c,[[x-13,y-4],[x+13,y-4]],col,2);line(c,[[x-6,y+4],[x+6,y+4]],col,3.4)}
+/* ---------- part I : motor ---------- */
+function view3(c,B){const th=TH(),s_=Math.sin(th),c_=Math.cos(th),sS=s_>=0,emf=st.q==="I2",cx=B.x+B.w/2+6,cy=B.y+B.h/2+26,s=Math.min(B.w/7.2,B.h/6.4);
+ ttl(c,B,"図 2 と同じ向きから見た巻線",emf?"巻線が回ると、辺 ‹OP› と辺 ‹QR› に誘導起電力が生じる":"辺 ‹OP› と辺 ‹QR› を流れる電流が、磁場から逆向きの力を受ける");
+ const P3=(x,y,z)=>[cx+y*s-x*0.55*s,cy-z*s+x*0.36*s],quad=(pts,f,sk)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fillStyle=f;c.fill();c.strokeStyle=sk;c.lineWidth=1.3;c.stroke()};
+ const plate=(y,lab,col)=>{quad([P3(-1.5,y,-1.25),P3(1.5,y,-1.25),P3(1.5,y,1.25),P3(-1.5,y,1.25)],alpha(col,.13),alpha(col,.7));const p=P3(-1.5,y,1.25);txt(c,lab,p[0]+(y<0?-4:6),p[1]-12,col,{s:17,b:1,al:"center"})};
+ plate(-1.95,"N",CL.frc);
+ [[-0.9],[0],[0.9]].forEach(([x])=>{const a=P3(x,-1.9,-0.55),b=P3(x,1.9,-0.55);arrow(c,a[0],a[1],b[0],b[1],alpha(CL.grav,.55),1.6)});{const p=P3(-0.9,-1.5,-0.55);txt(c,"B",p[0],p[1]-11,CL.grav,{m:1,s:14})}
+ const ax1=P3(-1.75,0,0),ax2=P3(1.9,0,0);line(c,[ax1,ax2],CL.mute,1,[5,4]);txt(c,"回転軸",ax1[0]+6,ax1[1]-8,CL.mute,{s:11});
+ const py=s_,pz=c_,O=P3(1.1,py,pz),P=P3(-1.1,py,pz),Q=P3(-1.1,-py,-pz),R=P3(1.1,-py,-pz);
+ c.lineJoin="round";line(c,[O,P,Q,R],CL.ink,3);const cm=P3(1.45,0,0);line(c,[O,P3(1.45,py*0.25,pz*0.25)],CL.ink,2);line(c,[R,P3(1.45,-py*0.25,-pz*0.25)],CL.ink,2);dot(c,cm[0],cm[1],0.2*s,CL.bg,CL.mute,1.5);txt(c,"整流子",cm[0]+8,cm[1]+0.22*s+10,CL.mute,{s:11,al:"center"});
+ /* current arrows: OP on the S side  -> O>P>Q>R */
+ const mid=(a,b,u=.5)=>[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u],car=(a,b)=>{const m1=mid(a,b,.38),m2=mid(a,b,.62);arrow(c,m1[0],m1[1],m2[0],m2[1],CL.fr,3.2)};
+ const cur=emf?!sS:sS;if(cur){car(O,P);car(P,Q);car(Q,R)}else{car(R,Q);car(Q,P);car(P,O)}
+ [["O",O,10,12],["P",P,sS?10:-12,-10],["Q",Q,-12,-4],["R",R,-4,14]].forEach(([n,p,dx,dy])=>txt(c,n,p[0]+dx,p[1]+dy,CL.ink,{s:14,al:"center"}));
+ if(!emf){const F=st.ci*st.B*0.62*s,m1=mid(O,P),m2=mid(Q,R),d1=sS?1:-1;karrow(c,"F",m1[0],m1[1],m1[0],m1[1]+d1*F,CL.frc,3.4);karrow(c,"F",m2[0],m2[1],m2[0],m2[1]-d1*F,CL.frc,3.4);ktag(c,"F","力 iBa",m1[0]+8,m1[1]+d1*F,CL.frc,{m:1,s:12})}
+ plate(1.95,"S",CL.acc);
+ txt(c,emf?"橙の矢印：誘導起電力が電流を流そうとする向き":"橙の矢印：電流の向き（整流子で半回転ごとに切りかわる）",B.x+12,B.y+B.h-13,CL.fr,{s:11});
+ const o=P3(1.9,-2.2,1.5);arrow(c,o[0],o[1],o[0]+26,o[1],CL.mute,1.3);arrow(c,o[0],o[1],o[0],o[1]-26,CL.mute,1.3);arrow(c,o[0],o[1],o[0]-17,o[1]+11,CL.mute,1.3);txt(c,"y",o[0]+30,o[1],CL.mute,{m:1,s:12});txt(c,"z",o[0]-3,o[1]-34,CL.mute,{m:1,s:12});txt(c,"x",o[0]-27,o[1]+15,CL.mute,{m:1,s:12})}
+function front(c,B){const th=TH(),s_=Math.sin(th),c_=Math.cos(th),sS=s_>=0,emf=st.q==="I2",cx=B.x+B.w/2,cy=B.y+B.h/2+14,R=Math.min(B.h*0.245,B.w*0.17);
+ ttl(c,B,"回転軸の方向（x 軸の正の側）から見た図",emf?"磁場に垂直な速度の成分が、起電力を決める":"力のはたらく線の間隔 d sin θ が、偶力のうでの長さ");
+ rect(c,cx-R*2.6,cy-R*1.25,R*0.7,R*2.5,alpha(CL.frc,.15),alpha(CL.frc,.7));txt(c,"N",cx-R*2.25,cy,CL.frc,{s:17,b:1,al:"center"});rect(c,cx+R*1.9,cy-R*1.25,R*0.7,R*2.5,alpha(CL.acc,.15),alpha(CL.acc,.7));txt(c,"S",cx+R*2.25,cy,CL.acc,{s:17,b:1,al:"center"});
+ [-0.8,0,0.8].forEach(k=>arrow(c,cx-R*1.8,cy+k*R,cx+R*1.8,cy+k*R,alpha(CL.grav,.4),1.4));txt(c,"B",cx+R*1.45,cy+0.8*R+12,CL.grav,{m:1,s:13});
+ line(c,[[cx,cy+R*1.3],[cx,cy-R*1.42]],CL.mute,1,[4,4]);txt(c,"z",cx+5,cy-R*1.42,CL.mute,{m:1,s:12});
+ const px=cx+R*s_,py=cy-R*c_,qx=cx-R*s_,qy=cy+R*c_;line(c,[[qx,qy],[px,py]],CL.ink,3);dot(c,cx,cy,3,CL.mute);
+ c.strokeStyle=CL.mute;c.lineWidth=1;c.beginPath();c.arc(cx,cy,R*0.34,-PI/2,-PI/2+th);c.stroke();txt(c,"θ",cx+R*0.42*Math.sin(th/2),cy-R*0.42*Math.cos(th/2),CL.mute,{m:1,s:12,al:"center"});
+ /* current symbols: OP on the S side -> O>P = -x = into the page */
+ const into=emf?!sS:sS;sym(c,px,py,!into,CL.fr);sym(c,qx,qy,into,CL.fr);txt(c,"P",px+13*s_+(Math.abs(s_)<.3?12:0),py-13*c_-2,CL.ink,{s:13,al:"center"});txt(c,"Q",qx-13*s_-(Math.abs(s_)<.3?12:0),qy+13*c_+2,CL.ink,{s:13,al:"center"});
+ if(!emf){const F=st.ci*st.B*R*0.62,d1=sS?1:-1;karrow(c,"F",px,py+d1*11,px,py+d1*(11+F),CL.frc,3.2);karrow(c,"F",qx,qy-d1*11,qx,qy-d1*(11+F),CL.frc,3.2);
+  if(Math.abs(s_)>0.12){const yb=cy+R*1.42;line(c,[[px,py],[px,yb]],alpha(CL.frc,.5),1,[3,3]);line(c,[[qx,qy],[qx,yb]],alpha(CL.frc,.5),1,[3,3]);glow(c,"N",CL.fic);line(c,[[qx,yb],[px,yb]],CL.fic,W_("N",2.4));noglow(c);txt(c,"d sin θ",cx,yb+12,CL.fic,{m:1,s:12,al:"center"})}}
+ else{const v=st.w*R*0.5;karrow(c,"v",px,py,px+v*c_,py+v*s_,CL.fic,2.6);karrow(c,"v",qx,qy,qx-v*c_,qy-v*s_,CL.fic,2.6);line(c,[[px,py],[px,py+v*s_]],CL.fic,1.4,[3,3]);txt(c,"速度",px+v*c_+6,py+v*s_,CL.fic,{s:11});
+  if(Math.abs(s_)>0.25)txt(c,"B に垂直な成分",px+6,py+v*s_+(s_>0?12:-12),CL.fic,{m:1,s:10.5})}
+ c.strokeStyle=CL.mute;c.lineWidth=1.3;c.beginPath();c.arc(cx,cy,R*1.22,-PI*0.42,-PI*0.2);c.stroke();{const a=-PI*0.2,x=cx+R*1.22*Math.cos(a),y=cy+R*1.22*Math.sin(a);arrow(c,x-3,y-6,x,y,CL.mute,1.3)}txt(c,"時計回り",cx+R*1.0,cy-R*1.3,CL.mute,{s:11})}
+function gth(c,B){const th=TH(),emf=st.q==="I2",A0=emf?st.w*st.B:st.ci*st.B,col=emf?CL.fic:CL.frc,key=emf?"E":"N";
+ ttl(c,B,emf?"誘導起電力の大きさと角 θ":"偶力のモーメントと角 θ",emf?"最大値 Badω は角速度に比例する":"整流子があるので、半回転ごとに電流が逆になり、いつも時計回りに回す");
+ const g=gbox(B,56,30,62,32),A=axes(c,g,[0,360],[-A0*1.3,A0*1.3],{xl:"θ",yl:"",y0:0,xt:[[90,"90°"],[180,"180°"],[270,"270°"],[360,"360°"]],yt:[[A0,emf?"Badω":"iBad"]]});gridN(c,g,A,[90,180,270],[A0]);
+ const p=[],p2=[];for(let d=0;d<=360;d+=3){const s=Math.sin(d*PI/180);p.push([A.X(d),A.Y(A0*Math.abs(s))]);p2.push([A.X(d),A.Y(A0*s)])}
+ line(c,p2,alpha(CL.mute,.7),1.2,[4,3]);glow(c,key,col);line(c,p,col,W_(key,2.6));noglow(c);const d=th*180/PI;dot(c,A.X(d),A.Y(A0*Math.abs(Math.sin(th))),5,col);
+ txt(c,"破線：整流子がない場合",A.X(176),A.Y(-A0*0.66),CL.mute,{s:10.5,al:"right"})}
+function circ(c,B){const n=cv.narrow,VR=KV*st.sp,i=(V0-VR)/(st.RN+RM),x=B.x+B.w*(n?0.34:0.36),y1=B.y+78,y2=B.y+B.h-50;
+ ttl(c,B,"電車の中の回路","架線とレールの間の電圧 V_‹P› が、2 つの抵抗の電圧降下と誘導起電力に分かれる");
+ line(c,[[B.x+24,y1],[B.x+B.w-24,y1]],CL.ink,3);txt(c,"架線",B.x+B.w-26,y1-12,CL.mute,{s:12,al:"right"});line(c,[[B.x+24,y2],[B.x+B.w-24,y2]],CL.ink,3);txt(c,"レール",B.x+B.w-26,y2+14,CL.mute,{s:12,al:"right"});
+ const H=y2-y1,ya=y1+H*0.14,yb=y1+H*0.2,yc=y1+H*0.36,yd=y1+H*0.48,ye=y1+H*0.64,yf=y1+H*0.78,yg=y2-13;
+ line(c,[[x,y1],[x-12,ya-H*0.07],[x,ya],[x+12,ya-H*0.07],[x,y1]],CL.ink,1.6);txt(c,"パンタグラフ",x+18,ya-H*0.07,CL.mute,{s:11});
+ line(c,[[x,ya],[x,yg]],CL.ink,1.8);flow(c,[[x,ya],[x,yg]],i/600,CL.fr);
+ rect(c,x-9,yb,18,yc-yb,CL.bg,CL.ink,1.8);arrow(c,x-22,yc+4,x+22,yb-4,CL.ink,1.3);txt(c,"可変抵抗 R_‹N›",x+28,(yb+yc)/2,CL.ink,{m:1,s:12.5});
+ c.setLineDash([5,4]);c.strokeStyle=CL.mute;c.lineWidth=1.2;c.strokeRect(x-40,yd-10,80,yf-yd+22);c.setLineDash([]);txt(c,"モーター",x-46,yd-2,CL.mute,{s:11,al:"right"});
+ rect(c,x-9,yd,18,(ye-yd)*0.8,CL.bg,CL.ink,1.8);txt(c,"巻線の抵抗 R_‹M›",x+48,yd+(ye-yd)*0.4,CL.ink,{m:1,s:12.5});
+ rect(c,x-15,yf-12,30,16,CL.bg);glow(c,"VR",CL.fic);line(c,[[x-13,yf-8],[x+13,yf-8]],CL.fic,2);line(c,[[x-6,yf],[x+6,yf]],CL.fic,3.6);noglow(c);txt(c,"＋",x-22,yf-12,CL.fic,{s:11,al:"center"});ktag(c,"VR","誘導起電力 V_‹R›（電流と逆向き）",x+48,yf-4,CL.fic,{m:1,s:12});
+ dot(c,x,yg,12,CL.bg,CL.ink,1.8);txt(c,"車輪",x+20,yg-2,CL.mute,{s:11});
+ karrow(c,"i",x-24,ya+6,x-24,ya+40,CL.fr,2.6);ktag(c,"i","i",x-32,ya+22,CL.fr,{m:1,s:14,al:"right"});
+ /* stacked bar */
+ const bx=B.x+B.w*(n?0.84:0.86),bw=n?30:38,k=(y2-y1)/V0,parts=[[st.RN*i,CL.mute,"R_‹N› i"],[RM*i,CL.acc,"R_‹M› i"],[VR,CL.fic,"V_‹R›"]];let y=y1;
+ parts.forEach(([v,col,lab])=>{const h=v*k;rect(c,bx-bw/2,y,bw,h,alpha(col,.3),col,1.3);if(h>13)txt(c,lab,bx-bw/2-6,y+h/2,col,{m:1,s:11.5,al:"right"});if(h>13)txt(c,nf(v,0),bx,y+h/2,CL.ink,{m:1,s:10.5,al:"center"});y+=h});
+ glow(c,"VP",CL.frc);noglow(c);dimV(c,bx+bw/2+12,y1,y2,"",CL.frc,"VP",1);ktag(c,"VP","V_‹P›",bx+bw/2+18,(y1+y2)/2,CL.frc,{m:1,s:13})}
+function gi(c,B){const VR=KV*st.sp,i=(V0-VR)/(st.RN+RM),im=V0/RM;ttl(c,B,"モーターの電流と電車の速度","速くなるほど誘導起電力が大きくなり、電流は小さくなる");
+ const ymax=V0/(Math.max(st.RN,0.25)+RM)*1.18,g=gbox(B,62,30,62,34),A=axes(c,g,[0,130],[0,ymax],{xl:"",yl:"i",xt:[[50,"50"],[100,"100"],[125,"125 ‹km/h›"]],yt:[[V0/(st.RN+RM),nf(V0/(st.RN+RM),0)+" A"]]});gridN(c,g,A,[50,100,125],[]);
+ glow(c,"i",CL.fr);line(c,[[A.X(0),A.Y(V0/(st.RN+RM))],[A.X(125),A.Y(0)]],CL.fr,W_("i",2.6));noglow(c);line(c,[[A.X(st.sp),A.Y(0)],[A.X(st.sp),A.Y(i)]],CL.mute,1,[3,3]);dot(c,A.X(st.sp),A.Y(i),5.5,CL.fr);
+ txt(c,"i ＝ "+nf(i,0)+" A",A.X(st.sp)+8,A.Y(i)-12,CL.fr,{m:1,s:12.5});txt(c,"V_‹R› ＝ V_‹P› となる速さで電流が 0",A.X(3),A.Y(0)-13,CL.mute,{m:1,s:10.5})}
+/* ---------- part II : feeder ---------- */
+function lineD(c,B){const n=cv.narrow,N=net(),xa=B.x+(n?46:90),xb=B.x+B.w-(n?46:90),y1=B.y+(n?118:104),y2=B.y+B.h-(n?64:58),X=l=>xa+(xb-xa)*l/LL;
+ ttl(c,B,"変電所 ‹A›，‹B› と架線・レール・電車",st.q==="II3"?"どの電車も、両側の変電所から電流を受け取る":"電車に近い変電所ほど、たくさんの電流を送る");
+ line(c,[[xa,y1],[xb,y1]],CL.ink,3);line(c,[[xa,y2],[xb,y2]],CL.ink,3);txt(c,"架線",(xa+xb)/2,y1-11,CL.mute,{s:11.5,al:"center"});txt(c,"レール",(xa+xb)/2,y2+13,CL.mute,{s:11.5,al:"center"});
+ [[xa,"A"],[xb,"B"]].forEach(([x,nm])=>{line(c,[[x,y1],[x,(y1+y2)/2-4]],CL.ink,1.8);line(c,[[x,(y1+y2)/2+4],[x,y2]],CL.ink,1.8);cell(c,x,(y1+y2)/2,CL.ink);txt(c,"＋",x+(nm==="A"?-16:16),(y1+y2)/2-10,CL.mute,{s:10,al:"center"});txt(c,"V",x+(nm==="A"?-20:20),(y1+y2)/2+6,CL.ink,{m:1,s:13,al:"center"});txt(c,"変電所 "+nm,x,y2+(n?30:28),CL.ink,{s:12,al:"center"})});
+ /* currents on feeder and rail */
+ N.sec.forEach(([a,b,I])=>{if(b-a<0.01)return;flow(c,[[X(a),y1],[X(b),y1]],I/500,I>=0?CL.acc:CL.fic);flow(c,[[X(b),y2],[X(a),y2]],I/500,I>=0?CL.acc:CL.fic)});
+ N.T.forEach(([l,i],k)=>{const x=X(l),ym=(y1+y2)/2;line(c,[[x,y1],[x,ym-13]],CL.ink,1.6);rect(c,x-(n?13:19),ym-13,n?26:38,24,alpha(CL.fr,.25),CL.fr,1.5);dot(c,x-(n?7:11),ym+15,4,CL.bg,CL.ink,1.4);dot(c,x+(n?7:11),ym+15,4,CL.bg,CL.ink,1.4);line(c,[[x,ym+19],[x,y2]],CL.ink,1.2);
+  flow(c,[[x,y1],[x,y2]],i/500,CL.fr);ktag(c,"i",(N.T.length>1?"i"+"₁₂₃"[k]:"i")+" ＝ "+nf(i,0)+" A",x,y2+(n?46:13),CL.fr,{m:1,s:11.5,al:"center",bg:1});
+  ktag(c,"VP",nf(N.Vs[k],0)+" V",x+(n?16:24),ym-4,CL.frc,{m:1,s:11.5})});
+ const ya=y1-(n?30:26);karrow(c,"IA",xa+8,ya,xa+64,ya,CL.acc,3.2);ktag(c,"IA","I_‹A› ＝ "+nf(N.IA,0)+" A",xa+4,ya-15,CL.acc,{m:1,s:12.5});karrow(c,"IB",xb-8,ya,xb-64,ya,CL.fic,3.2);ktag(c,"IB","I_‹B› ＝ "+nf(N.IB,0)+" A",xb-4,ya-15,CL.fic,{m:1,s:12.5,al:"right"});
+ if(N.T.length===1){const l=N.T[0][0],yd=y1+(n?20:22);if(X(l)-xa>50){line(c,[[xa+16,yd],[X(l)-4,yd]],CL.grav,1.3);ktag(c,"l","l",(xa+X(l))/2,yd+12,CL.grav,{m:1,s:13,al:"center"})}if(xb-X(l)>70){line(c,[[X(l)+4,yd],[xb-16,yd]],CL.mute,1.3);txt(c,"L − l",(xb+X(l))/2,yd+12,CL.mute,{m:1,s:12,al:"center"})}}}
+function gVx(c,B){const N=net(),lo=Math.min(...N.Vs),dv=Math.max(V0-lo,20);ttl(c,B,"架線とレールの間の電圧と位置","変電所からはなれるほど下がり、電車のところで折れ曲がる");
+ const g=gbox(B,62,30,62,34),A=axes(c,g,[0,LL],[V0-dv*1.45,V0+dv*0.22],{xl:"",yl:"電圧",xt:[[0,"‹A›"],[5,"5 km"],[10,"‹B›"]],yt:[[V0,"V"]]});gridN(c,g,A,[5],[V0]);
+ const p=[[A.X(0),A.Y(V0)]];N.T.forEach(([l],k)=>p.push([A.X(l),A.Y(N.Vs[k])]));p.push([A.X(LL),A.Y(V0)]);glow(c,"VP",CL.frc);line(c,p,CL.frc,W_("VP",2.6));noglow(c);
+ N.T.forEach(([l],k)=>{dot(c,A.X(l),A.Y(N.Vs[k]),5,CL.frc);txt(c,nf(N.Vs[k],0)+" V",A.X(l),A.Y(N.Vs[k])+15,CL.frc,{m:1,s:11.5,al:"center"})});
+ if(N.T.length===1){const l=N.T[0][0];if(l>1.6)txt(c,"傾き −r I_‹A›",A.X(l/2)+4,A.Y((V0+N.Vs[0])/2)-12,CL.acc,{m:1,s:11});if(l<8.4)txt(c,"傾き ＋r I_‹B›",A.X((l+LL)/2)-4,A.Y((V0+N.Vs[0])/2)-12,CL.fic,{m:1,s:11,al:"right"})}}
+function gI(c,B){const N=net();
+ if(N.T.length===1){const i=N.T[0][1],l=N.T[0][0];ttl(c,B,"I_‹A›，I_‹B› と電車の位置 l","電車までの距離の逆比に分かれる。和はいつも i");
+  const g=gbox(B,56,30,62,34),A=axes(c,g,[0,LL],[0,i*1.25],{xl:"l",yl:"電流",xt:[[5,"L/2"],[10,"L"]],yt:[[i,"i"],[i/2,"i/2"]]});gridN(c,g,A,[5],[i,i/2]);
+  glow(c,"IA",CL.acc);line(c,[[A.X(0),A.Y(i)],[A.X(LL),A.Y(0)]],CL.acc,W_("IA",2.4));noglow(c);glow(c,"IB",CL.fic);line(c,[[A.X(0),A.Y(0)],[A.X(LL),A.Y(i)]],CL.fic,W_("IB",2.4));noglow(c);
+  line(c,[[A.X(l),A.Y(0)],[A.X(l),A.Y(i)]],CL.mute,1,[3,3]);dot(c,A.X(l),A.Y(N.IA),5,CL.acc);dot(c,A.X(l),A.Y(N.IB),5,CL.fic);txt(c,"I_‹A›",A.X(1.2),A.Y(i*0.88)-12,CL.acc,{m:1,s:13});txt(c,"I_‹B›",A.X(8.8),A.Y(i*0.88)-12,CL.fic,{m:1,s:13,al:"right"});return}
+ ttl(c,B,"架線を右向きに流れる電流と位置","電車を通りすぎるたびに i ずつ減る。面積（符号つき）の和が 0 になるように I_‹A› が決まる");
+ const tot=N.T.reduce((s,t)=>s+t[1],0),g=gbox(B,56,30,62,34),A=axes(c,g,[0,LL],[-tot*1.1,tot*1.1],{xl:"",yl:"",y0:0,xt:[],yt:[[N.IA,"I_‹A›"],[-N.IB,"−I_‹B›"]]});gridN(c,g,A,[],[]);
+ N.sec.forEach(([a,b,I])=>{rect(c,A.X(a),Math.min(A.Y(0),A.Y(I)),A.X(b)-A.X(a),Math.abs(A.Y(I)-A.Y(0)),alpha(I>=0?CL.acc:CL.fic,.22));line(c,[[A.X(a),A.Y(I)],[A.X(b),A.Y(I)]],I>=0?CL.acc:CL.fic,2.6)});
+ N.T.forEach(([l],k)=>{line(c,[[A.X(l),A.Y(N.sec[k][2])],[A.X(l),A.Y(N.sec[k+1][2])]],CL.mute,1.2,[3,3]);txt(c,"l"+"₁₂₃"[k],A.X(l),g.y+g.h+13,CL.mute,{m:1,s:12,al:"center"})});txt(c,"A",A.X(0),g.y+g.h+13,CL.mute,{s:12,al:"center"});txt(c,"B",A.X(LL),g.y+g.h+13,CL.mute,{s:12,al:"center"})}
+function drawAll(){const c=begin(cv),n=cv.narrow,q=st.q;if(!S)restart();
+ if(two())panels(c,n?[[{x:0,y:0,w:480,h:440},lineD],[{x:0,y:440,w:480,h:400},gVx],[{x:0,y:840,w:480,h:400},gI]]:[[{x:0,y:0,w:1000,h:290},lineD],[{x:0,y:290,w:500,h:310},gVx],[{x:500,y:290,w:500,h:310},gI]]);
+ else if(q==="I3")panels(c,n?[[{x:0,y:0,w:480,h:640},circ],[{x:0,y:640,w:480,h:420},gi]]:[[{x:0,y:0,w:540,h:600},circ],[{x:540,y:0,w:460,h:600},gi]]);
+ else panels(c,n?[[{x:0,y:0,w:480,h:440},view3],[{x:0,y:440,w:480,h:420},front],[{x:0,y:860,w:480,h:380},gth]]:[[{x:0,y:0,w:470,h:600},view3],[{x:470,y:0,w:530,h:320},front],[{x:470,y:320,w:530,h:280},gth]])}
+/* ---------- live equations ---------- */
+function eqs(){const q=st.q,IA=TK("IA","acc","I_{\\mathrm A}"),IB=TK("IB","fic","I_{\\mathrm B}"),VP=TK("VP","frc","V_{\\mathrm P}"),ii=TK("i","fr","i");
+ if(q==="I1"){const th=TH();return eqNarrow({title:"電流が磁場から受ける力（辺 ‹OP›，辺 ‹QR›）と、偶力のモーメント",list:[{t:TK("F","frc","F")+r`=iBa,\quad `+TK("N","fic","N")+"="+TK("F","frc","F")+r`\times d\sin\theta=iBad\sin\theta`,n:"最大になるのは θ = 90°（巻線の面が磁場に平行）のときで、値は iBad。θ = 0° では 0"}]})}
+ if(q==="I2"){const th=TH();return eqNarrow({title:"磁場を横切る辺 ‹OP›，辺 ‹QR› に生じる誘導起電力（2 辺の和）",list:[{t:TK("E","fic","V_{\\mathrm R}")+r`=2\times\Bigl(\frac d2\omega\sin\theta\Bigr)Ba=Bad\,\omega\sin\theta,\quad \text{最大値}\ Bad\,\omega`,n:"ω は車輪の回転の速さに比例し、車輪の回転の速さは電車の速度に比例する"}]})}
+ if(q==="I3"){const VR=KV*st.sp,i=(V0-VR)/(st.RN+RM);return eqNarrow({title:"キルヒホッフの第 2 法則（架線 → 可変抵抗 → モーター → レール）",list:[{t:VP+"=R_{\\mathrm N}"+ii+"+R_{\\mathrm M}"+ii+"+"+TK("VR","fic","V_{\\mathrm R}")+r`\quad\Rightarrow\quad `+ii+r`=\frac{`+VP+"-"+TK("VR","fic","V_{\\mathrm R}")+r`}{R_{\mathrm N}+R_{\mathrm M}}`,n:`V_‹P› = 1500 V，V_‹R› = ${nf(VR,0)} V，R_‹N› = ${nf(st.RN,1)} Ω，R_‹M› = 0.5 Ω のとき i = ${NS(nf(i,0)+" A","fr")}`}]})}
+ const N=net();
+ if(q==="II1")return eqNarrow({title:"キルヒホッフの第 2 法則（変電所 A → 架線 → 電車 → レール → A）",list:[{t:"V=r_{\\mathrm F}\\,l\\,"+IA+"+"+VP+"+r_{\\mathrm R}\\,l\\,"+IA+r`\quad\Rightarrow\quad V-`+VP+"=r\\,l\\,"+IA,n:`l = ${nf(N.T[0][0],1)} km，I_‹A› = ${nf(N.IA,0)} A のとき V − V_‹P› = ${NS(nf(V0-N.Vs[0],1)+" V","frc")}`}]});
+ if(q==="II2")return eqNarrow({title:"A 側と B 側の電圧降下が等しい ＋ キルヒホッフの第 1 法則（電車のところ）",list:[{t:"r\\,l\\,"+IA+"=r\\,(L-l)\\,"+IB+r`,\quad `+IA+"+"+IB+"="+ii+r`\quad\Rightarrow\quad `+IA+r`=\frac{L-l}{L}`+ii+r`,\quad `+IB+r`=\frac{l}{L}`+ii,n:`l = ${nf(N.T[0][0],1)} km（L = 10 km）のとき I_‹A› = ${NS(nf(N.IA,0)+" A","acc")}，I_‹B› = ${NS(nf(N.IB,0)+" A","fic")}`}]});
+ return eqNarrow({title:"A から B まで、架線とレールの電圧降下を足すと 0（両はしの電圧がどちらも V）",list:[{t:IA+r`=\frac1L\sum_{k=1}^{N}(L-l_k)\,i_k,\quad `+IB+r`=\frac1L\sum_{k=1}^{N}l_k\,i_k`,n:`I_‹A› = ${NS(nf(N.IA,0)+" A","acc")}，I_‹B› = ${NS(nf(N.IB,0)+" A","fic")}（和は ${nf(N.IA+N.IB,0)} A）`}]})}
+function note(){const q=st.q;return q==="I1"||q==="I2"?"磁場は N 極から S 極の向き（y 軸の正の向き）です。":q==="I3"?"誘導起電力は電車の速度に比例するとして、1 km/h あたり 12 V で計算しています。V_‹P› ＝ 1500 V，R_‹M› ＝ 0.5 Ω です。":q==="II2"?"電車が A から B へ走ります。V ＝ 1500 V，L ＝ 10 km で計算しています。":"V ＝ 1500 V，L ＝ 10 km で計算しています。青い点は A から、紫の点は B から来る電流です。"}
+function readout(){const q=st.q,o=[];
+ if(q==="I1"||q==="I2"){const th=TH(),d=th*180/PI;$("#rnote").innerHTML=mhtml("θ は辺 ‹PQ› が z 軸となす角。モーメントと起電力は、最大値を 1 として表示しています。");
+  o.push(["角 θ",nf(d,0)+"°"],["辺 ‹OP› のある側",Math.sin(th)>=0?"S 極側":"N 極側"],[q==="I1"?"電流の向き":"起電力が流そうとする向き",(q==="I1")===(Math.sin(th)>=0)?"O → P → Q → R":"R → Q → P → O"],[q==="I1"?"偶力のモーメント":"誘導起電力の大きさ",nf(Math.abs(Math.sin(th)),2)+" 倍","最大値の何倍か"]);return o}
+ if(q==="I3"){const VR=KV*st.sp,i=(V0-VR)/(st.RN+RM);$("#rnote").innerHTML=mhtml("V_‹P› ＝ 1500 V，R_‹M› ＝ 0.5 Ω，誘導起電力は 1 km/h あたり 12 V として計算しています。");
+  o.push(["電車の速度",st.sp+" km/h"],["誘導起電力 V_‹R›",nf(VR,0)+" V"],["可変抵抗の電圧降下 R_‹N› i",nf(st.RN*i,0)+" V"],["巻線の電圧降下 R_‹M› i",nf(RM*i,0)+" V"],["電流 i",nf(i,0)+" A"]);return o}
+ const N=net();$("#rnote").innerHTML=mhtml("V ＝ 1500 V，L ＝ 10 km で計算しています。r ＝ r_‹F› ＋ r_‹R› です。");
+ N.T.forEach(([l,i],k)=>o.push([(N.T.length>1?"電車 "+(k+1)+" ":"電車")+"の位置",nf(l,1)+" km"],[(N.T.length>1?"電車 "+(k+1)+" ":"電車")+"にかかる電圧",nf(N.Vs[k],1)+" V"]));
+ o.push(["I_‹A›",nf(N.IA,0)+" A"],["I_‹B›",nf(N.IB,0)+" A"]);if(N.T.length===1)o.push(["V − V_‹P›",nf(V0-N.Vs[0],1)+" V","r l I_‹A› ＝ "+nf(st.r*N.T[0][0]*N.IA,1)+" V"]);return o}
+if(typeof PMODE!=="undefined"&&PMODE.onChange)PMODE.onChange(()=>syncUI());
+initUI("I1");
+
+}
+</script>
+</body>
+</html>
