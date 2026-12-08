@@ -113,6 +113,51 @@ const CONFIG = {
     },
   ],
 
+  // ↓↓↓ リンク集の教科タブだけに出すリンク（大学のリンクより上に並びます）↓↓↓
+  // 書き方は links と同じ。"数学": [ … ] のように教科を足せます。
+  subjectLinks: {
+    "英語": [
+      {
+        group: "英語辞典", groupEn: "Dictionaries",
+        items: [
+          { name: "Cambridge Dictionary", url: "https://dictionary.cambridge.org/", note: "英英・英和。例文と発音が見やすい", noteEn: "English and bilingual dictionary with examples and audio" },
+          { name: "Oxford Learner's Dictionaries", url: "https://www.oxfordlearnersdictionaries.com/", note: "学習者向けの英英辞典", noteEn: "Learner's English dictionary" },
+          { name: "Longman (LDOCE)", url: "https://www.ldoceonline.com/", note: "学習者向けの英英辞典。やさしい説明", noteEn: "Learner's dictionary with simple definitions" },
+          { name: "英辞郎 on the WEB", nameEn: "Eijiro on the WEB", url: "https://eow.alc.co.jp/", note: "英和・和英。用例やイディオムがとても多い", noteEn: "English–Japanese dictionary with many examples" },
+        ],
+      },
+      {
+        group: "英語コーパス", groupEn: "Corpora",
+        items: [
+          { name: "COCA", url: "https://www.english-corpora.org/coca/", note: "現代アメリカ英語。ジャンル別の使用頻度・コロケーション", noteEn: "Contemporary American English" },
+          { name: "BNC", url: "https://www.english-corpora.org/bnc/", note: "イギリス英語（主に1980〜90年代）", noteEn: "British English (mainly 1980s–90s)" },
+          { name: "COHA", url: "https://www.english-corpora.org/coha/", note: "1820年からのアメリカ英語。使われ方の変化", noteEn: "Historical American English from 1820" },
+          { name: "NOW", url: "https://www.english-corpora.org/now/", note: "ネットのニュース記事。新しい表現に強い", noteEn: "Web news. Good for new expressions" },
+          { name: "SKELL", url: "https://skell.sketchengine.eu/", note: "例文とよく一緒に使う語をかんたんに見られる", noteEn: "Simple tool for examples and collocations" },
+        ],
+      },
+      {
+        group: "語源・英語史", groupEn: "Etymology",
+        items: [
+          { name: "Etymonline", url: "https://www.etymonline.com/", note: "語源辞典。起源・初出年・意味の変化", noteEn: "Online Etymology Dictionary" },
+          { name: "OED", url: "https://www.oed.com/", note: "オックスフォード英語大辞典。くわしい語史（多くは有料）", noteEn: "Oxford English Dictionary (mostly paid)" },
+        ],
+      },
+      {
+        group: "単語の使用頻度", groupEn: "Word frequency",
+        items: [
+          { name: "Google Books Ngram Viewer", url: "https://books.google.com/ngrams/", note: "本の中での使われ方の移り変わりをグラフで比べる", noteEn: "Graph how often words appear in books" },
+        ],
+      },
+      {
+        group: "発音・リスニング", groupEn: "Pronunciation",
+        items: [
+          { name: "YouGlish", url: "https://youglish.com/", note: "YouTubeの動画で単語の実際の発音を聞ける", noteEn: "Hear words in real YouTube videos" },
+        ],
+      },
+    ],
+  },
+
   // ↓↓↓ その他（メニューの「その他」）：物理以外の教科のストック ↓↓↓
   // ここに書いた教科が、この順番で「その他」のページに並びます。足したいときは "国語" のように足すだけ。
   // 中身は、スプレッドシートに1行足して「分野」にこの教科名（英語・数学・化学 など）を書くと、その教科に入ります。
