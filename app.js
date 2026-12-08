@@ -320,7 +320,7 @@ function route() {
   else if (page === "ask" && arg === "answers") { view.innerHTML = answersPage(); loadAnswers(); }
   else if (page === "ask") { view.innerHTML = askPage(); bindAsk(); }
   else if (page === "updates") view.innerHTML = updatesPage();
-  else if (page === "links") view.innerHTML = linksPage(arg);
+  else if (page === "links") view.innerHTML = linksPage(rest[0], rest[1]);
   else if (page === "other") view.innerHTML = arg ? otherSubjectPage(arg) : otherPage();
   else if (page === "diary") { view.innerHTML = diaryPage(); loadDiary(); }
   else if (page === "admin") { view.innerHTML = adminPage(); bindAdmin(); }
@@ -1482,13 +1482,19 @@ function updatesPage() {
 // 中身は config.js の links に書きます
 // 教科タブ（物理・英語・数学・化学）。#links/英語 のように切りかえる。
 // 教科ごとのページがある大学は config.js の各リンクに subjects: { "英語": "URL" } を書く。ない教科は url（全教科のページ）を開く。
-function linksPage(subject) {
+function linksPage(subject, part) {
   const LINK_SUBJECTS = [["物理", "Physics"], ["英語", "English"], ["数学", "Math"], ["化学", "Chemistry"]];
   const sub = LINK_SUBJECTS.some(([j]) => j === subject) ? subject : "物理";
   const subTabs = `<div class="tabs link-subjects" role="tablist">${LINK_SUBJECTS.map(([j, e]) =>
     `<button class="tab" role="tab" aria-selected="${j === sub}" data-href="#links/${encodeURIComponent(j)}">${L(j, e)}</button>`).join("")}</div>`;
   const urlOf = (l) => (l.subjects && l.subjects[sub]) || l.url;
-  const groups = [...((CONFIG.subjectLinks || {})[sub] || []), ...(CONFIG.links || [])].map((g) => `
+  // 教科だけのリンクがある教科は「便利サイト」「大学の過去問」の小タブで切りかえる（#links/英語/univ）
+  const extra = (CONFIG.subjectLinks || {})[sub] || [];
+  const univ = !extra.length || part === "univ";
+  const base = "#links/" + encodeURIComponent(sub);
+  const partTabs = extra.length ? `<div class="subtabs link-parts">${[["", "便利サイト", "Useful sites"], ["univ", "大学の過去問", "University exams"]].map(([k, ja, e]) =>
+    `<button class="subtab" aria-pressed="${(k === "univ") === univ}" data-href="${k ? base + "/" + k : base}">${L(ja, e)}</button>`).join("")}</div>` : "";
+  const groups = (univ ? CONFIG.links || [] : extra).map((g) => `
     <div class="log-day">
       <h3 class="year-label">${esc(L(g.group, g.groupEn || g.group))}</h3>
       <ul class="log">${(g.items || []).map((l) => `<li><a class="log-link" href="${esc(urlOf(l))}" target="_blank" rel="noopener">
@@ -1498,7 +1504,8 @@ function linksPage(subject) {
   return pageHead("Links", L(...NAV_TEXT.links), L("各大学が公式サイトで公開している入試問題（過去問）のページです。押すと新しいタブで開きます。",
     "Official pages where each university publishes its past entrance exams. Links open in a new tab."), null, null, subTabs) + `
   <section class="section"><div class="wrap">
-    <p class="link-sub-note">${L(`いまは「${sub}」。教科ごとのページがない大学は、全教科のページを開きます。`, `Showing ${L(...LINK_SUBJECTS.find(([j]) => j === sub))}. Universities without a page for each subject open their all-subject page.`)}</p>
+    ${partTabs}
+    ${univ ? `<p class="link-sub-note">${L(`いまは「${sub}」。教科ごとのページがない大学は、全教科のページを開きます。`, `Showing ${L(...LINK_SUBJECTS.find(([j]) => j === sub))}. Universities without a page for each subject open their all-subject page.`)}</p>` : ""}
     ${groups || `<p class="empty">${L("まだリンクがありません。", "No links yet.")}</p>`}
     <p class="link-foot">${L("※ 公開している年度や科目は大学によってちがいます。ページの場所が変わっていたら教えてください。なお、リンクが間違っている場合の責任は一切とれません。不安であれば必ず自分でしっかりと調べてください。",
       "Note: the years and subjects available differ by university. We cannot take any responsibility if a link is wrong. If you are unsure, please check for yourself.")}</p>
