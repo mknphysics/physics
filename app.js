@@ -536,13 +536,14 @@ function examTables(uni, inUni, exams, stageSel, subject, base, tab) {
   const qOf = (i) => { const t = i.tagList.find((x) => /^第\s*\d+\s*問$/.test(x)); return t ? +t.replace(/\D/g, "") : 0; };
   // 列：物理は分野、ほかの教科は大問（第1問・第2問…）
   let cols, colOf, colName, colColor;
-  if (subject) {
+  const byQ = !subject && (cfg.byQuestion || []).includes(uni); // 共テ・センター：列は大問、分野は色
+  if (subject || byQ) {
     const qs = [...new Set(inUni.map(qOf).filter(Boolean))].sort((a, b) => a - b);
     cols = qs.map(String);
     if (!qs.length || inUni.some((i) => !qOf(i))) cols.push("");
     colOf = (i) => (qOf(i) ? String(qOf(i)) : "");
     colName = (c) => (c ? L(`第${c}問`, `Q${c}`) : qs.length ? L("その他", "Other") : L("問題", "Problems"));
-    colColor = () => COLORS[subject] || "#64748b";
+    colColor = () => (byQ ? "" : COLORS[subject] || "#64748b");
   } else {
     cols = [...CONFIG.categories];
     for (const i of inUni) if (i.category && !cols.includes(i.category)) cols.push(i.category);
@@ -569,15 +570,18 @@ function examTables(uni, inUni, exams, stageSel, subject, base, tab) {
   const cell = (i) => {
     const link = i.linkList[0] && linksOf(i)[0];
     const q = qOf(i);
-    const inner = `<span class="xt-head">${q ? `<b class="xt-q">${q}</b>` : ""}<span class="xt-name">${esc(short(i))}</span></span>
+    const inner = `<span class="xt-head">${q && !byQ ? `<b class="xt-q">${q}</b>` : ""}<span class="xt-name">${esc(short(i))}</span></span>
       ${i.image ? `<img loading="lazy" alt="" src="${esc(imageUrl(i.image))}">` : ""}`;
     const title = esc(tx(i, "title"));
+    const sty = byQ ? ` style="--c:${COLORS[i.category] || "#64748b"}"` : "";
     return link
-      ? `<a class="xt-item" href="${esc(link.url)}" title="${title}">${inner}</a>`
-      : `<button class="xt-item" type="button" data-item="${i.order}" title="${title}">${inner}</button>`;
+      ? `<a class="xt-item${byQ ? " xt-cat" : ""}"${sty} href="${esc(link.url)}" title="${title}">${inner}</a>`
+      : `<button class="xt-item${byQ ? " xt-cat" : ""}"${sty} type="button" data-item="${i.order}" title="${title}">${inner}</button>`;
   };
   const yrHref = (y) => `${base}/${encodeURIComponent(y)}`;
-  return stageBtns + groupBtns + stages.map(([st, stEn, pick]) => {
+  const legend = byQ ? `<div class="xt-legend">${[...new Set([...CONFIG.categories, ...inUni.map((i) => i.category)])].filter(Boolean).map((c) =>
+    `<span style="--c:${COLORS[c] || "#64748b"}">${esc(catName(c))}</span>`).join("")}</div>` : "";
+  return stageBtns + groupBtns + legend + stages.map(([st, stEn, pick]) => {
     const list = inUni.filter(pick);
     const have = nums(list);
     const years = [];
@@ -588,12 +592,12 @@ function examTables(uni, inUni, exams, stageSel, subject, base, tab) {
       const inYear = list.filter((i) => parseInt(i.year) === y);
       if (!inYear.length) return `<tr class="xt-none"><th scope="row">${y}</th><td colspan="${cols.length}">${L("まだ", "Not yet")}</td></tr>`;
       return `<tr><th scope="row"><a href="${yrHref(y)}">${y}</a></th>${cols.map((c) =>
-        `<td style="--c:${colColor(c)}">${inYear.filter((i) => colOf(i) === c).sort((a, b) => qOf(a) - qOf(b)).map(cell).join("")}</td>`).join("")}</tr>`;
+        `<td${colColor(c) ? ` style="--c:${colColor(c)}"` : ""}>${inYear.filter((i) => colOf(i) === c).sort((a, b) => qOf(a) - qOf(b)).map(cell).join("")}</td>`).join("")}</tr>`;
     }).join("");
     return `<div class="xt-block">
       ${st ? `<h3 class="year-label">${L(st, stEn)}</h3>` : ""}
-      <div class="xt-scroll"><table class="xt"${subject ? ` style="min-width:${Math.min(860, 64 + cols.length * 170)}px"` : ""}>
-        <thead><tr><th scope="col">${L("年度", "Year")}</th>${cols.map((c) => `<th scope="col" style="--c:${colColor(c)}">${esc(colName(c))}</th>`).join("")}</tr></thead>
+      <div class="xt-scroll"><table class="xt"${subject || byQ ? ` style="min-width:${Math.min(860, 64 + cols.length * 170)}px"` : ""}>
+        <thead><tr><th scope="col">${L("年度", "Year")}</th>${cols.map((c) => `<th scope="col"${colColor(c) ? ` style="--c:${colColor(c)}"` : ""}>${esc(colName(c))}</th>`).join("")}</tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
     </div>`;
