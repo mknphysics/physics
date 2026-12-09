@@ -1067,7 +1067,15 @@ function answersPage() {
 // 質問への回答：スプレッドシートの「回答」タブ（日付・分野・質問・回答・名前）
 async function loadAnswers() {
   const url = (CONFIG.answersCsvUrl || "").trim();
-  if (!url) answersCache = [];
+  // まず Apps Script から（すぐ反映される）。だめなら「ウェブに公開」した CSV から
+  if (!answersCache && (CONFIG.questionUrl || "").trim()) {
+    const r = await adminCall({ _action: "askPublic" }, 15000).catch(() => null);
+    if (r && r.ok && Array.isArray(r.answers)) {
+      answersCache = r.answers.map((x) => ({ date: parseDate(x.date), dateText: x.date, cat: x.cat, q: x.q, a: x.a, name: x.name }))
+        .sort((x, y) => (y.date || 0) - (x.date || 0));
+    }
+  }
+  if (!url && !answersCache) answersCache = [];
   try {
     if (!answersCache) {
       const res = await fetch(url, { cache: "no-store" });
@@ -2408,7 +2416,7 @@ function bindAdmin() {
     if ($("ad-ask-pub")) $("ad-ask-pub").onclick = async (e) => {
       const res = await busy(e.target, L("保存中…", "Saving…"), () => adminCall({ _action: "askSave", _password: pw, _id: q.id,
         _q: $("ad-ask-q").value.trim(), _name: $("ad-ask-name").value.trim(), _answer: ta.value }));
-      after(res, `${L("公開しました。反映まで数分かかることがあります。", "Published. It may take a few minutes to show.")} <a href="#ask/answers">${L("回答を見る →", "View →")}</a>`);
+      after(res, `${L("公開しました。", "Published.")} <a href="#ask/answers">${L("回答を見る →", "View →")}</a>`);
     };
     if ($("ad-ask-unpub")) $("ad-ask-unpub").onclick = async (e) => {
       if (!twice(e.target, L("本当にやめる？", "Really?"))) return;
