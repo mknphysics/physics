@@ -48,6 +48,10 @@ const CONFIG = {
     // 列を分野ではなく 第1問・第2問… にする試験（分野は色で見分ける）
     byQuestion: ["共通テスト", "センター試験"],
     mergeEn: { "共テ・センター": "Common Test / Center Test" },
+    // まとめたタブに「予想」のボタンを足す：key がボタンの名前、src が文章（書き方は overview/tokyotech.md と同じ）
+    predict: {
+      "共テ・センター": { key: "2027年予想", en: "2027 Forecast", src: "overview/kyotsu2027.md", uni: "共通テスト" },
+    },
     // 前期・後期のボタンを出す大学（シートに「後期」タグの問題がある大学は自動で出ます）
     // lateTo：後期試験があった最後の年。note：ボタンの横に出る一言
     stages: {

@@ -616,15 +616,18 @@ function overviewSrc(uni) {
 }
 function overviewHtml(text, uni) {
   const qOf = (i) => { const t = i.tagList.find((x) => /^第\s*\d+\s*問$/.test(x)); return t ? +t.replace(/\D/g, "") : 0; };
-  const ref = (y, q) => {
-    const it = data.items.find((i) => i.isExam && i.university === uni && parseInt(i.year) === +y && qOf(i) === +q && !i.tagList.includes("後期"));
-    const label = L(`${y} 第${q}問`, `${y} Q${q}`);
+  // {大学名:2017-3} … ほかの大学・試験の問題（ラベルの頭に短い名前。共テ・センターのボタンの名前があればそれ）
+  const shortOf = (u) => { for (const m of Object.values((CONFIG.examTable || {}).merge || {})) { const x = m.find((x) => x[0] === u); if (x) return L(x[1], x[2]); } return uniName(u); };
+  const ref = (y, q, u2) => {
+    const u = u2 || uni;
+    const it = data.items.find((i) => i.isExam && i.university === u && parseInt(i.year) === +y && qOf(i) === +q && !i.tagList.includes("後期"));
+    const label = (u2 ? shortOf(u2) + " " : "") + L(`${y} 第${q}問`, `${y} Q${q}`);
     if (!it) return `<span class="ov-ref">${label}</span>`;
     const link = it.linkList[0] && linksOf(it)[0];
     const attr = `class="ov-ref" style="--c:${COLORS[it.category] || "#64748b"}" title="${esc(tx(it, "title"))}"`;
     return link ? `<a ${attr} href="${esc(link.url)}">${label}</a>` : `<button ${attr} type="button" data-item="${it.order}">${label}</button>`;
   };
-  const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\{(\d{4})-(\d+)\}/g, (m, y, q) => ref(y, q));
+  const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\{(?:([^{}:]+):)?(\d{4})-(\d+)\}/g, (m, u2, y, q) => ref(y, q, u2));
   const lines = text.replace(/\r/g, "").split("\n");
   const toc = [];
   let head = "", body = "", k = 0;
@@ -749,10 +752,16 @@ function examsPage(arg, subject) {
     let tables;
     if (merge[uni]) {
       // 共テ・センター：ボタンで切りかえ（#exams/共テ・センター/センター試験）
-      const m = merge[uni], sub = (m.find((x) => x[0] === selYear) || m[0])[0];
+      // 予想のページ（config.js の examTable.predict：「2027年予想」など）もボタンで出す
+      const m = merge[uni], pr = ((CONFIG.examTable || {}).predict || {})[uni];
+      const prOn = !!pr && selYear === pr.key;
+      const sub = prOn ? "" : (m.find((x) => x[0] === selYear) || m[0])[0];
       const btns = `<div class="tag-filter xt-stage">${m.map(([u, ja, en], k) =>
-        `<button class="subtab" aria-pressed="${u === sub}" data-href="${k ? href(uni, u) : href(uni)}">${L(ja, en)}</button>`).join("")}</div>`;
-      tables = btns + examTables(sub, inUni.filter((i) => i.university === sub), exams, "", subject, base, uni);
+        `<button class="subtab" aria-pressed="${u === sub}" data-href="${k ? href(uni, u) : href(uni)}">${L(ja, en)}</button>`).join("")}${pr
+        ? `<button class="subtab" aria-pressed="${prOn}" data-href="${href(uni, pr.key)}">${L(pr.key, pr.en || pr.key)}</button>` : ""}</div>`;
+      tables = btns + (prOn
+        ? `<article class="ov" id="ov-body" data-src="${esc(pr.src)}" data-uni="${esc(pr.uni || m[0][0])}"><p class="status">${L("読み込み中…", "Loading…")}</p></article>`
+        : examTables(sub, inUni.filter((i) => i.university === sub), exams, "", subject, base, uni));
     } else tables = examTables(uni, inUni, exams, selYear, subject, base);
     return head + `
   <section class="section"><div class="wrap">
