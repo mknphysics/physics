@@ -6,6 +6,7 @@
 <script src="../config.js"></script>
 <script src="../gate.js"></script>
 <script src="playmode.js"></script>
+<script src="view3d.js"></script>
 <title>円筒の導体を切ってつくったコンデンサーの回路と、電場で加速されて磁場に入る荷電粒子</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
@@ -457,6 +458,35 @@ function readout(){const q=st.q,p=pot();$("#rnote").textContent="";
  const pA=trajA(S.t,1);if(q==="3")return[["いる場所",pA.ph?"磁場の中":"電極 P，Q の間"],["速さ",nf(pA.v,2)+" v"],["運動エネルギー（P を 1）",nf(pA.v*pA.v,2)]];
  const uB=Math.sqrt(1+3/st.km);return[["電圧 V","3mv²/(2q)"],["A が Q を通る速さ","2.00 v"],["B が Q を通る速さ",nf(uB,2)+" v"]]}
 PMODE.onChange(()=>syncUI());
+/* ==3D== */
+/* 2D の図を台の上に寝かせて描く：図の見出し（ttl）と右下の文字（tnow）だけは画面にまっすぐ描く */
+let FLAT=null;{const t0=txt;txt=function(c2,t,x,y,col,o){const F=FLAT;if(F&&((x===F.B.x+12&&(y===F.B.y+16||y===F.B.y+34))||(x===F.B.x+F.B.w-12&&y===F.B.y+F.B.h-12))){F.t.push([t,x,y,col,o]);return}return t0(c2,t,x,y,col,o)}}
+function flat3(c,B,cm,f,toW,u0,v0){FLAT={B,t:[]};try{cm.flat(()=>f(c,B),toW,u0,v0)}finally{}const T=FLAT.t;FLAT=null;return T}
+function heads3(c,B,T){const n=cv.narrow;T.forEach(([t,x,y,col,o])=>{if(y===B.y+34)t=n?"ドラッグで回転":t+"。ドラッグで回転できます";txt(c,t,x,y,col,o)});if(!T.some(a=>a[2]===B.y+34))txt(c,n?"ドラッグで回転":"ドラッグで回転できます",B.x+12,B.y+34,CL.mute,{s:11,m:1})}
+/* 問1・問2：円筒を 4 つに切った導体を立体で、問3・問4：磁場の向き（裏 → 表）を立体で */
+const V3=View3D({cv,CL,q:()=>st.q,qs:(()=>{const a={views:{ob:["ななめから",-0.5,0.35],front:["正面（図と同じ）",0,0.001],side:["横から",-PI/2+0.2,0.15]},def:"ob"};return{"1":a,"2":a,"3":a,"4":a}})()});
+{const s0={ring,scB};
+ function ring3(c,B){const n=cv.narrow,s=0.01,cx=B.x+B.w*0.5,cy=B.y+(n?210:250),R1=n?70:86,R2=n?128:150,H=n?1.1:1.3,W=(u,v,z)=>[(u-cx)*s,-(v-cy)*s,z||0],cm=V3.cam(c,B,{c:[0,0.2,0],r:R2*s*1.5,d:30,cy:0.5}),q2=st.q==="2",gap=0.07;
+  const segs=q2?[-PI*3/4,-PI/4,PI/4,PI*3/4]:[-PI/2,0,PI/2,PI];
+  const arcP=(a0,a1,R,z)=>{const o=[];for(let i=0;i<=16;i++){const a=a0+(a1-a0)*i/16;o.push(W(cx+R*Math.cos(a),cy+R*Math.sin(a),z))}return o};
+  /* back face + side surfaces (the length of the cylinder) */
+  segs.forEach(a=>{const a0=a-PI/4+gap,a1=a+PI/4-gap;cm.pl(arcP(a0,a1,R2,-H).concat(arcP(a1,a0,R1,-H)),alpha(CL.ink,.35),1,alpha(CL.mute,.2),true);
+   [[R2,1],[R1,-1]].forEach(([R,sg])=>{for(let i=0;i<16;i++){const b0=a0+(a1-a0)*i/16,b1=a0+(a1-a0)*(i+1)/16,m=W(cx+R*Math.cos((b0+b1)/2),cy+R*Math.sin((b0+b1)/2),0),nn=[sg*Math.cos((b0+b1)/2),-sg*Math.sin((b0+b1)/2),0];
+    if(!cm.facing(m,nn))continue;const p0=W(cx+R*Math.cos(b0),cy+R*Math.sin(b0)),p1=W(cx+R*Math.cos(b1),cy+R*Math.sin(b1));cm.pl([[p0[0],p0[1],-H],[p1[0],p1[1],-H],[p1[0],p1[1],0],[p0[0],p0[1],0]],null,0,alpha(CL.mute,.28+0.2*Math.abs(nn[0])),true)}});
+   [a0,a1].forEach(b=>[R1,R2].forEach(R=>{const p=W(cx+R*Math.cos(b),cy+R*Math.sin(b));cm.ln([p[0],p[1],-H],[p[0],p[1],0],alpha(CL.ink,.45),1)}))});
+  cm.lab(W(cx,cy-R2,-H),"円筒の長さの方向",CL.mute,txt,{s:11,dy:-10,al:"center"});
+  const T=flat3(c,B,cm,s0.ring,(u,v)=>W(u,v,0),cx,cy);heads3(c,B,T)}
+ function scB3(c,B){const n=cv.narrow,s=0.01,u0=B.x+B.w/2,v0=B.y+B.h/2,W=(u,v,z)=>[(u-u0)*s,-(v-v0)*s,z||0],cm=V3.cam(c,B,{c:[0,0,0],r:B.w*s*0.46,d:30,cy:0.53}),xQ=B.x+(n?40:50)+(n?90:120),xS=B.x+B.w-(n?24:30),H=0.8,pts=[];
+  for(let i=0;i<4;i++)for(let j=0;j<3;j++)pts.push([xQ+(xS-xQ)*(i+.5)/4,B.y+60+(B.h-100)*(j+.5)/3]);
+  const front=cm.dep(W(u0,v0,1))<cm.dep(W(u0,v0,-1));
+  if(!front)pts.forEach(([u,v])=>cm.ar(W(u,v,-H),W(u,v,0),alpha(CL.mute,.5),1.4,8));else pts.forEach(([u,v])=>cm.ln(W(u,v,-H),W(u,v,0),alpha(CL.mute,.35),1.4));
+  cm.pl([W(B.x+6,B.y+46),W(B.x+B.w-6,B.y+46),W(B.x+B.w-6,B.y+B.h-6),W(B.x+6,B.y+B.h-6)],alpha(CL.mute,.5),1,alpha(CL.bg,.8),true);
+  const T=flat3(c,B,cm,s0.scB,(u,v)=>W(u,v),u0,v0);
+  if(front)pts.forEach(([u,v])=>cm.ar(W(u,v,0.01),W(u,v,H),alpha(CL.grav,.7),1.5,8));else pts.forEach(([u,v])=>cm.ln(W(u,v,0),W(u,v,H),alpha(CL.grav,.45),1.4));
+  cm.lab(W(xS,B.y+60,H),"磁場（裏 → 表）",CL.grav,txt,{s:12,b:1,al:"right",dy:-10});heads3(c,B,T)}
+ ring=(c,B)=>V3.act()?ring3(c,B):s0.ring(c,B);scB=(c,B)=>V3.act()?scB3(c,B):s0.scB(c,B);}
+const syncUI0=syncUI;syncUI=function(){syncUI0();V3.sync()};
+/* ==/3D== */
 initUI("1");
 
 }

@@ -6,6 +6,7 @@
 <script src="../config.js"></script>
 <script src="../gate.js"></script>
 <script src="playmode.js"></script>
+<script src="view3d.js"></script>
 <title>棒磁石をのせた台車がコイルを通りぬけるときの誘導起電力</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
@@ -471,6 +472,38 @@ function readout(){const q=st.q,cfg=setup();$("#rnote").textContent="";const[x,v
  if(q==="1")return base.concat([["2 つの山の時間間隔",nf(zc(cfg,1)-zc(cfg,0),2)+" s"]]);
  if(q==="5")return base.concat([["コイルを通る時刻",[0,1,2].map(i=>nf(zc(cfg,i),3)).join("，")+" s"]]);return base}
 PMODE.onChange(()=>syncUI());
+/* ==3D== */
+/* 全設問：台車・磁石・コイルを 3D で（レール = x、上 = y） */
+const V3=View3D({cv,CL,q:()=>st.q,qs:(()=>{const v={views:{ob:["ななめから",-0.42,0.42],side:["横から",0,0.001],top:["上から",0,1.45],end:["レールの先から",-PI/2+0.001,0.12]},def:"ob"},o={};"12345".split("").forEach(k=>o[k]=v);return o})()});
+{const TT={"1":["N 極を前に向けた磁石が、2 つのコイルを通りぬける","コイルの中心間の距離 0.20 m"],"2":["レンツの法則：誘導電流は磁石の動きをさまたげる","近づくときは押し返し、遠ざかるときは引きもどす"],"3":[()=>"A さんの変更："+CH[st.ch],""],"4":[()=>"B さんの装置："+BD[st.bd],""],"5":["板を傾けて、台車を静かにはなす",""]};
+ function sc3d(c,B){const n=cv.narrow,cfg=setup(),q=st.q,L=q==="5"?1.0:q==="4"?0.6:0.5,al=q==="5"?Math.atan(Math.tan(st.th*PI/180)*0.9):0,ca=Math.cos(al),sa=Math.sin(al);
+  const W=(u,h,z)=>[u*ca+h*sa-L/2,-u*sa+h*ca,z||0],[xm,vm]=posv(cfg,S.t),hc=0.034,Rc=0.065,cm=V3.cam(c,B,{c:[0,-L*sa/2*0+(-sa*L/2)*0,0],r:L*0.5,cy:0.58});
+  const items=[];
+  /* board */
+  items.push([W(L/2,-0.01,0),()=>cm.box(W(L/2,-0.006,0),[L*0.53,0.006,0.05],CL.road,0.8,alpha(CL.ink,.3),1)]);
+  /* coils: back half / front half split so the board and magnet sit inside */
+  cfg.coils.forEach(([xc,nn,sg],i)=>{let e=0;cfg.mg.forEach(([o,m])=>e+=nn*sg*m*dfA(xm+o-xc));e=Math.min(1,Math.abs(e*K*vm)/120);
+   for(let k=-2;k<=2;k++){const ring=cm.circUV(W(xc+k*0.005,hc,0),[0,1,0].map((v,j)=>j===0?sa:j===1?ca:0),[0,0,1],Rc,48);
+    const half=s=>ring.filter((p,j)=>Math.sin(2*PI*j/48)*s>=-0.05);
+    items.push([W(xc,hc,-Rc),()=>cm.pl(half(-1),alpha(CL.fr,.5),1.3)]);items.push([W(xc,hc,Rc),()=>{glow(c,"V",CL.fr);cm.pl(half(1),CL.fr,1.4+1.6*e);noglow(c)}])}
+   items.push([W(xc,hc,Rc),()=>cm.lab(W(xc,hc-Rc,Rc),cfg.coils.length>2?"コイル "+(i+1)+(nn<1?"（巻数半分）":"")+(sg<0?"（逆巻き）":""):"コイル",CL.ink,txt,{s:11.5,dy:16,al:"center"})])});
+  /* cart + magnet(s) */
+  items.push([W(xm,hc,0),()=>{cm.box(W(xm-0.11,0.017,0),[0.045,0.012,0.03],CL.acc,0.55,CL.acc,1);
+   const same=cfg.mg.length===2&&cfg.mg[0][0]===cfg.mg[1][0];
+   cfg.mg.forEach(([o,m],i)=>{if(!m)return;const zz=same?(i?0.011:-0.011):0,hw=0.028,hh=same?0.009:0.011+(Math.abs(m)>1?0.004:0),N=m>0,c0=W(xm+o,hc,zz);
+    cm.box(W(xm+o-hw/2,hc,zz),[hw/2,hh,hh],N?"#5b8bd6":"#d6544a",1,"#0003",1);cm.box(W(xm+o+hw/2,hc,zz),[hw/2,hh,hh],N?"#d6544a":"#5b8bd6",1,"#0003",1);
+    cm.lab(W(xm+o+hw*0.75,hc+hh+0.012,zz),N?"N":"S",N?"#d6544a":"#5b8bd6",txt,{s:11,b:1,al:"center"});cm.lab(W(xm+o-hw*0.75,hc+hh+0.012,zz),N?"S":"N",N?"#5b8bd6":"#d6544a",txt,{s:11,b:1,al:"center"})})}]);
+  /* field lines of the magnet (dipole shape), 4 planes through the axis */
+  const m0=cfg.mg[0][1],sgm=Math.sign(m0)||1;for(let f=0;f<4;f++){const ph=PI*f/4,pd=[0,Math.cos(ph),Math.sin(ph)];[0.05,0.09].forEach(R0=>[1,-1].forEach(s=>{const pts=[];for(let i=0;i<=40;i++){const th=0.22+(PI-0.44)*i/40,r=R0*Math.sin(th)**2;pts.push(W(xm+r*Math.cos(th),hc+s*pd[1]*r*Math.sin(th),s*pd[2]*r*Math.sin(th)))}
+   const mid=pts[20];items.push([mid,()=>{cm.pl(pts,alpha(CL.grav,.5),1.1);const a=pts[19],b=pts[21];cm.ar(sgm>0?b:a,sgm>0?a:b,alpha(CL.grav,.7),1.2,7)}])}))}
+  cm.sort(items);
+  if(q==="2"){const V=volt(cfg,S.t),Vp=100*cfg.v/0.5,F=V*V*1e-6/(Math.pow(10,st.Rs)*cfg.v),fl=0.2*Math.pow(V/Vp,2)*(7-st.Rs)/6;
+   if(fl>0.006){glow(c,"F",CL.frc);cm.ar(W(xm,hc+0.07,0),W(xm-Math.max(0.03,fl),hc+0.07,0),CL.frc,W_("F",3),11);noglow(c)}cm.lab(W(xm,hc+0.1,0),"力の大きさ "+sci(F,1)+" N",CL.frc,txt,{m:1,s:11.5,al:"center"})}
+  const tt=TT[q],T0=typeof tt[0]==="function"?tt[0]():tt[0];ttl(c,B,T0,n?"ドラッグで回転":(tt[1]?tt[1]+"。":"")+"ドラッグで回転できます");
+  txt(c,"磁石の位置 "+nf(xm,3)+" m",B.x+B.w-14,B.y+B.h-14,CL.ink,{m:1,s:12.5,al:"right"})}
+ const o={sc1,sc2,sc3,sc4,sc5};sc1=(c,B)=>V3.act()?sc3d(c,B):o.sc1(c,B);sc2=(c,B)=>V3.act()?sc3d(c,B):o.sc2(c,B);sc3=(c,B)=>V3.act()?sc3d(c,B):o.sc3(c,B);sc4=(c,B)=>V3.act()?sc3d(c,B):o.sc4(c,B);sc5=(c,B)=>V3.act()?sc3d(c,B):o.sc5(c,B);}
+const syncUI0=syncUI;syncUI=function(){syncUI0();V3.sync()};
+/* ==/3D== */
 initUI("1");
 
 }

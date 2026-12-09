@@ -6,6 +6,7 @@
 <script src="../config.js"></script>
 <script src="../gate.js"></script>
 <script src="playmode.js"></script>
+<script src="view3d.js"></script>
 <title>ダイオードと抵抗の交流回路と、半円型の電極で粒子を加速する装置（サイクロトロン）</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
@@ -468,6 +469,39 @@ function readout(){const q=st.q;$("#rnote").textContent="";
  if(q==="1"||q==="2")return[["時刻",nf(S.t/TP,2)+" T"],["V_‹A› − V_‹B›",nf(vAB(S.t),2)+" V₀"],["V_‹C› − V_‹D›",nf(vCD(S.t),2)+" V₀"],["消費電力",nf(vCD(S.t)**2,2)+" V₀²/R"],["消費電力の時間平均","0.25 V₀²/R"]];
  return[["通過回数 n",String(S.n)],["運動エネルギー E_n",nf(En(S.n),1)],["速さ v",nf(Math.sqrt(2*En(S.n)),2)],["半径 r",nf(rN(S.n)/40,2)],["半周にかかる時間 πm/(qB)",nf(PI/st.Bf,2)]]}
 PMODE.onChange(()=>syncUI());
+/* ==3D== */
+/* 問3・問4：サイクロトロンを 3D で */
+const V3=View3D({cv,CL,q:()=>st.q,qs:(()=>{const v={views:{ob:["ななめから",-0.45,0.62],top:["上から",0,1.52],side:["横から",0,0.001]},def:"ob"};return{"3":v,"4":v}})()});
+{const W=(x,y,h)=>[x,h||0,-y];
+ function scB3(c,B){const n=cv.narrow,R=RM+8,gp=R*0.035,hh=R*0.16,cm=V3.cam(c,B,{c:[0,0,0],r:R*1.12,cy:0.55}),top=cm.dep([0,R,0])>cm.dep([0,-R,0])?-1:1;
+  const dee=(s,h)=>{const pts=cm.circUV([s*gp,h,0],[0,0,-1],[s,0,0],R,40,0,PI);return pts.concat([pts[0]])};
+  const wall=(s,front)=>{for(let i=0;i<40;i++){const a0=PI*i/40,a1=PI*(i+1)/40,p=a=>[s*gp+s*R*Math.sin(a),0,-R*Math.cos(a)],m=p((a0+a1)/2),nrm=[m[0]-s*gp,0,m[2]];if(cm.facing(m,nrm)!==front)continue;const A=p(a0),Bq=p(a1);
+    cm.pl([[A[0],-hh,A[2]],[Bq[0],-hh,Bq[2]],[Bq[0],hh,Bq[2]],[A[0],hh,A[2]]],null,0,alpha(CL.mute,.13),true)}};
+  /* bottom plates, back walls */
+  [1,-1].forEach(s=>{cm.pl(dee(s,-hh),CL.mute,1.2,alpha(CL.mute,.12),true);wall(s,false)});
+  /* B lines (downward = 表 → 裏 in the top view) */
+  for(let i=-1;i<=1;i+=2)for(let j=-1;j<=1;j+=2){const x=i*R*0.78,z=-j*R*0.3;cm.ar([x,hh*3.2,z],[x,-hh*3.2,z],alpha(CL.grav,.75),1.6,10)}
+  cm.lab([R*0.78,hh*3.4,R*0.3],"B",CL.grav,txt,{m:1,s:14,b:1,dx:8});
+  /* E in the gap */
+  const dirE=S.n%2?1:-1;for(let j=-2;j<=2;j++)cm.ar([-dirE*gp*2.2,0,-j*R*0.36],[dirE*gp*2.2,0,-j*R*0.36],alpha(CL.acc,.9),2,8);
+  cm.lab([0,hh*1.2,-R*1.04],"電場 "+(dirE>0?"→":"←"),CL.acc,txt,{s:12.5,b:1,al:"center"});
+  /* path in the middle plane */
+  const P=[];let cyy=0;for(let k=0;k<=S.n;k++){const r0=rN(k),sg=k%2?-1:1,am=k<S.n?PI:S.a;for(let a=0;a<=am+1e-6;a+=PI/48)P.push(sg>0?W(r0*Math.sin(a),cyy-r0*Math.cos(a)):W(-r0*Math.sin(a),cyy+r0*Math.cos(a)));
+   const yend=cyy+sg*r0;if(k<S.n){const r1=rN(k+1);cyy=yend+((k+1)%2?-1:1)*r1}}
+  cm.pl(P,alpha(CL.frc,.7),1.8);
+  const p=pos(),X=W(p.x,p.y);
+  if(!S.done){const C=W(0,S.cy);glow(c,"r",CL.acc);cm.ln(C,X,CL.acc,W_("r",1.5),[4,3]);noglow(c);
+   glow(c,"v",CL.frc);cm.ar(X,W(p.x+p.vx*R*0.22,p.y+p.vy*R*0.22),CL.frc,W_("v",3),11);noglow(c);
+   const ux=-p.x,uy=S.cy-p.y,L=Math.hypot(ux,uy)||1;glow(c,"fB",CL.fic);cm.ar(X,W(p.x+ux/L*R*0.16,p.y+uy/L*R*0.16),CL.fic,W_("fB",2.6),10);noglow(c)}
+  cm.ball(X,6.5/cm.k(X),CL.frc);cm.dot(W(0,-rN(0)),3,CL.ink);cm.lab(W(0,-rN(0)),"P",CL.ink,txt,{m:1,s:13,dx:10,dy:10});
+  /* front walls, top plates (light, so the path stays visible) */
+  [1,-1].forEach(s=>{wall(s,true);cm.pl(dee(s,hh),alpha(CL.mute,.8),1.2,alpha(CL.mute,.05),true)});
+  cm.lab([-R*0.62,hh,-R*0.55],"電極",CL.mute,txt,{s:12,al:"center"});cm.lab([R*0.62,hh,-R*0.55],"電極",CL.mute,txt,{s:12,al:"center"});
+  ttl(c,B,"半円型の 2 つの電極と、上から下へ向かう磁場",n?"ドラッグで回転":"ドラッグで回転できます");
+  tnow(c,B,S.done?"電極の外へ出ます":"電極間を通過した回数 n ＝ "+S.n)}
+ const scB2=scB;scB=(c,B)=>V3.act()?scB3(c,B):scB2(c,B);}
+const syncUI0=syncUI;syncUI=function(){syncUI0();V3.sync()};
+/* ==/3D== */
 initUI("1");
 
 }

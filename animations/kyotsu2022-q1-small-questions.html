@@ -6,6 +6,7 @@
 <script src="../config.js"></script>
 <script src="../gate.js"></script>
 <script src="playmode.js"></script>
+<script src="view3d.js"></script>
 <title>小問集合：逆位相の水面波の干渉・凸レンズの実像・円板のつり合い・気体の内部エネルギー・平行電流の力</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
@@ -519,6 +520,55 @@ function readout(){const q=st.q;$("#rnote").textContent="";
  if(q==="4"){const y=cyc4();return[["いまの過程",["A → B（定積）","B → C（断熱）","C → A（定圧）"][y.seg]],["U_A",nf(1.5,2)+" p₀V₀"],["U_B",nf(1.5*y.pb,2)+" p₀V₀"],["U_C",nf(1.5*y.VC,2)+" p₀V₀"]]}
  return[["導線 2 の位置の磁場",fx(2e-7*st.I1/st.rr,2)+" T","向き (c)"],["長さ 1 m あたりの力",fx(2e-7*st.I1*st.I2/st.rr,2)+" N","向き (d)（引きあう）"]]}
 PMODE.onChange(()=>syncUI());
+/* ==3D== */
+/* 問1：水面の高さ、問2：凸レンズ、問5：平行電流 を 3D で */
+const V3=View3D({cv,CL,q:()=>st.q,qs:{
+ "1":{views:{ob:["ななめから",-0.35,0.62],low:["低い角度から",-0.2,0.25],top:["真上から",0,1.52]},def:"ob"},
+ "2":{views:{ob:["ななめから",-0.5,0.28],side:["横から",0,0.001],scr:["レンズ側からスクリーンを見る",-PI/2+0.001,0.001,1.35]},def:"ob"},
+ "5":{views:{ob:["ななめから",-0.45,0.35],front:["正面（上から見た図）",0,0.001],side:["横から",-PI/2,0.2]},def:"ob"}}});
+{const SUB=n=>n?"ドラッグで回転":"ドラッグで回転できます";
+ /* 問1：水面（xy 平面 → 水平面。図の上 → 奥） */
+ function sc1_3(c,B){const n=cv.narrow,cm=V3.cam(c,B,{c:[0,0,-0.4],r:4.3,cy:0.6}),w=2*PI*S.t*0.8,h=st.sd/2,ff=(x,z)=>{const y=-z,r1=Math.hypot(x+h,y),r2=Math.hypot(x-h,y);return(Math.sin(2*PI*r1-w)-Math.sin(2*PI*r2-w))/2};
+  cm.surf(ff,-4.0,4.0,-2.6,3.8,{N:n?44:66,M:n?36:52,hs:0.32,pos:CL.acc,neg:CL.frc,bg:CL.bg});
+  const P=[st.px,0.02,-st.py],S1=[-h,0,0],S2=[h,0,0],up=0.55;
+  glow(c,"l1",CL.acc);cm.ln([S1[0],up,0],[P[0],up,P[2]],CL.acc,W_("l1",2.4));noglow(c);glow(c,"l2",CL.frc);cm.ln([S2[0],up,0],[P[0],up,P[2]],CL.frc,W_("l2",2.4));noglow(c);
+  [[S1,"S₁"],[S2,"S₂"]].forEach(([p,l])=>{cm.ln(p,[p[0],up,p[2]],CL.ink,2);cm.ball([p[0],up,p[2]],0.13,CL.ink);cm.lab([p[0],up,p[2]],l,CL.ink,txt,{m:1,s:14,b:1,dy:-18,al:"center"})});
+  cm.ln([P[0],ff(P[0],P[2])*0.32,P[2]],[P[0],up,P[2]],CL.fr,1.6,[3,3]);cm.ball([P[0],up,P[2]],0.12,CL.fr);cm.lab([P[0],up,P[2]],"P",CL.fr,txt,{m:1,s:14,b:1,dx:12,dy:-6});
+  ttl(c,B,"逆位相で振動する 2 つの小球から広がる水面波",n?"青が山、赤が谷。ドラッグで回転":"青が山、赤が谷（高さを立体で表示）。ドラッグで回転できます");
+  tnow(c,B,"|l₁ − l₂| ＝ "+nf(Math.abs(Math.hypot(st.px+h,st.py)-Math.hypot(st.px-h,st.py)),2)+" λ")}
+ /* 問2：凸レンズ（光軸 = x、レンズの面 = yz 面、z は図の手前 = 観測者から見て右） */
+ const shape=(h,dir)=>{const w=0.08,hb=h*0.82;return{body:[[-w,0],[w,0],[w,hb],[2*w,hb],[0,h],[-2*w,hb],[-w,hb]],side:[[0,h*0.55],[dir*0.46,h*0.55]]}};
+ function sc2_3(c,B){const n=cv.narrow,l=L2(),a=l.a,b=l.b,m=l.m,h=0.73,R=1.5,bk=st.blk>0.5,cm=V3.cam(c,B,{c:[(b-a)/2,0,0],r:Math.max(2.2,(a+b)/2*0.95),cy:0.55}),sh=Math.max(1.5,h*m*1.25);
+  const onX=(x,uv)=>[x,uv[1],uv[0]],img=uv=>[-m*uv[0],-m*uv[1]];
+  cm.ln([-a-0.6,0,0],[b+0.6,0,0],alpha(CL.mute,.7),1.2,[6,4]);[-1,1].forEach(s=>{cm.dot([s,0,0],3.5,CL.ink);cm.lab([s,0,0],s<0?"F":"F′",CL.ink,txt,{m:1,s:13,dy:16,al:"center"})});
+  const src=shape(h,1),tips=[[[0,h],CL.fr],[[0.46,h*0.55],CL.fic]],far=cm.dep([b,0,0])>cm.dep([-a,0,0]);
+  const drawScreen=()=>{cm.pl([[b,-sh,-sh*0.8],[b,-sh,sh*0.8],[b,sh,sh*0.8],[b,sh,-sh*0.8]],CL.ink,2,alpha(CL.mute,.18),true);cm.lab([b,-sh,0],"スクリーン",CL.ink,txt,{s:12,dy:16,al:"center"});
+   const al=bk?0.5:1;c.globalAlpha=al;glow(c,"img",CL.fr);cm.pl(src.body.map(p=>onX(b-0.01,img(p))),CL.fr,2,alpha(CL.fr,.25),true);cm.ar(onX(b-0.01,img(src.side[0])),onX(b-0.01,img(src.side[1])),CL.fic,2.2,9);noglow(c);c.globalAlpha=1};
+  const drawSrc=()=>{cm.pl(src.body.map(p=>onX(-a,p)),CL.ink,2,alpha(CL.ink,.18),true);cm.ar(onX(-a,src.side[0]),onX(-a,src.side[1]),CL.fic,2.2,9);cm.lab([-a,-0.1,0],"光源",CL.ink,txt,{s:12,dy:14,al:"center"})};
+  const drawLens=()=>{cm.pl(cm.circ([0,0,0],[1,0,0],R,56),CL.acc,2,alpha(CL.acc,.12),true);cm.lab([0,R,0],"凸レンズ",CL.acc,txt,{s:12.5,b:1,dy:-12,al:"center"});
+   if(bk){cm.pl([[-0.12,0,-R*1.08],[-0.12,0,R*1.08],[-0.12,R*1.08,R*1.08],[-0.12,R*1.08,-R*1.08]],CL.ink,1.5,alpha(CL.ink,.82),true);cm.lab([-0.12,R*1.08,-R],"板",CL.ink,txt,{s:12,dx:-8,al:"right"})}};
+  const rays=()=>{const LP=[[0,0]];for(let i=0;i<8;i++){const t=2*PI*(i+0.5)/8;LP.push([0.82*R*Math.cos(t),0.82*R*Math.sin(t)])}
+   tips.forEach(([uv,col],k)=>{const s0=onX(-a,uv),s1=onX(b,img(uv));LP.forEach(([z,y])=>{const L=[0,y,z],blocked=bk&&y>0;cm.ln(s0,L,blocked?alpha(CL.mute,.45):alpha(col,.75),1.2);if(!blocked){cm.ln(L,s1,alpha(col,.75),1.2);
+    const u=((S.t*0.45+k*0.5+(z+y)*0.07)%1+1)%1,d1=Math.hypot(a,y-uv[1],z-uv[0]),d2=Math.hypot(b,s1[1]-y,s1[2]-z),s=u*(d1+d2),p=s<d1?[s0[0]+(L[0]-s0[0])*s/d1,s0[1]+(L[1]-s0[1])*s/d1,s0[2]+(L[2]-s0[2])*s/d1]:[L[0]+(s1[0]-L[0])*(s-d1)/d2,L[1]+(s1[1]-L[1])*(s-d1)/d2,L[2]+(s1[2]-L[2])*(s-d1)/d2];cm.dot(p,2.4,col)}})})};
+  const Ls=[[[-a,0,0],drawSrc],[[0,0,0],drawLens],[[b,0,0],drawScreen]];Ls.sort((A,Bq)=>cm.dep(Bq[0])-cm.dep(A[0]));
+  /* rays sit between the layers: draw after the farthest layer, before the nearer ones */
+  Ls[0][1]();rays();Ls[1][1]();Ls[2][1]();
+  ttl(c,B,bk?"板でレンズの上半分をさえぎる":"凸レンズで、スクリーンに光源の実像ができる",SUB(n));tnow(c,B,"倍率 b/a ＝ "+nf(m,2))}
+ /* 問5：平行電流（図の右 = y 軸、図の下 = x 軸、手前 = z 軸） */
+ function sc5_3(c,B){const n=cv.narrow,r=st.rr,x1=-r/2,x2=r/2,Lz=1.7,cm=V3.cam(c,B,{c:[0,0,0],r:1.5+r/2,cy:0.55});
+  const items=[];for(let k=1;k<=5;k++){const rad=k*0.32;(k<=2?[-1.1,0,1.1]:[0]).forEach(z=>{items.push([[x1,0,z-0.001*k],()=>{cm.pl(cm.circUV([x1,0,z],[1,0,0],[0,1,0],rad,60),alpha(CL.acc,z?0.3:0.5),1.3);
+   for(let j=0;j<4;j++){const th=S.t*0.6/k*st.I1+j*PI/2,p=[x1+rad*Math.cos(th),rad*Math.sin(th),z];cm.ar(p,[p[0]-0.13*Math.sin(th),p[1]+0.13*Math.cos(th),z],alpha(CL.acc,z?0.45:0.8),1.6,8)}}])})}
+  [[x1,"導線 1"],[x2,"導線 2"]].forEach(([x,lab],i)=>items.push([[x,0,0],()=>{cm.ln([x,0,-Lz],[x,0,Lz],CL.ink,4.2);cm.ar([x,0,Lz*0.4],[x,0,Lz*0.95],CL.ink,2.4,11);cm.lab([x,0,-Lz],lab,CL.ink,txt,{s:12.5,dy:16,al:"center"});cm.lab([x,0,Lz],"I_"+(i+1),CL.ink,txt,{m:1,s:14,dx:10,dy:-8})}]));
+  cm.sort(items);
+  const Bv=st.I1/r,Fv=st.I1*st.I2/r;glow(c,"B",CL.acc);cm.ar([x2,0.1,0],[x2,0.1+0.19*Bv,0],CL.acc,W_("B",3.4),12);noglow(c);cm.lab([x2,0.1+0.19*Bv,0],"B",CL.acc,txt,{m:1,s:14,b:1,dx:10});
+  glow(c,"F",CL.frc);cm.ar([x2-0.1,0,0],[x2-0.1-0.09*Fv,0,0],CL.frc,W_("F",3.4),12);noglow(c);cm.lab([x2-0.1-0.09*Fv,0,0],"F",CL.frc,txt,{m:1,s:14,b:1,dy:-14});
+  [["(a)",0,-1],["(b)",1,0],["(c)",0,1],["(d)",-1,0]].forEach(([l,dx,dy])=>cm.lab([x2+dx*0.4,dy*0.4,0],l,CL.mute,txt,{m:1,s:12.5,al:"center"}));
+  const o=[x1-1.5,1.5,-0.6];cm.ar(o,[o[0]+0.4,o[1],o[2]],CL.ink,1.6,8);cm.ar(o,[o[0],o[1]-0.4,o[2]],CL.ink,1.6,8);cm.ar(o,[o[0],o[1],o[2]+0.4],CL.ink,1.6,8);
+  cm.lab([o[0]+0.46,o[1],o[2]],"y",CL.ink,txt,{m:1,s:14});cm.lab([o[0],o[1]-0.5,o[2]],"x",CL.ink,txt,{m:1,s:14,al:"center"});cm.lab([o[0],o[1],o[2]+0.5],"z",CL.ink,txt,{m:1,s:14,al:"center"});
+  ttl(c,B,"平行な 2 本の導線（電流は z 軸の正の向き）",SUB(n))}
+ const s1=sc1,s2=sc2,s5=sc5;sc1=(c,B)=>V3.act()?sc1_3(c,B):s1(c,B);sc2=(c,B)=>V3.act()?sc2_3(c,B):s2(c,B);sc5=(c,B)=>V3.act()?sc5_3(c,B):s5(c,B);}
+const syncUI0=syncUI;syncUI=function(){syncUI0();V3.sync()};
+/* ==/3D== */
 initUI("1");
 
 }

@@ -6,6 +6,7 @@
 <script src="../config.js"></script>
 <script src="../gate.js"></script>
 <script src="playmode.js"></script>
+<script src="view3d.js"></script>
 <title>水面波のドップラー効果と、ヤングの実験・ニュートンリング</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
@@ -460,6 +461,37 @@ function readout(){const q=st.q;$("#rnote").textContent="";
  if(q==="3")return[["光の波長",st.nm+" nm"],["スリットの間隔",nf(st.dd,2)+" 倍"],["明線の間隔",nf(dx3(),2)+" 倍"]];
  return[["液体の屈折率 n′",nf(st.np,2)],["最も内側の明環の半径",nf(Math.sqrt(st.nl/600/st.np),2)+" 倍（空気・600 nm を 1）"]]}
 PMODE.onChange(()=>syncUI());
+/* ==3D== */
+/* 問3：ヤングの実験、問4：ニュートンリング を 3D で */
+const V3=View3D({cv,CL,q:()=>st.q,qs:{"3":{views:{ob:["ななめから",-0.75,0.42],top:["上から（図と同じ）",0,1.52],scr:["スクリーンの正面から",-PI/2+0.001,0.05,1.2]},def:"ob"},
+ "4":{views:{ob:["ななめ上から",-0.4,0.62],side:["横から",0,0.02],top:["真上から",0,1.52]},def:"ob"}}});
+{const s0={sc3,sc4};
+ function sc3_3(c,B){const n=cv.narrow,col=wavelengthRGB(st.nm),d=0.26*st.dd,L=4.0,lam=0.12*st.nm/500,Dx=L*lam/(2*d),Hs=1.2,Zs=1.6,x0=-0.6,cm=V3.cam(c,B,{c:[1.6,0,0],r:2.6,cy:0.55});
+  const plate=(x,holes,lab)=>{const zs=[-Zs].concat(...holes.map(z=>[z-0.035,z+0.035]),[Zs]);for(let i=0;i<zs.length;i+=2)cm.pl([[x,-Hs,zs[i]],[x,-Hs,zs[i+1]],[x,Hs,zs[i+1]],[x,Hs,zs[i]]],alpha(CL.ink,.6),1,alpha(CL.ink,.55),true);cm.lab([x,Hs,-Zs],lab,CL.ink,txt,{m:1,s:12,dy:-10,al:"center"})};
+  const screen=()=>{const N=90;for(let i=0;i<N;i++){const z0=-Zs+2*Zs*i/N,z1=z0+2*Zs/N,zm=(z0+z1)/2,I=Math.cos(PI*zm/Dx)**2;cm.pl([[L,-Hs,z0],[L,-Hs,z1],[L,Hs,z1],[L,Hs,z0]],null,0,alpha(col,0.08+0.9*I),true)}
+   cm.pl([[L,-Hs,-Zs],[L,-Hs,Zs],[L,Hs,Zs],[L,Hs,-Zs]],CL.ink,1.6);cm.lab([L,Hs,0],"スクリーン",CL.ink,txt,{s:12,dy:-10,al:"center"})};
+  const waves=()=>{const ph=((S.ph*0.4)%lam+lam)%lam;c.save();[-d,d].forEach(z=>{for(let r=ph;r<L+0.2;r+=lam){const pts=[];for(let i=0;i<=24;i++){const a=-1.2+2.4*i/24,x=r*Math.cos(a),zz=z+r*Math.sin(a);if(x<=L&&Math.abs(zz)<=Zs)pts.push([x,0,zz])}cm.pl(pts,alpha(col,0.5*(1-r/(L+0.4))),1.2)}});c.restore()};
+  const L3=[[[x0,0,0],()=>plate(x0,[0],"S₀")],[[0,0,0],()=>plate(0,[-d,d],"S₁, S₂")],[[L,0,0],screen]];L3.sort((a,b)=>cm.dep(b[0])-cm.dep(a[0]));
+  L3.forEach(([p,f],i)=>{f();if(i===0)waves()});
+  glow(c,"dx",CL.frc);cm.ln([L,-Hs-0.12,0],[L,-Hs-0.12,Dx],CL.frc,W_("dx",2));noglow(c);cm.lab([L,-Hs-0.12,Dx/2],"Δx",CL.frc,txt,{m:1,s:13,dy:14,al:"center"});
+  ttl(c,B,"ヤングの実験：スリットは細長い → しまも細長い",n?"ドラッグで回転":"光の波長と、スリットの間隔 d を変えられる。ドラッグで回転できます")}
+ function sc4_3(c,B){const n=cv.narrow,col=wavelengthRGB(st.nl),K=1.0,Rg=1.9,Rc=5.0,hl=0.55,cm=V3.cam(c,B,{c:[0,0.1,0],r:2.1,cy:0.56});
+  /* glass plate */
+  cm.box([0,-0.14,0],[Rg,0.14,Rg*0.8],CL.acc,0.25,alpha(CL.ink,.5),1);
+  /* rings on the top surface */
+  const NR=cv.narrow?30:46;for(let i=0;i<NR;i++){const r=(i+0.5)/NR*Rg*0.98,I=Math.sin(PI*(r/K)**2*st.np*600/st.nl)**2;if(I<0.06)continue;cm.pl(cm.circUV([0,0.002,0],[1,0,0],[0,0,1],r,64),alpha(col,I*0.85),Rg/NR*cm.k([0,0,0])*1.05)}
+  if(st.np>1.001)cm.pl(cm.circUV([0,0.004,0],[1,0,0],[0,0,1],Rg*0.95,64),null,0,alpha(CL.fr,.12+0.2*(st.np-1)/0.6),true);
+  /* plano-convex lens (curvature exaggerated): bottom = sphere cap touching the plate at the centre */
+  const sag=r=>Rc-Math.sqrt(Rc*Rc-r*r),Rl=1.6,top=sag(Rl)+hl,cap=[];for(let i=0;i<=40;i++){const a=2*PI*i/40;cap.push([Rl*Math.cos(a),top,Rl*Math.sin(a)])}
+  for(let k=0;k<=8;k++){const r=Rl*k/8;cm.pl(cm.circUV([0,sag(r)+0.003,0],[1,0,0],[0,0,1],r,48),alpha(CL.mute,.35),1)}
+  for(let i=0;i<16;i++){const a=2*PI*i/16,pts=[];for(let k=0;k<=12;k++){const r=Rl*k/12;pts.push([r*Math.cos(a),sag(r),r*Math.sin(a)])}pts.push([Rl*Math.cos(a),top,Rl*Math.sin(a)]);cm.pl(pts,alpha(CL.mute,.35),1)}
+  cm.pl(cap,CL.ink,1.4,alpha(CL.mute,.16),true);cm.lab([0,top,-Rl],"平凸レンズ（曲がり方は大きくかいた）",CL.ink,txt,{s:11.5,dy:-12,al:"center"});cm.lab([Rg,-0.28,Rg*0.8],"平面ガラス",CL.ink,txt,{s:11.5,dy:14,al:"right"});
+  const r0=r4(0)*K;glow(c,"rr",CL.frc);cm.pl(cm.circUV([0,0.006,0],[1,0,0],[0,0,1],r0,64),CL.frc,W_("rr",2));noglow(c);
+  [-0.5,0.5].forEach(z=>cm.ar([r0,top+0.9,z*0.2],[r0,sag(r0)+0.02,z*0.2],col,2,10));
+  ttl(c,B,"平凸レンズと平面ガラス：上から見ると同心円のしま",n?"ドラッグで回転":"すき間を屈折率 n′ の液体で満たす。ドラッグで回転できます")}
+ sc3=(c,B)=>V3.act()?sc3_3(c,B):s0.sc3(c,B);sc4=(c,B)=>V3.act()?sc4_3(c,B):s0.sc4(c,B);}
+const syncUI0=syncUI;syncUI=function(){syncUI0();V3.sync()};
+/* ==/3D== */
 initUI("1");
 
 }

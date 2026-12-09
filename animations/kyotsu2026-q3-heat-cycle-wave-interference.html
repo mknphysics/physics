@@ -6,6 +6,7 @@
 <script src="../config.js"></script>
 <script src="../gate.js"></script>
 <script src="playmode.js"></script>
+<script src="view3d.js"></script>
 <title>熱サイクルの熱量・仕事・熱効率と、円形波と平面波の干渉</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
@@ -498,6 +499,34 @@ function readout(){const q=st.q;$("#rnote").textContent="";
  if(q==="5")return[["強めあう点の間隔",nf(0.5,1)+" λ"],["0.2λ〜10.8λ の数",nf(21,0)]];
  const tau=cl(S.t/2);return[["時刻",nf(tau,2)+" T"],["r",nf(1.75+tau,2)+" λ"],["X",nf(1.25-tau,2)+" λ"]]}
 PMODE.onChange(()=>syncUI());
+/* ==3D== */
+/* 問4・5・6：円形波と平面波の重なりを、水面の高さで 3D に（長さの単位は λ） */
+const V3=View3D({cv,CL,q:()=>st.q,qs:{"4":{views:{ob:["ななめから",-0.25,0.62],low:["低い角度から",-0.35,0.3],top:["真上から（図と同じ）",0,1.52]},def:"ob"},"5":{views:{ob:["ななめから",-0.25,0.62],ax:["x 軸にそって",-1.25,0.32],top:["真上から（図と同じ）",0,1.52]},def:"ob"},"6":{views:{ob:["ななめから",-0.4,0.7],low:["低い角度から",-0.3,0.32],top:["真上から（図と同じ）",0,1.52]},def:"ob"}}});
+{const s0={sc4,sc5,sc6};
+ const W=(x,y,h)=>[x,h||0,-y],HS=0.32,hz=(x,y,tau)=>{const r=Math.hypot(x,y);return 0.5*(Math.cos(2*PI*(r-0.75-tau))+(x<=LL?Math.cos(2*PI*(x-0.25+tau)):0))};
+ function water(cm,tau,x0,x1,y0,y1,spl){cm.surf((x,z)=>hz(x,-z,tau),x0,x1,-y1,-y0,{N:Math.round((x1-x0)*spl),M:Math.round((y1-y0)*spl),hs:HS,pos:CL.acc,neg:CL.frc,bg:CL.bg})}
+ function wall(cm,y0,y1){cm.box([LL+0.08,HS*0.6,-(y0+y1)/2],[0.08,HS*1.6,(y1-y0)/2],CL.ink,0.75,CL.ink,1);cm.lab(W(LL+0.1,y1,HS*2.2),"L",CL.ink,txt,{m:1,s:13,dy:-6,al:"center"})}
+ function O3(cm){cm.ln(W(0,0,0),W(0,0,HS*2.4),CL.ink,1.6);cm.ball(W(0,0,HS*2.4),0.12,CL.ink);cm.lab(W(0,0,HS*2.4),"O",CL.ink,txt,{m:1,s:13,dy:-12,al:"center"})}
+ function cross3(cm,tau,x0,y0,y1,rad){for(let k=0;k<20;k++)for(let j=-6;j<16;j++){const x=j+0.25-tau,r=k+0.75+tau;if(x>LL||x<x0||Math.abs(x)>r)continue;const y=Math.sqrt(r*r-x*x);[y,-y].forEach(yy=>{if(yy>=y0&&yy<=y1)cm.ball(W(x,yy,HS),rad,CL.ok)})}}
+ function sc4_3(c,B){const n=cv.narrow,tau=(S.t*0.35)%1,x0=n?-1.5:-2.5,cm=V3.cam(c,B,{c:[(x0+LL)/2,0,0],r:n?7:6,fh:n?0.8:0.9,cy:0.56});
+  water(cm,tau,x0,LL,-3,3,n?4.2:5);wall(cm,-3,3);O3(cm);cross3(cm,tau,x0,-3,3,0.09);
+  const P=[st.PX,st.PY];glow(c,"r",CL.acc);cm.ln(W(0,0,HS*1.2),W(P[0],P[1],HS*1.2),CL.acc,W_("r",2.6));noglow(c);glow(c,"dL",CL.frc);cm.pl([W(LL,P[1],HS*1.2),W(P[0],P[1],HS*1.2)],CL.frc,W_("dL",2.4),null,false,[6,4]);noglow(c);
+  cm.ln(W(P[0],P[1],hz(P[0],P[1],tau)*HS),W(P[0],P[1],HS*2.4),CL.fr,1.4);cm.ball(W(P[0],P[1],HS*2.4),0.13,CL.fr);cm.lab(W(P[0],P[1],HS*2.4),"P",CL.fr,txt,{m:1,s:14,b:1,dy:-12,al:"center"});
+  ttlb(c,B,"水面の高さ（赤：山，青：谷）",n?"ドラッグで回転":"緑の点：2 つの波の山が重なる点。ドラッグで回転できます")}
+ function sc5_3(c,B){const n=cv.narrow,tau=(S.t*0.35)%1,x0=n?-1.5:-2.5,cm=V3.cam(c,B,{c:[(x0+LL)/2,0,0],r:n?7:6,fh:n?0.8:0.9,cy:0.56});
+  water(cm,tau,x0,LL,-3,3,n?4.2:5);wall(cm,-3,3);O3(cm);
+  for(let m=-10;m<=10;m++){const x=(LL-m)/2;cm.ln(W(x,0,-HS*1.1),W(x,0,HS*1.1),alpha(CL.ok,.9),1.6);cm.ball(W(x,0,HS*1.1),0.1,CL.ok)}
+  ttlb(c,B,"L ＝ 11λ のとき、x 軸上で強めあう点",n?"ドラッグで回転":"x 軸上では定常波（緑の棒：腹）。ドラッグで回転できます")}
+ function sc6_3(c,B){const n=cv.narrow,tau=cl(S.t/2),cm=V3.cam(c,B,{c:[1.2,0,-1.8],r:3.5,cy:0.58});
+  water(cm,tau,-1.6,4.4,-0.6,4.4,n?7:8);O3(cm);
+  const pts=[];for(let i=0;i<=60;i++){const y=3*i/60,x=(9-y*y)/6;pts.push(W(x,y,HS*1.02))}glow(c,"QQ",CL.ok);cm.pl(pts,CL.ok,W_("QQ",3));noglow(c);
+  Object.entries(P6).forEach(([l,[x,y]])=>{cm.ln(W(x,y,0),W(x,y,HS*1.6),CL.ink,1.2);cm.dot(W(x,y,HS*1.6),5,CL.bg,CL.ink);cm.lab(W(x,y,HS*1.6),l,CL.ink,txt,{s:13,b:1,dy:-10,al:"center"})});
+  const qy=Math.sqrt(1.75**2-1.5625);cm.lab(W(1.25,qy,HS*1.02),"Q",CL.ink,txt,{m:1,s:13,b:1,dy:14,al:"center"});
+  const r=1.75+tau,x=1.25-tau,y=Math.sqrt(Math.max(0,r*r-x*x));glow(c,"QQ",CL.fr);cm.ball(W(x,y,HS*1.05),0.13,CL.fr);noglow(c);
+  ttlb(c,B,"点 Q にできた山の頂点のゆくえ（1 周期の間）",n?"ドラッグで回転":"山の頂点（赤い玉）は緑の線にそって動く。ドラッグで回転できます");tnow(c,B,"t ＝ "+nf(tau,2)+" T")}
+ sc4=(c,B)=>V3.act()?sc4_3(c,B):s0.sc4(c,B);sc5=(c,B)=>V3.act()?sc5_3(c,B):s0.sc5(c,B);sc6=(c,B)=>V3.act()?sc6_3(c,B):s0.sc6(c,B);}
+const syncUI0=syncUI;syncUI=function(){syncUI0();V3.sync()};
+/* ==/3D== */
 initUI("1");
 
 }

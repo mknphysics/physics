@@ -6,6 +6,7 @@
 <script src="../config.js"></script>
 <script src="../gate.js"></script>
 <script src="playmode.js"></script>
+<script src="view3d.js"></script>
 <title>レールの上を動く導体棒：コンデンサーの充電とエネルギー、放電で動き出す導体棒、コイルの自己誘導</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
@@ -489,6 +490,23 @@ function readout(){const q=st.q;$("#rnote").textContent="";
  if(q==="4")return[["コンデンサーの電圧",nf(S.Q/st.tau,3)+" V₁"],["棒の速さ",nf(S.v,3)]];
  return[["S を閉じてから",nf(tt(),2)+" s"],["電流",nf(coI(),3)+" × V₂/R"],["コイルの起電力",nf(coE(),3)+" V₂"]]}
 PMODE.onChange(()=>syncUI());
+/* ==3D== */
+/* 全設問：レールと導体棒の回路を水平な台の上に置いて 3D で（B は鉛直上向き） */
+const V3=View3D({cv,CL,q:()=>st.q,qs:(()=>{const v={views:{ob:["ななめから",-0.3,0.72],top:["真上から（図と同じ）",0,1.52],low:["低い角度から",-0.5,0.32]},def:"ob"},o={};"1234567".split("").forEach(k=>o[k]=v);return o})()});
+{const circ2=circuit;circuit=function(c,B,o){if(!V3.act())return circ2(c,B,o);
+  const n=cv.narrow,s=0.01,u0=B.x+B.w/2,v0=B.y+B.h*0.55,W=(u,v,h)=>[(u-u0)*s,h||0,(v-v0)*s],cm=V3.cam(c,B,{c:[0,0,0],r:B.w*s*0.44,d:30,cy:0.56});
+  const xl=B.x+(n?60:70),yt=B.y+(n?110:120),yb=B.y+B.h-(n?60:70),xr=B.x+B.w-10,xrod=xl+70+(xr-xl-110)*o.rod;
+  cm.pl([W(B.x+20,yt-50),W(B.x+B.w-20,yt-50),W(B.x+B.w-20,yb+40),W(B.x+20,yb+40)],alpha(CL.mute,.5),1,alpha(CL.mute,.07),true);
+  cm.flat(()=>circ2(c,B,Object.assign({},o,{vel:0,F:null})),(u,v)=>W(u,v),u0,v0);
+  const H=0.85,pts=[];for(let i=0;i<3;i++)for(let j=0;j<2;j++)pts.push([xl+90+i*((xr-xl-140)/2),yt+(yb-yt)*(0.3+0.4*j)]);
+  const items=pts.map(([x,y])=>[W(x,y),()=>cm.ar(W(x,y,0),W(x,y,H),alpha(CL.ok,.6),1.5,9)]);
+  items.push([W(xrod,(yt+yb)/2),()=>{cm.box(W(xrod,(yt+yb)/2,0.03),[0.035,0.03,(yb-yt+28)*s/2],CL.mute,0.95,CL.ink,1);
+   if(o.vel){cm.ar(W(xrod,yt-34,0.08),W(xrod+Math.max(14,o.vel),yt-34,0.08),CL.fr,2.4,10);cm.lab(W(xrod+Math.max(14,o.vel),yt-34,0.08),"v",CL.fr,txt,{m:1,s:14,dx:9})}
+   if(o.F!=null){const L=8+60*o.F,y=(yt+yb)/2;glow(c,"F",CL.frc);cm.ar(W(xrod,y,0.1),W(xrod+L,y,0.1),CL.frc,W_("F",2.8),11);noglow(c);cm.lab(W(xrod+L,y,0.1),"F",CL.frc,txt,{m:1,s:14,dx:8,dy:-12})}}]);
+  cm.sort(items);cm.lab(W(pts[0][0],pts[0][1],H),"B（鉛直上向き）",CL.ok,txt,{m:1,s:12.5,b:1,dy:-12,al:"center"});
+};}
+const syncUI0=syncUI;syncUI=function(){syncUI0();V3.sync()};
+/* ==/3D== */
 initUI("1");
 
 }

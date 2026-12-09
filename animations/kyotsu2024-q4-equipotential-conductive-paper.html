@@ -6,6 +6,7 @@
 <script src="../config.js"></script>
 <script src="../gate.js"></script>
 <script src="playmode.js"></script>
+<script src="view3d.js"></script>
 <title>2 つの点電荷の等電位線と、導体紙の電位の測定から抵抗率を求める</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
@@ -495,6 +496,26 @@ function readout(){const q=st.q;$("#rnote").textContent="";
  if(q==="4"){const s=6.788e-3+3*1.165e-7*st.x0**2;return[["x",st.x0+" mm"],["V",nf(fitV(st.x0),3)+" mV"],["E（傾き）",nf(s*1000,2)+"×10⁻³ V/m"]]}
  const Sx=0.15*st.th*1e-3;return[["S",sci(Sx,2)+" m²"],["I",nf(st.I,2)+" μA"],["ρ ＝ SE/I",sci(Sx*6.788e-3/(st.I*1e-6),2)+" Ω·m"]]}
 PMODE.onChange(()=>syncUI());
+/* ==3D== */
+/* 問1・問2：電位を高さにした「山と谷」を 3D で（等電位線 = 等高線） */
+const V3=View3D({cv,CL,q:()=>st.q,qs:(()=>{const v={views:{ob:["ななめから",-0.45,0.55],top:["真上から（図と同じ）",0,1.52],side:["真横から",0,0.02]},def:"ob"};return{"1":v,"2":v}})()});
+{let CT=null,CTk="";const VS=3,HS=1.1,hv=(x,z)=>Math.max(-1,Math.min(1,pcV(x,-z)/VS));
+ function contours(){const k=st.a+"|"+st.dv;if(CTk===k)return CT;CTk=k;CT=[];const x0=PX[0],x1=PX[1],y0=PY[0],y1=PY[1],N=110,M=Math.round(N*(y1-y0)/(x1-x0)),dx=(x1-x0)/N,dy=(y1-y0)/M,G=[];
+  for(let j=0;j<=M;j++){const r=[];for(let i=0;i<=N;i++)r.push(pcV(x0+i*dx,y0+j*dy));G.push(r)}
+  for(let kk=-14;kk<=14;kk++){const L=kk===0?1e-6:kk*st.dv;if(Math.abs(L)>VS)continue;const segs=[];for(let j=0;j<M;j++)for(let i=0;i<N;i++){const a=G[j][i],b=G[j][i+1],e=G[j+1][i+1],d=G[j+1][i],p=[];
+    const ed=(v1,v2,ax,ay,bx2,by)=>{if((v1-L)*(v2-L)<0){const u=(L-v1)/(v2-v1);p.push([ax+(bx2-ax)*u,ay+(by-ay)*u])}};const X0=x0+i*dx,Y0=y0+j*dy;
+    ed(a,b,X0,Y0,X0+dx,Y0);ed(b,e,X0+dx,Y0,X0+dx,Y0+dy);ed(e,d,X0+dx,Y0+dy,X0,Y0+dy);ed(d,a,X0,Y0+dy,X0,Y0);if(p.length>=2)segs.push([p[0],p[1]]);if(p.length===4)segs.push([p[2],p[3]])}
+   CT.push([kk,L,segs])}return CT}
+ function sc3d(c,B){if(!PC||PC.F.tag!=="pc"+st.a)pcGrid();const n=cv.narrow,q2=st.q==="2",cm=V3.cam(c,B,{c:[0,0,0],r:Math.max(PX[1],PY[1])*0.9,cy:0.56}),a=st.a/2;
+  cm.surf(hv,PX[0],PX[1],-PY[1],-PY[0],{N:n?44:72,M:n?34:56,hs:HS,pos:CL.frc,neg:CL.acc,bg:CL.bg});
+  glow(c,"eq",CL.acc);contours().forEach(([kk,L,segs])=>{const h=Math.max(-1,Math.min(1,L/VS))*HS+0.01;c.beginPath();c.strokeStyle=kk===0?CL.ink:alpha(CL.ink,.55);c.lineWidth=W_("eq",kk===0?1.8:1);
+   for(const[p,qq]of segs){const A=cm.P([p[0],h,-p[1]]),Bq=cm.P([qq[0],h,-qq[1]]);c.moveTo(A[0],A[1]);c.lineTo(Bq[0],Bq[1])}c.stroke()});noglow(c);
+  if(q2){glow(c,"el",CL.frc);PC.L.forEach(p=>{const pts=p.filter(([x,y])=>x>=PX[0]&&x<=PX[1]&&y>=PY[0]&&y<=PY[1]).map(([x,y])=>[x,hv(x,-y)*HS+0.02,-y]);cm.pl(pts,alpha(CL.ink,.9),W_("el",1.5))});noglow(c)}
+  [[a,"＋",CL.frc],[-a,"−",CL.acc]].forEach(([x,s,col])=>{const top=[x,(s==="＋"?1:-1)*HS,0];cm.ball(top,0.12,col);const P=cm.P(top);txt(c,s,P[0],P[1]+1,"#fff",{s:12,b:1,al:"center"})});
+  ttl(c,B,q2?"電位の山と谷（黒い線：電気力線）":"電位を高さで表した図（線：等電位線）",n?"ドラッグで回転":(q2?"電気力線は山から谷へ、いちばん急な向きに下る。":"等電位線は、同じ高さを結んだ等高線。")+"ドラッグで回転できます")}
+ const o={sc1,sc2};sc1=(c,B)=>V3.act()?sc3d(c,B):o.sc1(c,B);sc2=(c,B)=>V3.act()?sc3d(c,B):o.sc2(c,B);}
+const syncUI0=syncUI;syncUI=function(){syncUI0();V3.sync()};
+/* ==/3D== */
 initUI("1");
 
 }

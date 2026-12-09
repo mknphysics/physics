@@ -6,6 +6,7 @@
 <script src="../config.js"></script>
 <script src="../gate.js"></script>
 <script src="playmode.js"></script>
+<script src="view3d.js"></script>
 <title>小問集合：棒のつり合い・2 本の電流の磁力線・クインケ管・気体の状態変化・平面内の衝突</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
@@ -520,6 +521,33 @@ function readout(){const q=st.q;$("#rnote").textContent="";
  if(q==="4"){const s=st4();return[["いまの過程",s.ph?"定圧変化":"等温変化"],["体積",nf(s.V,2)+" V₀"],["圧力",nf(s.T/s.V,2)+" p₀"],["絶対温度",nf(s.T,2)+" T₀"],["内部エネルギー",nf(s.T,2)+" U₀"]]}
  return[["衝突後の A の速さ",nf(st.ur,2)+" v"],["衝突後の B の速さ",nf(2*st.ur,2)+" v"],["B の向き","A と逆（A から 180°）"],["運動エネルギー（前を 1）",nf(st.ur*st.ur,2)]]}
 PMODE.onChange(()=>syncUI());
+/* ==3D== */
+/* 問2：2 本の電流のまわりの磁力線を 3D で（紙面 = xy 面、表 = +z） */
+const V3=View3D({cv,CL,q:()=>st.q,qs:{"2":{views:{ob:["ななめから",-0.95,0.32],front:["紙面の表から",0,0.001],top:["上から",0,1.45]},def:"ob"}}});
+{let FL=null,FLk=null;
+ function segs(){if(FLk===st.sI)return FL;FLk=st.sI;FL=[];const xa=-1,xb=1,s=st.sI,x0=-3,x1=3,y0=-2.4,y1=2.4,N=72,M=Math.round(N*(y1-y0)/(x1-x0)),dx=(x1-x0)/N,dy=(y1-y0)/M,G=[];
+  const psi=(x,y)=>Math.log(Math.hypot(x-xa,y))+s*Math.log(Math.hypot(x-xb,y));for(let j=0;j<=M;j++){const r=[];for(let i=0;i<=N;i++)r.push(psi(x0+i*dx,y0+j*dy));G.push(r)}
+  for(let L=-3.2;L<=2.6;L+=0.32)for(let j=0;j<M;j++)for(let i=0;i<N;i++){const a=G[j][i],b=G[j][i+1],e=G[j+1][i+1],d=G[j+1][i];if(!isFinite(a+b+e+d))continue;const p=[];
+   const ed=(v1,v2,ax,ay,bx,by)=>{if((v1-L)*(v2-L)<0){const u=(L-v1)/(v2-v1);p.push([ax+(bx-ax)*u,ay+(by-ay)*u])}};const X0=x0+i*dx,Y0=y0+j*dy;
+   ed(a,b,X0,Y0,X0+dx,Y0);ed(b,e,X0+dx,Y0,X0+dx,Y0+dy);ed(e,d,X0+dx,Y0+dy,X0,Y0+dy);ed(d,a,X0,Y0+dy,X0,Y0);if(p.length>=2)FL.push([p[0],p[1]]);if(p.length===4)FL.push([p[2],p[3]])}
+  return FL}
+ function sc2_3(c,B){const n=cv.narrow,cm=V3.cam(c,B,{c:[0,0,0],r:3.3,cy:0.55}),Z=2.3,fl=segs();
+  const plane=z=>{c.beginPath();c.strokeStyle=alpha(CL.acc,z?0.22:0.85);c.lineWidth=z?1:1.3;for(const[p,q]of fl){const A=cm.P([p[0],p[1],z]),Bq=cm.P([q[0],q[1],z]);c.moveTo(A[0],A[1]);c.lineTo(Bq[0],Bq[1])}c.stroke()};
+  const wires=[[-1,1,"A","BA"],[1,st.sI,"B","BB"]];
+  const wire=([x,I,nm,k],z0,z1)=>{if(Math.abs(I)<1e-6){cm.ln([x,0,z0],[x,0,z1],alpha(CL.mute,.6),2,[4,4]);return}glow(c,k,CL.frc);cm.ln([x,0,z0],[x,0,z1],CL.frc,W_(k,4));noglow(c)};
+  const items=[[[0,0,0],()=>{cm.pl([[-3,-2.4,0],[3,-2.4,0],[3,2.4,0],[-3,2.4,0]],alpha(CL.mute,.5),1,alpha(CL.mute,.05),true);plane(0)}]];
+  /* wire pieces between the planes so the depth order stays right */
+  wires.forEach(w=>[[Z,0],[0,-Z]].forEach(([a,b])=>items.push([[w[0],0,(a+b)/2],()=>wire(w,a,b)])));
+  cm.sort(items);
+  wires.forEach(([x,I,nm,k])=>{if(Math.abs(I)>1e-6){cm.ar([x,0,Z*0.98],[x,0,Z*0.55],CL.frc,2.8,13);cm.lab([x,0,Z],nm+"（表 → 裏）",CL.frc,txt,{s:12.5,b:1,dy:-12,al:"center"})}else cm.lab([x,0,Z],nm+"（電流 0）",CL.mute,txt,{s:12.5,dy:-12,al:"center"})});
+  const a=S.t*0.5,px=1.9*Math.cos(a),py=1.25*Math.sin(a),b1=Bxy(px,py,-1,1),b2=Bxy(px,py,1,st.sI),bx2=b1[0]+b2[0],by2=b1[1]+b2[1],bm=Math.hypot(bx2,by2)||1,ux=bx2/bm,uy=by2/bm,s=0.26,w=0.08;
+  cm.pl(cm.circUV([px,py,0],[1,0,0],[0,1,0],0.3,30),CL.ink,1.4,alpha(CL.bg,.85),true);
+  cm.pl([[px+ux*s,py+uy*s,0],[px-uy*w,py+ux*w,0],[px+uy*w,py-ux*w,0]],null,0,CL.frc,true);cm.pl([[px-ux*s,py-uy*s,0],[px-uy*w,py+ux*w,0],[px+uy*w,py-ux*w,0]],null,0,CL.mute,true);
+  if(st.sI>0.99){cm.dot([0,0,0],4,CL.ink);cm.lab([0,0,0],"B ＝ 0",CL.ink,txt,{m:1,s:12,dy:-14,al:"center",b:1})}
+  ttl(c,B,"2 本の電流のまわりの磁力線（電流は紙面の表から裏へ）",n?"ドラッグで回転":"磁力線は電流に垂直な面の中。ドラッグで回転できます")}
+ const s2=sc2;sc2=(c,B)=>V3.act()?sc2_3(c,B):s2(c,B);}
+const syncUI0=syncUI;syncUI=function(){syncUI0();V3.sync()};
+/* ==/3D== */
 initUI("1");
 
 }
