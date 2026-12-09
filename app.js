@@ -1625,7 +1625,7 @@ function diaryEntryHtml(d) {
   const title = L(d.title, d.titleEn || d.title), body = L(d.body, d.bodyEn || d.body), imgs = diaryImages(d);
   const open = diaryOpen.has(String(d.id));
   const head = `<button class="diary-head" type="button" data-diary-toggle aria-expanded="${open}">
-      <time class="diary-date" datetime="${esc(d.date)}">${esc(diaryDate(d.date))}</time>
+      <span class="diary-meta"><time class="diary-date" datetime="${esc(d.date)}">${esc(diaryDate(d.date))}</time>${diaryCountHtml(d)}</span>
       <span class="diary-title">${esc(title || L("（タイトルなし）", "(No title)"))}</span>
     </button>`;
   if (!open) return `<article class="diary-entry closed" id="diary-${esc(d.id)}">${head}</article>`;
@@ -1691,6 +1691,12 @@ function commentFormHtml(id, parent, dr) {
           <button class="btn ghost small" type="button" data-comment-cancel>${L("やめる", "Cancel")}</button></div>
       </form>`;
 }
+// 日記の見出しに出すコメント数（吹き出しマーク＋数字）
+function diaryCountHtml(d) {
+  if (!diaryComments()) return "";
+  const n = commentsOf(d.id).length;
+  return `<span class="diary-ccount${n ? "" : " zero"}" aria-label="${L(`コメント${n}件`, `${n} comments`)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5z"/></svg>${n}</span>`;
+}
 function commentsHtml(d) {
   if (!diaryComments()) return "";
   const list = commentsOf(d.id), dr = commentDraft[draftKey(d.id)] || {};
@@ -1723,6 +1729,8 @@ function renderComments(id, focus) {
   const d = (diaryEntries() || []).find((x) => String(x.id) === String(id));
   if (!sec || !d) return;
   sec.outerHTML = commentsHtml(d);
+  const cnt = document.querySelector(`#view #diary-${CSS.escape(id)} .diary-ccount`);
+  if (cnt) cnt.outerHTML = diaryCountHtml(d);
   if (focus != null) {
     const form = document.querySelector(`${sel} .dc-form[data-parent="${CSS.escape(focus)}"]`);
     if (form) (form.elements.name.value ? form.elements.comment : form.elements.name).focus();
