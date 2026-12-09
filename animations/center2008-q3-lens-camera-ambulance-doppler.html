@@ -123,6 +123,7 @@ summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute
 <button class="qb" data-q="4">問4</button>
 <button class="qb" data-q="5">問5</button>
 <span style="flex:1"></span>
+<span class="seg" id="dim3" role="group" aria-label="表示"><button id="b2d" type="button">2D</button><button id="b3d" type="button">3D</button></span>
 <button id="play">一時停止</button>
 <button id="rst">はじめから</button>
 </div>
@@ -403,9 +404,9 @@ function vsrc(te){const T=tripT();return te<=0||te>=T?0:(Math.sign(st.xs)||1)*st
 function emitT(t){let lo=t-4,hi=t;for(let i=0;i<40;i++){const m=(lo+hi)/2;if(m+Math.abs(xsrc(m)-1)<t)lo=m;else hi=m}return(lo+hi)/2}
 function heard(t){const te=emitT(t),x=xsrc(te),v=vsrc(te),vr=v*Math.sign(1-x);return 1/(1-vr)}
 const tEnd=()=>tripT()+Math.abs(st.xs-1)+1.6;
-function restart(){if(lastQ!==st.q){if(st.q==="4")st.xs=-0.6;if(st.q==="5")st.xs=0.6;if(st.q==="2"){st.a=600;st.f=100}if(st.q==="3"){st.a=600;st.f=100;st.cov=0.5}lastQ=st.q}S={t:-0.8,hold:0,ph:0}}
+function restart(){if(lastQ!==st.q){if(st.q==="4")st.xs=-0.6;if(st.q==="5")st.xs=0.6;if(st.q==="2"){st.a=600;st.f=100}if(st.q==="3"){st.a=600;st.f=100;st.cov=0.5}lastQ=st.q}S={t:-0.8,hold:0,ph:0};if(typeof reset3==="function")reset3()}
 function onParam(){S={t:-0.8,hold:0,ph:0}}
-function step(dt){if(!S)return;S.ph+=dt;if(st.q==="4"||st.q==="5")runT(dt,tEnd(),1.5,0.8)}
+function step(dt){if(!S)return;S.ph+=dt;if(V3.on&&lensQ())step3(dt);if(st.q==="4"||st.q==="5")runT(dt,tEnd(),1.5,0.8)}
 /* ---- lens ---- */
 function person(c,x,y,s,rot,col){c.save();c.translate(x,y);c.rotate(rot);c.strokeStyle=col;c.fillStyle=col;c.lineWidth=Math.max(1.6,s*0.06);c.lineCap="round";
  const L=(a,b,d,e)=>{c.beginPath();c.moveTo(a*s,b*s);c.lineTo(d*s,e*s);c.stroke()};c.beginPath();c.arc(0,-0.72*s,0.2*s,0,2*PI);c.stroke();L(0,-0.52,0,0.25);L(0,0.25,-0.22,0.95);L(0,0.25,0.22,0.95);L(0,-0.3,-0.42,-0.62);L(0,-0.3,0.4,-0.1);
@@ -449,6 +450,7 @@ function pnF(c,B){const t=S.t,T=tripT(),te=tEnd();ttl(c,B,"P さんが聞く振�
   const y2=g.y+g.h-14;dimH(c,A.X(0),A.X(T),y2,"",CL.grav,"T0");ktag(c,"T0","走っていた時間 T₀ ＝ "+nf(T,2),(A.X(0)+A.X(T))/2,y2-12,CL.grav,{m:1,s:12,al:"center"})}
  else{const reg=st.xs<0?"A":st.xs<=1?"B":"C";txt(c,"領域 "+reg+" に停車："+(reg==="A"?"②":reg==="C"?"③":"高いまま → f₀"),g.x+g.w,g.y+10,CL.frc,{s:12.5,al:"right",b:1})}}
 function drawAll(){const c=begin(cv),q=st.q;if(!S)restart();
+ if(V3.on&&lensQ()){panels(c,[[bx(0,0,1000,540),bx(0,0,480,520),B=>scene3(c,B)]]);return}
  if(q==="4"||q==="5")panels(c,[[bx(0,0,1000,270),bx(0,0,480,330),B=>scD(c,B)],[bx(0,270,1000,270),bx(0,330,480,330),B=>pnF(c,B)]]);
  else panels(c,[[bx(0,0,630,540),bx(0,0,480,440),B=>q==="1"?sc1(c,B):q==="2"?sc2(c,B):sc3(c,B)],[bx(630,0,370,540),bx(0,440,480,420),B=>q==="1"?pn1(c,B):q==="2"?pn2(c,B):pn3(c,B)]])}
 function eqs(){const q=st.q;let E;
@@ -463,6 +465,83 @@ function readout(){const q=st.q;$("#rnote").textContent="";
  if(q==="1")return[["上下","逆"],["左右","逆"],["答え","④"]];
  if(q==="2"||q==="3")return[["物体までの距離 a",st.a+" mm"],["焦点距離 f",st.f+" mm"],["像までの距離 x",nf(bimg(),1)+" mm"],["倍率 x/a",nf(bimg()/st.a,3)],...(q==="3"?[["像の明るさ",nf(1-st.cov,2)+" 倍"]]:[])];
  const reg=st.xs<0?"A":st.xs<=1?"B":"C";return[["停車する領域",reg],["走っていた時間 T₀",nf(tripT(),2)],["近づくときの振動数",nf(1/(1-st.u),3)+" f₀"],["遠ざかるときの振動数",nf(1/(1+st.u),3)+" f₀"],["いま聞こえる振動数",nf(heard(S.t),3)+" f₀"],...(q==="5"&&reg==="B"?[["T₁/T₀",nf(1-st.u,3),"f₀/f₁ ＝ "+nf(1-st.u,3)]]:[])]}
+/* ---- 3D view (問1〜3): 2D/3D toggle, drag to rotate ---- */
+const lensQ=()=>st.q==="1"||st.q==="2"||st.q==="3";
+const V3={on:false,yaw:-0.95,pitch:0.36,D:1,tz:0,goal:"ob",drag:null,t:0};
+const VIEWS={ob:["ななめから",-0.95,0.36,1],side:["横から",-PI/2,0.02,1],top:["上から",-PI/2,1.5,1],back:["スクリーンの後ろから",0,0,0]};
+const FIG=(()=>{/* stick figure of 物体 A (same shape as the 2D drawing), u right / v down, in units of s */
+ const segs=[[[0,-0.52],[0,0.25]],[[0,0.25],[-0.22,0.95]],[[0,0.25],[0.22,0.95]],[[0,-0.3],[-0.42,-0.62]],[[0,-0.3],[0.4,-0.1]],[[-0.42,-0.62],[-0.42,-1.05]]],head=[];
+ for(let i=0;i<=28;i++){const a=2*PI*i/28;head.push([0.2*Math.cos(a),-0.72+0.2*Math.sin(a)])}
+ return{segs:segs.concat([head]),flag:[[-0.42,-1.05],[-0.8,-0.92],[-0.42,-0.79]]}})();
+const FS=100,R3=150;/* figure scale [mm], lens radius [mm] */
+const PTS=[["頭のてっぺん",0,-0.92,"fr"],["旗の先",-0.8,-0.92,"fic"],["右足",0.22,0.95,"grav"]];
+const w3=(u,v,z)=>[u*FS,-(v+0.05)*FS,z];/* world: x right (seen from the lens), y up, z = optical axis toward the screen */
+function geo3(){const a=st.a,f=st.f,b=bimg(),m=b/a;return{a,f,b,m,img:p=>[-m*p[0],-m*p[1],b]}}
+function cam3(W,H){const g=geo3(),ext=Math.max(g.a+g.b,2.6*FS*g.m+200),Dob=2.1*ext+300,F=0.8*W*Dob/ext*(cv.narrow?1:0.9);
+ const zc=(g.b-g.a)/2,Dback=g.b-zc+Math.max(40,F*2*FS*g.m/(0.4*H));
+ const goal=VIEWS[V3.goal];if(goal&&!V3.drag){const k=0.14;let dy=goal[1]-V3.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));V3.yaw+=dy*k;V3.pitch+=(goal[2]-V3.pitch)*k;V3.D+=((goal[3]?1:0)-V3.D)*k}
+ const D=Dback+(Dob-Dback)*V3.D,cy=Math.cos(V3.yaw),sy=Math.sin(V3.yaw),cp=Math.cos(V3.pitch),sp=Math.sin(V3.pitch);
+ const d=[cp*sy,sp,cp*cy],Rv=[cy,0,-sy],U=[d[1]*Rv[2]-d[2]*Rv[1],d[2]*Rv[0]-d[0]*Rv[2],d[0]*Rv[1]-d[1]*Rv[0]],C=[d[0]*D,d[1]*D,zc+d[2]*D];
+ return{g,F,P:p=>{const v=[p[0]-C[0],p[1]-C[1],p[2]-C[2]],dep=-(v[0]*d[0]+v[1]*d[1]+v[2]*d[2]);return[W/2+F*(v[0]*Rv[0]+v[1]*Rv[1]+v[2]*Rv[2])/dep,H*0.53-F*(v[0]*U[0]+v[1]*U[1]+v[2]*U[2])/dep,dep]},
+  dep:z=>{const v=[-C[0],-C[1],z-C[2]];return-(v[0]*d[0]+v[1]*d[1]+v[2]*d[2])}}}
+/* rays from object point p: list of lens points; blocked if covered by the black paper (問3) */
+function rays3(p,g){const L=[];const lp=(x,y)=>L.push([x,y]);
+ if(st.q==="3"){lp(0,0);for(let i=0;i<8;i++){const a=2*PI*(i+0.5)/8;lp(0.82*R3*Math.cos(a),0.82*R3*Math.sin(a))}}
+ else{lp(0,0);lp(p[0],p[1]);const k=-g.f/(g.a-g.f);lp(p[0]*k,p[1]*k)}
+ const yc=R3*(2*st.cov-1);return L.filter(q=>Math.hypot(q[0],q[1])<=R3).map(q=>({q,blk:st.q==="3"&&st.cov>0&&q[1]<yc}))}
+const T3={tr:1.7,fade:0.8,end:2.6};
+const gap3=()=>PMODE.h(0.45);
+const tot3=()=>3*T3.tr+3*gap3()+T3.fade;
+function reset3(){V3.t=matchMedia("(prefers-reduced-motion: reduce)").matches?tot3():0;V3.hold=0}
+function step3(dt){if(V3.hold>0){V3.hold-=dt;if(V3.hold<=0)reset3();return}V3.t+=dt;if(V3.t>=tot3()){V3.t=tot3();V3.hold=T3.end}}
+function poly3(c,cm,pts,col,w,fill,close){const q=pts.map(cm.P);if(q.some(p=>p[2]<5))return;c.beginPath();q.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));if(close)c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(col){c.strokeStyle=col;c.lineWidth=w;c.lineJoin="round";c.lineCap="round";c.stroke()}}
+function figure3(c,cm,map,col,w,al){c.globalAlpha=al;FIG.segs.forEach(sg=>poly3(c,cm,sg.map(([u,v])=>map(w3(u,v,0))),col,w));poly3(c,cm,FIG.flag.map(([u,v])=>map(w3(u,v,0))),null,0,col,1);c.globalAlpha=1}
+function seg3(c,cm,A,B,u0,u1,col,w,al){if(u1<=u0)return;const P=u=>[A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u,A[2]+(B[2]-A[2])*u],p=cm.P(P(u0)),q=cm.P(P(u1));if(p[2]<5||q[2]<5)return;c.globalAlpha=al;line(c,[[p[0],p[1]],[q[0],q[1]]],col,w);c.globalAlpha=1}
+function lab3(c,cm,p,t,col,o={}){const q=cm.P(p);if(q[2]<5)return;txt(c,t,q[0]+(o.dx||0),q[1]+(o.dy||0),col,{s:o.s||12,al:o.al||"center",b:o.b,m:o.m})}
+function scene3(c,B){const W=B.w,H=B.h,n=cv.narrow;c.save();c.translate(B.x,B.y);const cm=cam3(W,H),g=cm.g,on=a=>w3(...a,-g.a),q3=st.q==="3";
+ const gp=gap3(),tP=k=>V3.t-k*(T3.tr+gp),done=V3.t>=3*T3.tr+3*gp,fadeI=cl((V3.t-3*(T3.tr+gp))/T3.fade),bright=q3?1-st.cov:1;
+ const hs=Math.max(0.85*R3,1.35*FS*g.m),ws=Math.max(0.85*R3,1.1*FS*g.m);
+ const ih=[cm.P([0,FS*g.m,g.b]),cm.P([0,-FS*g.m,g.b])],big=ih.every(q=>q[2]>5)&&Math.hypot(ih[0][0]-ih[1][0],ih[0][1]-ih[1][1])>(n?90:130);
+ /* layers sorted far → near along the axis */
+ const L=[];
+ L.push([-g.a,()=>{figure3(c,cm,p=>[p[0],p[1],-g.a],CL.acc,n?2.4:3,1);lab3(c,cm,[0.6*FS,-1.3*FS,-g.a],"物体 A",CL.acc,{s:13,b:1});
+  PTS.forEach((P,k)=>{if(tP(k)>0||done)lab3(c,cm,on([P[1],P[2]]),P[0],CL[P[3]],{s:n?11:12,dy:P[2]>0?16:-12,al:P[1]<0?"right":"left",dx:P[1]<0?-4:6})})}]);
+ L.push([0,()=>{const ring=[];for(let i=0;i<=48;i++){const a=2*PI*i/48;ring.push([R3*Math.cos(a),R3*Math.sin(a),0])}poly3(c,cm,ring,CL.acc,2.2,alpha(CL.acc,0.10));
+  if(q3&&st.cov>0){const yc=R3*(2*st.cov-1),a0=Math.asin(cl(yc/R3,-1,1)),pp=[];for(let i=0;i<=32;i++){const a=PI+(-a0)+(PI+2*a0)*i/32;pp.push([R3*Math.cos(a),R3*Math.sin(a),0])}pp.push(pp[0]);poly3(c,cm,pp,CL.ink,1,alpha(CL.ink,0.82));lab3(c,cm,[R3*0.9,-R3,0],"黒い紙",CL.ink,{s:12,dy:16})}
+  lab3(c,cm,[R3*0.6,R3+24,0],"凸レンズ",CL.acc,{s:13,b:1})}]);
+ L.push([g.b,()=>{const sq=[[-ws,-hs,g.b],[ws,-hs,g.b],[ws,hs,g.b],[-ws,hs,g.b]],behind=cm.dep(g.b)<cm.dep(0);if(behind)poly3(c,cm,sq,null,0,alpha(CL.bg,0.72),1);poly3(c,cm,sq,CL.mute,2,alpha(CL.mute,0.16),1);lab3(c,cm,[ws*0.6,hs+24,g.b],"スクリーン",CL.mute,{s:13,b:1});
+  if(fadeI>0)figure3(c,cm,g.img,CL.frc,n?2:2.6,fadeI*(0.25+0.75*bright));
+  PTS.forEach((P,k)=>{const u=tP(k)/T3.tr;if(u>=1&&!blkAll(P)){const I=g.img(on([P[1],P[2]]));dot(...dotAt(cm,I),n?3.6:4.4,CL[P[3]]);if(big)lab3(c,cm,I,P[0]+"の像",CL[P[3]],{s:n?11:12,dy:P[2]>0?-12:16,al:I[0]>0?"left":"right",dx:I[0]>0?8:-8})}})}]);
+ const blkAll=P=>rays3(on([P[1],P[2]]),g).every(r=>r.blk);
+ const dotAt=(cm,p)=>{const q=cm.P(p);return[c,q[0],q[1]]};
+ /* rays: object → lens (z<0) and lens → image (z>0) as separate layers */
+ [0,1].forEach(half=>L.push([half?g.b/2:-g.a/2,()=>PTS.forEach((P,k)=>{const p=on([P[1],P[2]]),I=g.img(p),u=tP(k)/T3.tr;if(u<=0)return;const col=CL[P[3]],al=u>=1?(done?0.75:0.55):1,w=u>=1?1.4:2;
+  rays3(p,g).forEach(r=>{const Lp=[r.q[0],r.q[1],0],d1=Math.hypot(Lp[0]-p[0],Lp[1]-p[1],g.a),d2=Math.hypot(I[0]-Lp[0],I[1]-Lp[1],g.b),s=u*(d1+d2);
+   if(half===0){const e=cl(s/d1);seg3(c,cm,p,Lp,0,e,r.blk?CL.mute:col,w,r.blk?al*0.6:al);if(u<1&&s<d1){const q=cm.P([p[0]+(Lp[0]-p[0])*e,p[1]+(Lp[1]-p[1])*e,-g.a*(1-e)]);if(q[2]>5)dot(c,q[0],q[1],3,col)}}
+   else if(!r.blk){const e=cl((s-d1)/d2);seg3(c,cm,Lp,I,0,e,col,w,al);if(u<1&&e>0&&e<1){const q=cm.P([Lp[0]+(I[0]-Lp[0])*e,Lp[1]+(I[1]-Lp[1])*e,g.b*e]);if(q[2]>5)dot(c,q[0],q[1],3,col)}}})})]));
+ L.sort((A,Bq)=>cm.dep(Bq[0])-cm.dep(A[0]));
+ /* axis, focal points (drawn first) */
+ const ax=[cm.P([0,0,-g.a-80]),cm.P([0,0,g.b+90])];if(ax[0][2]>5&&ax[1][2]>5)line(c,[[ax[0][0],ax[0][1]],[ax[1][0],ax[1][1]]],alpha(CL.mute,0.7),1,[5,4]);
+ [-g.f,g.f].forEach(z=>{const q=cm.P([0,0,z]);if(q[2]>5){dot(c,q[0],q[1],3.5,CL.grav);txt(c,"F",q[0]+7,q[1]+10,CL.grav,{m:1,s:12})}});
+ L.forEach(l=>l[1]());
+ if(st.q!=="1"&&cm.dep(g.b)>cm.dep(0)){const y0=-R3-40,da=[cm.P([0,y0,-g.a]),cm.P([0,y0,0]),cm.P([0,y0,g.b])];if(da.every(q=>q[2]>5)){line(c,[[da[0][0],da[0][1]],[da[1][0],da[1][1]]],CL.acc,1.4);line(c,[[da[1][0],da[1][1]],[da[2][0],da[2][1]]],CL.frc,1.4);da.forEach(q=>dot(c,q[0],q[1],2.5,CL.ink));
+  txt(c,"a",(da[0][0]+da[1][0])/2,(da[0][1]+da[1][1])/2+13,CL.acc,{m:1,s:14,al:"center"});txt(c,"x",(da[1][0]+da[2][0])/2,(da[1][1]+da[2][1])/2+13,CL.frc,{m:1,s:14,al:"center"})}}
+ c.restore();
+ ttl(c,B,"物体の 1 点から出た光は、像の 1 点に集まる",n?"ドラッグで回転":"ドラッグで回転できます");
+ if(done&&fadeI>=1)tnow(c,B,"像は上下も左右も逆")}
+function sync3(){const ok=lensQ(),on=V3.on&&ok;$("#dim3").hidden=!ok;$("#b2d").setAttribute("aria-pressed",String(!V3.on));$("#b3d").setAttribute("aria-pressed",String(V3.on));
+ $("#v3bar").hidden=!on;document.querySelectorAll("#v3bar button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===V3.goal)));cv.el.style.touchAction=on?"none":"";cv.el.style.cursor=on?(V3.drag?"grabbing":"grab"):""}
+(function init3(){const css=document.createElement("style");css.textContent="#dim3[hidden],#v3bar[hidden]{display:none}#dim3{gap:0}#dim3 button:first-child{border-radius:8px 0 0 8px}#dim3 button:last-child{border-radius:0 8px 8px 0;margin-left:-1px}#v3bar{border-top:1px solid var(--line)}";document.head.appendChild(css);const bar=document.createElement("div");bar.className="bar";bar.id="v3bar";bar.hidden=true;bar.innerHTML=Object.entries(VIEWS).map(([k,v])=>`<button type="button" data-v="${k}">${v[0]}</button>`).join("");cv.el.after(bar);
+ bar.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;V3.goal=b.dataset.v;sync3()});
+ $("#b2d").onclick=()=>{V3.on=false;sync3()};$("#b3d").onclick=()=>{V3.on=true;reset3();sync3()};
+ const base=cv.dims;cv.dims=n=>V3.on&&lensQ()?(n?[480,520]:[1000,540]):base(n);
+ const pts=new Map();
+ cv.el.addEventListener("pointerdown",e=>{if(!(V3.on&&lensQ()))return;pts.set(e.pointerId,[e.clientX,e.clientY]);cv.el.setPointerCapture(e.pointerId);V3.drag=1;V3.goal=null;sync3()});
+ cv.el.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;const[x0,y0]=pts.get(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size>1)return;
+  V3.yaw-=(e.clientX-x0)*0.008;V3.pitch=cl(V3.pitch+(e.clientY-y0)*0.008,-1.5,1.5)});
+ const up=e=>{pts.delete(e.pointerId);if(!pts.size){V3.drag=null;sync3()}};cv.el.addEventListener("pointerup",up);cv.el.addEventListener("pointercancel",up);
+ reset3()})();
+const syncUI0=syncUI;syncUI=function(){syncUI0();sync3()};
 PMODE.onChange(()=>syncUI());
 initUI("1");
 
