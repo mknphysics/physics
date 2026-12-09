@@ -526,7 +526,7 @@ function pageHead(eyebrow, title, text, crumb, side, titleExtra) {
 // 大学ごとの出題一覧表：年度（新しい年が上）× 分野。マスには大問番号・題名・図。
 // サイトにまだない年度は「まだ」。後期のある大学は前期・後期で表を分ける。
 // 年度の範囲は config.js の examTable（ふだんは 2015年〜いちばん新しい年。それより古い年はある年だけ）
-function examTables(uni, inUni, exams, stageSel, subject, base) {
+function examTables(uni, inUni, exams, stageSel, subject, base, tab) {
   const cfg = CONFIG.examTable || {};
   const r = (cfg.ranges || {})[uni] || {};
   const nums = (list) => list.map((i) => parseInt(i.year)).filter((n) => n > 0);
@@ -560,7 +560,7 @@ function examTables(uni, inUni, exams, stageSel, subject, base) {
   const gOf = (i) => gNames.find((g) => i.tagList.includes(g)) || gNames[0];
   const stages = [["", "", (i) => (!hasLate || isLate(i) === late) && (!groups || gOf(i) === gSel)]];
   // 前期・後期のある大学は、ボタンで切りかえる（#exams/大学名/後期）
-  base = `${base || "#exams"}/${encodeURIComponent(uni)}`;
+  base = `${base || "#exams"}/${encodeURIComponent(tab || uni)}`;
   const stageBtns = hasLate ? `<div class="tag-filter xt-stage">${[["前期", "First round", base], ["後期", "Second round", base + "/" + encodeURIComponent("後期")]].map(([ja, en, h]) =>
     `<button class="subtab" aria-pressed="${(ja === "後期") === late}" data-href="${h}">${L(ja, en)}</button>`).join("")}${st && st.note ? `<span class="xt-note">${esc(L(st.note, st.noteEn || st.note))}</span>` : ""}</div>` : "";
   const groupBtns = groups ? `<div class="tag-filter xt-stage">${groups.map(([ja, en], k) =>
@@ -693,9 +693,13 @@ function examsPage(arg, subject) {
     ? data.items.filter((i) => i.isOther && subjectOf(i) === subject && i.university)
     : data.items.filter((i) => i.isExam);
   const base = subject ? `#past/${encodeURIComponent(subject)}` : "#exams";
-  const uniOf = (i) => i.university || "その他";
+  // 1つのタブにまとめる試験（config.js の examTable.merge：共テ・センター など）
+  const merge = (!subject && (CONFIG.examTable || {}).merge) || {};
+  const mergedOf = (u) => Object.keys(merge).find((m) => merge[m].some((x) => x[0] === u));
+  const uniOf = (i) => { const u = i.university || "その他"; return mergedOf(u) || u; };
   const yearOf = (i) => i.year || "年なし";
-  const [selUni = "", selYear = ""] = (arg || "").split("/");
+  let [selUni = "", selYear = ""] = (arg || "").split("/");
+  if (mergedOf(selUni) && !merge[selUni]) { selYear = selYear || selUni; selUni = mergedOf(selUni); } // 古いリンク #exams/センター試験
   const fixedUnis = subject ? (CONFIG.examSubjects || {})[subject] || [] : [];
   const unis = [...new Set([...fixedUnis, ...exams.map(uniOf)])];
   const uni = unis.includes(selUni) ? selUni : "";
@@ -711,7 +715,8 @@ function examsPage(arg, subject) {
   // 大学のタブ
   const uniTabs = ["", ...unis].map((u) => {
     const n = u ? exams.filter((i) => uniOf(i) === u).length : exams.length;
-    return `<button class="tab" role="tab" aria-selected="${u === uni}" data-href="${href(u)}">${esc(u ? uniName(u) : L("すべて", "All"))}<span class="count">${n}</span></button>`;
+    const name = merge[u] ? L(u, ((CONFIG.examTable || {}).mergeEn || {})[u] || u) : uniName(u);
+    return `<button class="tab" role="tab" aria-selected="${u === uni}" data-href="${href(u)}">${esc(u ? name : L("すべて", "All"))}<span class="count">${n}</span></button>`;
   }).join("");
 
   // 年のプルダウン（ドロップダウン）
@@ -737,9 +742,17 @@ function examsPage(arg, subject) {
 
   // 大学を選んで年を選んでいないとき → 出題一覧表（年度 × 分野）
   if (uni && !year) {
+    let tables;
+    if (merge[uni]) {
+      // 共テ・センター：ボタンで切りかえ（#exams/共テ・センター/センター試験）
+      const m = merge[uni], sub = (m.find((x) => x[0] === selYear) || m[0])[0];
+      const btns = `<div class="tag-filter xt-stage">${m.map(([u, ja, en], k) =>
+        `<button class="subtab" aria-pressed="${u === sub}" data-href="${k ? href(uni, u) : href(uni)}">${L(ja, en)}</button>`).join("")}</div>`;
+      tables = btns + examTables(sub, inUni.filter((i) => i.university === sub), exams, "", subject, base, uni);
+    } else tables = examTables(uni, inUni, exams, selYear, subject, base);
     return head + `
   <section class="section"><div class="wrap">
-    ${loadingOr(`<div class="tabs" role="tablist">${uniTabs}</div>${yearTabs}${examTables(uni, inUni, exams, selYear, subject, base)}`)}
+    ${loadingOr(`<div class="tabs" role="tablist">${uniTabs}</div>${yearTabs}${tables}`)}
   </div></section>`;
   }
 
