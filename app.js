@@ -1088,10 +1088,39 @@ async function loadAnswers() {
   if (!answersCache || !answersCache.length) { list.innerHTML = `<p class="empty">${L("まだありません。", "None yet.")}</p>`; return; }
   const day = (x) => (x.date ? `${x.date.getFullYear()}/${x.date.getMonth() + 1}/${x.date.getDate()}` : x.dateText);
   list.innerHTML = answersCache.map((x) => `<details class="answer">
-      <summary><span class="answer-q">${esc(x.q)}</span>
+      <summary><span class="answer-q">${richText(x.q)}</span>
         <span class="answer-meta">${[x.name || L("匿名", "Anonymous"), x.cat ? catName(x.cat) : "", day(x)].filter(Boolean).map(esc).join("　")}</span></summary>
-      <div class="answer-a">${esc(x.a)}</div>
+      <div class="answer-a">${richText(x.a)}</div>
     </details>`).join("");
+  renderMath(list);
+}
+
+// ---------- 数式（KaTeX）と写真つきの文 ----------
+// $…$ は文中の式、$$…$$ は別の行の式。[画像:ID] はドライブの画像（管理で写真を入れると入る）
+let katexLoading = null;
+function loadKatex() {
+  if (window.renderMathInElement) return Promise.resolve();
+  if (katexLoading) return katexLoading;
+  const base = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/";
+  const css = document.createElement("link");
+  css.rel = "stylesheet"; css.href = base + "katex.min.css";
+  document.head.appendChild(css);
+  const js = (src) => new Promise((ok, ng) => { const t = document.createElement("script"); t.src = src; t.onload = ok; t.onerror = ng; document.head.appendChild(t); });
+  katexLoading = js(base + "katex.min.js").then(() => js(base + "contrib/auto-render.min.js")).catch((e) => { katexLoading = null; throw e; });
+  return katexLoading;
+}
+function renderMath(el) {
+  if (!el || !/\$|\\\(|\\\[/.test(el.textContent)) return;
+  loadKatex().then(() => window.renderMathInElement(el, {
+    delimiters: [{ left: "$$", right: "$$", display: true }, { left: "\\[", right: "\\]", display: true },
+      { left: "$", right: "$", display: false }, { left: "\\(", right: "\\)", display: false }],
+    throwOnError: false,
+  })).catch(() => {});
+}
+function richText(text) {
+  let n = 0; // 別行の式（$$…$$）のすぐ後ろの改行は、空いた行にならないように消す
+  return String(text || "").replace(/\$\$\n?/g, (m) => (n++ % 2 ? "$$" : m)).split(/\[画像:([\w-]{10,})\]\n?/).map((part, i) =>
+    i % 2 ? `<a class="rich-img" href="https://drive.google.com/file/d/${part}/view" target="_blank" rel="noopener">${photoImg(part, 1200)}</a>` : esc(part)).join("");
 }
 
 function bindAsk() {
@@ -1907,6 +1936,9 @@ function bindAdmin() {
     : r.error === "share" ? L("画像を公開できませんでした。Googleドライブの共有の設定を確かめてください。", "Could not share the image on Google Drive.")
     : r.error === "type" || r.error === "size" || r.error === "data" ? L("この画像は保存できませんでした（JPEG・PNG などで、15MBまで）。", "This image could not be saved.")
     : r.error === "notfound" ? L("シートでこの問題が見つかりませんでした。タイトルが変わっていないか確かめてください。", "This problem was not found in the sheet.")
+    : r.error === "private" ? L("「自分にだけ」の質問なので公開できません。", "This question asked for a private reply.")
+    : r.error === "noemail" ? L("メールアドレスがありません。", "No email address.")
+    : r.error === "empty" ? L("回答を書いてください。", "Write an answer.")
     : r.error === "drive" ? L("Googleドライブを使う許可がまだのようです（使い方ガイドの「B7」の setupDiaryImages を見てください）。", "Google Drive is not authorized yet.")
     : r.error === "timeout" ? L("サーバーから返事が来ませんでした（時間切れ）。電波のよいところで、もう一度押してください。", "No response from the server (timed out). Please try again.")
     : r.error === "network" ? L("つながりませんでした。インターネットにつながっているか確かめて、もう一度押してください。", "Could not connect. Check your connection and try again.")
@@ -1948,6 +1980,7 @@ function bindAdmin() {
       : window.SiteGate && window.SiteGate.word ? window.SiteGate.word() : { word: CONFIG.gateWord || "", wordEn: CONFIG.gateWordEn || "" };
     box.innerHTML = `
       <nav class="admin-jump">
+        <a href="#ad-ask-sec" data-jump>${L("質問箱", "Questions")}</a>
         <a href="#ad-word-sec" data-jump>${L("今日の一言", "Today's note")}</a>
         <a href="#ad-gate-sec" data-jump>${L("パスワード画面の一言", "Password screen note")}</a>
         <a href="#ad-diary-sec" data-jump>${L("日記", "Diary")}</a>
@@ -1956,6 +1989,11 @@ function bindAdmin() {
         <a href="#ad-pass-sec" data-jump>${L("サイトのパスワード", "Site password")}</a>
         <button class="btn ghost" id="ad-logout" type="button">${L("ログアウト", "Log out")}</button>
       </nav>
+      <div class="form admin-box admin-sec" id="ad-ask-sec">
+        <h2 class="admin-h">${L("質問箱", "Questions")}</h2>
+        <div id="ad-ask-result"></div>
+        <div id="ad-ask"><p class="status">${L("読み込み中…", "Loading…")}</p></div>
+      </div>
       <div class="form admin-box admin-sec" id="ad-word-sec">
         <h2 class="admin-h">${L("今日の一言", "Today's note")}</h2>
         <div class="field"><label for="ad-word">${L("今日の一言", "Today's note")}<span class="opt">${L("空にすると表示しません", "Leave empty to hide")}</span></label>
@@ -2226,11 +2264,168 @@ function bindAdmin() {
         };
       });
     }
+    askAdmin();
     // 類題
     if (r.similar && typeof r.similar === "object") data.similar = r.similar; // シートの最新の中身（公開CSVは反映に数分かかるため）
     similarAdmin(); bindSimilarBox();
     diaryForm();
     fetchDiary().then(gotList).catch(() => { $("ad-diary-list").innerHTML = `<p class="notice ng">${errText({ error: "script" })}</p>`; });
+  }
+
+  // ---- 質問箱：届いた質問に返信（公開 → 「質問への回答」、自分にだけ → メール） ----
+  const ask = { list: [], all: false, open: "" };
+  const ASK_DRAFT = "physics-hp-ask-draft:";
+  // 数式ボタン：[表示, 前に入れる, 後ろに入れる]（選んだ文字があれば、それをはさむ）
+  const TEX_BTNS = [["分数", "\\dfrac{", "}{}"], ["√", "\\sqrt{", "}"], ["二乗", "^2", ""], ["添字", "_{", "}"], ["×", "\\times ", ""],
+    ["ベクトル", "\\vec{", "}"], ["Δ", "\\Delta ", ""], ["θ", "\\theta ", ""], ["ω", "\\omega ", ""], ["π", "\\pi ", ""],
+    ["λ", "\\lambda ", ""], ["μ", "\\mu ", ""], ["ε₀", "\\varepsilon_0 ", ""], ["≦", "\\leqq ", ""], ["≧", "\\geqq ", ""]];
+  const askName = (q) => (q.answer && q.answer.name) || (/ニックネーム/.test(q.reply) ? q.nick : /実名/.test(q.reply) ? q.name : "") || "匿名";
+  const askWho = (q) => [q.grade ? q.grade + " " : "", q.klass && q.klass !== "なし" ? q.klass + L("組", "-") : "", q.number && q.number !== "なし" ? q.number + L("番", "") : ""].join("");
+  const askState = (q) => (q.answer ? L("公開中", "Published") : q.done ? L("対応済み", "Done") : "");
+  function askAdmin() {
+    adminCall({ _action: "askList", _password: pw }).then((res) => {
+      if (res && res.ok) { ask.list = res.list || []; askDraw(); }
+      else if (res && res.error === "password") failed("ad-ask-result", res);
+      else if ($("ad-ask")) $("ad-ask").innerHTML = `<p class="admin-note">${L("Apps Script を新しくすると使えます。", "Update the Apps Script to use this.")}</p>`;
+    });
+  }
+  function askDraw() {
+    const el = $("ad-ask");
+    if (!el) return;
+    const todo = ask.list.filter((q) => !q.done && !q.answer);
+    const list = ask.all ? ask.list : todo;
+    el.innerHTML = `<div class="ask-tabs">
+        <button type="button" class="ask-tab${ask.all ? "" : " on"}" data-all="0">${L("未対応", "To do")} ${todo.length}</button>
+        <button type="button" class="ask-tab${ask.all ? " on" : ""}" data-all="1">${L("すべて", "All")} ${ask.list.length}</button></div>` +
+      (list.length ? `<ul class="admin-diary ad-ask-list">${list.map((q) => `
+        <li data-id="${esc(q.id)}"${ask.open === q.id ? ' class="open"' : ""}>
+          <span class="ad-d-info">
+            <span class="ad-d-date">${esc(q.time)}・${esc(q.cat ? catName(q.cat) : "")}${askState(q) ? `<span class="ad-ask-state">${askState(q)}</span>` : ""}</span>
+            <span class="ad-c-name">${esc(q.name || L("名前なし", "No name"))}<span class="ad-ask-who">${esc(askWho(q))}</span></span>
+            <span class="ad-c-text">${esc(q.q)}</span>
+            <span class="ad-c-to">${esc(q.reply || "")}${/ニックネーム/.test(q.reply) && q.nick ? `（${esc(q.nick)}）` : ""}${q.email ? `・${esc(q.email)}` : ""}</span>
+          </span>
+          <span class="ad-d-btns"><button class="btn ghost small" data-open type="button">${ask.open === q.id ? L("閉じる", "Close") : q.answer || q.sent ? L("回答を見る", "View") : L("返信を書く", "Reply")}</button></span>
+          ${ask.open === q.id ? `<div class="ad-ask-edit" id="ad-ask-edit"></div>` : ""}
+        </li>`).join("")}</ul>`
+      : `<p class="admin-note">${ask.all ? L("まだ質問はありません。", "No questions yet.") : L("未対応の質問はありません。", "Nothing to do.")}</p>`);
+    el.querySelectorAll("[data-all]").forEach((b) => { b.onclick = () => { ask.all = b.dataset.all === "1"; askDraw(); }; });
+    el.querySelectorAll("li[data-id]").forEach((li) => {
+      li.querySelector("[data-open]").onclick = () => { ask.open = ask.open === li.dataset.id ? "" : li.dataset.id; askDraw(); };
+    });
+    const q = ask.list.find((x) => x.id === ask.open);
+    if (q && $("ad-ask-edit")) askEditor(q);
+  }
+  function askEditor(q) {
+    const box = $("ad-ask-edit");
+    let draft = "";
+    try { draft = localStorage.getItem(ASK_DRAFT + q.id) || ""; } catch (e) {}
+    const saved = (q.answer && q.answer.a) || q.sent || "";
+    const pub = !q.private;
+    box.innerHTML = `
+      ${pub ? `<div class="field"><label for="ad-ask-q">${L("質問（公開する文）", "Question (as published)")}</label>
+        <textarea id="ad-ask-q" style="min-height:70px">${esc((q.answer && q.answer.q) || q.q)}</textarea></div>
+      <div class="field"><label for="ad-ask-name">${L("名前", "Name")}</label><input id="ad-ask-name" maxlength="40" value="${esc(askName(q))}"></div>` : ""}
+      <div class="field"><label for="ad-ask-a">${L("回答", "Answer")}</label>
+        <div class="tex-bar">${TEX_BTNS.map(([t], i) => `<button type="button" data-tex="${i}">${t}</button>`).join("")}
+          <button type="button" data-wrap="$">${L("式", "Math")}</button><button type="button" data-wrap="$$">${L("別行の式", "Display")}</button>
+          <label class="tex-photo">${L("写真", "Photo")}<input type="file" id="ad-ask-file" accept="image/*" hidden></label></div>
+        <textarea id="ad-ask-a" style="min-height:160px">${esc(draft || saved)}</textarea></div>
+      <div class="ad-ask-pv answer-a" id="ad-ask-pv"></div>
+      <div id="ad-ask-msg"></div>
+      <div class="admin-btns">
+        ${pub ? `<button class="btn" id="ad-ask-pub" type="button">${q.answer ? L("直して公開", "Update") : L("公開する", "Publish")}</button>
+          ${q.answer ? `<button class="btn ghost danger" id="ad-ask-unpub" type="button">${L("公開をやめる", "Unpublish")}</button>` : ""}`
+        : q.email ? `<button class="btn" id="ad-ask-mail" type="button">${L("メールで送る", "Send by email")}</button>` : ""}
+        <button class="btn ghost" id="ad-ask-done" type="button">${q.done ? L("未対応にもどす", "Mark as to do") : L("対応済みにする", "Mark as done")}</button>
+      </div>`;
+    const ta = $("ad-ask-a"), pv = $("ad-ask-pv");
+    let timer = 0;
+    const preview = () => {
+      pv.innerHTML = ta.value.trim() ? richText(ta.value) : "";
+      renderMath(pv);
+      try { if (ta.value && ta.value !== saved) localStorage.setItem(ASK_DRAFT + q.id, ta.value); else localStorage.removeItem(ASK_DRAFT + q.id); } catch (e) {}
+    };
+    ta.oninput = () => { clearTimeout(timer); timer = setTimeout(preview, 200); };
+    preview();
+    // カーソルが式（$…$ か $$…$$）の中か
+    const inMath = (t) => { let a = false, b = false; for (let i = 0; i < t.length; i++) { if (t[i] === "\\") { i++; continue; } if (t[i] !== "$") continue; if (t[i + 1] === "$") { b = !b; i++; } else if (!b) a = !a; } return a || b; };
+    const put = (before, after) => {
+      const s0 = ta.selectionStart, s1 = ta.selectionEnd, v = ta.value, sel = v.slice(s0, s1);
+      const wrap = !inMath(v.slice(0, s0));
+      const head = (wrap ? "$" : "") + before + sel, tail = after + (wrap ? "$" : "");
+      ta.value = v.slice(0, s0) + head + tail + v.slice(s1);
+      const at = s0 + head.length;
+      ta.focus(); ta.setSelectionRange(at, at);
+      preview();
+    };
+    box.querySelectorAll("[data-tex]").forEach((b) => { b.onclick = () => { const [, x, y] = TEX_BTNS[+b.dataset.tex]; put(x, y); }; });
+    box.querySelectorAll("[data-wrap]").forEach((b) => {
+      b.onclick = () => {
+        const d = b.dataset.wrap, s0 = ta.selectionStart, s1 = ta.selectionEnd, v = ta.value;
+        const nl = d === "$$" ? "\n" : "";
+        const head = (nl && s0 && v[s0 - 1] !== "\n" ? "\n" : "") + d;
+        ta.value = v.slice(0, s0) + head + v.slice(s0, s1) + d + nl + v.slice(s1);
+        const at = s0 + head.length + (s1 - s0);
+        ta.focus(); ta.setSelectionRange(at, at);
+        preview();
+      };
+    });
+    // 写真（手書きのノートなど）：小さくしてドライブに保存し、[画像:ID] を入れる
+    $("ad-ask-file").onchange = async (e) => {
+      const f = e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      const lab = box.querySelector(".tex-photo");
+      lab.classList.add("busy");
+      let res;
+      try { const im = await shrinkImage(f); res = await adminCall({ _action: "diaryImage", _password: pw, _data: im.data, _type: im.type }); }
+      catch (err) { res = { ok: false, error: "type" }; }
+      lab.classList.remove("busy");
+      if (!res.ok) return failed("ad-ask-msg", res);
+      $("ad-ask-msg").innerHTML = "";
+      const s0 = ta.selectionStart, v = ta.value;
+      const tok = (s0 && v[s0 - 1] !== "\n" ? "\n" : "") + `[画像:${res.id}]\n`;
+      ta.value = v.slice(0, s0) + tok + v.slice(ta.selectionEnd);
+      ta.focus(); ta.setSelectionRange(s0 + tok.length, s0 + tok.length);
+      preview();
+    };
+    const after = (res, msg) => {
+      if (res.ok) {
+        try { localStorage.removeItem(ASK_DRAFT + q.id); } catch (e) {}
+        ask.list = res.list || ask.list; answersCache = null;
+        askDraw();
+        show("ad-ask-result", true, msg);
+      } else failed("ad-ask-msg", res);
+    };
+    const twice = (btn, label) => {
+      if (btn.dataset.sure) return true;
+      const old = btn.textContent;
+      btn.dataset.sure = "1"; btn.textContent = label;
+      setTimeout(() => { if (btn.isConnected) { delete btn.dataset.sure; btn.textContent = old; } }, 4000);
+      return false;
+    };
+    if ($("ad-ask-pub")) $("ad-ask-pub").onclick = async (e) => {
+      const res = await busy(e.target, L("保存中…", "Saving…"), () => adminCall({ _action: "askSave", _password: pw, _id: q.id,
+        _q: $("ad-ask-q").value.trim(), _name: $("ad-ask-name").value.trim(), _answer: ta.value }));
+      after(res, `${L("公開しました。反映まで数分かかることがあります。", "Published. It may take a few minutes to show.")} <a href="#ask/answers">${L("回答を見る →", "View →")}</a>`);
+    };
+    if ($("ad-ask-unpub")) $("ad-ask-unpub").onclick = async (e) => {
+      if (!twice(e.target, L("本当にやめる？", "Really?"))) return;
+      const res = await busy(e.target, L("保存中…", "Saving…"), () => adminCall({ _action: "askUnpublish", _password: pw, _id: q.id }));
+      after(res, L("公開をやめました。", "Unpublished."));
+    };
+    if ($("ad-ask-mail")) $("ad-ask-mail").onclick = async (e) => {
+      if (!ta.value.trim()) return show("ad-ask-msg", false, L("回答を書いてください。", "Write an answer."));
+      if (!twice(e.target, L(`${q.email} に送る？`, `Send to ${q.email}?`))) return;
+      const res = await busy(e.target, L("送信中…", "Sending…"), () => adminCall({ _action: "askMail", _password: pw, _id: q.id, _answer: ta.value }));
+      after(res, L("メールで送りました。", "Sent."));
+    };
+    $("ad-ask-done").onclick = async (e) => {
+      const res = await busy(e.target, L("保存中…", "Saving…"), () => adminCall({ _action: "askDone", _password: pw, _id: q.id, _done: q.done ? "0" : "1" }));
+      if (res.ok) { ask.open = ""; }
+      after(res, q.done ? L("未対応にもどしました。", "Marked as to do.") : L("対応済みにしました。", "Marked as done."));
+    };
   }
 
   // ---- 類題の選定 ----
