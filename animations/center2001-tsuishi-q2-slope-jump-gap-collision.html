@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>斜面をすべり落ちて溝を飛び越える物体と、合体する衝突</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E5%8A%9B%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>斜面をすべり落ちて溝を飛び越える物体と、合体する衝突（センター試験 2001年 追試験 物理ⅠB 第2問）</h1>
+<p class="lead">なめらかな面をすべり落ちた物体が溝を飛び越える条件と、途中で別の物体と合体したあとの運動を調べます。</p>
+
+<style>@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="左はなめらかな斜面と水平な床、幅 l の溝、すべり落ちて斜めに飛び出す物体。右は力学的エネルギーの棒グラフ、速度の成分と時刻のグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="1">問1</button>
+<button class="qb" data-q="2">問2</button>
+<button class="qb" data-q="3">問3</button>
+<button class="qb" data-q="4">問4</button>
+<button class="qb" data-q="5">問5</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>なめらかな斜面を高さ \(H\) からすべり落ちた物体 A が、高さ \(h\) の点 R から \(45^\circ\) の向きに飛び出し、幅 \(l\) の溝を飛び越えます（問 1〜3）。後半では、床の上の点 Q に静止していた物体 B と A が衝突して一体になり、点 R を越えられるかを調べます（問 4，5）。面の上の運動は力学的エネルギー保存、空中の運動は等加速度運動の式、衝突は運動量保存と、場面ごとに使う法則が変わります。</p></div>
+
+<details id="d-1"><summary><span class="qn">問1</span><span class="qt">物体 A が点 R を飛び出すときの速さ v はいくらか。正しいものを，次の①〜⑥のうちから一つ選べ。</span><span class="ans">答　⑥ \(\sqrt{2g(H-h)}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>面はなめらかなので、A の力学的エネルギーは保存される。点 P（高さ \(H\)，速さ 0）と点 R（高さ \(h\)，速さ \(v\)）で式を立てる。</p>
+<h3>解答</h3>
+<p>床を重力による位置エネルギーの基準にとる。</p>
+<p class="law">力学的エネルギー保存（点 P と点 R）</p>
+$$MgH=\frac12Mv^2+Mgh\qquad\therefore\ v=\cfr{\sqrt{2g(H-h)}}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p><b>なぜ力学的エネルギー保存か</b>：A にはたらく力は、重力と面からの垂直抗力です。垂直抗力はいつも運動の向きに垂直なので、仕事をしません。仕事をするのは保存力の重力だけなので、運動エネルギーと位置エネルギーの和は変わりません。斜面は曲がっていて、加速度が場所ごとに変わるため、運動方程式から速さを求めるのは大変です。エネルギー保存なら、途中の形に関係なく、高さの差だけで速さが決まります。</p>
+<p><b>式の作り方</b>：はじめ（点 P）と終わり（点 R）の 2 つの状態について、運動エネルギーと位置エネルギーを書き出して等しいとおきます。「静かに放す」は、はじめの速さが 0 という意味です。</p></div>
+<div class="box"><b>補足</b><br><b>質量によらない</b>　式の両辺に \(M\) があるので、\(v\) は質量によりません。落ちた高さ \(H-h\) だけで決まります。
+<br><b>床の上での速さ</b>　床（高さ 0）での速さは \(\sqrt{2gH}\) です。そこから高さ \(h\) までのぼる間に位置エネルギーが \(Mgh\) 増え、その分だけ運動エネルギーが減ります。この \(\sqrt{2gH}\) は問 4 で使います。</div>
+<div class="box chui"><b>注意点</b>　⑤ の \(\sqrt{2gH}\) は床の上での速さです。点 R は床より \(h\) 高いところにあるので、落ちた高さは \(H-h\) です。</div>
+<div class="box"><b>アニメーションについて</b>：右の棒グラフで、位置エネルギーが減った分だけ運動エネルギーが増え、合計が変わらないことを確かめられます。</div>
+<button class="goto" data-q="1">この状況にする</button>
+</div></details>
+
+<details id="d-2"><summary><span class="qn">問2</span><span class="qt">物体 A が点 R を飛び出してから最高点に達するまでの時間はいくらか。正しいものを，次の①〜⑤のうちから一つ選べ。</span><span class="ans">答　③ \(\dfrac{v}{\sqrt2\,g}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>飛び出したあとは重力だけがはたらく。運動を水平方向と鉛直方向に分ける。最高点は、速度の鉛直成分が 0 になる点である。</p>
+<h3>解答</h3>
+<p>鉛直上向きを正とする。飛び出すときの速度の鉛直成分は \(v\sin45^\circ=\dfrac{v}{\sqrt2}\) である。最高点に達するまでの時間を \(t\) とする。</p>
+<p class="law">等加速度運動の速度の式（鉛直方向，加速度 \(-g\)）</p>
+$$0=\frac{v}{\sqrt2}-gt\qquad\therefore\ t=\cfr{\frac{v}{\sqrt2\,g}}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p><b>なぜ成分に分けるのか</b>：空中の A にはたらく力は重力だけで、鉛直下向きです。運動方程式から、水平方向の加速度は 0、鉛直方向の加速度は \(-g\) です。つまり、水平方向は等速直線運動、鉛直方向は等加速度運動になります。2 つの方向は別々に扱えます。</p>
+<p><b>式の作り方</b>：「最高点」という条件は、鉛直方向の速度が 0 ということです。問われているのは時間なので、速度と時間を結ぶ式 \(v_y=v_{0y}-gt\) を使います。</p></div>
+<div class="box"><b>補足</b><br><b>最高点の高さ</b>　点 R から最高点までの高さは \(\dfrac{(v/\sqrt2)^2}{2g}=\dfrac{v^2}{4g}=\dfrac{H-h}{2}\) です。床からの高さは \(\dfrac{H+h}{2}\) で、はじめの高さ \(H\) より低くなります。最高点でも水平方向の速さ \(\dfrac{v}{\sqrt2}\) が残っていて、その分の運動エネルギーをもっているためです。
+<br><b>最高点での速さ</b>　最高点で 0 になるのは鉛直成分だけです。速さは 0 ではなく \(\dfrac{v}{\sqrt2}\) です。</div>
+<div class="box chui"><b>注意点</b>　① の \(\dfrac vg\) は、真上に速さ \(v\) で投げ上げたときの時間です。斜めに飛び出すときは、鉛直成分 \(v\sin45^\circ\) だけが時間を決めます。</div>
+<div class="box"><b>アニメーションについて</b>：右のグラフは、飛び出したあとの速度の鉛直成分です。直線が 0 を横切る時刻に、A が最高点にきます。</div>
+<button class="goto" data-q="2">この状況にする</button>
+</div></details>
+
+<details id="d-3"><summary><span class="qn">問3</span><span class="qt">物体 A が幅 l の溝を飛び越えるために，最初の高さ H が満たさなければならない条件として最も適当なものを，次の①〜⑥のうちから一つ選べ。</span><span class="ans">答　① \(H\gt h+\dfrac l2\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>溝の向こう側も高さは \(h\) である。A が飛び出した高さにもどってくるまでに水平方向に進む距離を求め、それが \(l\) より大きいという条件を書く。</p>
+<h3>解答</h3>
+<p>鉛直方向の運動は、上りと下りで対称である。飛び出した高さにもどるまでの時間は、問 2 の時間の 2 倍の \(\dfrac{\sqrt2\,v}{g}\) である。その間、水平方向には速さ \(v\cos45^\circ=\dfrac{v}{\sqrt2}\) で進む。水平方向に進む距離を \(x\) とする。</p>
+<p class="law">等速直線運動（水平方向）</p>
+$$x=\frac{v}{\sqrt2}\times\frac{\sqrt2\,v}{g}=\frac{v^2}{g}$$
+<p>問 1 の \(v^2=2g(H-h)\) を代入する。</p>
+$$x=2(H-h)$$
+<p>溝を飛び越える条件は \(x\gt l\) である。</p>
+$$2(H-h)\gt l\qquad\therefore\ \cfr{H\gt h+\frac l2}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p><b>考え方</b>：飛び越えられるかどうかは、「同じ高さにもどったとき、溝の向こう岸より先にいるか」で決まります。そこで、もどるまでの時間を鉛直方向の運動から求め、その時間に水平方向へ進む距離を計算します。問 2 の結果がそのまま使えるように、問題が作られています。</p>
+<p><b>式の作り方</b>：鉛直方向の変位の式 \(0=\dfrac{v}{\sqrt2}t'-\dfrac12gt'^2\) を解いても、もどるまでの時間 \(t'=\dfrac{\sqrt2\,v}{g}\) が出ます。最後に、問題で与えられた文字（\(H\)，\(h\)，\(l\)）だけの式にするため、\(v\) を消去します。</p></div>
+<div class="box"><b>補足</b><br><b>水平到達距離の公式</b>　速さ \(v\)、角度 \(\theta\) で投げたとき、同じ高さにもどるまでの水平距離は \(\dfrac{v^2\sin2\theta}{g}\) です。\(\theta=45^\circ\) のとき \(\sin2\theta=1\) で最大になります。この問題の \(45^\circ\) は、同じ速さでいちばん遠くまで届く角度です。
+<br><b>\(g\) によらない</b>　条件の式に \(g\) がありません。重力が弱いと飛び出す速さは小さくなりますが、空中にいる時間が長くなり、ちょうど打ち消し合います。
+<br><b>答えの意味</b>　落ちた高さ \(H-h\) の 2 倍が水平到達距離です。溝の幅の半分より大きな高さの差があればよい、と読めます。</div>
+<div class="box chui"><b>注意点</b>　条件は「最高点が溝のまん中より先」ではなく「同じ高さにもどる点が向こう岸より先」です。時間を 2 倍にすることを忘れると、② を選んでしまいます。</div>
+<div class="box"><b>アニメーションについて</b>：\(H\)，\(h\)，\(l\) を変えると、A が溝を飛び越えるか、落ちるかが変わります。右のグラフで、水平到達距離の直線が溝の幅の線より上にあれば飛び越えます。</div>
+<button class="goto" data-q="3">この状況にする</button>
+</div></details>
+
+<details id="d-4"><summary><span class="qn">問4</span><span class="qt">斜面をすべり落ちた質量 M の物体 A が静止していた物体 B と衝突した後，両物体が一体となって運動した。一体となった物体の衝突直後の速さはいくらか。正しいものを，下の①〜⑥のうちから一つ選べ。</span><span class="ans">答　⑥ \(\dfrac{M}{M+m}\sqrt{2gH}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>衝突の直前の A の速さを力学的エネルギー保存で求める。衝突そのものには運動量保存を使う。一体になる衝突では、力学的エネルギーは保存されない。</p>
+<h3>解答</h3>
+<p>衝突の直前の A の速さを \(v_0\)、衝突の直後の一体となった物体の速さを \(V\) とする。</p>
+<p class="law">力学的エネルギー保存（A，点 P と点 Q）</p>
+$$MgH=\frac12Mv_0^2\qquad\therefore\ v_0=\sqrt{2gH}$$
+<p class="law">運動量保存（A と B，衝突の直前と直後）</p>
+$$Mv_0=(M+m)V\qquad\therefore\ V=\cfr{\frac{M}{M+m}\sqrt{2gH}}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p><b>なぜ運動量保存か</b>：衝突の間、A と B はたがいに大きな力をおよぼし合います。この力は作用・反作用の関係にあり、A が受ける力積と B が受ける力積は、大きさが等しく逆向きです。床はなめらかで水平なので、水平方向には外から力がはたらきません。そのため、A と B の運動量の和は、衝突の前後で変わりません。</p>
+<p><b>なぜエネルギー保存を使えないか</b>：一体になる衝突では、物体が変形したり、熱や音が出たりして、運動エネルギーの一部が失われます。失われる量は、運動量保存で \(V\) を求めたあとで初めて分かります。③ や ④ は、衝突でもエネルギーが保存されると考えたときに出てくる形です。</p>
+<p><b>式の作り方</b>：運動を「斜面をすべる」「衝突する」の 2 つの場面に分け、それぞれで成り立つ保存則を 1 つずつ書きます。</p></div>
+<div class="box"><b>補足</b><br><b>失われる運動エネルギー</b>　衝突の前後の運動エネルギーの差は
+$$\frac12Mv_0^2-\frac12(M+m)V^2=\frac{m}{M+m}\cdot\frac12Mv_0^2$$
+です。はじめの運動エネルギーのうち \(\dfrac{m}{M+m}\) の割合が失われ、\(\dfrac{M}{M+m}\) の割合が残ります。
+<br><b>重心から見ると</b>　A と B の重心の速度は \(\dfrac{Mv_0}{M+m}\) で、これは \(V\) そのものです。外から力がはたらかないので、重心の速度は衝突で変わりません。全体の運動エネルギーは「重心の運動エネルギー \(\dfrac12(M+m)V^2\)」と「相対運動のエネルギー \(\dfrac12\cdot\dfrac{Mm}{M+m}v_0^2\)」に分けられます。一体になる衝突では相対速度が 0 になるので、相対運動のエネルギーがすべて失われ、重心の運動エネルギーだけが残ります。上の式の失われた分は、ちょうどこの相対運動のエネルギーです。</div>
+<div class="box chui"><b>注意点</b>　速さは \(\dfrac{M}{M+m}\) 倍、運動エネルギーも \(\dfrac{M}{M+m}\) 倍です。運動エネルギーは速さの 2 乗に比例しますが、質量が \(M\) から \(M+m\) に増えるので、2 乗にはなりません。</div>
+<div class="box"><b>アニメーションについて</b>：B の質量を変えると、衝突のあとの速さが変わります。右の棒グラフで、運動量は変わらず、運動エネルギーだけが減ることを確かめられます。</div>
+<button class="goto" data-q="4">この状況にする</button>
+</div></details>
+
+<details id="d-5"><summary><span class="qn">問5</span><span class="qt">一体となった物体が点 R を越えるために必要な条件として最も適当なものを，次の①〜④のうちから一つ選べ。</span><span class="ans">答　③ \(\dfrac{M}{M+m}\gt\sqrt{\dfrac hH}\)</span></summary><div class="body">
+<p class="hoshin"><b>方針</b>衝突のあとは、ふたたび力学的エネルギーが保存される。一体となった物体が高さ \(h\) の点 R に、速さが 0 にならずに届く条件を書く。</p>
+<h3>解答</h3>
+<p>点 R での速さを \(v_{\mathrm R}\) とする。</p>
+<p class="law">力学的エネルギー保存（一体となった物体，衝突の直後と点 R）</p>
+$$\frac12(M+m)V^2=\frac12(M+m)v_{\mathrm R}^2+(M+m)gh$$
+<p>点 R を越えるには \(v_{\mathrm R}^2\gt0\) であればよい。</p>
+$$\frac12(M+m)V^2\gt(M+m)gh\qquad\therefore\ V^2\gt2gh$$
+<p>問 4 の \(V\) を代入する。</p>
+$$\Bigl(\frac{M}{M+m}\Bigr)^2\times2gH\gt2gh\qquad\therefore\ \cfr{\frac{M}{M+m}\gt\sqrt{\frac hH}}$$
+<div class="box"><b>物理法則の選定・式の立て方</b>
+<p><b>なぜここではエネルギー保存か</b>：衝突が終わったあとは、一体となった物体にはたらく力は重力と垂直抗力だけです。問 1 と同じ理由で、力学的エネルギーが保存されます。エネルギーが失われるのは衝突の一瞬だけなので、「衝突の前」「衝突」「衝突のあと」を分けて、それぞれに合う保存則を使います。</p>
+<p><b>式の作り方</b>：「越える」という条件を、「点 R での運動エネルギーが正」と言いかえます。不等式の両辺は正なので、平方根をとっても向きは変わりません。</p></div>
+<div class="box"><b>補足</b><br><b>のぼれる高さで考える</b>　一体となった物体がのぼれる高さを \(h'\) とすると、\(\dfrac12(M+m)V^2=(M+m)gh'\) から
+$$h'=\frac{V^2}{2g}=\Bigl(\frac{M}{M+m}\Bigr)^2H$$
+です。条件は \(h'\gt h\) と同じです。衝突がなければ高さ \(H\) までもどれますが、衝突で運動エネルギーが減るので、のぼれる高さは \(\left(\dfrac{M}{M+m}\right)^2\) 倍になります。
+<br><b>B の質量の条件</b>　条件を \(m\) について解くと \(m\lt\left(\sqrt{\dfrac Hh}-1\right)M\) です。B が重いほど、R を越えにくくなります。
+<br><b>越えられないとき</b>　R に届かない場合、物体は高さ \(h'\) で一瞬止まり、斜面をもどります。面がなめらかなので、そのあとは左右の斜面を同じ高さ \(h'\) まで往復します。</div>
+<div class="box chui"><b>注意点</b>　① の \(\dfrac{M}{M+m}\gt\dfrac hH\) は、衝突の直後の運動エネルギーを \(\dfrac{M}{M+m}MgH\) とし、位置エネルギーを \(Mgh\) とおいたときの形です。衝突のあとの質量は \(M+m\) なので、位置エネルギーは \((M+m)gh\) です。</div>
+<div class="box"><b>アニメーションについて</b>：紫の点線は、一体となった物体がのぼれる高さです。B の質量や \(H\)，\(h\) を変えて、点線が R より上にあるときだけ R を越えることを確かめられます。</div>
+<button class="goto" data-q="5">この状況にする</button>
+</div></details>
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);c2.fillText(r.t,cx,yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0));cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0-14,CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+/* ---- shared helpers for the 2008 pages (appended after common.js) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const lerp=(a,b,u)=>a+(b-a)*u;
+const ease=u=>{u=cl(u);return u*u*(3-2*u)};
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=70,b=36){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+function flowDots(c,path,off,col,sp=30,rad=3.2){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/seg[i][1],a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,rad,col)}}
+function curve(c,A,f,x0,x1,col,w=2.2,dash,n=160){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=f(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function gridl(c,g,A,xs,ys){(xs||[]).forEach(v=>line(c,[[A.X(v),g.y],[A.X(v),g.y+g.h]],CL.line,1));(ys||[]).forEach(v=>line(c,[[g.x,A.Y(v)],[g.x+g.w,A.Y(v)]],CL.line,1))}
+/* panels: list of [wideBox, narrowBox, fn]; draws separators and clips */
+function panels(c,list){const n=cv.narrow;list.forEach(([w,nn,f])=>{const B=n?nn:w;c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+const bx=(x,y,w,h)=>({x,y,w,h});
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,1.8);for(let x=x0+6;x<x1;x+=13)line(c,[[x,y],[x-7,y+8*dn]],CL.mute,1)}
+function hatchV(c,x,y0,y1,side=1){line(c,[[x,y0],[x,y1]],CL.ink,1.8);for(let y=y0+6;y<y1;y+=13)line(c,[[x,y],[x+8*side,y-7]],CL.mute,1)}
+function zig(c,x1,y1,x2,y2,n=8,amp=7,col,w=1.6){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.1),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);
+ for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function arc(c,x,y,rad,a0,a1,col,w=1.5,ccw){c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.arc(x,y,rad,a0,a1,!!ccw);c.stroke()}
+function resR(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,2);noglow(c)}
+function capP(c,x,y,vert,pw=40,gap=10,col){const cc=col||CL.ink;if(vert){line(c,[[x-gap/2,y-pw/2],[x-gap/2,y+pw/2]],cc,3.2);line(c,[[x+gap/2,y-pw/2],[x+gap/2,y+pw/2]],cc,3.2)}else{line(c,[[x-pw/2,y-gap/2],[x+pw/2,y-gap/2]],cc,3.2);line(c,[[x-pw/2,y+gap/2],[x+pw/2,y+gap/2]],cc,3.2)}}
+function batt(c,x,y,vert,plusFirst=1){/* plusFirst: + is top (vert) or left */const a=plusFirst?-4:4;if(vert){line(c,[[x-15,y+a],[x+15,y+a]],CL.ink,2);line(c,[[x-8,y-a],[x+8,y-a]],CL.ink,5)}else{line(c,[[x+a,y-15],[x+a,y+15]],CL.ink,2);line(c,[[x-a,y-8],[x-a,y+8]],CL.ink,5)}}
+function coilL(c,x1,x2,y,n=4,col){const w=(x2-x1)/n;c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x1+w*(i+.5),y,w/2,PI,0);c.stroke()}
+function coilV(c,x,y1,y2,n=4,col){const h=(y2-y1)/n;c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++){c.moveTo(x,y1+h*i);c.arc(x,y1+h*(i+.5),h/2,-PI/2,PI/2)}c.stroke()}
+function bar(c,x,y,w,h,v,vmax,col,k,lab){rect(c,x,y,w,h,null,CL.line,1);const ww=w*cl(v/vmax);glow(c,k,col);c.fillStyle=alpha(col,HL(k)?.9:.62);c.fillRect(x,y,ww,h);noglow(c);if(lab)txt(c,lab,x+w+8,y+h/2,CL.ink,{m:1,s:12})}
+function eqNarrow(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin{"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function tnow(c,B,s){txt(c,s,B.x+B.w-12,B.y+B.h-12,CL.ink,{m:1,s:12.5,al:"right"})}
+/* looping time helper: S.t runs 0..T, then holds `hold` s and restarts */
+function runT(dt,T,hold=1.4,rate=1){if(S.hold>0){S.hold-=dt;if(S.hold<=0)restart();return false}S.t+=dt*rate;if(S.t>=T){S.t=T;S.hold=hold}return true}
+function wavelengthRGB(nm){let R=0,G=0,Bc=0;if(nm<380||nm>780)return"#888";if(nm<440){R=-(nm-440)/60;Bc=1}else if(nm<490){G=(nm-440)/50;Bc=1}else if(nm<510){G=1;Bc=-(nm-510)/20}else if(nm<580){R=(nm-510)/70;G=1}else if(nm<645){R=1;G=-(nm-645)/65}else R=1;
+ const f=nm<420?0.3+0.7*(nm-380)/40:nm>700?0.3+0.7*(780-nm)/80:1,h=v=>("0"+Math.round(255*Math.pow(v*f,0.8)).toString(16)).slice(-2);return"#"+h(R)+h(G)+h(Bc)}
+
+/* センター2001 追試 第2問 斜面をすべり落ちて溝を飛び越える物体・合体する衝突 */
+const st={q:"1",H:2.5,h:1,l:2,k:0.4,spd:1};
+const SL=[
+ ["H","H","はじめの高さ","m",1.5,4,0.1,1,"all"],
+ ["h","h","点 R の高さ","m",0.5,1.5,0.05,2,"all"],
+ ["l","l","溝の幅","m",0.5,5,0.1,1,"1,2,3"],
+ ["k","","B の質量 m（A の質量 M の何倍か）","倍",0.1,2,0.05,2,"4,5"],
+ ["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={v:"点 R を飛び出す速さ v",K:"運動エネルギー",U:"重力による位置エネルギー",vy:"速度の鉛直成分",X:"水平到達距離",l:"溝の幅 l",p:"運動量",V:"一体となった物体の速さ V",E:"力学的エネルギー"};
+const NH={"1":830,"2":830,"3":830,"4":830,"5":830};
+const cv=mkCv($("#cv"),n=>n?[480,NH[st.q]||900]:[1000,520]);
+const G=9.8,XS=1.6,WB=0.5,RT=0.5;
+const isB=()=>st.q==="4"||st.q==="5";
+/* track: slope from P(0,H) to the floor, flat part, ramp (45°) up to R */
+function geo(){const H=st.H,h=st.h,fl=isB()?2.2:1,xf=XS+fl,xR=xf+WB+(h-WB/2);
+ const y=x=>x<XS?H*(1-Math.sin(PI*x/(2*XS))):x<xf?0:x<xf+WB?(x-xf)*(x-xf)/(2*WB):WB/2+(x-xf-WB);
+ return{H,h,xf,xR,y,xQ:XS+0.9}}
+/* table of (x, y, t) for a body that moves along the track from xa with energy height E */
+function table(g,xa,xb,E){const N=700,X=[xa],Y=[g.y(xa)],T=[0];let t=0;for(let i=1;i<=N;i++){const x0=xa+(xb-xa)*(i-1)/N,x1=xa+(xb-xa)*i/N,y0=g.y(x0),y1=g.y(x1),ym=(y0+y1)/2;if(E-ym<=1e-4)break;
+  t+=Math.hypot(x1-x0,y1-y0)/Math.sqrt(2*G*(E-ym));X.push(x1);Y.push(y1);T.push(t)}return{X,Y,T,end:t,done:X.length===N+1}}
+function at(tb,t){const T=tb.T;if(t<=0)return[tb.X[0],tb.Y[0]];if(t>=tb.end)return[tb.X[T.length-1],tb.Y[T.length-1]];let a=0,b=T.length-1;while(b-a>1){const m=(a+b)>>1;if(T[m]<=t)a=m;else b=m}const u=(t-T[a])/(T[b]-T[a]||1);return[lerp(tb.X[a],tb.X[b],u),lerp(tb.Y[a],tb.Y[b],u)]}
+let S=null,D=null;
+function plan(){const g=geo(),o={g};
+ if(!isB()){o.v=Math.sqrt(2*G*(g.H-g.h));o.tb=table(g,0,g.xR,g.H);o.t1=o.tb.end;const vx=o.v/Math.SQRT2;o.vx=vx;o.tTop=vx/G;o.range=o.v*o.v/G;o.ok=o.range>st.l;
+  /* flight ends on the far platform, on the far wall, or on the bottom of the gap */
+  const tL=2*vx/G,tW=st.l/vx,tF=(vx+Math.sqrt(vx*vx+2*G*g.h))/G;o.tf=o.ok?tL:Math.min(tW,tF);o.end=o.t1+o.tf;}
+ else{o.v0=Math.sqrt(2*G*g.H);o.r=1/(1+st.k);o.V=o.r*o.v0;o.E=o.V*o.V/(2*G);o.ok=o.E>g.h;o.tb=table(g,0,g.xQ,g.H);o.t1=o.tb.end;o.tb2=table(g,g.xQ,g.xR,o.E);o.t2=o.tb2.end;
+  if(o.ok){o.vR=Math.sqrt(2*G*(o.E-g.h));const vx=o.vR/Math.SQRT2;o.vx=vx;o.tf=(vx+Math.sqrt(vx*vx+2*G*g.h))/G;o.end=o.t1+o.t2+o.tf}else o.end=o.t1+2*o.t2}
+ return o}
+function restart(){D=plan();S={t:0,hold:0}}
+function onParam(){restart()}
+function step(dt){if(!S)return;dt=Math.max(0,dt);if(S.hold>0){S.hold-=dt;if(S.hold<=0)restart();return}S.t+=dt*RT;if(S.t>=D.end){S.t=D.end;S.hold=1.8}}
+/* state of the body at time S.t */
+function now(){const g=D.g,t=S.t;
+ if(!isB()){if(t<D.t1){const[x,y]=at(D.tb,t);return{x,y,ph:0,sp:Math.sqrt(2*G*(g.H-y))}}const u=t-D.t1,x=g.xR+D.vx*u,y=g.h+D.vx*u-G*u*u/2,vy=D.vx-G*u;return{x,y,ph:1,u,vy,sp:Math.hypot(D.vx,vy),fin:t>=D.end}}
+ if(t<D.t1){const[x,y]=at(D.tb,t);return{x,y,ph:0,sp:Math.sqrt(2*G*(g.H-y))}}
+ let u=t-D.t1;if(D.ok){if(u<D.t2){const[x,y]=at(D.tb2,u);return{x,y,ph:1,sp:Math.sqrt(2*G*(D.E-y))}}u-=D.t2;return{x:g.xR+D.vx*u,y:Math.max(0,g.h+D.vx*u-G*u*u/2),ph:2,sp:Math.hypot(D.vx,D.vx-G*u),fin:t>=D.end}}
+ const back=u>D.t2,[x,y]=at(D.tb2,back?2*D.t2-u:u);return{x,y,ph:back?3:1,sp:Math.sqrt(Math.max(0,2*G*(D.E-y))),fin:t>=D.end}}
+function scene(c,B){const n=cv.narrow,g=D.g,b=isB(),P=now(),Wt=b?9.4:11.2,K=Math.min((B.w-(n?62:60))/Wt,(B.h-(n?130:140))/4.7),x0=B.x+(n?46:40),y0=Math.min(B.y+B.h-(n?44:52),B.y+(n?104:118)+4.5*K),X=x=>x0+x*K,Y=y=>y0-y*K;
+ ttl(c,B,b?"斜面をすべり落ちた A が、静止している B と一体になる":"斜面をすべり落ちた A が、点 R から 45° で飛び出す",b?"衝突で速さは M/(M＋m) 倍になる":"面はなめらか。力学的エネルギーは保存される");
+ /* ground */
+ const pts=[];for(let i=0;i<=120;i++){const x=g.xR*i/120;pts.push([X(x),Y(g.y(x))])}
+ const xe=b?g.xR+3.4:g.xR+st.l+1.2,gp=b?[[X(g.xR),Y(0)],[X(xe),Y(0)]]:[[X(g.xR),Y(0)],[X(g.xR+st.l),Y(0)],[X(g.xR+st.l),Y(g.h)],[X(xe),Y(g.h)],[X(xe+0.8),Y(0)]];
+ const all=[[X(0),Y(g.H)],...pts,...gp];c.beginPath();c.moveTo(X(0),y0+16);all.forEach(p=>c.lineTo(p[0],p[1]));c.lineTo(all[all.length-1][0],y0+16);c.closePath();c.fillStyle=alpha(CL.mute,.16);c.fill();line(c,all,CL.ink,2);
+ line(c,[[X(-0.3),Y(0)],[X(g.xR+0.2),Y(0)]],CL.mute,1,[4,4]);
+ dimV(c,X(-0.32),Y(g.H),Y(0),"H",CL.mute,"U",-1);
+ if(b){line(c,[[X(g.xR),Y(g.h)],[X(g.xR+0.9),Y(g.h)]],CL.mute,1,[3,3]);dimV(c,X(g.xR+0.7),Y(g.h),Y(0),"h",CL.mute,"h",1)}
+ else{dimV(c,X(g.xR+st.l*0.5),Y(g.h),Y(0),"h",CL.mute,"h",1);dimH(c,X(g.xR),X(g.xR+st.l),Y(0)+14,"l",CL.fr,"l")}
+ txt(c,"P",X(0)-8,Y(g.H)-12,CL.ink,{m:1,s:13,al:"right"});txt(c,"R",X(g.xR)-10,Y(g.h)-12,CL.ink,{m:1,s:13,al:"center"});
+ /* predicted path */
+ if(!b||D.ok){const vx=D.vx,p=[];for(let i=0;i<=50;i++){const u=D.tf*i/50;p.push([X(g.xR+vx*u),Y(Math.max(0,g.h+vx*u-G*u*u/2))])}line(c,p,alpha(CL.acc,.55),1.4,[5,5]);
+  if(!b){arc(c,X(g.xR),Y(g.h),26,-PI/4,0,CL.mute,1.2);txt(c,"45°",X(g.xR)+32,Y(g.h)-10,CL.mute,{m:1,s:11.5});
+   const xt=g.xR+D.vx*D.tTop,yt=g.h+D.vx*D.vx/(2*G);if(st.q==="2"){dot(c,X(xt),Y(yt),4,CL.grav);txt(c,"最高点",X(xt),Y(yt)-14,CL.grav,{s:12,al:"center",b:1});line(c,[[X(xt),Y(yt)],[X(xt),Y(g.h)]],CL.grav,1,[3,3])}
+   if(st.q==="3"){const yy=Y(yt)-64;line(c,[[X(g.xR),Y(g.h)],[X(g.xR+D.range),Y(g.h)]],alpha(CL.frc,.8),1,[2,3]);glow(c,"X",CL.frc);line(c,[[X(g.xR),yy+34],[X(g.xR+D.range),yy+34]],CL.frc,W_("X",2.4));noglow(c);
+    [g.xR,g.xR+D.range].forEach(x=>line(c,[[X(x),yy+28],[X(x),yy+40]],CL.frc,2));ktag(c,"X","水平到達距離 "+nf(D.range,2)+" m",X(g.xR+D.range/2),yy+16,CL.frc,{s:12,al:"center",b:1,bg:1})}}}
+ if(b){const hm=Math.min(D.E,4.4);line(c,[[X(g.xf),Y(hm)],[X(g.xR+1.4),Y(hm)]],alpha(CL.fic,.8),1.2,[5,4]);ktag(c,"E","一体になった物体がのぼれる高さ "+nf(D.E,2)+" m",X(g.xR+1.4),Y(hm)-12,CL.fic,{s:12,al:"right",b:1,bg:1});
+  txt(c,"Q",X(g.xQ),Y(0)+16,CL.ink,{m:1,s:13,al:"center"})}
+ /* bodies */
+ const rA=n?7:8,by=rA+1;
+ if(b&&P.ph===0){dot(c,X(g.xQ)+rA*1.6,Y(0)-by,rA*0.9,alpha(CL.fr,.75),CL.ink,1.4);txt(c,"B",X(g.xQ)+rA*1.6,Y(0)-by-18,CL.fr,{m:1,s:12.5,al:"center",b:1})}
+ const px=X(P.x),py=Y(P.y)-by;
+ if(b&&P.ph>0){dot(c,px+rA*1.6,py,rA*0.9,alpha(CL.fr,.75),CL.ink,1.4)}
+ dot(c,px,py,rA,alpha(CL.acc,.8),CL.ink,1.4);txt(c,"A",px-2,py-18,CL.acc,{m:1,s:12.5,al:"center",b:1});
+ /* velocity arrow */
+ if(P.sp>0.3&&!P.fin){let ux=1,uy=0;if(!b&&P.ph===1){ux=D.vx/P.sp;uy=P.vy/P.sp}else if(b&&P.ph===2){const u=S.t-D.t1-D.t2;ux=D.vx/P.sp;uy=(D.vx-G*u)/P.sp}else{const e=0.02,s=P.ph===3?-1:1,dy=g.y(P.x+e)-g.y(P.x-e),L=Math.hypot(2*e,dy);ux=s*2*e/L;uy=s*dy/L}
+  const L=P.sp*(n?5.5:7);karrow(c,b&&P.ph>0?"V":"v",px,py,px+ux*L,py-uy*L,b&&P.ph>0?CL.fic:CL.acc,2.8)}
+ const msg=!b?(P.fin?(D.ok?"溝を飛び越えた":"溝に落ちた"):P.ph?"空中：水平方向は等速、鉛直方向は加速度 g":"斜面をすべっている"):(P.fin?(D.ok?"点 R を越えた":"点 R に届かず、もどってきた"):P.ph===0?"A がすべり落ちている":P.ph===1?"一体になって進む":P.ph===2?"点 R を越えて飛び出した":"もどっている");
+ tnow(c,B,msg)}
+/* ---- right panels ---- */
+function pn1(c,B){const g=D.g,P=now(),E=g.H,U=P.y,K=Math.max(0,E-U);ttl(c,B,"A の力学的エネルギー（Mg を 1 として）","位置エネルギーの減った分が、運動エネルギーになる");
+ const x=B.x+28,w=B.w-130,bh=26;[["位置エネルギー","U",U,CL.grav],["運動エネルギー","K",K,CL.acc],["合計","E",E,CL.mute]].forEach(([nm,k,v,col],i)=>{const y=B.y+84+i*72;ktag(c,k,nm,x,y-14,col,{s:12.5,b:1});bar(c,x,y,w,bh,v,4.2,col,k,nf(v,2)+" m")});
+ const y=B.y+84+3*72+10;txt(c,"点 R（高さ h）での運動エネルギー",x,y,CL.ink,{s:12.5,b:1});txt(c,"½Mv² ＝ Mg(H − h)",x,y+24,CL.acc,{m:1,s:14});txt(c,"v ＝ "+nf(D.v,2)+" m/s",x,y+50,CL.acc,{m:1,s:14,b:1});
+ const hx=x+w*g.h/4.2;line(c,[[hx,B.y+78],[hx,B.y+84+bh+8]],CL.mute,1,[3,3]);txt(c,"h",hx,B.y+84+bh+18,CL.mute,{m:1,s:12,al:"center"})}
+function pn2(c,B){const P=now(),tm=Math.max(D.tf,2*D.tTop)*1.08,vm=D.vx*1.25;ttl(c,B,"飛び出してからの速度の鉛直成分","0 になる時刻が、最高点に達する時刻");
+ const g=gbox(B,62,54,84,56),A=axes(c,g,[0,tm],[-vm,vm],{xl:"時間",yl:"鉛直成分",xt:[[D.tTop,"v/(√2 g)"]],yt:[[D.vx,"v/√2"],[0,"0"]]});
+ line(c,[[A.X(0),A.Y(0)],[A.X(tm),A.Y(0)]],CL.mute,1);line(c,[[A.X(D.tTop),g.y],[A.X(D.tTop),g.y+g.h]],CL.grav,1,[3,3]);
+ glow(c,"vy",CL.acc);line(c,[[A.X(0),A.Y(D.vx)],[A.X(D.tf),A.Y(D.vx-G*D.tf)]],CL.acc,W_("vy",2.6));noglow(c);txt(c,"傾き −g",A.X(D.tTop*0.45)+8,A.Y(D.vx*0.6)-12,CL.acc,{m:1,s:12.5});
+ if(P.ph===1)dot(c,A.X(P.u),A.Y(P.vy),6,CL.acc,CL.bg);dot(c,A.X(D.tTop),A.Y(0),5,CL.grav,CL.bg);
+ txt(c,"最高点まで "+nf(D.tTop,2)+" s",g.x+g.w,g.y-12,CL.grav,{m:1,s:12.5,al:"right",b:1})}
+function pn3(c,B){ttl(c,B,"水平到達距離と、はじめの高さ H","水平到達距離 2(H − h) が溝の幅 l より大きければ飛び越える");
+ const g=gbox(B,58,30,84,56),h=st.h,A=axes(c,g,[0,4.4],[0,8],{xl:"H〔m〕",yl:"距離〔m〕",xt:[[h,"h"],[h+st.l/2,"h＋l/2"]],yt:[[2,"2"],[4,"4"],[6,"6"]]});
+ gridl(c,g,A,[],[2,4,6]);glow(c,"l",CL.fr);line(c,[[A.X(0),A.Y(st.l)],[A.X(4.4),A.Y(st.l)]],CL.fr,W_("l",2));noglow(c);
+ glow(c,"X",CL.frc);curve(c,A,x=>2*(x-h),h,Math.min(4.4,h+4),CL.frc,W_("X",2.6));noglow(c);
+ const hc=h+st.l/2;if(hc<4.4)line(c,[[A.X(hc),A.Y(0)],[A.X(hc),A.Y(st.l)]],CL.mute,1,[3,3]);
+ dot(c,A.X(st.H),A.Y(D.range),6,D.ok?CL.grav:CL.frc,CL.bg);txt(c,D.ok?"飛び越える":"届かない",A.X(st.H)+(st.H>3.3?-10:10),A.Y(D.range)+(D.ok?16:-14),D.ok?CL.grav:CL.frc,{s:12.5,b:1,al:st.H>3.3?"right":"left"});
+ txt(c,"溝の幅 l",g.x+g.w,A.Y(st.l)-12,CL.fr,{m:1,s:12,al:"right"})}
+function pn4(c,B){const P=now(),aft=P.ph>0,k=st.k,v0=D.v0;ttl(c,B,"衝突の前後の運動量と運動エネルギー","運動量は変わらない。運動エネルギーは M/(M＋m) 倍になる");
+ const x=B.x+28,w=B.w-150,bh=22,pm=v0*1.05,em=v0*v0/2*1.05,r=D.r;
+ txt(c,"運動量（M を 1 として）",x,B.y+70,CL.ink,{s:12.5,b:1});bar(c,x,B.y+84,w,bh,v0,pm,CL.acc,"p","衝突前 "+nf(v0,2));bar(c,x,B.y+84+34,w,bh,aft?v0:0,pm,CL.fic,"p","衝突後 "+(aft?nf(v0,2):"—"));
+ txt(c,"運動エネルギー（M を 1 として）",x,B.y+178,CL.ink,{s:12.5,b:1});bar(c,x,B.y+192,w,bh,v0*v0/2,em,CL.acc,"K","衝突前 "+nf(v0*v0/2,1));bar(c,x,B.y+192+34,w,bh,aft?r*v0*v0/2:0,em,CL.fic,"K","衝突後 "+(aft?nf(r*v0*v0/2,1):"—"));
+ if(aft){c.fillStyle=alpha(CL.frc,.25);c.fillRect(x+w*r/1.05,B.y+192+34,w*(1-r)/1.05,bh);txt(c,"失われた分 "+nf((1-r)*100,0)+" %",x+w*(1+r)/2.1,B.y+192+34+bh+14,CL.frc,{s:12,al:"center",b:1})}
+ const y=B.y+310;txt(c,"衝突直前の A の速さ　√(2gH) ＝ "+nf(v0,2)+" m/s",x,y,CL.acc,{m:1,s:13});txt(c,"衝突直後の速さ　V ＝ "+nf(D.V,2)+" m/s",x,y+26,CL.fic,{m:1,s:13,b:1});txt(c,"M/(M＋m) ＝ "+nf(r,3),x,y+52,CL.mute,{m:1,s:13})}
+function pn5(c,B){ttl(c,B,"のぼれる高さと、B の質量","のぼれる高さ {M/(M＋m)}² H が h より大きければ R を越える");
+ const g=gbox(B,58,52,84,56),H=st.H,h=st.h,A=axes(c,g,[0,2.1],[0,4.2],{xl:"m/M",yl:"高さ〔m〕",xt:[[0.5,"0.5"],[1,"1"],[1.5,"1.5"],[2,"2"]],yt:[[h,"h"],[H,"H"]]});
+ gridl(c,g,A,[0.5,1,1.5,2],[]);line(c,[[A.X(0),A.Y(h)],[A.X(2.1),A.Y(h)]],CL.fr,2);glow(c,"E",CL.fic);curve(c,A,x=>H/((1+x)*(1+x)),0,2.1,CL.fic,W_("E",2.6));noglow(c);
+ const kc=Math.sqrt(H/h)-1;if(kc<2.1){line(c,[[A.X(kc),A.Y(0)],[A.X(kc),A.Y(h)]],CL.mute,1,[3,3]);txt(c,"√(H/h) − 1",A.X(kc),A.Y(0)+30,CL.mute,{m:1,s:11.5,al:"center"})}
+ dot(c,A.X(st.k),A.Y(D.E),6,D.ok?CL.grav:CL.frc,CL.bg);txt(c,D.ok?"R を越える":"R に届かない",A.X(st.k)+10,A.Y(D.E)-14,D.ok?CL.grav:CL.frc,{s:12.5,b:1});
+ txt(c,"R の高さ h",g.x+g.w,A.Y(h)-12,CL.fr,{m:1,s:12,al:"right"})}
+function drawAll(){const c=begin(cv),q=st.q;if(!S)restart();const pn={"1":pn1,"2":pn2,"3":pn3,"4":pn4,"5":pn5}[q],hn=NH[q]||900,h2=430;
+ panels(c,[[bx(0,0,600,520),bx(0,0,480,hn-h2),B=>scene(c,B)],[bx(600,0,400,520),bx(0,hn-h2,480,h2),B=>pn(c,B)]])}
+function eqs(){const q=st.q,g=D?D.g:geo();let E;if(!D)restart();
+ if(q==="1")E={title:"力学的エネルギー保存（点 P と点 R）",list:[{t:TK("K","acc",r`\frac12Mv^2`)+"+"+TK("U","grav","Mgh")+r`=MgH\quad\Rightarrow\quad `+TK("v","acc","v")+r`=\sqrt{2g(H-h)}`,n:`H = ${nf(st.H,1)} m，h = ${nf(st.h,2)} m のとき　v = ${NS(nf(D.v,2),"acc")} m/s`}]};
+ else if(q==="2")E={title:"鉛直方向の等加速度運動（最高点で鉛直成分が 0）",list:[{t:TK("vy","acc",r`v\sin45^\circ-gt`)+r`=0\quad\Rightarrow\quad t=\frac{v}{\sqrt2\,g}`,n:`v = ${nf(D.v,2)} m/s のとき　t = ${NS(nf(D.tTop,2),"grav")} s`}]};
+ else if(q==="3")E={title:"水平到達距離と、溝を飛び越える条件",list:[{t:TK("X","frc",r`\frac{v^2}{g}=2(H-h)`)+r`\gt `+TK("l","fr","l")+r`\quad\Rightarrow\quad H\gt h+\frac l2`,n:`水平到達距離 ${NS(nf(D.range,2),"frc")} m，溝の幅 ${NS(nf(st.l,1),"fr")} m：${D.ok?"飛び越える":"届かない"}`}]};
+ else if(q==="4")E={title:"運動量保存（衝突の直前と直後）",list:[{t:TK("p","acc",r`M\sqrt{2gH}`)+"="+TK("p","fic","(M+m)V")+r`\quad\Rightarrow\quad `+TK("V","fic","V")+r`=\frac{M}{M+m}\sqrt{2gH}`,n:`m = ${nf(st.k,2)} M，H = ${nf(st.H,1)} m のとき　V = ${NS(nf(D.V,2),"fic")} m/s`}]};
+ else E={title:"力学的エネルギー保存と、点 R を越える条件",list:[{t:TK("E","fic",r`\frac12(M+m)V^2`)+r`\gt(M+m)gh\quad\Rightarrow\quad \frac{M}{M+m}\gt\sqrt{\frac hH}`,n:`M/(M＋m) = ${NS(nf(D.r,3),"fic")}，√(h/H) = ${NS(nf(Math.sqrt(st.h/st.H),3),"fr")}：${D.ok?"R を越える":"R に届かない"}`}]};
+ return eqNarrow(E)}
+function note(){return"問題に数値はありません。高さや幅を m で表し、重力加速度の大きさを 9.8 m/s² として動かしています。"}
+function readout(){const q=st.q;$("#rnote").textContent="";if(!D)restart();const P=now();
+ if(q==="1")return[["A の高さ",nf(P.y,2)+" m"],["A の速さ",nf(P.sp,2)+" m/s"],["点 R での速さ v",nf(D.v,2)+" m/s"]];
+ if(q==="2")return[["飛び出す速さ v",nf(D.v,2)+" m/s"],["最高点までの時間",nf(D.tTop,2)+" s"],["最高点の高さ",nf(st.h+D.vx*D.vx/(2*G),2)+" m"]];
+ if(q==="3")return[["水平到達距離 2(H − h)",nf(D.range,2)+" m"],["溝の幅 l",nf(st.l,1)+" m"],["条件 H ＞ h ＋ l/2",nf(st.H,1)+(D.ok?" ＞ ":" ≦ ")+nf(st.h+st.l/2,2),D.ok?"飛び越える":"届かない"]];
+ if(q==="4")return[["衝突直前の A の速さ",nf(D.v0,2)+" m/s"],["衝突直後の速さ V",nf(D.V,2)+" m/s"],["M/(M＋m)",nf(D.r,3)],["失われる運動エネルギーの割合",nf((1-D.r)*100,0)+" %"]];
+ return[["M/(M＋m)",nf(D.r,3)],["√(h/H)",nf(Math.sqrt(st.h/st.H),3)],["のぼれる高さ",nf(D.E,2)+" m"],["R の高さ h",nf(st.h,2)+" m",D.ok?"R を越える":"R に届かない"]]}
+if(typeof PMODE!=="undefined"&&PMODE.onChange)PMODE.onChange(()=>syncUI());
+initUI("1");
+
+}
+</script>
+</body>
+</html>

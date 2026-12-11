@@ -526,7 +526,7 @@ function pageHead(eyebrow, title, text, crumb, side, titleExtra) {
 // 大学ごとの出題一覧表：年度（新しい年が上）× 分野。マスには大問番号・題名・図。
 // サイトにまだない年度は「まだ」。後期のある大学は前期・後期で表を分ける。
 // 年度の範囲は config.js の examTable（ふだんは 2015年〜いちばん新しい年。それより古い年はある年だけ）
-function examTables(uni, inUni, exams, stageSel, subject, base, tab) {
+function examTables(uni, inUni, exams, stageSel, subject, base, tab, sub) {
   const cfg = CONFIG.examTable || {};
   const r = (cfg.ranges || {})[uni] || {};
   const nums = (list) => list.map((i) => parseInt(i.year)).filter((n) => n > 0);
@@ -549,10 +549,14 @@ function examTables(uni, inUni, exams, stageSel, subject, base, tab) {
     for (const i of inUni) if (i.category && !cols.includes(i.category)) cols.push(i.category);
     colOf = (i) => i.category; colName = catName; colColor = (c) => COLORS[c] || "#64748b";
   }
-  const isLate = (i) => i.tagList.includes("後期");
+  // 本試・追試のある試験（config.js の examTable.retake）は、タグ「追試」で分けて「本試」「追試」ボタンにする
+  const retake = !subject && (cfg.retake || []).includes(uni);
+  const lateTag = retake ? "追試" : "後期";
+  const stageNames = retake ? [["本試", "Main exam"], ["追試", "Make-up exam"]] : [["前期", "First round"], ["後期", "Second round"]];
+  const isLate = (i) => i.tagList.includes(lateTag);
   const st = (!subject && (cfg.stages || {})[uni]) || null; // 後期が廃止された大学など（config.js の examTable.stages）
   const hasLate = inUni.some(isLate) || !!st;
-  const late = hasLate && stageSel === "後期";
+  const late = hasLate && stageSel === lateTag;
   const lateTo = late && st && st.lateTo ? st.lateTo : null;
   // 学部などで分ける大学（config.js の examTable.groups）：タグに学部名。タグがない問題は最初の学部に入る
   const groups = (!subject && (cfg.groups || {})[uni]) || null;
@@ -560,10 +564,11 @@ function examTables(uni, inUni, exams, stageSel, subject, base, tab) {
   const gSel = gNames.includes(stageSel) ? stageSel : gNames[0];
   const gOf = (i) => gNames.find((g) => i.tagList.includes(g)) || gNames[0];
   const stages = [["", "", (i) => (!hasLate || isLate(i) === late) && (!groups || gOf(i) === gSel)]];
-  // 前期・後期のある大学は、ボタンで切りかえる（#exams/大学名/後期）
+  // 前期・後期のある大学は、ボタンで切りかえる（#exams/大学名/後期、センターは #exams/共テ・センター/センター試験/追試）
   base = `${base || "#exams"}/${encodeURIComponent(tab || uni)}`;
-  const stageBtns = hasLate ? `<div class="tag-filter xt-stage">${[["前期", "First round", base], ["後期", "Second round", base + "/" + encodeURIComponent("後期")]].map(([ja, en, h]) =>
-    `<button class="subtab" aria-pressed="${(ja === "後期") === late}" data-href="${h}">${L(ja, en)}</button>`).join("")}${st && st.note ? `<span class="xt-note">${esc(L(st.note, st.noteEn || st.note))}</span>` : ""}</div>` : "";
+  const sbase = sub ? base + "/" + encodeURIComponent(sub) : base;
+  const stageBtns = hasLate ? `<div class="tag-filter xt-stage">${[[...stageNames[0], sbase], [...stageNames[1], sbase + "/" + encodeURIComponent(lateTag)]].map(([ja, en, h]) =>
+    `<button class="subtab" aria-pressed="${(ja === lateTag) === late}" data-href="${h}">${L(ja, en)}</button>`).join("")}${st && st.note ? `<span class="xt-note">${esc(L(st.note, st.noteEn || st.note))}</span>` : ""}</div>` : "";
   const groupBtns = groups ? `<div class="tag-filter xt-stage">${groups.map(([ja, en], k) =>
     `<button class="subtab" aria-pressed="${ja === gSel}" data-href="${k ? base + "/" + encodeURIComponent(ja) : base}">${L(ja, en || ja)}</button>`).join("")}</div>` : "";
   const short = (i) => { const t = tx(i, "title"); const k = t.search(/[：:]/); return k > 0 ? t.slice(0, k) : t; };
@@ -620,7 +625,7 @@ function overviewHtml(text, uni) {
   const shortOf = (u) => { for (const m of Object.values((CONFIG.examTable || {}).merge || {})) { const x = m.find((x) => x[0] === u); if (x) return L(x[1], x[2]); } return uniName(u); };
   const ref = (y, q, u2) => {
     const u = u2 || uni;
-    const it = data.items.find((i) => i.isExam && i.university === u && parseInt(i.year) === +y && qOf(i) === +q && !i.tagList.includes("後期"));
+    const it = data.items.find((i) => i.isExam && i.university === u && parseInt(i.year) === +y && qOf(i) === +q && !i.tagList.includes("後期") && !i.tagList.includes("追試"));
     const label = (u2 ? shortOf(u2) + " " : "") + L(`${y} 第${q}問`, `${y} Q${q}`);
     if (!it) return `<span class="ov-ref">${label}</span>`;
     const link = it.linkList[0] && linksOf(it)[0];
@@ -705,7 +710,7 @@ function examsPage(arg, subject) {
   const mergedOf = (u) => Object.keys(merge).find((m) => merge[m].some((x) => x[0] === u));
   const uniOf = (i) => { const u = i.university || "その他"; return mergedOf(u) || u; };
   const yearOf = (i) => i.year || "年なし";
-  let [selUni = "", selYear = ""] = (arg || "").split("/");
+  let [selUni = "", selYear = "", selStage = ""] = (arg || "").split("/");
   if (mergedOf(selUni) && !merge[selUni]) { selYear = selYear || selUni; selUni = mergedOf(selUni); } // 古いリンク #exams/センター試験
   const fixedUnis = subject ? (CONFIG.examSubjects || {})[subject] || [] : [];
   const unis = [...new Set([...fixedUnis, ...exams.map(uniOf)])];
@@ -761,7 +766,7 @@ function examsPage(arg, subject) {
         ? `<button class="subtab" aria-pressed="${prOn}" data-href="${href(uni, pr.key)}">${L(pr.key, pr.en || pr.key)}</button>` : ""}</div>`;
       tables = btns + (prOn
         ? `<article class="ov" id="ov-body" data-src="${esc(pr.src)}" data-uni="${esc(pr.uni || m[0][0])}"><p class="status">${L("読み込み中…", "Loading…")}</p></article>`
-        : examTables(sub, inUni.filter((i) => i.university === sub), exams, "", subject, base, uni));
+        : examTables(sub, inUni.filter((i) => i.university === sub), exams, selStage, subject, base, uni, sub));
     } else tables = examTables(uni, inUni, exams, selYear, subject, base);
     return head + `
   <section class="section"><div class="wrap">
@@ -1454,7 +1459,7 @@ function updateEntries() {
 
 // 過去問の追加は「京都大学 2020年（第1〜3問）を追加しました。」のように、同じ日・同じ大学・同じ年度をまとめて1行にする
 // （changelog.csv には今までどおり大問ごとに1行ずつ書いてよい。表示のときにまとめる）
-const EXAM_LOG_JA = /」（((?:[^「」（）]|（旧 [^）]*）)+?) (\d{4})年(?: (後期))?(?: 第(\d+)問)?）を追加しました。$/;
+const EXAM_LOG_JA = /」（((?:[^「」（）]|（旧 [^）]*）)+?) (\d{4})年(?: (後期|追試))?(?: 第(\d+)問)?）を追加しました。$/;
 const EXAM_LOG_EN = /\(([^()]+?) (\d{4})(?:, ([^,()]+?))?(?:, Question (\d+))?\) to [^()]+\.$/;
 // 学部で分ける大学（config.js の examTable.groups）：問題のタグに学部名があれば、その学部
 function examFacOf(i) {
@@ -1468,8 +1473,8 @@ function examLogInfo(e) {
     // 物理の過去問と、ほかの教科（英語など）の過去問（シートに「大学」がある行）をまとめる
     if (!i || !(i.isExam || i.isOther) || !i.university || !i.year) return null;
     const qt = i.tagList.find((t) => /^第\s*\d+\s*問$/.test(t));
-    return { subj: i.isOther ? subjectOf(i) : "", part: i.tagList.includes("リーディング") ? "リーディング" : i.tagList.includes("リスニング") ? "リスニング" : "", uni: i.university, uniEn: uniNameEn(i.university), year: i.year, stage: i.tagList.includes("後期") ? "後期" : "",
-      stageEn: i.tagList.includes("後期") ? "second-round exam" : "", q: qt ? +qt.replace(/\D/g, "") : null, item: i , ...examFacOf(i) };
+    return { subj: i.isOther ? subjectOf(i) : "", part: i.tagList.includes("リーディング") ? "リーディング" : i.tagList.includes("リスニング") ? "リスニング" : "", uni: i.university, uniEn: uniNameEn(i.university), year: i.year, stage: i.tagList.includes("後期") ? "後期" : i.tagList.includes("追試") ? "追試" : "",
+      stageEn: i.tagList.includes("後期") ? "second-round exam" : i.tagList.includes("追試") ? "make-up exam" : "", q: qt ? +qt.replace(/\D/g, "") : null, item: i , ...examFacOf(i) };
   }
   const m = e.text.match(EXAM_LOG_JA);
   if (!m) return null;
@@ -1478,8 +1483,8 @@ function examLogInfo(e) {
   // 「東京科学大学」→ シートの「東京科学大学（旧 東京工業大学）」のように、シートの大学名にそろえる
   const sheetUni = data.items.find((x) => x.university && x.university.startsWith(m[1] + "（"));
   const uni = item ? item.university : sheetUni ? sheetUni.university : m[1];
-  const late = m[3] || (item && item.tagList.includes("後期") ? "後期" : "");
-  return { uni, uniEn: me ? me[1] : uniNameEn(uni), year: m[2], stage: late, stageEn: late ? (m[3] && me && me[3] ? me[3].toLowerCase() : "second-round exam") : "",
+  const late = m[3] || (item && item.tagList.includes("後期") ? "後期" : item && item.tagList.includes("追試") ? "追試" : "");
+  return { uni, uniEn: me ? me[1] : uniNameEn(uni), year: m[2], stage: late, stageEn: late ? (m[3] && me && me[3] ? me[3].toLowerCase() : late === "追試" ? "make-up exam" : "second-round exam") : "",
     q: m[4] ? +m[4] : null, item, ...examFacOf(item) };
 }
 function uniNameEn(name) {
