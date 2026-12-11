@@ -50,6 +50,12 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
 .res span{font-size:.8rem;color:var(--sub)}
 .res .best{font-size:.82rem;color:var(--sub);margin:0 0 14px;min-height:1em}
 .res .go{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.res .wl{margin:0 auto 14px;max-width:360px;text-align:left;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.res .wl p{margin:0 0 4px;font-size:.8rem;color:var(--sub);text-align:center}
+.res .wl div{display:flex;gap:10px;align-items:baseline;padding:5px 0;border-top:1px dashed var(--line);cursor:pointer}
+.res .wl div b{display:inline;font-size:1.05rem;font-family:Inter,sans-serif;font-weight:800}
+.res .wl div span{font-size:.8rem}
+.res .go .re{flex-basis:100%;max-width:300px}
 /* 敵 */
 .foe{position:relative;width:110px;height:110px;margin:4px auto 0}
 .foe svg{width:100%;height:100%;display:block}
@@ -97,7 +103,7 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
   function mean(w) { var m = BY[w][2].split("；")[0]; if (m.length > 16 && m.indexOf("、") > 0) m = m.split("、")[0]; return m; }
 
   var card = document.getElementById("card"), stage = document.getElementById("stage"), key = document.getElementById("key");
-  var lvNow, list, n, typed, miss, t0, busy, ngN, hits;
+  var lvNow, list, n, typed, miss, t0, busy, ngN, hits, wrongs, retry;
   var best = {}; try { best = JSON.parse(localStorage.getItem(BEST_KEY) || "{}") || {}; } catch (e) {}
 
   // 敵の絵。face だけ「ふつう」と「攻撃をくらった顔（目が ＞＜、口がふにゃふにゃ、汗と星）」で入れかえる
@@ -240,11 +246,12 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
     h += '<button class="btn sub all" type="button" data-lv="all">全部から</button>';
     stage.innerHTML = '<div class="foe">' + FOE + '</div><div class="ja">' + FOE_NAME + 'があらわれた！</div><p class="hint">えらぶと10語で勝負。</p><div class="lvs">' + h + "</div>";
   }
-  function start(lv) {
+  // retryWords があるとき：前の勝負でまちがえた語だけでやり直す（ベストは記録しない）
+  function start(lv, retryWords) {
     unlock(); catPrepare();
-    lvNow = lv;
-    var pool = lv === "all" ? D.words.slice() : D.words.slice(LVS[lv].a, LVS[lv].b);
-    list = shuffle(pool).slice(0, ROUND); n = 0; miss = 0; hits = 0; t0 = Date.now(); next();
+    lvNow = lv; retry = !!retryWords;
+    var pool = retryWords ? retryWords.slice() : lv === "all" ? D.words.slice() : D.words.slice(LVS[lv].a, LVS[lv].b);
+    list = shuffle(pool).slice(0, ROUND); n = 0; miss = 0; hits = 0; wrongs = []; t0 = Date.now(); next();
   }
   function next() { busy = false; typed = ""; ngN = 0; key.value = ""; draw(); focus(); }
   // 最初から見せる文字：頭文字。まちがえるたびに1文字ずつふえる（1回で2文字目、2回で3文字目、3回で4文字目）。4回まちがえたら次の単語へ（光さん 2026-12-06）
@@ -293,6 +300,7 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
       setTimeout(function () { n++; if (n < list.length) next(); else finish(); }, last ? 1300 : 1100);
     } else {
       miss++; busy = true; draw("ng"); ngN++; showCat();
+      if (wrongs.indexOf(w) < 0) wrongs.push(w);
       document.getElementById("foe").classList.add("laugh");
       typed = ""; key.value = "";
       if (ngN >= GIVE_UP) {   // 4回まちがえた：答えを見せて、次の単語へ（敵には当たらない）
@@ -305,11 +313,24 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
     list = null;
     var sec = +((Date.now() - t0) / 1000).toFixed(1), nb = "";
     var win = hits >= n;
-    if (win && lvNow !== "all" && (!best[lvNow] || sec < best[lvNow])) { best[lvNow] = sec; nb = "ベスト更新！"; try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) {} }
+    // まちがえた語（1回でも打ちまちがえた語）：正しいつづり＋意味。押すと発音
+    var wl = "";
+    if (wrongs.length) {
+      wl = '<div class="wl"><p>まちがえた語（押すと発音）</p>';
+      wrongs.forEach(function (w) { wl += '<div data-w="' + w.replace(/"/g, "&quot;") + '"><b lang="en">' + w + "</b><span>" + mean(w) + "</span></div>"; });
+      wl += "</div>";
+    } else if (win) wl = '<p class="best">ノーミス！</p>';
+    if (win && !retry && lvNow !== "all" && (!best[lvNow] || sec < best[lvNow])) { best[lvNow] = sec; nb = "ベスト更新！"; try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) {} }
     stage.innerHTML = '<div class="bigowl"></div><div class="ja">' + (win ? "クリア！ " + FOE_NAME + "をたおした" : FOE_NAME + "ににげられた… " + hits + " / " + n + " 発") + "</div>" +
       '<div class="res"><div class="row"><div><b>' + sec + '</b><span>秒</span></div><div><b>' + miss + "</b><span>ミス</span></div></div>" +
-      '<p class="best">' + nb + "</p>" +
-      '<div class="go"><button class="btn" id="again" type="button">もう1回</button><button class="btn sub" id="back" type="button">えらびなおす</button></div></div>';
+      '<p class="best">' + nb + "</p>" + wl +
+      '<div class="go">' + (wrongs.length ? '<button class="btn re" id="retry" type="button">まちがえた ' + wrongs.length + " 語だけ再挑戦</button>" : "") +
+      '<button class="btn' + (wrongs.length ? " sub" : "") + '" id="again" type="button">もう1回</button><button class="btn sub" id="back" type="button">えらびなおす</button></div></div>';
+    var ws = wrongs.slice();
+    if (ws.length) {
+      document.getElementById("retry").onclick = function () { start(lvNow, ws); };
+      [].forEach.call(stage.querySelectorAll(".wl [data-w]"), function (el) { el.onclick = function () { say(el.dataset.w); }; });
+    }
     document.getElementById("again").onclick = function () { start(lvNow); };
     document.getElementById("back").onclick = home;
   }
