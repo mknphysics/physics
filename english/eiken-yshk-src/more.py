@@ -431,3 +431,10 @@ MORE = {
          ("floccinaucinihilipilification", "floccinaucinihilipilification", "floccinaucinihilipilification は「無価値とみなすこと」。have ～ で人がかかっている状態を表さない。", "長い単語を無価値とみなせば、こわくなくなるかもしれない。"),
          ("supercalifragilisticexpialidocious", "supercalifragilisticexpialidocious", "supercalifragilisticexpialidocious は形容詞で「最高の」。have のあとに置く名詞ではない。", "長い単語を見てあわてるのは、最高ではない。")])),
 }
+
+# 2026-12-11 追加分は more_b*.py に分けて書いている（同じ書き方）
+import importlib as _il
+for _m in ("more_b1", "more_b2", "more_b3", "more_b4"):
+    try: MORE.update(_il.import_module(_m).MORE)
+    except ModuleNotFoundError as _e:
+        if _e.name != _m: raise
