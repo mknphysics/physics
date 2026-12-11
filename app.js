@@ -1431,8 +1431,8 @@ async function loadChangelog() {
     const res = await fetch("changelog.csv", { cache: "no-store" });
     if (!res.ok) return;
     const rows = parseCSV(await res.text()).slice(1);
-    // 4列目「内容_en」があれば英語表示で使う
-    data.changelog = rows.map((r) => ({ date: parseDate(r[0]), text: (r[1] || "").trim(), href: (r[2] || "").trim(), textEn: (r[3] || "").trim() }))
+    // 4列目「内容_en」があれば英語表示で使う。5列目「非表示」に何か入っている行は更新内容に出さない
+    data.changelog = rows.map((r) => ({ date: parseDate(r[0]), text: (r[1] || "").trim(), href: (r[2] || "").trim(), textEn: (r[3] || "").trim(), hidden: !!(r[4] || "").trim() }))
       .filter((e) => e.date && e.text);
     if (location.hash.startsWith("#updates")) route();
     showLastUpdated();
@@ -1440,7 +1440,7 @@ async function loadChangelog() {
 }
 
 function updateEntries() {
-  const list = data.changelog.map((e) => ({ ...e, kind: "site" }));
+  const list = data.changelog.filter((e) => !e.hidden).map((e) => ({ ...e, kind: "site" }));
   // 更新履歴に書かれていない記事は、更新日時から自動で載せる
   for (const i of data.items) {
     if (!i.updatedAt || list.some((e) => e.text.includes(i.title))) continue;
