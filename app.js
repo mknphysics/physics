@@ -1245,6 +1245,8 @@ const ACL_CROWN = '<svg viewBox="0 0 64 56" aria-hidden="true"><path d="M6 46 2 
 function card(item, hideUni) {
   let media;
   const ac = allClearOf(item);
+  // 「その他」の英語のカードは、小さい説明文を出さない（光さん 2026-12-11）
+  const noDesc = item.isOther && (item.category === "英語" || item.tagList.includes("英語"));
   if (item.videoId) {
     media = `<img class="thumb" loading="lazy" alt="" onerror="this.style.visibility='hidden'" src="https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg"><span class="play">${PLAY}</span>`;
   } else if (item.image) {
@@ -1263,7 +1265,7 @@ function card(item, hideUni) {
     <div class="card-body">
       <div class="tags">${tagsHtml(item, hideUni === true)}</div>
       <h3 class="card-title">${esc(tx(item, "title"))}</h3>
-      <p class="card-desc">${esc(tx(item, "description"))}</p>
+      ${noDesc ? "" : `<p class="card-desc">${esc(tx(item, "description"))}</p>`}
       ${item.updatedAt ? `<p class="card-time">${updatedText(item.updatedAt)}</p>` : ""}
     </div>
   </button>`;
