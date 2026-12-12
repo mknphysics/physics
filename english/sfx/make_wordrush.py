@@ -84,7 +84,98 @@ def clear():   # しのぎきった：短いファンファーレ
             s = lp(osc("saw", nf(mm), d) + osc("pulse", nf(mm) * 1.004, d), 3000) * env(int(d * SR), .01, .2); i = int(at * SR); y[i:i + len(s)] += s * .5
     return y
 
+
+# ---------- BGM の別案（光さん「何パターンか作って」2026-12-12）。A = 上の bgm() ----------
+def bgmB():   # 時計きざみ＋弦のスタッカート：176BPM・Dマイナー。チクタクが主役で、だんだんせかされる
+    bpm = 176; b = 60 / bpm; bars = 8; T = Track(bars * 4 * b)
+    roots = [38, 38, 34, 36, 38, 38, 33, 37]
+    for bar in range(bars):
+        r = roots[bar]; t0 = bar * 4 * b
+        for s in range(16):   # チクタク（大きめ）
+            T.add(click(3400 if s % 2 == 0 else 2500), t0 + s * b / 4, .35 if s % 4 == 0 else .2)
+        for e in range(8):    # 弦のスタッカート（低音）
+            m = r + (0 if e % 2 == 0 else 12); d = b / 2 * .45
+            x = lp(osc("saw", nf(m), d) + osc("saw", nf(m) * 1.004, d), 1400) * env(int(d * SR), .004, .05)
+            T.add(x, t0 + e * b / 2, .3)
+        for q in range(4):    # ティンパニ風
+            if q in (0, 2): T.add(thump(nf(r - 12 + 12) / 2), t0 + q * b, .8)
+        mel = [r + 24, r + 27, r + 26, r + 24, r + 22, r + 24, r + 26, r + 27]   # 高い弦の刻みメロディ
+        if bar >= 2:
+            for e in range(8):
+                m = mel[e]; d = b / 2 * .5
+                x = lp(osc("saw", nf(m), d) + osc("saw", nf(m) * 1.006, d), 2600) * env(int(d * SR), .005, .05)
+                T.add(x, t0 + e * b / 2, .1)
+    return T.loop()
+
+def bgmC():   # シンセブラスの裏打ち：150BPM・Cマイナー。クイズの「考えて！」感。4小節ごとに半音ずつ上がるうねり
+    bpm = 150; b = 60 / bpm; bars = 8; T = Track(bars * 4 * b)
+    prog = [[48, 51, 55], [48, 51, 55], [44, 48, 51], [46, 50, 53], [48, 51, 55], [49, 53, 56], [50, 53, 57], [43, 47, 50]]
+    for bar, ch in enumerate(prog):
+        t0 = bar * 4 * b
+        for q in range(4):
+            T.add(kick(), t0 + q * b, .7); T.add(hat(.05), t0 + q * b + b / 2, .3)
+            if q % 2: T.add(snare(), t0 + q * b, .45)
+            for m in ch:   # 裏拍のブラス
+                d = b / 2 * .55; x = lp(osc("saw", nf(m + 12), d) + osc("saw", nf(m + 12) * 1.007, d), 2200) * env(int(d * SR), .01, .06)
+                T.add(x, t0 + q * b + b / 2, .07)
+        for e in range(8):   # ベース
+            m = ch[0] - 12 + (7 if e in (3, 7) else 0); d = b / 2 * .8
+            T.add(lp(osc("sq", nf(m), d), 600) * env(int(d * SR), .003, .04), t0 + e * b / 2, .3)
+        if bar % 4 == 3:   # 半音ずつ上がるかけあがり
+            for k in range(8):
+                m = 72 + k; d = b / 4 * .9
+                T.add(lp(osc("pulse", nf(m), d), 3500) * env(int(d * SR), .003, .03), t0 + 2 * b + k * b / 4, .12)
+    return T.loop()
+
+def bgmD():   # 8ビットのカウントダウン：170BPM・Aマイナー。ピコピコの速い分散和音＋ノイズドラム
+    bpm = 170; b = 60 / bpm; bars = 8; T = Track(bars * 4 * b)
+    chords = [[57, 60, 64], [57, 60, 64], [53, 57, 60], [55, 59, 62], [57, 60, 64], [52, 56, 59], [53, 57, 60], [52, 56, 59]]
+    lead = [81, 0, 79, 81, 84, 0, 83, 81, 79, 0, 76, 79, 81, 0, 0, 0]
+    for bar, ch in enumerate(chords):
+        t0 = bar * 4 * b; notes = [ch[0], ch[1], ch[2], ch[0] + 12]
+        for s in range(16):
+            m = notes[[0, 1, 2, 3, 2, 1, 2, 3][s % 8]] + 12; d = b / 4 * .85
+            T.add(lp(osc("sq", nf(m), d), 3000) * env(int(d * SR), .002, .02), t0 + s * b / 4, .06)
+            T.add(hat(.02), t0 + s * b / 4, .1)
+        for e in range(8):
+            m = ch[0] - 24 + (12 if e % 2 else 0); d = b / 2 * .8
+            T.add(osc("tri", nf(m), d) * env(int(d * SR), .002, .03), t0 + e * b / 2, .35)
+        for q in range(4):
+            T.add(kick(), t0 + q * b, .55)
+            if q % 2: T.add(lp(noise(.12), 6000) * dec(int(.12 * SR), .03), t0 + q * b, .35)
+        if bar >= 4:
+            for k in range(8):
+                m = lead[(bar % 2) * 8 + k]
+                if m: d = b / 2 * .85; T.add(lp(osc("pulse", nf(m), d), 3600) * env(int(d * SR), .003, .04), t0 + k * b / 2, .09)
+    return T.loop()
+
+def bgmE():   # 高速ブレイクビート＋サイレン：174BPM・Fマイナー。いちばん焦る。うなるベースと上下するサイレン音
+    bpm = 174; b = 60 / bpm; bars = 8; T = Track(bars * 4 * b)
+    roots = [41, 41, 37, 39, 41, 41, 37, 36]
+    kpat = [0, 2.5]; spat = [1, 3]
+    for bar in range(bars):
+        r = roots[bar]; t0 = bar * 4 * b
+        for k in kpat: T.add(kick(), t0 + k * b, .8)
+        for k in spat: T.add(snare(), t0 + k * b, .5)
+        T.add(snare(), t0 + 3.75 * b, .2)
+        for s in range(16): T.add(hat(.025), t0 + s * b / 4, .16 if s % 2 else .08)
+        d = 4 * b; n = int(d * SR); tt = np.arange(n) / SR
+        wob = 0.5 + 0.5 * np.sin(2 * np.pi * tt / (b / 2))   # うなり（8分）
+        x = osc("saw", nf(r - 12), d) * (0.3 + 0.7 * wob); x = lp(x, 500)
+        T.add(x * env(n, .01, .05), t0, .35)
+        if bar % 2 == 1:   # サイレン（上下）
+            f = 700 + 400 * np.sin(2 * np.pi * tt / (2 * b)); y = np.sin(2 * np.pi * np.cumsum(f) / SR)
+            T.add(y * env(n, .2, .3), t0, .05)
+        for e in [0, 3, 6]:   # スタブ
+            m = r + 24; dd = .09
+            T.add(lp(osc("saw", nf(m), dd) + osc("saw", nf(m + 3), dd) + osc("saw", nf(m + 7), dd), 3000) * env(int(dd * SR), .002, .03), t0 + e * b / 2, .07)
+    return T.loop()
+
 if __name__ == "__main__":
+    import sys
+    if len(sys.argv) > 1:   # BGM の案だけ作る： python3 make_wordrush.py B C D E
+        for k in sys.argv[1:]: write("wordrush_bgm_%s.wav" % k, np.tile({"A": bgm, "B": bgmB, "C": bgmC, "D": bgmD, "E": bgmE}[k](), 2), .6)
+        sys.exit()
     write("wordrush_bgm.wav", np.tile(bgm(), 2), .6)
     write("wr_break.wav", brk()); write("wr_doon.wav", doon(), .85); write("wr_count.wav", count(), .5); write("wr_go.wav", go(), .5)
     write("wr_over.wav", over(), .6); write("wr_clear.wav", clear(), .6)
