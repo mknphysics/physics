@@ -17,6 +17,8 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:"Noto Sans JP",
 .top{background:var(--top);color:#fff}
 .top-in{max-width:640px;margin:0 auto;padding:0 16px;height:50px;display:flex;align-items:center}
 .top a{color:#cfe6f2;text-decoration:none;font-size:.86rem}
+.bgm-btn{margin-left:auto;border:1px solid rgba(255,255,255,.25);background:transparent;color:rgba(255,255,255,.55);border-radius:999px;padding:4px 11px;font:700 .78rem Inter,"Noto Sans JP",sans-serif;cursor:pointer}
+.bgm-btn.on{color:#fff;background:rgba(255,255,255,.14)}
 .wrap{max-width:640px;margin:0 auto;padding:20px 16px 60px}
 h1{font-size:1.5rem;margin:6px 0 2px;font-weight:900}
 h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -100,7 +102,7 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
 </style>
 </head>
 <body>
-<header class="top"><div class="top-in"><a href="eiken-pre1-quiz.html">← 準1級 単語ゲーム</a></div></header>
+<header class="top"><div class="top-in"><a href="eiken-pre1-quiz.html">← 準1級 単語ゲーム</a><button type="button" class="bgm-btn" id="bgm"></button></div></header>
 <main class="wrap">
   <h1><span>せまる単語</span></h1>
   <p class="lead">奥からせまる意味を見て、ぶつかる前に英単語を打て！</p>
@@ -112,6 +114,7 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
 <script>
 (function () {
   var D = window.EIKEN_PRE1, ROUND = 10, LIVES = 3, BEST_KEY = "eiken-pre1-rush-v1";
+  var SFX = true; try { SFX = ((JSON.parse(localStorage.getItem("eiken-pre1-v1") || "{}") || {}).opt || {}).sfx !== false; } catch (e) {}   // 単語ゲームの設定「効果音」
   var BY = {}; D.data.forEach(function (x) { BY[x[0]] = x; });
   // 意味は最初の「；」まで（長いときは最初の「、」まで）
   function mean(w) { var m = BY[w][2].split("；")[0]; if (m.length > 16 && m.indexOf("、") > 0) m = m.split("、")[0]; return m; }
@@ -136,10 +139,10 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
   function unlock() {
     if (ac) { if (ac.state === "suspended") ac.resume(); return; }
     var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-    ac = new C(); ["wrong", "correct", "tap", "levelup"].forEach(load);
+    ac = new C(); ["wrong", "correct", "tap", "levelup", "wr_break", "wr_doon", "wr_count", "wr_go", "wr_over", "wr_clear", "wordrush_bgm"].forEach(load);
   }
   function play(name, vol) {
-    if (!ac || !buf[name]) return;
+    if (!ac || !buf[name] || !SFX) return;
     var s = ac.createBufferSource(), g = ac.createGain();
     g.gain.value = vol == null ? 1 : vol; s.buffer = buf[name]; s.connect(g); g.connect(ac.destination); s.start();
   }
@@ -248,16 +251,38 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
 
   // ピッという短い音（カウントダウン・せまってきたときの警告）
   function beep(f, len, vol) {
-    if (!ac) return;
+    if (!ac || !SFX) return;
     try { var o = ac.createOscillator(), g = ac.createGain(); o.type = "square"; o.frequency.value = f; g.gain.value = vol || .05;
       g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + len); o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + len); } catch (e) {}
   }
+  // ---------- BGM（せかされるアップテンポ。sfx/make_wordrush.py で作ったオリジナル） ----------
+  //   単語ゲームの設定「効果音」が OFF なら効果音も BGM も鳴らさない。BGM は右上のボタンでも止められる（この端末に記録）
+  var bgmSrc = null, bgmGain = null, BGM_KEY = "eiken-rush-bgm", bgmOn = true;
+  try { bgmOn = localStorage.getItem(BGM_KEY) !== "0"; } catch (e) {}
+  function bgmStart(rate) {
+    if (!SFX || !bgmOn || !ac || document.hidden) return;
+    if (!buf.wordrush_bgm) { setTimeout(function () { if (list && !bgmSrc) bgmStart(rate); }, 300); return; }
+    if (bgmSrc) { bgmRate(rate); return; }
+    try {
+      var s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf.wordrush_bgm; s.loop = true; s.loopStart = .5; s.loopEnd = .5 + 12;
+      g.gain.value = .32; s.connect(g); g.connect(ac.destination); s.playbackRate.value = rate || 1; s.start(0, .5); bgmSrc = s; bgmGain = g;
+    } catch (e) {}
+  }
+  function bgmRate(r) { if (bgmSrc) try { bgmSrc.playbackRate.setTargetAtTime(r, ac.currentTime, .3); } catch (e) {} }
+  function bgmStop() { if (bgmSrc) try { bgmSrc.stop(); } catch (e) {} bgmSrc = null; }
+  var bgmBtn = document.getElementById("bgm");
+  function bgmLabel() { bgmBtn.textContent = "♪ BGM " + (bgmOn ? "ON" : "OFF"); bgmBtn.classList.toggle("on", bgmOn); bgmBtn.hidden = !SFX; }
+  bgmLabel();
+  bgmBtn.onclick = function () { bgmOn = !bgmOn; try { localStorage.setItem(BGM_KEY, bgmOn ? "1" : "0"); } catch (e) {} bgmLabel(); unlock(); if (!bgmOn) bgmStop(); else if (list && t0) bgmStart(speed()); };
+  function speed() { return 1 + Math.min(n, 9) * .025; }   // あとの語ほど、曲も少し速く
+  document.addEventListener("visibilitychange", function () { if (document.hidden) bgmStop(); else if (list && t0) bgmStart(speed()); });
+
   function bestText(b) { return b ? "ベスト " + b.h + "/" + ROUND + (b.h >= ROUND ? "・" + b.s + " 秒" : "") : "&nbsp;"; }
   function better(a, b) { return !b || a.h > b.h || (a.h === b.h && a.s < b.s); }
 
   // ---------- ホーム ----------
   function home() {
-    list = null; stopRun(); stopCat();
+    list = null; stopRun(); stopCat(); bgmStop();
     var h = "";
     for (var i = 0; i < LVS.length; i++) h += '<button class="btn" type="button" data-lv="' + i + '">' + LVS[i].name + "<small>" + bestText(best[i]) + "</small></button>";
     h += '<button class="btn sub all" type="button" data-lv="all">全部から<small>' + bestText(best.all) + "</small></button>";
@@ -274,15 +299,15 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
     var ov = document.createElement("div"); ov.className = "go3"; document.getElementById("tun").appendChild(ov);
     (function tick() {
       if (!list) return;
-      if (c === 0) { ov.remove(); t0 = Date.now(); next(); return; }
-      ov.innerHTML = "<b>" + c + "</b>"; beep(c === 1 ? 880 : 660, .12, .06); c--; setTimeout(tick, 700);
+      if (c === 0) { ov.innerHTML = "<b>GO!</b>"; setTimeout(function () { ov.remove(); }, 600); play("wr_go", .7); t0 = Date.now(); next(); return; }
+      ov.innerHTML = "<b>" + c + "</b>"; play("wr_count", .7); c--; setTimeout(tick, 700);
     })();
   }
   // 1語の時間：長い語ほど長く、あとの語ほど短く（最低 4 秒）
   function wordDur(w, i) { var L = letters(w).length; return Math.max(4000, (5200 + L * 420) * (1 - i * .045)); }
   function next() {
     busy = false; typed = ""; ngN = 0; key.value = ""; draw(); focus();
-    dur = wordDur(list[n], n); tStart = performance.now(); warned = 0; run();
+    dur = wordDur(list[n], n); tStart = performance.now(); warned = 0; run(); bgmStart(speed());
   }
   var warned = 0;
   function run() {
@@ -333,7 +358,7 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
     if (britVariants(L).some(function (x) { return x === given() + typed; })) hit();   // 合った瞬間に撃破
   }
   function hit() {
-    var w = list[n]; busy = true; stopRun(); stopCat(); play("correct", .6); say(w); hits++;
+    var w = list[n]; busy = true; stopRun(); stopCat(); play("wr_break", .8); play("correct", .45); say(w); hits++;
     var EL = window.EikenLevel;   // 経験値（タイピングと同じ：4択の1.1倍）
     if (EL && EL.addTyping) { var lv0 = EL.level(); EL.addTyping("eiken-pre1-v1"); var lv1 = EL.level(); if (lv1 > lv0) { EL.up(lv1, function (a) { return a; }); setTimeout(function () { play("levelup", .7); }, 450); } }
     drawWord("ok"); pop("owl", 1600);
@@ -355,13 +380,13 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
     typed = letters(w).slice(given().length); drawWord("ng");
     document.getElementById("hint").innerHTML = '答え：<b lang="en">' + w + "</b>"; say(w);
     var c = document.createElement("div"); c.className = "crash"; c.textContent = "DOON!"; document.getElementById("tun").appendChild(c);
-    card.classList.remove("quake"); void card.offsetWidth; card.classList.add("quake"); beep(90, .5, .12); showCat();
+    card.classList.remove("quake"); void card.offsetWidth; card.classList.add("quake"); play("wr_doon", .9); showCat(); if (bgmGain) try { bgmGain.gain.setTargetAtTime(.1, ac.currentTime, .05); bgmGain.gain.setTargetAtTime(.32, ac.currentTime + 1.8, .2); } catch (e) {}
     setTimeout(advance, 2200);
   }
   function advance() { if (!list) return; n++; if (n < list.length && life > 0) next(); else finish(); }
   function finish() {
     var done = n, sec = +((Date.now() - t0) / 1000).toFixed(1), nb = "", win = life > 0;
-    list = null; stopRun();
+    list = null; stopRun(); bgmStop();
     var wl = "";
     if (wrongs.length) {
       wl = '<div class="wl"><p>まちがえた語（押すと発音）</p>';
@@ -370,7 +395,7 @@ h1 span{background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-
     } else if (win) wl = '<p class="best">ノーミス！</p>';
     var me = { h: hits, s: sec };
     if (!retry && better(me, best[lvNow])) { best[lvNow] = me; nb = "ベスト更新！"; try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) {} }
-    if (win && hits === done && done >= ROUND) play("perfect", .6);
+    play(win ? "wr_clear" : "wr_over", .7);
     stage.innerHTML = '<div class="bigowl"></div><div class="ja">' + (win ? "しのぎきった！" : "ゲームオーバー… " + done + " 語目でライフ切れ") + "</div>" +
       '<div class="res"><div class="row"><div><b>' + hits + '</b><span>撃破</span></div><div><b>' + sec + '</b><span>秒</span></div><div><b>' + miss + "</b><span>ミス</span></div></div>" +
       '<p class="best">' + nb + "</p>" + wl +
