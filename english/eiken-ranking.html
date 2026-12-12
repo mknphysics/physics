@@ -35,6 +35,10 @@ li:nth-child(1){background:linear-gradient(135deg,#f7c948,#e09b00);box-shadow:0 
 li:nth-child(2){background:linear-gradient(135deg,#b8c1cf,#8792a5)}
 li:nth-child(3){background:linear-gradient(135deg,#d99a64,#a8642f)}
 li:nth-child(4),li:nth-child(5){border:2px solid #9b8cff;background:rgba(155,140,255,.1)}
+/* 6〜10位：青→水色→みどりのふち（2026-12-12 本人の希望で10位まで色付け） */
+li:nth-child(6){--c:#7c9dff}li:nth-child(7){--c:#5fb0f5}li:nth-child(8){--c:#40c0e0}li:nth-child(9){--c:#3cc8b4}li:nth-child(10){--c:#55cc8a}
+li:nth-child(n+6):nth-child(-n+10){border:2px solid var(--c);background:color-mix(in srgb,var(--c) 10%,transparent)}
+li:nth-child(n+4):nth-child(-n+10) .rk{color:var(--c,#9b8cff)}
 /* 1〜3位はきらきら動く：光の帯が流れる（1位がいちばん派手：光が強く速い・まわりがふわっと光る・星がまたたく） */
 li:nth-child(-n+3){position:relative;overflow:hidden}
 li:nth-child(-n+3)>*{position:relative;z-index:1}
@@ -49,7 +53,15 @@ li:nth-child(1)::before{content:"✦　✧　　✦　　✧　✦";position:abs
 @media (prefers-reduced-motion:reduce){li::after,li::before{animation:none!important;display:none}li:nth-child(1){animation:none}}
 .ic{width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--line);flex:none}
 .ic.def{object-fit:contain;padding:4px}
-.nm{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nmw{flex:1;min-width:0;display:flex;align-items:center;gap:6px}
+.nm{flex:0 1 auto;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* メダル（前の月までの1〜10位）：名前の右に小さく。押す／カーソルで「2026年12月 1位」 */
+.mds{display:flex;gap:2px;flex:none}
+.md{width:20px;height:20px;padding:0;border:0;background:none;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.md svg{display:block;width:100%;height:100%;pointer-events:none}
+.mdx{font:700 .7rem Inter,sans-serif;opacity:.8;align-self:center;border:0;background:none;padding:0 2px}
+#tip{position:fixed;z-index:9;background:#0f1729;color:#fff;font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:8px;white-space:pre;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.25);display:none}
+.mon{margin:0;color:var(--sub);font-size:.84rem}
 .lv{font:800 1.05rem Inter,sans-serif;white-space:nowrap}.lv small{font-size:.7rem;color:var(--sub);margin-right:2px}
 .msg{color:var(--sub);text-align:center;padding:24px 0}
 .back{display:inline-block;margin-top:20px;color:var(--accent);font-weight:700;text-decoration:none}
@@ -62,10 +74,12 @@ li:nth-child(1)::before{content:"✦　✧　　✦　　✧　✦";position:abs
 </div></div>
 <main class="wrap">
   <h1 id="h"></h1>
+  <p class="mon" id="mon"></p>
   <ol id="list" style="margin-top:14px"></ol>
   <p class="msg" id="msg"></p>
   <a class="back" id="game" href="eiken-pre1-quiz.html"></a>
 </main>
+<div id="tip"></div>
 <script>
 // レベルのランキング：光さんの Apps Script（config.js の questionUrl に ?rank=1）から一覧を読んで、経験値の多い順に出す
 (function () {
@@ -74,26 +88,57 @@ li:nth-child(1)::before{content:"✦　✧　　✦　　✧　✦";position:abs
   var URL_ = (typeof CONFIG !== "undefined" && String(CONFIG.questionUrl || "").trim()) || "";
   function T(j, e) { return lang === "en" ? e : j; }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  var list = null, err = false;
+  var list = null, err = false, month = 0;
+  // メダルの色：1〜3位は金・銀・銅、4〜10位はその順位の色
+  var MC = ["#f5c02e", "#c3cad6", "#cd8a4e", "#9b8cff", "#9b8cff", "#7c9dff", "#5fb0f5", "#40c0e0", "#3cc8b4", "#55cc8a"];
+  function ymText(ym) { var y = Math.floor(ym / 100), m = ym % 100; return T(y + "年" + m + "月", ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1] + " " + y); }
+  function mdTip(x) { return ymText(x[0]) + T("　" + x[1] + "位", " · #" + x[1]); }
+  function medal(x) {
+    var c = MC[x[1] - 1] || "#9b8cff";
+    return '<button type="button" class="md" data-t="' + esc(mdTip(x)) + '" aria-label="' + esc(mdTip(x)) + '"><svg viewBox="0 0 20 20"><path d="M5 0h4l2 6H7zM11 0h4l-2 6H9z" fill="#e2474b"/><circle cx="10" cy="12.5" r="7" fill="' + c + '" stroke="#fff" stroke-width="1.3"/><text x="10" y="15.6" text-anchor="middle" font-size="' + (x[1] > 9 ? 7 : 8.5) + '" font-weight="800" font-family="Inter,sans-serif" fill="#fff" stroke="rgba(0,0,0,.25)" stroke-width=".4">' + x[1] + "</text></svg></button>";
+  }
+  function medals(m) {
+    if (!m || !m.length) return "";
+    var MAX = 6, h = m.slice(0, MAX).map(medal).join("");
+    if (m.length > MAX) h += '<button type="button" class="mdx" data-t="' + esc(m.slice(MAX).map(mdTip).join("\n")) + '">+' + (m.length - MAX) + "</button>";
+    return '<span class="mds">' + h + "</span>";
+  }
+  // ゲームと同じ：レベル L までの合計 = 10 × (1+2+…+(L-1))
+  function lvOf(x) { var L = 1; while (x >= 10 * L * (L + 1) / 2 && L < 9999) L++; return L; }
   function draw() {
     document.documentElement.lang = lang;
     document.getElementById("h").innerHTML = T("英検 <span>レベルランキング</span>", "Eiken <span>Level Ranking</span>");
     document.getElementById("game").textContent = T("← 単語ゲームにもどる", "← Back to the word game");
     document.getElementById("lang").textContent = lang === "en" ? "日本語" : "EN";
+    document.getElementById("mon").textContent = month ? ymText(month) + T("（毎月1日 0:00 にリセット）", " · resets on the 1st at 0:00 JST") : "";
     var a = list || [];
     document.getElementById("list").innerHTML = a.map(function (p, i) {
       var ok = typeof p.ic === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.ic);
       var ic = ok ? '<img class="ic" src="' + p.ic + '" alt="">' : '<img class="ic def" src="sfx/owl.svg" alt="">';
-      return '<li' + (meK && p.k === meK ? ' class="me"' : "") + '><span class="rk">' + (i + 1) + "</span>" + ic + '<span class="nm">' + esc(p.n) + '</span><span class="lv"><small>Lv.</small>' + (Math.floor(+p.lv) || 1) + "</span></li>";
+      return '<li' + (meK && p.k === meK ? ' class="me"' : "") + '><span class="rk">' + (i + 1) + "</span>" + ic + '<span class="nmw"><span class="nm">' + esc(p.n) + "</span>" + medals(p.m) + '</span><span class="lv"><small>Lv.</small>' + (month ? lvOf(+p.xp || 0) : Math.floor(+p.lv) || 1) + "</span></li>";
     }).join("");
-    document.getElementById("msg").textContent = !URL_ ? T("ランキングは準備中です。", "The ranking is coming soon.") : err ? T("読みこめませんでした。あとでもう一度開いてください。", "Could not load. Please try again later.") : !list ? T("読みこみ中…", "Loading…") : a.length ? "" : T("まだだれもいません。", "No one yet.");
+    document.getElementById("msg").textContent = !URL_ ? T("ランキングは準備中です。", "The ranking is coming soon.") : err ? T("読みこめませんでした。あとでもう一度開いてください。", "Could not load. Please try again later.") : !list ? T("読みこみ中…", "Loading…") : a.length ? "" : T("今月はまだだれもいません。", "No one yet this month.");
   }
   document.getElementById("lang").onclick = function () { lang = lang === "en" ? "ja" : "en"; try { localStorage.setItem(LANG_KEY, lang); } catch (e) {} draw(); };
   var ref = /eiken-[a-z0-9]+-quiz\.html/.exec(document.referrer || ""); if (ref) document.getElementById("game").href = ref[0];   // 来たゲームにもどる
   draw();
+  // メダルの説明：カーソルを合わせる／押すと出る
+  var tip = document.getElementById("tip"), tipOn = null;
+  function showTip(b) {
+    tipOn = b; tip.textContent = b.getAttribute("data-t"); tip.style.display = "block";
+    var r = b.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + "px";
+    tip.style.top = (r.top - h - 6 < 4 ? r.bottom + 6 : r.top - h - 6) + "px";
+  }
+  function hideTip() { tipOn = null; tip.style.display = "none"; }
+  var lst = document.getElementById("list");
+  lst.addEventListener("mouseover", function (e) { var b = e.target.closest && e.target.closest("[data-t]"); if (b) showTip(b); });
+  lst.addEventListener("mouseout", function (e) { var b = e.target.closest && e.target.closest("[data-t]"); if (b && !b.contains(e.relatedTarget)) hideTip(); });
+  document.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-t]"); if (b) showTip(b); else hideTip(); });
+  addEventListener("scroll", hideTip, { passive: true });
   // 自分の行に印：端末IDの SHA-256 の先頭8バイト（Apps Script と同じ）
   if (myId && window.crypto && crypto.subtle) crypto.subtle.digest("SHA-256", new TextEncoder().encode(myId)).then(function (b) { meK = Array.prototype.map.call(new Uint8Array(b).slice(0, 8), function (x) { return ("0" + x.toString(16)).slice(-2); }).join(""); draw(); }).catch(function () {});
-  if (URL_) fetch(URL_ + (URL_.indexOf("?") < 0 ? "?" : "&") + "rank=1").then(function (r) { return r.json(); }).then(function (d) { list = (d && d.list) || []; draw(); }).catch(function () { err = true; draw(); });
+  if (URL_) fetch(URL_ + (URL_.indexOf("?") < 0 ? "?" : "&") + "rank=1").then(function (r) { return r.json(); }).then(function (d) { list = (d && d.list) || []; month = (d && +d.month) || 0; draw(); }).catch(function () { err = true; draw(); });
 })();
 </script>
 <script src="../online.js?v=1"></script>
