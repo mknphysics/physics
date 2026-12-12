@@ -759,11 +759,14 @@ function examsPage(arg, subject) {
       // 共テ・センター：ボタンで切りかえ（#exams/共テ・センター/センター試験）
       // 予想のページ（config.js の examTable.predict：「2027年予想」など）もボタンで出す
       const m = merge[uni], pr = ((CONFIG.examTable || {}).predict || {})[uni];
+      // 別のページへのボタン（config.js の examTable.links：「本番モード」など）
+      const hb = ((CONFIG.examTable || {}).links || {})[uni];
       const prOn = !!pr && selYear === pr.key;
       const sub = prOn ? "" : (m.find((x) => x[0] === selYear) || m[0])[0];
       const btns = `<div class="tag-filter xt-stage">${m.map(([u, ja, en], k) =>
         `<button class="subtab" aria-pressed="${u === sub}" data-href="${k ? href(uni, u) : href(uni)}">${L(ja, en)}</button>`).join("")}${pr
-        ? `<button class="subtab" aria-pressed="${prOn}" data-href="${href(uni, pr.key)}">${L(pr.key, pr.en || pr.key)}</button>` : ""}</div>`;
+        ? `<button class="subtab" aria-pressed="${prOn}" data-href="${href(uni, pr.key)}">${L(pr.key, pr.en || pr.key)}</button>` : ""}${hb
+        ? `<a class="subtab xt-link" href="${esc(hb.href)}">${L(hb.key, hb.en || hb.key)}</a>` : ""}</div>`;
       tables = btns + (prOn
         ? `<article class="ov" id="ov-body" data-src="${esc(pr.src)}" data-uni="${esc(pr.uni || m[0][0])}"><p class="status">${L("読み込み中…", "Loading…")}</p></article>`
         : examTables(sub, inUni.filter((i) => i.university === sub), exams, selStage, subject, base, uni, sub));

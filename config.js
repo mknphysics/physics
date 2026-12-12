@@ -54,6 +54,10 @@ const CONFIG = {
     predict: {
       "共テ・センター": { key: "2027年予想", en: "2027 Forecast", src: "overview/kyotsu2027.md", uni: "共通テスト" },
     },
+    // まとめたタブに、別のページへのボタンを足す（本番モード：60分で解いてマークして自動採点）
+    links: {
+      "共テ・センター": { key: "本番モード", en: "Exam mode", href: "honban.html" },
+    },
     // 前期・後期のボタンを出す大学（シートに「後期」タグの問題がある大学は自動で出ます）
     // lateTo：後期試験があった最後の年。note：ボタンの横に出る一言
     stages: {

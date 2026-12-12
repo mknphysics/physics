@@ -208,3 +208,19 @@
     if (next !== HASH) { HASH = next; check(); }
   });
 })();
+
+// 解説ページを「…html#d-3」のように開いたとき：その設問の解説を開いて、図もその設問にする（本番モードの「解説」から来たとき）
+(function () {
+  function go() {
+    var m = /^#d-(\d+)$/.exec(location.hash || "");
+    var d = m && document.getElementById("d-" + m[1]);
+    if (!d || d.tagName !== "DETAILS") return;
+    d.open = true;
+    var b = document.querySelector('.qb[data-q="' + m[1] + '"]');
+    if (b) b.click();
+    setTimeout(function () { d.scrollIntoView({ block: "start" }); }, 80);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(go, 0); });
+  else go();
+  window.addEventListener("hashchange", go);
+})();
