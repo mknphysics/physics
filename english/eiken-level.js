@@ -10,6 +10,7 @@
       var s = null; try { s = JSON.parse(localStorage.getItem(k) || "null"); } catch (e) {}
       var c = (s && s.cnt) || {};
       Object.keys(c).forEach(function (w) { sum += (c[w][0] || 0) * XP[k]; });
+      sum -= Math.max(0, +(s && s.noxp) || 0) * XP[k];   // 裏ルール：経験値ゼロで正解した数（どっきりOFF・制限時間なし）
       sum += Math.max(0, +(s && s.bonus) || 0);   // コンボボーナス（記録の bonus）
     });
     return Math.floor(sum);
