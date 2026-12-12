@@ -212,6 +212,7 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .opts{display:grid;gap:12px}
 .opt{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .opt>span{font-size:.9rem;font-weight:500}
+.cpk{display:flex;flex-wrap:wrap;gap:6px}.cpk button{border:1px solid var(--line);background:var(--bg);color:var(--sub);border-radius:999px;padding:5px 11px;font-size:.78rem;font-weight:700;min-height:32px}.cpk button[aria-pressed=true]{background:var(--text);color:var(--surface);border-color:var(--text)}
 .nmin{font:inherit;font-weight:700;font-size:.92rem;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 16px;min-height:42px;width:12em;max-width:100%;text-align:center}
 .nmin:focus{outline:none;border-color:var(--accent)}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;padding:3px;background:var(--bg)}
@@ -1258,6 +1259,7 @@ function home() {
       '<div class="opt"><span>' + T("効果音（正解・不正解）", "Sound effects") + "</span>" + seg("sfx", [[true, "ON"], [false, "OFF"]]) + "</div>" +
       '<div class="opt"><span>' + T("正解したときにフクロウを出す", "Show the owl when you are right") + "</span>" + seg("owl", [[true, "ON"], [false, "OFF"]]) + "</div>" +
       '<div class="opt"><span>' + T("まちがえたときに猫ミームを出す", "Show a cat meme when you miss") + "</span>" + seg("cat", [[true, "ON"], [false, "OFF"]]) + "</div>" +
+      (opt.cat ? '<div class="opt"><span>' + T("出す猫ミーム", "Which memes") + '<small style="display:block;font-size:.72rem;font-weight:400;opacity:.7">' + T("（押して選ぶ。いくつでもOK）", "(tap to pick, any number)") + "</small></span>" + catChips() + "</div>" : "") +
       '<div class="opt"><span>' + T("ときどき（20%）2番目・3番目によく使う意味で出す（意味を選ぶ問題）", "Sometimes (20%) ask the 2nd or 3rd meaning (meaning questions)") + "</span>" + seg("alt", [[true, "ON"], [false, "OFF"]]) + "</div>" +
       '<div class="opt"><span>' + T("意味を選ぶ問題の制限時間", "Time limit (meaning questions)") + "</span>" + seg("lim", [[10, T("10秒", "10s")], [15, T("15秒", "15s")], [20, T("20秒", "20s")], [0, T("なし", "None")]]) + "</div>" +
       '<div class="opt"><span>' + T("おまかせの問題数", "Questions per round") + "</span>" + seg("num", [[10, "10"], [20, "20"]]) + "</div>" +
@@ -1375,6 +1377,7 @@ app.addEventListener("click", function (ev) {
     var fk = t.dataset.fold; fold[fk] = !fold[fk]; try { localStorage.setItem(FOLD_KEY, JSON.stringify(fold)); } catch (e) {}
     var fy = window.scrollY; home(); window.scrollTo(0, fy); return;
   }
+  if (t.dataset.catpick) { catPick(t.dataset.catpick); var cy = window.scrollY; home(); window.scrollTo(0, cy); return; }   // 出す猫ミームを選ぶ
   if (t.dataset.opt) {
     if (t.dataset.opt === "mode" && t.dataset.val === "typing") { location.href = TYPING_URL; return; }
     var v = t.dataset.val; opt[t.dataset.opt] = v === "true" ? true : v === "false" ? false : /^\d+$/.test(v) ? +v : v; save();
@@ -1770,12 +1773,32 @@ function showCat() { showPop("cat", 2400); }
 // ---------- まちがえたときの動画（映像＋音。最後まで流す。ボタンなどを押すと止まる） ----------
 // [ファイル名（sfx/cat/名前.mp4）, 幅, 高さ, 下をぼかす = 1（体が画面の下で切れている動画）]。ここに足すと、出る動画がふえます
 var CAT_CLIPS = [["kitten", 202, 256, 1], ["angry", 136, 256, 0], ["marmot", 156, 256, 1], ["dislike", 256, 250, 0], ["banana", 256, 218, 0], ["lookup", 256, 206, 1], ["dog", 156, 256, 1]];
+// 出す猫ミーム（設定で選ぶ）。どの級でも・タイピングでも同じ記録（この端末だけ）。記録なし＝ぜんぶ
+var CAT_PICK_KEY = "eiken-cat-pick";
+var CAT_LABEL = { kitten: ["泣く子猫", "Crying kitten"], angry: ["おこる猫", "Angry cat"], marmot: ["叫ぶマーモット", "Screaming marmot"], dislike: ["いやがる猫", "Grumpy cat"], banana: ["泣くバナナ猫", "Crying banana cat"], lookup: ["見上げる猫", "Looking-up cat"], dog: ["犬", "Dog"] };
+function catPicked() { try { var a = JSON.parse(localStorage.getItem(CAT_PICK_KEY) || "null"); if (Array.isArray(a)) { a = a.filter(function (n) { return CAT_LABEL[n]; }); if (a.length) return a; } } catch (e) {} return null; }
+function catPool() { var a = catPicked(); return a ? CAT_CLIPS.filter(function (x) { return a.indexOf(x[0]) >= 0; }) : CAT_CLIPS; }
+// 押した猫を入れる／はずす。"all" や、全部えらんだ・全部はずしたときは「ぜんぶ」にもどす
+function catPick(name) {
+  var a = catPicked() || [], i = a.indexOf(name);
+  if (name === "all") a = []; else if (i >= 0) a.splice(i, 1); else a.push(name);
+  if (a.length >= CAT_CLIPS.length) a = [];
+  try { if (a.length) localStorage.setItem(CAT_PICK_KEY, JSON.stringify(a)); else localStorage.removeItem(CAT_PICK_KEY); } catch (e) {}
+  catBag = []; if (catNext && !catOnly) { catDrop(catNext.v); catNext = null; }
+}
+function catChips() {
+  var a = catPicked();
+  return '<span class="cpk" role="group">' + [["all", T("ぜんぶ", "All")]].concat(CAT_CLIPS.map(function (x) { return [x[0], T(CAT_LABEL[x[0]][0], CAT_LABEL[x[0]][1])]; })).map(function (it) {
+    var on = it[0] === "all" ? !a : !!a && a.indexOf(it[0]) >= 0;
+    return '<button type="button" data-catpick="' + it[0] + '" aria-pressed="' + on + '">' + it[1] + "</button>";
+  }).join("") + "</span>";
+}
 var catBag = [], catLast = "", catNext = null, catNow = null, catOnly = null;   // catOnly：この名前の動画だけを出す（対戦では kitten だけ）
 // 次に出す動画を1本えらんで、先に読みこんでおく（全部が1回ずつ出るまで同じ動画は出ない）
 function catPrepare() {
   if (catNext || !opt.cat) return;
   if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  if (!catOnly && !catBag.length) { catBag = shuffle(CAT_CLIPS); if (catBag.length > 1 && catBag[catBag.length - 1][0] === catLast) catBag.unshift(catBag.pop()); }
+  if (!catOnly && !catBag.length) { catBag = shuffle(catPool()); if (catBag.length > 1 && catBag[catBag.length - 1][0] === catLast) catBag.unshift(catBag.pop()); }
   var c = catOnly ? CAT_CLIPS.filter(function (x) { return x[0] === catOnly; })[0] : catBag.pop(), v;
   if (!c) return;
   try {
