@@ -232,6 +232,7 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .rsrow{display:flex;align-items:center;justify-content:space-between;gap:8px 10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}
 .rsrow>span{font-weight:700;font-size:.88rem}
 .rsrow>div{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.altsel{min-height:36px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--text);font-size:.86rem;font-weight:700;padding:4px 12px}
 .rsrow select{min-height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);font-size:.86rem;padding:6px 8px;max-width:100%}
 .rsb{min-height:40px;border:1px solid var(--ng);border-radius:10px;background:var(--ng-bg);color:var(--ng);font-weight:700;font-size:.84rem;padding:6px 14px}
 .rst .note{margin:2px 0 12px}
@@ -673,7 +674,7 @@ var setIds = []; entries.forEach(function (e) { if (setIds.indexOf(e.set) < 0) s
 var store = { w: {}, opt: {} };
 try { var raw = JSON.parse(localStorage.getItem(KEY) || "null"); if (raw && raw.w) store = raw; } catch (e) {}
 if (window.EikenGarden && window.EikenGarden.migrate(store)) { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
-var opt = store.opt = Object.assign({ voice: "file", auto: true, sfx: true, cat: true, owl: true, num: 10, mode: "mean", alt: true, lim: 15 }, store.opt || {});
+var opt = store.opt = Object.assign({ voice: "file", auto: true, sfx: true, cat: true, owl: true, num: 10, mode: "mean", alt: true, altp: 20, lim: 15 }, store.opt || {});
 // 空所テスト（例文の空所に入る単語を選ぶ）のデータ：eiken-pre1-cloze.js（eiken-pre1-src/build_cloze.py が作る）
 // CZ[単語] = [英文（答えを *…* ではさむ）, 訳, 正解の理由, [[まちがいの語, 文の中の形, 不適な理由] ×3]]
 var CZ = window.EIKEN_PRE1_CLOZE || {};
@@ -872,7 +873,7 @@ function pickAuto(n) {
 // ---------- 選択肢 ----------
 function label(e, i) { return e.means[i || 0].replace(/（[ -~]+）/g, "").trim(); }
 function choiceLabel(e, i) { var s = label(e, i); return window.kanaStrip ? window.kanaStrip(s, e.w) : s; }   // 選択肢では、英単語のカタカナ読みをけずる
-// 出題する意味の番号：ふつうは0（一番よく使う意味）。設定「ときどき別の意味で出す」がONなら、意味が2つ以上ある単語は20%で2番目・3番目の意味にする
+// 出題する意味の番号：ふつうは0（一番よく使う意味）。設定「ときどき別の意味で出す」がONなら、意味が2つ以上ある単語は設定の確率（10〜100%、最初は20%）で2番目・3番目の意味にする
 // 意味ごとの例文：例文のラベルの横に「その例文がどの意味か」（番号と意味）を出す。足した例文は 例文3、例文4… として出す
 function mtag(e, n) { return '<span class="mt"><b>' + n + "</b>" + esc(e.means[n - 1] || "") + "</span>"; }
 function mexTag(e, k) { return e.mex ? mtag(e, e.mex[0][k]) : ""; }
@@ -881,7 +882,7 @@ function mexHtml(e, tag, jaCls, up) {
     return "<" + tag + ' class="lab">' + T("例文" + (i + 3), (up ? "EXAMPLE " : "Example ") + (i + 3)) + mtag(e, x[0]) + "</" + tag + '><p class="ex" lang="en">' + esc(x[1]).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="' + jaCls + '">' + esc(x[2]) + "</p>";
   }).join("") : "";
 }
-function pickMeaning(e) { var n = Math.min(e.means.length, 3); return opt.alt && n > 1 && Math.random() < 0.2 ? 1 + Math.floor(Math.random() * (n - 1)) : 0; }
+function pickMeaning(e) { var n = Math.min(e.means.length, 3); return opt.alt && n > 1 && Math.random() < (opt.altp || 20) / 100 ? 1 + Math.floor(Math.random() * (n - 1)) : 0; }
 function grams(e) {
   if (e.g) return e.g;
   var g = {}, m, re = /[一-鿿々]{2,}|[ァ-ヺー]{3,}/g, s = e.means.join("；");
@@ -1196,6 +1197,12 @@ function counts(list) {
   list.forEach(function (e) { if (isWeak(e)) w++; if (isMastered(e)) m++; else if (rec(e)[2] > 0) l++; });
   return { m: m, l: l, w: w, n: list.length };
 }
+// どっきりの確率（10〜100%）を選んだら保存して、上のラベルの % も変える
+document.addEventListener("change", function (ev) {
+  if (ev.target.id !== "altp") return;
+  opt.altp = +ev.target.value; save();
+  var y = window.scrollY; home(); window.scrollTo(0, y);
+});
 function seg(name, items) {
   return '<span class="seg" role="group">' + items.map(function (it) {
     return '<button type="button" data-opt="' + name + '" data-val="' + esc(String(it[0])) + '" aria-pressed="' + (String(opt[name]) === String(it[0])) + '">' + it[1] + "</button>";
@@ -1263,7 +1270,8 @@ function home() {
       '<div class="opt"><span>' + T("正解したときにフクロウを出す", "Show the owl when you are right") + "</span>" + seg("owl", [[true, "ON"], [false, "OFF"]]) + "</div>" +
       '<div class="opt"><span>' + T("まちがえたときに猫ミームを出す", "Show a cat meme when you miss") + "</span>" + seg("cat", [[true, "ON"], [false, "OFF"]]) + "</div>" +
       (opt.cat ? '<div class="opt"><span>' + T("出す猫ミーム", "Which memes") + '<small style="display:block;font-size:.72rem;font-weight:400;opacity:.7">' + T("（押して選ぶ。いくつでもOK）", "(tap to pick, any number)") + "</small></span>" + catChips() + "</div>" : "") +
-      '<div class="opt"><span>' + T("ときどき（20%）2番目・3番目によく使う意味で出す（意味を選ぶ問題）", "Sometimes (20%) ask the 2nd or 3rd meaning (meaning questions)") + "</span>" + seg("alt", [[true, "ON"], [false, "OFF"]]) + "</div>" +
+      '<div class="opt"><span>' + T("ときどき（" + (opt.altp || 20) + "%）2番目・3番目によく使う意味で出す（意味を選ぶ問題）", "Sometimes (" + (opt.altp || 20) + "%) ask the 2nd or 3rd meaning (meaning questions)") + "</span>" + seg("alt", [[true, "ON"], [false, "OFF"]]) + "</div>" +
+      (opt.alt ? '<div class="opt"><span>' + T("どっきりの確率", "Surprise rate") + '</span><select id="altp" class="altsel" aria-label="' + T("どっきりの確率", "Surprise rate") + '">' + [10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map(function (v) { return '<option value="' + v + '"' + ((opt.altp || 20) === v ? " selected" : "") + ">" + v + "%</option>"; }).join("") + "</select></div>" : "") +
       '<div class="opt"><span>' + T("意味を選ぶ問題の制限時間", "Time limit (meaning questions)") + "</span>" + seg("lim", [[10, T("10秒", "10s")], [15, T("15秒", "15s")], [20, T("20秒", "20s")], [0, T("なし", "None")]]) + "</div>" +
       '<div class="opt"><span>' + T("おまかせの問題数", "Questions per round") + "</span>" + seg("num", [[10, "10"], [20, "20"]]) + "</div>" +
       '<p class="note">' + T("「録音の声」は、あらかじめ作っておいた音声ファイルを鳴らします（おすすめ）。「端末の声」は、スマホやパソコンの読み上げ機能を使います（iPhone ではマナーモードだと鳴りません）。録音の声は Piper TTS（アメリカ英語：LibriTTS-R、CC BY 4.0／イギリス英語：en_GB-cori、パブリックドメイン）で作った合成音声です。発音記号の「米」「英」をおすと、それぞれの発音が聞けます。", "\"Recorded\" plays audio files prepared in advance (recommended). \"Device\" uses your phone or computer's speech function (on iPhone it is silent in silent mode). The recorded voice is synthetic speech made with Piper TTS (LibriTTS-R, CC BY 4.0).") + "</p>" +
