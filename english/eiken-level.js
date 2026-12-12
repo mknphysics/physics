@@ -69,8 +69,23 @@
   var TT = function (a) { return a; };
   function iconOpt(T) {
     addCss(); TT = T;
-    return '<div class="opt"><span>' + T("アイコン", "Icon") + '</span><span class="icopt">' + icImg() + '<label>' + T("画像を選ぶ", "Choose image") + '<input id="myicon" type="file" accept="image/*" hidden></label><button type="button" id="myicon-del"' + (icon() ? "" : " hidden") + ">" + T("もとにもどす", "Reset") + "</button></span></div>";
+    return '<div class="opt"><span>' + T("アイコン", "Icon") + '</span><span class="icopt">' + icImg() + '<label>' + T("画像を選ぶ", "Choose image") + '<input id="myicon" type="file" accept="image/*" hidden></label><button type="button" id="myicon-del"' + (icon() ? "" : " hidden") + ">" + T("もとにもどす", "Reset") + "</button></span></div>" + wordOpt(T);
   }
+  // ひとこと（2026-12-12）：設定のアイコンの下。ランキングで名前を押すと見られる。30文字まで・端末ごと（全級共通）
+  //   変えたときだけ送る（WDIRTY）。サーバーの値を正にするので、管理ページで消したら本人が書きなおすまで空のまま
+  var WKEY = "eiken-my-word", WDIRTY = "eiken-word-dirty", WMAX = 30;
+  function myWord() { try { return localStorage.getItem(WKEY) || ""; } catch (e) { return ""; } }
+  function wordOpt(T) {
+    var v = myWord().replace(/[&<>"']/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; });
+    return '<div class="opt"><span>' + T("ひとこと", "Message") + '</span><input id="myword" class="nmin" type="text" maxlength="' + WMAX + '" autocomplete="off" value="' + v + '" placeholder="' + T("30文字まで", "Up to 30 characters") + '" aria-label="' + T("ひとこと", "Message") + '"></div>' +
+      '<p class="note" style="margin:-4px 0 8px;font-size:.72rem">' + T("ランキングで名前を押すと見られます。他者を不快にする内容や過度な下ネタはNGです。", "Shown when someone taps your name in the ranking. Nothing offensive or crude, please.") + "</p>";
+  }
+  document.addEventListener("change", function (ev) {
+    if (!ev.target || ev.target.id !== "myword") return;
+    var v = ev.target.value.replace(/\s+/g, " ").trim().slice(0, WMAX); ev.target.value = v;
+    try { localStorage.setItem(WKEY, v); localStorage.setItem(WDIRTY, "1"); } catch (e) {}
+    sync();
+  });
   // ランキング：名前（ゲームの設定の「名前」）を入れた人だけ、レベル・アイコン・名前を光さんの Apps Script（スプレッドシート）に送る
   //   送り先は config.js の questionUrl（質問箱・日記と同じ Apps Script。_action=rankSet）。一覧は eiken-ranking.html（?rank=1）
   var RID = "eiken-rank-id", NAME = "eiken-battle-name", RNAME = "eiken-rank-name";
@@ -105,16 +120,23 @@
     syncT = setTimeout(function () {
       var id = myId(), n = lockedName() || myName(); if (!id || !n) return;
       small(function (ic) {
+        var dirty = false; try { dirty = localStorage.getItem(WDIRTY) === "1"; } catch (e) {}   // 送るときは下でもう一度読む
         var i = info(), same = JSON.stringify([n, i.xp, ic]);
         var key = "eiken-rank-sent", sent = "";
         try { sent = localStorage.getItem(key); } catch (e) {}
         // 前と同じなら送らない。ただし5分に1回は送って、管理ページで変えた名前を受けとる（設定・対戦の名前もそれに変わる）
         var chk = 0; try { chk = +localStorage.getItem("eiken-rank-chk") || 0; } catch (e) {}
-        if (sent !== null && same === sent && Date.now() - chk < 300000) { if (!lockedName()) { try { localStorage.setItem(RNAME, n); } catch (e) {} lockName(); } return; }
+        if (!dirty && sent !== null && same === sent && Date.now() - chk < 300000) { if (!lockedName()) { try { localStorage.setItem(RNAME, n); } catch (e) {} lockName(); } return; }
         try { localStorage.setItem("eiken-rank-chk", String(Date.now())); } catch (e) {}
         var url = rankUrl(); if (!url) return;
-        fetch(url, { method: "POST", body: new URLSearchParams({ _action: "rankSet", id: id, n: n, lv: String(i.lv), xp: String(i.xp), ic: ic }) })
-          .then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { try { localStorage.setItem(key, same); var nm = typeof d.name === "string" && d.name ? d.name : n; if (lockedName() !== nm) { localStorage.setItem(RNAME, nm); localStorage.setItem(key, JSON.stringify([nm, i.xp, ic])); } } catch (e) {} lockName(); } }).catch(function () {});   // 保存できたときだけ「送った」にする
+        var body = { _action: "rankSet", id: id, n: n, lv: String(i.lv), xp: String(i.xp), ic: ic }, wSent = myWord();
+        try { dirty = localStorage.getItem(WDIRTY) === "1"; } catch (e) {}
+        if (dirty) body.w = wSent;
+        fetch(url, { method: "POST", body: new URLSearchParams(body) })
+          .then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { try {
+            // ひとこと：送ったものが保存されたら印を消す。サーバーの値に合わせる（送信中に書きかえた分は次に送る）
+            if (dirty && myWord() === wSent && typeof d.w === "string") { localStorage.removeItem(WDIRTY); if (d.w !== wSent) { localStorage.setItem(WKEY, d.w); var we = document.getElementById("myword"); if (we && document.activeElement !== we) we.value = d.w; } }
+          } catch (e) {} try { localStorage.setItem(key, same); var nm = typeof d.name === "string" && d.name ? d.name : n; if (lockedName() !== nm) { localStorage.setItem(RNAME, nm); localStorage.setItem(key, JSON.stringify([nm, i.xp, ic])); } } catch (e) {} lockName(); } }).catch(function () {});   // 保存できたときだけ「送った」にする
       });
     }, 1500);
   }

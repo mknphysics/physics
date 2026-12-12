@@ -2100,10 +2100,11 @@ function bindAdmin() {
       const el = $("ad-rank");
       if (!list.length) { el.innerHTML = `<p class="status">${L("まだだれもいません。", "No one yet.")}</p>`; return; }
       el.innerHTML = `<ul class="admin-diary">${list.map((r) => `
-        <li data-id="${esc(r.id)}"${r.hidden ? ' style="opacity:.55"' : ""}><span class="ad-d-info"><span class="ad-d-date">Lv.${Number(r.lv) || 1}${r.hidden ? " ・ " + L("消した人", "Removed") : ""}</span>
+        <li data-id="${esc(r.id)}" style="flex-wrap:wrap${r.hidden ? ";opacity:.55" : ""}"><span class="ad-d-info"><span class="ad-d-date">Lv.${Number(r.lv) || 1}${r.hidden ? " ・ " + L("消した人", "Removed") : ""}</span>
           <input class="ad-rank-name" maxlength="10" value="${esc(r.n)}" aria-label="${L("名前", "Name")}" style="width:9em"></span>
           <span class="ad-d-btns"><button class="btn ghost small" data-rename type="button">${L("名前を変える", "Rename")}</button>
-            <button class="btn ghost small${r.hidden ? "" : " danger"}" data-hide="${r.hidden ? 0 : 1}" type="button">${r.hidden ? L("もどす", "Restore") : L("消す", "Remove")}</button></span></li>`).join("")}</ul>`;
+            <button class="btn ghost small${r.hidden ? "" : " danger"}" data-hide="${r.hidden ? 0 : 1}" type="button">${r.hidden ? L("もどす", "Restore") : L("消す", "Remove")}</button></span>${r.w ? `
+          <span class="ad-d-info" style="flex-basis:100%">💬 ${esc(r.w)} <button class="btn ghost small" data-wclear type="button">${L("ひとことを消す", "Delete message")}</button></span>` : ""}</li>`).join("")}</ul>`;
       el.querySelectorAll("li").forEach((li) => {
         const id = li.dataset.id;
         li.querySelector("[data-rename]").onclick = async (e) => {
@@ -2111,6 +2112,12 @@ function bindAdmin() {
           if (!name) return show("ad-rank-result", false, L("名前を入れてください。", "Enter a name."));
           const res = await busy(e.target, L("保存中…", "Saving…"), () => adminCall({ _action: "rankRename", _password: pw, _id: id, _name: name }));
           if (res.ok) { show("ad-rank-result", true, L("名前を変えました。", "Renamed.")); rankAdmin(res.list || []); } else failed("ad-rank-result", res);
+        };
+        const wc = li.querySelector("[data-wclear]");
+        if (wc) wc.onclick = async (e) => {
+          if (!confirm(L("この人のひとことを消しますか？", "Delete this message?"))) return;
+          const res = await busy(e.target, L("保存中…", "Saving…"), () => adminCall({ _action: "rankWordClear", _password: pw, _id: id }));
+          if (res.ok) { show("ad-rank-result", true, L("ひとことを消しました。", "Deleted.")); rankAdmin(res.list || []); } else failed("ad-rank-result", res);
         };
         li.querySelector("[data-hide]").onclick = async (e) => {
           const hide = e.target.dataset.hide;
