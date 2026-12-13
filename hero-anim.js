@@ -1009,6 +1009,8 @@ $$\dot z=xy-\beta z$$
     btn.onclick = () => { info.hidden = !info.hidden; btn.setAttribute("aria-expanded", String(!info.hidden)); };
     cap.querySelector(".hero-how").onclick = () => openHow(current);
     return {
+      el: cap,
+      hide() { cap.classList.remove("show"); info.hidden = true; btn.setAttribute("aria-expanded", "false"); },
       set(k) {
         const d = INFO[k];
         cap.querySelector(".hero-name").textContent = isEn() ? d.en : d.name;
@@ -1045,10 +1047,14 @@ $$\dot z=xy-\beta z$$
     const g = c.getContext("2d");
     let anim = PATTERNS[current](g), last = performance.now(), stopped = false, down = null;
     const cap = caption(box); cap.set(current);
+    // 名前は、同じアニメを10秒ながめていたら、ふわっと出てくる
+    let capTimer = 0;
+    const armCap = () => { cap.hide(); clearTimeout(capTimer); capTimer = setTimeout(() => cap.el.classList.add("show"), 10000); };
+    armCap();
     const toCanvas = (e) => { const r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) * S / r.width, y: (e.clientY - r.top) * S / r.height }; };
     function next() {
       let n; do n = Math.floor(Math.random() * PATTERNS.length); while (n === current);
-      current = n; anim = PATTERNS[current](g); cap.set(current);
+      current = n; anim = PATTERNS[current](g); cap.set(current); armCap();
       box.classList.remove("swap"); void box.offsetWidth; box.classList.add("swap");
       if (reduce) requestAnimationFrame(frame);
     }
@@ -1076,7 +1082,7 @@ $$\dot z=xy-\beta z$$
       if (!reduce) requestAnimationFrame(frame);
     }
     function stop() {
-      stopped = true;
+      stopped = true; clearTimeout(capTimer);
       hero.removeEventListener("pointermove", onMove); hero.removeEventListener("pointerleave", onLeave);
     }
     requestAnimationFrame(frame);
