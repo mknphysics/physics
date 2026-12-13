@@ -99,8 +99,8 @@
   var LANG_KEY = "physics-hp-lang", lang = "ja";
   try { if (localStorage.getItem(LANG_KEY) === "en") lang = "en"; } catch (e) {}
   var TEXT = {
-    ja: { title: "パスワードを入力してください", text: "このサイトを見るにはパスワードが必要です。", label: "パスワード", open: "ひらく", wrong: "パスワードがちがいます。", lang: "English" },
-    en: { title: "Enter the password", text: "A password is required to view this site.", label: "Password", open: "Open", wrong: "Wrong password.", lang: "日本語" },
+    ja: { title: "パスワードを入力してください", text: "このサイトを見るにはパスワードが必要です。", label: "パスワード", open: "ひらく", wrong: "パスワードがちがいます。", wait: "あと{m}分お待ちください。", lang: "English" },
+    en: { title: "Enter the password", text: "A password is required to view this site.", label: "Password", open: "Open", wrong: "Wrong password.", wait: "Please wait {m} min.", lang: "日本語" },
   };
 
   function sha256(text) {
@@ -127,6 +127,7 @@
     el.querySelector(".go").textContent = t.open;
     el.querySelector(".lang").textContent = t.lang;
     if (err.textContent) err.textContent = t.wrong;
+    if (el === box) lockMsg();
   }
   function setGateWord(w) {
     gateWord = { word: String((w && w.word) || ""), wordEn: String((w && w.wordEn) || "") };
@@ -155,6 +156,24 @@
     return { update: function (nw) { cur = nw; paintBox(el, lg, cur); } };
   }
 
+  // 3回まちがえたら30分入力できない（この端末だけ）
+  var FAIL_KEY = "physics-hp-fails", MAX_FAILS = 3, WAIT_MS = 30 * 60 * 1000, waitTimer = null;
+  function fails() {
+    var f = null;
+    try { f = JSON.parse(get(FAIL_KEY) || "null"); } catch (e) {}
+    if (!f || typeof f.n !== "number" || (f.n < MAX_FAILS && Date.now() - f.t > WAIT_MS)) return { n: 0, t: 0 }; // 前のまちがいは30分で忘れる
+    return f;
+  }
+  function waitLeft() { var f = fails(); return f.n >= MAX_FAILS ? Math.max(0, f.t + WAIT_MS - Date.now()) : 0; }
+  function lockMsg() {
+    if (!box) return;
+    var left = waitLeft(), input = box.querySelector("input"), go = box.querySelector(".go"), err = box.querySelector(".err");
+    if (!left && fails().n >= MAX_FAILS) put(FAIL_KEY, "");
+    input.disabled = go.disabled = !!left;
+    if (left) err.textContent = TEXT[lang].wait.replace("{m}", Math.ceil(left / 60000));
+    else if (waitTimer) { err.textContent = ""; input.focus(); }
+    clearTimeout(waitTimer); waitTimer = left ? setTimeout(lockMsg, Math.min(left, 30000)) : null;
+  }
   function show() {
     if (box || !lockedNow) return;
     box = document.createElement("div");
@@ -177,6 +196,7 @@
     input.focus();
     form.addEventListener("submit", function (e) {
       e.preventDefault();
+      if (waitLeft()) return lockMsg();
       var go = box.querySelector(".go");
       go.disabled = true;
       // 最新のパスワードを読み終えるまで少し待つ（最大5秒）
@@ -185,10 +205,14 @@
         go.disabled = false;
         if (!HASH || h === HASH) {
           put(KEY, HASH);
+          put(FAIL_KEY, "");
           unlock();
         } else {
+          var f = fails();
+          put(FAIL_KEY, JSON.stringify({ n: f.n + 1, t: Date.now() }));
           err.textContent = TEXT[lang].wrong;
           input.select();
+          lockMsg();
         }
       });
     });
