@@ -60,6 +60,7 @@ li:nth-child(1)::before{content:"✦　✧　　✦　　✧　✦";position:abs
 /* メダル（前の月までの1〜10位）：名前の右に小さく。押す／カーソルで「2026年12月 1位」 */
 .mds{display:flex;gap:2px;flex:none}
 .md{width:20px;height:20px;padding:0;border:0;background:none;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.md.big{width:26px;height:26px;margin:-3px -1px}
 .md svg{display:block;width:100%;height:100%;pointer-events:none}
 .mdx{font:700 .7rem Inter,sans-serif;opacity:.8;align-self:center;border:0;background:none;padding:0 2px}
 /* ひとこと：名前を押すと吹き出しで出る（ひとことがある人は名前の右に 💬） */
@@ -97,7 +98,32 @@ li:nth-child(1)::before{content:"✦　✧　　✦　　✧　✦";position:abs
   var MC = ["#f5c02e", "#c3cad6", "#cd8a4e", "#9b8cff", "#9b8cff", "#7c9dff", "#5fb0f5", "#40c0e0", "#3cc8b4", "#55cc8a"];
   function ymText(ym) { var y = Math.floor(ym / 100), m = ym % 100; return T(y + "年" + m + "月", ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1] + " " + y); }
   function mdTip(x) { return ymText(x[0]) + T("　" + x[1] + "位", " · #" + x[1]) + (x[2] ? "　Lv." + x[2] : ""); }
+  // 月ごとのメダルのデザイン（2026-12-12〜 本人と相談して月ごとに決める。ないつきは数字のメダル）
+  //   12月：サンタ帽のフクロウ（本人 2026-12-13 案E）。1位 金＋王冠＋金の月桂樹＋キラキラ／2位 銀＋月桂樹／3位 銅＋葉っぱ少し／4〜10位 青
+  var TIER = [["#f5c02e", "#b8860b"], ["#d5dbe5", "#8792a5"], ["#d99a64", "#8a4f22"], ["#5b6cff", "#2b3699"]];
+  function leaves(side, col, n, big) {
+    var o = "", R = big ? 11 : 10.3;
+    for (var i = 0; i < n; i++) {
+      var ang = 105 + i * (big ? 22 : 26); if (side < 0) ang = 180 - ang;
+      var r = ang * Math.PI / 180, x = (10 + R * Math.cos(r)).toFixed(2), y = (11.5 + R * Math.sin(r)).toFixed(2), rot = (ang - 180 + (side > 0 ? -25 : 25)).toFixed(1);
+      o += '<ellipse cx="' + x + '" cy="' + y + '" rx="' + (big ? 1.4 : 1.1) + '" ry="' + (big ? 2.6 : 2.1) + '" fill="' + col + '" transform="rotate(' + rot + " " + x + " " + y + ')"/>';
+    }
+    return o;
+  }
+  function spark(x, y, r, col) { return '<path d="M' + x + " " + (y - r) + "Q" + x + " " + y + " " + (x + r) + " " + y + "Q" + x + " " + y + " " + x + " " + (y + r) + "Q" + x + " " + y + " " + (x - r) + " " + y + "Q" + x + " " + y + " " + x + " " + (y - r) + 'z" fill="' + col + '"/>'; }
+  function fancy(inner, t) {   // t：0=1位 1=2位 2=3位 3=4〜10位
+    var d = "", top = "";
+    if (t === 0) { d = leaves(1, "#e0a800", 6, 1) + leaves(-1, "#e0a800", 6, 1) + spark(-1.5, 3, 2.2, "#ffe066") + spark(21.5, 4, 1.8, "#ffe066") + spark(20.5, 20, 1.6, "#fff3a0"); top = '<path d="M5.5 -2.6l2 2 2.5-3 2.5 3 2-2-.8 4.2H6.3z" fill="#ffcf33" stroke="#b8860b" stroke-width=".5"/><circle cx="10" cy="-1.2" r=".8" fill="#e2474b"/>'; }
+    else if (t === 1) d = leaves(1, "#9aa3b2", 4, 0) + leaves(-1, "#9aa3b2", 4, 0) + spark(21, 4, 1.5, "#e8edf5");
+    else if (t === 2) d = leaves(1, "#b8733a", 2, 0) + leaves(-1, "#b8733a", 2, 0);
+    return '<svg viewBox="-3.5 -4 27 27">' + d + inner + top + "</svg>";
+  }
+  var DESIGN = {
+    12: function (c) { return '<circle cx="10" cy="12" r="7.6" fill="' + c[0] + '" stroke="#fff" stroke-width="1"/><circle cx="7.6" cy="12.3" r="2.3" fill="#fff"/><circle cx="12.4" cy="12.3" r="2.3" fill="#fff"/><circle cx="7.8" cy="12.5" r="1.1" fill="#24305e"/><circle cx="12.2" cy="12.5" r="1.1" fill="#24305e"/><path d="M9.3 14.6l.7 1.3.7-1.3z" fill="#f08a24"/><path d="M3.6 7.6C5 3.2 11 .8 15.4 3.6L17.6 6.4 16 7.4C12 5.8 7.5 6 3.6 7.6z" fill="#d7323a"/><rect x="3" y="6.6" width="12.4" height="2.2" rx="1.1" fill="#fff" transform="rotate(-8 9 7.7)"/><circle cx="17.6" cy="6.6" r="1.4" fill="#fff"/>'; }
+  };
   function medal(x) {
+    var dz = DESIGN[x[0] % 100];
+    if (dz) { var t = Math.min(x[1], 4) - 1; return '<button type="button" class="md big" data-t="' + esc(mdTip(x)) + '" aria-label="' + esc(mdTip(x)) + '">' + fancy(dz(TIER[t]), t) + "</button>"; }
     var c = MC[x[1] - 1] || "#9b8cff";
     return '<button type="button" class="md" data-t="' + esc(mdTip(x)) + '" aria-label="' + esc(mdTip(x)) + '"><svg viewBox="0 0 20 20"><path d="M5 0h4l2 6H7zM11 0h4l-2 6H9z" fill="#e2474b"/><circle cx="10" cy="12.5" r="7" fill="' + c + '" stroke="#fff" stroke-width="1.3"/><text x="10" y="15.6" text-anchor="middle" font-size="' + (x[1] > 9 ? 7 : 8.5) + '" font-weight="800" font-family="Inter,sans-serif" fill="#fff" stroke="rgba(0,0,0,.25)" stroke-width=".4">' + x[1] + "</text></svg></button>";
   }
