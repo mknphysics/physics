@@ -2107,7 +2107,25 @@ function bindAdmin() {
         <div id="ad-pass-result"></div>
         <div class="admin-btns"><button class="btn" id="ad-pass-save" type="button">${L("パスワードを変える", "Change password")}</button></div>
       </div>`;
-    box.querySelectorAll("[data-jump]").forEach((a) => { a.onclick = (e) => { e.preventDefault(); $(a.getAttribute("href").slice(1)).scrollIntoView({ behavior: "smooth" }); }; });
+    // 項目ごとに見出しをタップでたたむ（閉じた項目は端末に覚える）
+    const FOLD_KEY = "physics-hp-admin-fold";
+    let folded = [];
+    try { folded = JSON.parse(localStorage.getItem(FOLD_KEY) || "[]"); } catch (e) {}
+    const setFold = (sec, close) => {
+      sec.classList.toggle("is-closed", close);
+      sec.querySelector(".admin-h").setAttribute("aria-expanded", String(!close));
+      folded = folded.filter((id) => id !== sec.id).concat(close ? [sec.id] : []);
+      try { localStorage.setItem(FOLD_KEY, JSON.stringify(folded)); } catch (e) {}
+    };
+    box.querySelectorAll(".admin-sec").forEach((sec) => {
+      const h = sec.querySelector(".admin-h");
+      h.tabIndex = 0; h.setAttribute("role", "button");
+      sec.classList.toggle("is-closed", folded.includes(sec.id));
+      h.setAttribute("aria-expanded", String(!folded.includes(sec.id)));
+      h.onclick = () => setFold(sec, !sec.classList.contains("is-closed"));
+      h.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); h.onclick(); } };
+    });
+    box.querySelectorAll("[data-jump]").forEach((a) => { a.onclick = (e) => { e.preventDefault(); const sec = $(a.getAttribute("href").slice(1)); if (sec.classList.contains("is-closed")) setFold(sec, false); sec.scrollIntoView({ behavior: "smooth" }); }; });
     $("ad-logout").onclick = () => { pw = ""; try { sessionStorage.removeItem(ADMIN_KEY); } catch (e) {} login(); };
 
     // 英検ランキング：名前を変える・消す（消した人はランキングに出なくなる）・もどす
