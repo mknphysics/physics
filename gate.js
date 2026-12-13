@@ -1,3 +1,15 @@
+// インスタ経由（instagram.com から来た・インスタのアプリ内ブラウザ）なら中身を出さない。URL を直接開けば見られる簡易ブロック
+(function () {
+  var ref = "";
+  try { ref = new URL(document.referrer).hostname; } catch (e) {}
+  if (!/(^|\.)instagram\.com$/i.test(ref) && !/Instagram/i.test(navigator.userAgent || "")) return;
+  try { window.stop(); } catch (e) {}
+  document.documentElement.innerHTML = '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>表示できません</title></head>'
+    + '<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;color:#333;background:#fff">'
+    + '<p>このページは表示できません</p></body>';
+  throw new Error("blocked");
+})();
+
 // =============================================
 //  パスワード画面（ふだんは触らなくてOK）
 //  パスワードとパスワード画面の一言は「管理」ページで変えられます（Apps Script に保存）。
