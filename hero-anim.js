@@ -844,10 +844,198 @@ const HeroAnim = (function () {
     };
   }
 
+  // ---------- 名前・ひとこと解説・計算のしかた（PATTERNS と同じ順） ----------
+  // detail は $…$ / $$…$$ が KaTeX になる（app.js の renderMath）
+  const R = String.raw;
+  const INFO = [
+    { name: "電子のジャンプと光", en: "Electron jumps and light",
+      short: "電子がエネルギーの低い軌道へうつると光を出し、高い軌道へうつるときは光を吸収します。", shortEn: "An electron emits light when it drops to a lower orbit and absorbs light when it jumps to a higher one.",
+      detail: R`<p>ボーア模型の<b>イメージ図</b>です。方程式を解いて動かしているものではありません。</p>
+<ul><li>軌道の半径の比は、見やすさのために実際（$r_n\propto n^2$ なので $1:4:9$）とはちがえてあります。</li>
+<li>出入りする光の色は、どの軌道のあいだの移りかわりかを見分けるためのもので、実際の光の色（波長）ではありません。実際の水素原子では、$E_n=-\dfrac{13.6\ \mathrm{eV}}{n^2}$ で、出る光の振動数は $h\nu=E_{n}-E_{m}$ で決まります。</li>
+<li>電子が軌道の上を回る速さも見やすい値にしてあります。</li></ul>` },
+    { name: "電場の向き", en: "Electric field",
+      short: "＋と−の電荷がつくる電場の向きを矢印で表しています。−の電荷は指やマウスについてきます。", shortEn: "Arrows show the electric field of a + and a − charge. The − charge follows your finger or mouse.",
+      detail: R`<p>2つの点電荷 $+q$ と $-q$ がつくる電場を、クーロンの法則の重ね合わせで格子の点ごとに計算しています。</p>
+$$\vec E(\vec r)=\sum_{i} \frac{k q_i\,(\vec r-\vec r_i)}{|\vec r-\vec r_i|^3}$$
+<ul><li>矢印の向きは $\vec E$ の向きそのままです。</li>
+<li>電場の強さは電荷の近くで急に大きくなるので、矢印の長さと濃さは $|\vec E|$ の対数に比例させています（長さは強さに比例していません）。</li>
+<li>電荷のすぐそばで値が無限大にならないよう、分母の $|\vec r-\vec r_i|^2$ に小さな数を足しています。</li></ul>` },
+    { name: "惑星の軌道", en: "Planetary orbits",
+      short: "太陽の万有引力だけで、3つの惑星がだ円の軌道を回ります。", shortEn: "Three planets move on ellipses under the Sun's gravity alone.",
+      detail: R`<p>太陽（動かないとする）からの万有引力だけを受ける惑星の運動方程式を、数値的に解いています。</p>
+$$m\frac{d^2\vec r}{dt^2}=-\frac{GMm}{r^3}\,\vec r$$
+<ul><li>はじめの速さを、円軌道の速さ $\sqrt{GM/r}$ の 1.06〜1.16 倍にしているので、軌道はだ円になります（ケプラーの第1法則）。</li>
+<li>計算は半陰的オイラー法（速度を先に、位置をあとに更新）で、1コマを12回に分けています。この方法はエネルギーがずれていきにくく、軌道が閉じたまま保たれます。</li>
+<li>惑星どうしの引力は入れていません。尾は通ってきた道すじです。</li></ul>` },
+    { name: "2つの波源の干渉", en: "Two-source interference",
+      short: "同じ位相でゆれる2つの波源から出た波が重なり、強め合う所と弱め合う所が線のようにならびます。", shortEn: "Waves from two in-phase sources overlap, making lines where they reinforce and cancel.",
+      detail: R`<p>2つの波源から出る円形波の変位を、各点で足し合わせて（重ね合わせの原理）色にしています。</p>
+$$y=\sum_{i=1}^{2}\frac{A}{\sqrt{1+r_i/r_0}}\sin(k r_i-\omega t)$$
+<p>（$r_i=|\vec r-\vec r_i|$ は波源 $i$ からの距離）</p>
+<ul><li>平面に広がる波のエネルギーは円周に広がるので、振幅は遠くで $1/\sqrt{r}$ のように小さくなります。波源のすぐ近くで無限大にならないように $1+r_i/r_0$ にしています。</li>
+<li>波源の間隔は波長の約2.3倍です。経路差 $|r_1-r_2|=m\lambda$ の所が強め合う線、$(m+\tfrac12)\lambda$ の所が弱め合う線になります。位相差で書くと $\dfrac{2\pi}{\lambda}\times(r_1-r_2)$ です。</li>
+<li>明るい所が山、暗い所が谷です。</li></ul>` },
+    { name: "トンネル効果（波束）", en: "Quantum tunneling (wave packet)",
+      short: "かべより低いエネルギーの粒子の波でも、一部がかべの向こうへぬけます。点線は粒子のエネルギーの高さです。", shortEn: "Even with less energy than the barrier, part of the particle's wave gets through. The dotted line is the particle's energy.",
+      detail: R`<p>1次元の時間に依存するシュレディンガー方程式を、その場で数値的に解いています（$\hbar=m=1$ の単位）。</p>
+$$i\frac{\partial\psi}{\partial t}=-\frac12\frac{\partial^2\psi}{\partial x^2}+V(x)\,\psi$$
+<ul><li>かべは高さ $V_0=4$、幅 $a=0.6$ の四角いポテンシャルです。はじめの波束は $\psi=e^{-(x-x_0)^2/2\sigma^2}e^{ik_0x}$（$k_0=2$, $\sigma=3$）で、エネルギーは約 $k_0^2/2=2$ とかべより低くなっています。</li>
+<li>解き方はスプリット・ステップ・フーリエ法です。$V$ の部分は位置の空間で、運動エネルギーの部分は高速フーリエ変換で運動量の空間にうつしてかけます（格子 512 点、$\Delta t=0.02$）。</li>
+<li>四角いかべの透過率 $T=\left[1+\dfrac{V_0^2\sinh^2\kappa a}{4E(V_0-E)}\right]^{-1}$（$\kappa=\sqrt{2(V_0-E)}$）は約 0.3 です。</li>
+<li>ぬりつぶした山が $|\psi|^2$（見つかる確率）、細い線が $\mathrm{Re}\,\psi$ です。端まで行った波は、反対側から出てこないように吸収させています。</li></ul>` },
+    { name: "トンネル効果（2次元）", en: "Quantum tunneling (2D)",
+      short: "上から見た波がかべに当たり、一部ははね返り、一部はかべの向こうへぬけます。", shortEn: "Seen from above, a wave hits the barrier: part bounces back and part gets through.",
+      detail: R`<p>2次元の時間に依存するシュレディンガー方程式を、その場で数値的に解いています（$\hbar=m=1$）。</p>
+$$i\frac{\partial\psi}{\partial t}=-\frac12\nabla^2\psi+V(x)\,\psi$$
+<ul><li>かべは高さ $V_0=1.1$、幅 1.5 の帯です。波束の運動量は $k_0=1.25$ で、エネルギー $k_0^2/2\approx0.78$ はかべより低くなっています。毎回、少しななめの向きから打ちます。</li>
+<li>解き方は2次元のスプリット・ステップ・フーリエ法です（パソコンは 128×128、スマホは軽くするため 64×64 の格子。どちらも同じ方程式を長さと時間の目もりを変えて解いているだけで、動きは同じです）。</li>
+<li>明るさが $|\psi|$、色あいが位相（$\mathrm{Re}\,\psi/|\psi|$）です。しまは波の山と谷です。</li></ul>` },
+    { name: "トンネル効果（粒子）", en: "Quantum tunneling (particles)",
+      short: "1個ずつ打った粒子は、ほとんどがはね返り、ときどきかべの向こう側に現れます（ピンク）。", shortEn: "Particles fired one at a time mostly bounce back, but now and then one turns up beyond the barrier (pink).",
+      detail: R`<p>量子力学では、1個の粒子がかべをぬけるかどうかは前もって決まらず、確率だけが決まります。その様子を表した<b>イメージ図</b>です。</p>
+<ul><li>粒子がかべに着くたびに乱数で決め、確率 $T=0.3$ でかべの向こうへ、残りの確率 $0.7$ ではね返します。$0.3$ は「トンネル効果（波束）」のかべで計算した透過率とほぼ同じ値です。</li>
+<li>かべの中を粒子が走る「道すじ」は観測できないので、かべの中にいる間は描いていません。</li>
+<li>粒子についている波は物質波のイメージです。かべの両側でポテンシャルは同じ 0 なので、ぬけた粒子もはね返った粒子も速さ（運動エネルギー）は変わりません。</li></ul>` },
+    { name: "二重井戸のトンネル振動", en: "Double-well tunneling",
+      short: "真ん中の山をこえるエネルギーがないのに、粒子の見つかる確率は左右の谷を行ったり来たりします。", shortEn: "Without enough energy to cross the middle hill, the particle's probability still sloshes between the two wells.",
+      detail: R`<p>二重井戸 $V(x)=V_0\left[(x/b)^2-1\right]^2$（$V_0=4$, $b=2$, $\hbar=m=1$）の、いちばん低い2つの定常状態を数値的に求め、その重ね合わせの時間変化を描いています。</p>
+<ul><li>定常状態 $\varphi_0$（左右対称）と $\varphi_1$（反対称）は、虚時間発展 $\psi\to e^{-H\tau}\psi$ をくり返して求めています（$\varphi_1$ は毎回、反対称にそろえる）。</li>
+<li>はじめに右の谷にいる状態 $\psi=\frac{1}{\sqrt2}(\varphi_0+\varphi_1)$ は、
+$$|\psi|^2=\tfrac12\left(\varphi_0^2+\varphi_1^2\right)+\varphi_0\varphi_1\cos\omega t$$
+$$\omega=\frac{E_1-E_0}{\hbar}$$
+となり、周期 $2\pi\hbar/(E_1-E_0)$ で左右を行き来します。</li>
+<li>この周期は実際にはとても長いので、約5秒で1往復するように時間をはやめて見せています。</li>
+<li>点線は2つの状態のエネルギーの平均 $\langle H\rangle$ で、山の高さ $V_0$ より低いことがわかります。</li></ul>` },
+    { name: "水素原子の電子雲", en: "Hydrogen electron cloud",
+      short: "2p と 3d の状態を重ね合わせた水素原子の電子です。見つかる確率の分布が上下にゆれます（光を出すときの状態です）。", shortEn: "A hydrogen electron in a mix of the 2p and 3d states. Its probability cloud sways up and down.",
+      detail: R`<p>水素原子の厳密な波動関数（ボーア半径 $a_0=1$ の単位）を使っています。</p>
+$$\psi_{210}=\frac{1}{4\sqrt{2\pi}}\,r e^{-r/2}\cos\theta$$
+$$\psi_{320}=\frac{1}{81\sqrt{6\pi}}\,r^2e^{-r/3}(3\cos^2\theta-1)$$
+<ul><li>2つの状態を同じ割合で重ね合わせると、確率密度は
+$$|\psi|^2=\tfrac12\left(\psi_{210}^2+\psi_{320}^2\right)+\psi_{210}\psi_{320}\cos\omega t$$
+$$\omega=\frac{E_3-E_2}{\hbar}$$
+となります。これを、$z$ 軸をふくむ断面（$-15a_0\le x,z\le15a_0$）で描いています。</li>
+<li>ほんとうの周期は $2\pi\hbar/(E_3-E_2)\approx2.2\times10^{-15}\ \mathrm{s}$ です。見えるように 3.2 秒に引きのばしています。</li>
+<li>明るさは $\sqrt{|\psi|^2}$ に比例させています（うすい所も見えるようにするため）。</li></ul>` },
+    { name: "量子カーペット", en: "Quantum carpet",
+      short: "箱の中の粒子の波（横が位置、下へ時間）。ばらばらになった波が、決まった時間で元の形にもどります。", shortEn: "A particle's wave in a box (position across, time downward). The wave breaks up, then rebuilds itself on schedule.",
+      detail: R`<p>幅 $L$ の無限に深い井戸（箱）の中の波束の $|\psi(x,t)|^2$ を、横に位置 $x$、下向きに時間 $t$ をとってならべた図です。</p>
+<ul><li>はじめの波束 $\psi_0=e^{-(x-x_0)^2/2\sigma^2}e^{ik_0x}$（$x_0=0.3L$, $\sigma=0.06L$, $k_0=30/L$）を、箱の固有関数 $\sqrt{2/L}\sin(n\pi x/L)$（$n\le64$）で展開しています。</li>
+<li>各固有状態は $E_n=\dfrac{n^2\pi^2\hbar^2}{2mL^2}$ の速さで位相が回るので、
+$$\psi=\sum_{n}c_n\sqrt{\tfrac{2}{L}}\sin\frac{n\pi x}{L}\,e^{-iE_nt/\hbar}$$
+を厳密に計算できます。</li>
+<li>$E_n\propto n^2$ なので、時間 $T_\mathrm{rev}=\dfrac{4mL^2}{\pi\hbar}$ ですべての位相がそろい、波は元にもどります（量子リバイバル）。図は $0\le t\le T_\mathrm{rev}/2$ で、下の端では左右反対の位置に元の形が現れます。</li>
+<li>1行は、その時間のはばの中の6つの時刻の平均です。明るさは $\sqrt{|\psi|^2}$ に比例させています。ピンクの線はいまの時刻の $|\psi|^2$ です。</li></ul>` },
+    { name: "電子の二重スリット", en: "Electron double slit",
+      short: "電子は1個ずつ点として当たりますが、数が増えるとしま模様（干渉じま）が見えてきます。", shortEn: "Each electron lands as a single dot, but as they pile up, interference fringes appear.",
+      detail: R`<p>スクリーンに当たる電子の位置を、量子力学で決まる確率分布にしたがって1個ずつ乱数で決めています。</p>
+$$P(x)\propto\cos^2\!\left(\frac{\pi d x}{\lambda L}\right)\left(\frac{\sin\alpha}{\alpha}\right)^2$$
+$$\alpha=\frac{\pi a x}{\lambda L}$$
+<ul><li>$d$ はスリットの間隔、$a$ はスリットの幅（ここでは $d=4a$）、$\lambda$ は電子のド・ブロイ波長、$L$ はスクリーンまでの距離です。$\cos^2$ が2つのスリットの干渉、$(\sin\alpha/\alpha)^2$ が1つのスリットの回折による包絡線です。</li>
+<li>横の位置は棄却法で $P(x)$ どおりに選び、たての位置はスリットの長さの方向なので一様にしています。</li>
+<li>はじめはゆっくり、だんだん速く打っています。</li></ul>` },
+    { name: "二重振り子のカオス", en: "Chaotic double pendulum",
+      short: "はじめの角度が 0.001 rad だけちがう3つの二重振り子。少しのちがいがどんどん大きくなります（カオス）。", shortEn: "Three double pendulums whose starting angles differ by only 0.001 rad. The tiny difference grows quickly (chaos).",
+      detail: R`<p>二重振り子のラグランジュの運動方程式を数値的に解いています。2つのおもりの質量は同じ、棒の長さはどちらも $l=1\ \mathrm{m}$、$g=9.8\ \mathrm{m/s^2}$ で、時間は実際と同じ速さです。</p>
+$$2\ddot\theta_1+\ddot\theta_2\cos\Delta+\dot\theta_2^{\,2}\sin\Delta+\frac{2g}{l}\sin\theta_1=0$$
+$$\ddot\theta_2+\ddot\theta_1\cos\Delta-\dot\theta_1^{\,2}\sin\Delta+\frac{g}{l}\sin\theta_2=0$$
+<p>（$\Delta=\theta_1-\theta_2$）</p>
+<ul><li>4次のルンゲ＝クッタ法で、1コマを10回に分けて計算しています。</li>
+<li>はじめの角度は $\theta_1=2.200,\ 2.201,\ 2.202\ \mathrm{rad}$、$\theta_2=2.6\ \mathrm{rad}$、静かにはなします。</li>
+<li>30秒ごとに最初からやり直します。</li></ul>` },
+    { name: "三体問題の8の字解", en: "Figure-eight three-body orbit",
+      short: "同じ質量の3つの星が、万有引力だけで同じ8の字の道を追いかけ合って回り続けます。", shortEn: "Three equal-mass stars chase each other around the same figure-eight path under gravity alone.",
+      detail: R`<p>万有引力でたがいに引き合う3つの星の運動方程式を数値的に解いています（$G=m=1$）。</p>
+$$\frac{d^2\vec r_i}{dt^2}=\sum_{j\ne i}\frac{\vec r_j-\vec r_i}{|\vec r_j-\vec r_i|^3}$$
+<ul><li>はじめの位置と速度は、シェンシネとモンゴメリーが2000年に示した8の字解の値です：$\vec r_1=-\vec r_2=(0.97000436,\,-0.24308753)$、$\vec r_3=\vec 0$、$\vec v_3=(-0.93240737,\,-0.86473146)$、$\vec v_1=\vec v_2=-\vec v_3/2$。</li>
+<li>計算は速度ベルレ法です（エネルギーがずれにくい方法）。周期は約 6.33 で、約 5.8 秒で1周に見せています。</li>
+<li>数値の誤差がたまらないよう、6周ごとに最初からやり直します。</li></ul>` },
+    { name: "振動する双極子が出す電磁波", en: "Radiation from an oscillating dipole",
+      short: "中心で＋と−が入れかわる電気双極子のまわりの電気力線です。輪になってちぎれ、光の速さで外へ広がります。", shortEn: "Electric field lines around an oscillating dipole. They pinch off into loops that travel outward at the speed of light.",
+      detail: R`<p>双極子モーメントが $p(t)=p_0\cos\omega t$ で振動する電気双極子（ヘルツの双極子）がつくる電場を、マクスウェル方程式の厳密解から描いています。</p>
+<ul><li>電場は双極子の軸をふくむ平面内にあり、その電気力線は次の量の等高線になります（$\tau=kr-\omega t$, $k=\omega/c$）。
+$$F(r,\theta,t)=\sin^2\theta\left[\sin\tau+\frac{\cos\tau}{kr}\right]$$</li>
+<li>中心の近く（$kr\ll1$）では $\cos\tau/(kr)$ が大きく、静電気の双極子の力線になります。遠く（$kr\gg1$）では $\sin\tau$ が残り、波長 $\lambda=2\pi/k$ ごとに輪が外へ進む放射の場になります。軸の方向（$\theta=0$）には放射が出ません。</li>
+<li>範囲は $\pm2.3\lambda$ で、等高線の値は $\pm0.25,\pm0.55,\pm0.85$ です（青と紫で向きが逆）。等高線はマーチング・スクエア法で引いています。</li></ul>` },
+    { name: "太鼓の膜の振動", en: "Vibrating drumhead",
+      short: "ふちを止めた円い膜の固有振動（ベッセル関数）をいくつか重ね合わせたゆれ方です。", shortEn: "A circular membrane fixed at the rim, vibrating as a mix of its normal modes (Bessel functions).",
+      detail: R`<p>半径 $a$ の円い膜の波動方程式 $\dfrac{\partial^2u}{\partial t^2}=c^2\nabla^2u$（ふちで $u=0$）の厳密な解を重ね合わせています。</p>
+$$u=\sum A_{mn}\,J_m\!\left(\frac{j_{mn}r}{a}\right)\cos(m\varphi-\omega_{mn}t)$$
+$$\omega_{mn}=\frac{c\,j_{mn}}{a}$$
+<ul><li>$J_m$ はベッセル関数、$j_{mn}$ は $J_m$ の $n$ 番目の零点です。使ったモードは $(m,n)=(0,2),(2,1),(3,1),(1,2)$（$j_{mn}=5.520,\ 5.136,\ 6.380,\ 7.016$）です。</li>
+<li>振動数の比 $\omega_{mn}$ は実際の比のままです。$\cos(m\varphi-\omega t)$ の形は、向きのちがう2つのモードを重ねた「回るモード」で、これも解です。</li>
+<li>色は変位 $u$ で、明るい所が上、暗い青が下にへこんだ所です。</li></ul>` },
+    { name: "イジング模型（臨界点）", en: "Ising model at the critical point",
+      short: "磁石の中の小さな磁石（スピン）。臨界温度では、上向き・下向きの島がいろいろな大きさで現れては消えます。", shortEn: "Tiny magnets (spins) inside a magnet. At the critical temperature, up and down islands of every size come and go.",
+      detail: R`<p>2次元イジング模型を、メトロポリス法のモンテカルロ・シミュレーションで計算しています。</p>
+$$H=-J\sum_{\langle i,j\rangle}s_is_j\quad(s_i=\pm1)$$
+<ul><li>格子は 128×128（上下・左右はつながっている周期境界）、温度はオンサーガーの厳密解による臨界温度 $k_BT_c=\dfrac{2J}{\ln(1+\sqrt2)}\approx2.269J$ です。</li>
+<li>スピンを1つ反転させたときのエネルギー変化 $\Delta E$ が 0 以下なら反転、正なら確率 $e^{-\Delta E/k_BT}$ で反転させます。1コマに全スピンを1回ずつ（市松模様の順で）調べています。</li>
+<li>紫が上向き、青が下向きのスピンです。臨界点では島の大きさに決まった目安がなくなり、大小さまざまな島が現れます。</li></ul>` },
+    { name: "スピンのラビ振動", en: "Rabi oscillation of a spin",
+      short: "強い磁場の中で回るスピンに、弱い回転磁場をかけると、らせんを描いて上向きから下向きへ変わっていきます。", shortEn: "A spin precessing in a strong field, nudged by a weak rotating field, spirals from up to down.",
+      detail: R`<p>静磁場 $B_0\hat z$ と、$xy$ 面内を角振動数 $\omega$ で回る弱い磁場 $B_1$ の中のスピン（ブロッホ球の上の向き）の、厳密な運動です。</p>
+<ul><li>磁場といっしょに回る座標系では、スピンは一定の有効磁場 $(\Omega,\,0,\,\delta)$ のまわりを角振動数 $\Omega'=\sqrt{\Omega^2+\delta^2}$ で歳差運動します。ここで $\Omega=\gamma B_1$（ラビ振動数）、$\delta=\omega_0-\omega$（離調）、$\omega_0=\gamma B_0$ です。これを回転の公式で計算し、角度 $\omega t$ だけもどして実験室から見た向きにしています。</li>
+<li>値は $\omega_0=9$, $\Omega=1$, $\delta=0.25$ です。実際の NMR では $\omega_0/\Omega$ は 1 万倍くらいありますが、らせんが見えるように小さくしています。</li>
+<li>下向きになる確率はラビの公式 $P=\dfrac{\Omega^2}{\Omega^2+\delta^2}\sin^2\dfrac{\Omega' t}{2}$ です。$\delta\ne0$ なので、真下（$P=1$）までは行きません（最大約 0.94）。</li></ul>` },
+    { name: "ローレンツ・アトラクター", en: "Lorenz attractor",
+      short: "大気の対流を簡単にした式の解。はじめの差がほんの少しの3本が、しばらくすると別々の道を進みます（カオス）。", shortEn: "Solutions of a simplified convection model. Three runs that start almost together soon go separate ways (chaos).",
+      detail: R`<p>ローレンツ方程式を数値的に解き、$x$–$z$ 面に描いています。</p>
+$$\dot x=\sigma(y-x)$$
+$$\dot y=x(\rho-z)-y$$
+$$\dot z=xy-\beta z$$
+<ul><li>値はローレンツが使った $\sigma=10$, $\rho=28$, $\beta=8/3$ です。</li>
+<li>4次のルンゲ＝クッタ法で解いています。はじめの点は、あらかじめ時間 20 だけ進めてアトラクターに乗った点にし、3本は $x$ を $10^{-4}$ ずつずらしています。</li>
+<li>差は平均して $e^{0.9t}$ くらいの速さで広がる（リャプノフ指数 約 0.9）ので、しばらくすると3本は別々になります。時間の 40 ごとにやり直します。</li></ul>` },
+  ];
+
   const PATTERNS = [electron, field, planets, waves, packet, sheet, beam, doubleWell,
     hydrogen, carpet, slits, pendulum, figure8, dipole, drum, ising, bloch, lorenz];
   let current = Math.floor(Math.random() * PATTERNS.length); // ページを開くたびにランダム
   let running = null;
+
+  const isEn = () => typeof en === "function" && en();
+  // アニメの下の「名前 ⓘ」。ⓘ でひとこと解説、その中のボタンで計算のしかた（別の窓）
+  function caption(box) {
+    let cap = box.querySelector(".hero-cap");
+    if (!cap) {
+      cap = document.createElement("div"); cap.className = "hero-cap";
+      cap.innerHTML = `<div class="hero-info" hidden><p class="hero-short"></p><button type="button" class="hero-how"></button></div>
+        <div class="hero-name-row"><span class="hero-name"></span><button type="button" class="hero-i" aria-expanded="false">i</button></div>`;
+      box.appendChild(cap);
+    }
+    const info = cap.querySelector(".hero-info"), btn = cap.querySelector(".hero-i");
+    btn.onclick = () => { info.hidden = !info.hidden; btn.setAttribute("aria-expanded", String(!info.hidden)); };
+    cap.querySelector(".hero-how").onclick = () => openHow(current);
+    return {
+      set(k) {
+        const d = INFO[k];
+        cap.querySelector(".hero-name").textContent = isEn() ? d.en : d.name;
+        cap.querySelector(".hero-short").textContent = isEn() ? d.shortEn : d.short;
+        cap.querySelector(".hero-how").textContent = isEn() ? "How it is computed ›" : "計算のしかた ›";
+        btn.setAttribute("aria-label", isEn() ? "About this animation" : "このアニメの解説");
+      },
+    };
+  }
+  function openHow(k) {
+    const d = INFO[k];
+    let m = document.getElementById("hero-how");
+    if (!m) {
+      m = document.createElement("div"); m.id = "hero-how"; m.className = "hero-how-modal"; m.hidden = true;
+      m.innerHTML = `<div class="hero-how-bg" data-close></div><div class="hero-how-box" role="dialog" aria-modal="true" aria-labelledby="hero-how-h">
+        <div class="hero-how-head"><h2 id="hero-how-h"></h2><button type="button" class="hero-how-x" data-close>×</button></div><div class="hero-how-body"></div></div>`;
+      document.body.appendChild(m);
+      m.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) m.hidden = true; });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") m.hidden = true; });
+    }
+    m.querySelector("h2").textContent = isEn() ? d.en : d.name;
+    m.querySelector(".hero-how-x").setAttribute("aria-label", isEn() ? "Close" : "閉じる");
+    const body = m.querySelector(".hero-how-body");
+    body.innerHTML = (isEn() ? '<p class="hero-how-note">(The details are written in Japanese.)</p>' : "") + d.detail;
+    m.hidden = false; body.scrollTop = 0;
+    if (typeof renderMath === "function") renderMath(body);
+  }
 
   function mount(box) {
     if (running) running.stop();
@@ -855,10 +1043,11 @@ const HeroAnim = (function () {
     c.width = S * dpr; c.height = S * dpr;
     const g = c.getContext("2d");
     let anim = PATTERNS[current](g), last = performance.now(), stopped = false, down = null;
+    const cap = caption(box); cap.set(current);
     const toCanvas = (e) => { const r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) * S / r.width, y: (e.clientY - r.top) * S / r.height }; };
     function next() {
       let n; do n = Math.floor(Math.random() * PATTERNS.length); while (n === current);
-      current = n; anim = PATTERNS[current](g);
+      current = n; anim = PATTERNS[current](g); cap.set(current);
       box.classList.remove("swap"); void box.offsetWidth; box.classList.add("swap");
       if (reduce) requestAnimationFrame(frame);
     }
