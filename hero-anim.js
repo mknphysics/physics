@@ -1001,7 +1001,7 @@ $$\dot z=xy-\beta z$$
     let cap = box.querySelector(".hero-cap");
     if (!cap) {
       cap = document.createElement("div"); cap.className = "hero-cap";
-      cap.innerHTML = `<div class="hero-info" hidden><p class="hero-short"></p><button type="button" class="hero-how"></button></div>
+      cap.innerHTML = `<div class="hero-info" hidden><p><span class="hero-short"></span><span class="hero-sp"></span></p><button type="button" class="hero-how">ii</button></div>
         <div class="hero-name-row"><span class="hero-name"></span><button type="button" class="hero-i" aria-expanded="false">i</button></div>`;
       box.appendChild(cap);
     }
@@ -1013,7 +1013,8 @@ $$\dot z=xy-\beta z$$
         const d = INFO[k];
         cap.querySelector(".hero-name").textContent = isEn() ? d.en : d.name;
         cap.querySelector(".hero-short").textContent = isEn() ? d.shortEn : d.short;
-        cap.querySelector(".hero-how").textContent = isEn() ? "How it is computed ›" : "計算のしかた ›";
+        const how = cap.querySelector(".hero-how");
+        how.textContent = "ii"; how.setAttribute("aria-label", isEn() ? "How it is computed" : "計算のしかた"); how.title = how.getAttribute("aria-label");
         btn.setAttribute("aria-label", isEn() ? "About this animation" : "このアニメの解説");
       },
     };
