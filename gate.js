@@ -193,7 +193,8 @@
     if (box) { box.remove(); box = null; }
     hide.remove();
   }
-  function check() { if (HASH && get(KEY) !== HASH) lock(); else unlock(); }
+  // 英語のページで生徒のログイン（english/student.js）が動いているときは、サイトのパスワードは聞かない
+  function check() { if (window.STUDENT_GATE) return unlock(); if (HASH && get(KEY) !== HASH) lock(); else unlock(); }
   check();
 
   // 最新のパスワードが届いたら、変わっていればもう一度パスワードを聞く

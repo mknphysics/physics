@@ -20,6 +20,11 @@ const CONFIG = {
   // 空のままだと「準備中」と表示されます。（やり方は 使い方ガイド.md の「質問箱」）
   questionUrl: "https://script.google.com/macros/s/AKfycbzTRMAtQgEXKkmxsSEvKpAjhOmPvIidU2UEJ8Z5sslN5gSkRO6vfw96nw0YQoX22LEc/exec",
 
+  // ↓↓↓ 英検アプリ：生徒のID・パスワードを確かめる Apps Script（ウェブアプリ）のURL ↓↓↓
+  // 空のままだと、英語のページはいままでどおりサイトのパスワードで開きます。
+  // URLを入れると、英語のページ（english/）は生徒ごとのIDとパスワードでログインするようになります。
+  studentUrl: "",
+
   // アニメーション集の分野（この順番で並びます）
   categories: ["力学", "電磁気学", "熱力学", "波動", "原子"],
 
