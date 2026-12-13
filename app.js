@@ -2000,6 +2000,7 @@ function bindAdmin() {
   let pw = "";
   try { pw = sessionStorage.getItem(ADMIN_KEY) || ""; } catch (e) {}
   const errText = (r) => r.error === "password" ? L("パスワードがちがいます。", "Wrong password.")
+    : r.error === "locked" ? L(`あと${r.wait || 30}分お待ちください。`, `Please wait ${r.wait || 30} min.`)
     : r.error === "share" ? L("画像を公開できませんでした。Googleドライブの共有の設定を確かめてください。", "Could not share the image on Google Drive.")
     : r.error === "type" || r.error === "size" || r.error === "data" ? L("この画像は保存できませんでした（JPEG・PNG などで、15MBまで）。", "This image could not be saved.")
     : r.error === "notfound" ? L("シートでこの問題が見つかりませんでした。タイトルが変わっていないか確かめてください。", "This problem was not found in the sheet.")
