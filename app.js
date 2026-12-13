@@ -1101,12 +1101,14 @@ function answersPage() {
 // 質問への回答：スプレッドシートの「回答」タブ（日付・分野・質問・回答・名前）
 async function loadAnswers() {
   const url = (CONFIG.answersCsvUrl || "").trim();
+  let failed = false;
   // まず Apps Script から（すぐ反映される）。だめなら「ウェブに公開」した CSV から
   if (!answersCache && (CONFIG.questionUrl || "").trim()) {
     const r = await adminCall({ _action: "askPublic" }, 15000).catch(() => null);
     if (r && r.ok && Array.isArray(r.answers)) {
       answersCache = r.answers.map((x) => ({ date: parseDate(x.date), dateText: x.date, cat: x.cat, q: x.q, a: x.a, name: x.name }))
         .sort((x, y) => (y.date || 0) - (x.date || 0));
+      try { localStorage.setItem("answersLast", JSON.stringify(r.answers)); } catch (e) {}
     }
   }
   if (!url && !answersCache) answersCache = [];
@@ -1124,10 +1126,19 @@ async function loadAnswers() {
         .filter((x) => x.q && x.a)
         .sort((x, y) => (y.date || 0) - (x.date || 0));
     }
-  } catch (e) { console.warn("回答を読めませんでした", e); answersCache = []; }
+  } catch (e) {
+    console.warn("回答を読めませんでした", e);
+    // 読めなかったときは、この端末で前に読めた回答を出す（なければ「読み込めませんでした」）
+    let last = null;
+    try { last = JSON.parse(localStorage.getItem("answersLast") || "null"); } catch (e2) {}
+    answersCache = Array.isArray(last) ? last.map((x) => ({ date: parseDate(x.date), dateText: x.date, cat: x.cat, q: x.q, a: x.a, name: x.name }))
+      .sort((x, y) => (y.date || 0) - (x.date || 0)) : null;
+    failed = !answersCache;
+  }
   const list = $("answer-list");
   if (!list) return;
-  if (!answersCache || !answersCache.length) { list.innerHTML = `<p class="empty">${L("まだありません。", "None yet.")}</p>`; return; }
+  if (failed) { list.innerHTML = `<p class="empty">${L("読み込めませんでした。少ししてからもう一度開いてください。", "Couldn't load. Please try again later.")}</p>`; return; }
+  if (!answersCache.length) { list.innerHTML = `<p class="empty">${L("まだありません。", "None yet.")}</p>`; return; }
   const day = (x) => (x.date ? `${x.date.getFullYear()}/${x.date.getMonth() + 1}/${x.date.getDate()}` : x.dateText);
   list.innerHTML = answersCache.map((x) => `<details class="answer">
       <summary><span class="answer-q">${richText(x.q)}</span>
