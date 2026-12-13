@@ -635,7 +635,7 @@ function overviewHtml(text, uni) {
   };
   // [[テーマ {…} {…}; テーマ {…}]] … 表のマスの中の「似たテーマ」の問題へのボタン（; で区切ったまとまりごとに行を分ける）
   const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
-    .replace(/\[\[(.+?)\]\]/g, (m, x) => `<span class="ov-sim"><span class="ov-sim-h">${L("似たテーマ", "Similar")}</span>${x.split(/\s*;\s*/).map((g) => `<span class="ov-sim-g">${g}</span>`).join("")}</span>`)
+    .replace(/\[\[(.+?)\]\]/g, (m, x) => `<span class="ov-sim"><span class="ov-sim-h">${"cf."}</span>${x.split(/\s*;\s*/).map((g) => `<span class="ov-sim-g">${g}</span>`).join("")}</span>`)
     .replace(/\{(?:([^{}:]+):)?(\d{4})(追)?-(\d+)\}/g, (m, u2, y, re, q) => ref(y, q, u2, re));
   const lines = text.replace(/\r/g, "").split("\n");
   const toc = [];
