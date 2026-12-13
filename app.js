@@ -623,16 +623,20 @@ function overviewHtml(text, uni) {
   const qOf = (i) => { const t = i.tagList.find((x) => /^第\s*\d+\s*問$/.test(x)); return t ? +t.replace(/\D/g, "") : 0; };
   // {大学名:2017-3} … ほかの大学・試験の問題（ラベルの頭に短い名前。共テ・センターのボタンの名前があればそれ）
   const shortOf = (u) => { for (const m of Object.values((CONFIG.examTable || {}).merge || {})) { const x = m.find((x) => x[0] === u); if (x) return L(x[1], x[2]); } return uniName(u); };
-  const ref = (y, q, u2) => {
+  // {センター試験:2005追-5} … 追試の問題（年のうしろに「追」）
+  const ref = (y, q, u2, re) => {
     const u = u2 || uni;
-    const it = data.items.find((i) => i.isExam && i.university === u && parseInt(i.year) === +y && qOf(i) === +q && !i.tagList.includes("後期") && !i.tagList.includes("追試"));
-    const label = (u2 ? shortOf(u2) + " " : "") + L(`${y} 第${q}問`, `${y} Q${q}`);
+    const it = data.items.find((i) => i.isExam && i.university === u && parseInt(i.year) === +y && qOf(i) === +q && !i.tagList.includes("後期") && i.tagList.includes("追試") === !!re);
+    const label = (u2 ? shortOf(u2) + " " : "") + L(`${y}${re ? " 追試" : ""} 第${q}問`, `${y}${re ? " make-up" : ""} Q${q}`);
     if (!it) return `<span class="ov-ref">${label}</span>`;
     const link = it.linkList[0] && linksOf(it)[0];
     const attr = `class="ov-ref" style="--c:${COLORS[it.category] || "#64748b"}" title="${esc(tx(it, "title"))}"`;
     return link ? `<a ${attr} href="${esc(link.url)}">${label}</a>` : `<button ${attr} type="button" data-item="${it.order}">${label}</button>`;
   };
-  const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\{(?:([^{}:]+):)?(\d{4})-(\d+)\}/g, (m, u2, y, q) => ref(y, q, u2));
+  // [[テーマ {…} {…}; テーマ {…}]] … 表のマスの中の「似たテーマ」の問題へのボタン（; で区切ったまとまりごとに行を分ける）
+  const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+    .replace(/\[\[(.+?)\]\]/g, (m, x) => `<span class="ov-sim"><span class="ov-sim-h">${L("似たテーマ", "Similar")}</span>${x.split(/\s*;\s*/).map((g) => `<span class="ov-sim-g">${g}</span>`).join("")}</span>`)
+    .replace(/\{(?:([^{}:]+):)?(\d{4})(追)?-(\d+)\}/g, (m, u2, y, re, q) => ref(y, q, u2, re));
   const lines = text.replace(/\r/g, "").split("\n");
   const toc = [];
   let head = "", body = "", k = 0;
