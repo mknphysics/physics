@@ -1,5 +1,5 @@
 // =============================================
-//  トップページのアニメーション（8パターン、タップで切りかえ）
+//  トップページのアニメーション（18パターン、タップで切りかえ）
 //  HeroAnim.mount(要素) で、その中の canvas に描きます。
 // =============================================
 const HeroAnim = (function () {
@@ -185,10 +185,10 @@ const HeroAnim = (function () {
   }
 
   // ---------- 5〜8. トンネル効果 ----------
-  // 円の外側に向かってうすくする
-  function roundFade(g) {
+  // 円の外側に向かってうすくする（a = うすくなり始める半径の割合）
+  function roundFade(g, a = .3) {
     g.globalCompositeOperation = "destination-in";
-    const gr = g.createRadialGradient(S / 2, S / 2, S * .3, S / 2, S / 2, S * .5);
+    const gr = g.createRadialGradient(S / 2, S / 2, S * a, S / 2, S / 2, S * .5);
     gr.addColorStop(0, "#000"); gr.addColorStop(1, "rgba(0,0,0,0)");
     g.fillStyle = gr; g.fillRect(0, 0, S, S);
     g.globalCompositeOperation = "source-over";
@@ -478,7 +478,374 @@ const HeroAnim = (function () {
     };
   }
 
-  const PATTERNS = [electron, field, planets, waves, packet, sheet, beam, doubleWell];
+  // ---------- 9〜18. 大学の物理 ----------
+  const TAU = Math.PI * 2;
+  // 小さな画像（N×N）を作って拡大して描く道具
+  function pixels(N) {
+    const off = document.createElement("canvas"); off.width = off.height = N;
+    const og = off.getContext("2d"), img = og.createImageData(N, N);
+    return { d: img.data, put(g, x = 0, y = 0, w = S, h = S) { og.putImageData(img, 0, 0); g.imageSmoothingEnabled = true; g.drawImage(off, x, y, w, h); } };
+  }
+  // 青→紫→白っぽい色（0〜1）
+  function shade(t) {
+    t = Math.max(0, Math.min(1, t));
+    return t < .5 ? [lerp(40, 110, t * 2), lerp(60, 140, t * 2), lerp(150, 255, t * 2)]
+      : [lerp(110, 240, t * 2 - 1), lerp(140, 215, t * 2 - 1), 255];
+  }
+
+  // ---------- 1. 水素原子：2p と 3d の重ね合わせ（電子の存在確率が上下にゆれる） ----------
+  function hydrogen(g) {
+    const N = 140, X = 15, P = pixels(N); // 範囲 −15a₀〜15a₀（x–z 断面）
+    const A = new Float32Array(N * N), B = new Float32Array(N * N);
+    let max = 0;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const x = ((i + .5) / N * 2 - 1) * X, z = -((j + .5) / N * 2 - 1) * X, r = Math.hypot(x, z) + 1e-9, c = z / r;
+      A[j * N + i] = r * Math.exp(-r / 2) * c / (4 * Math.sqrt(2 * Math.PI));                       // ψ210
+      B[j * N + i] = r * r * Math.exp(-r / 3) * (3 * c * c - 1) / (81 * Math.sqrt(6 * Math.PI));      // ψ320
+      max = Math.max(max, A[j * N + i] ** 2, B[j * N + i] ** 2);
+    }
+    const w = TAU / 3.2; // E₃−E₂ に比例する角振動数（1周期 3.2 秒に見せる）
+    return {
+      draw(dt, time) {
+        const cs = Math.cos(w * time), d = P.d;
+        for (let p = 0; p < N * N; p++) {
+          const rho = (A[p] * A[p] + B[p] * B[p] + 2 * A[p] * B[p] * cs) / 2, t = Math.sqrt(rho / max);
+          const [r, gg, b] = shade(t * 1.15);
+          d[p * 4] = r; d[p * 4 + 1] = gg; d[p * 4 + 2] = b; d[p * 4 + 3] = Math.min(255, 380 * t);
+        }
+        P.put(g);
+        glowDot(g, S / 2, S / 2, 1.6, "rgba(255,200,170,.9)", 6);
+        roundFade(g, .32);
+      },
+    };
+  }
+
+  // ---------- 2. 量子カーペット：箱の中の波束の |ψ(x,t)|²（横 x、下へ時間） ----------
+  function carpet(g) {
+    const W = 170, M = 64, P = pixels(W), Trev = 4 / Math.PI; // ħ = m = L = 1、Eₙ = n²π²/2
+    // 初めの波束：x₀ = 0.3、幅 0.06、運動量 k₀ = 30（ψ₀ = e^{−(x−x₀)²/2σ²} e^{ik₀x}）
+    const sn = [], cr0 = new Float64Array(M + 1), ci0 = new Float64Array(M + 1);
+    for (let n = 1; n <= M; n++) {
+      const row = new Float32Array(W); for (let i = 0; i < W; i++) row[i] = Math.SQRT2 * Math.sin(n * Math.PI * (i + .5) / W); sn[n] = row;
+      let a = 0, b = 0; const K = 800;
+      for (let k = 0; k < K; k++) { const x = (k + .5) / K, e = Math.exp(-((x - .3) ** 2) / (2 * .06 ** 2)) * Math.SQRT2 * Math.sin(n * Math.PI * x) / K; a += e * Math.cos(30 * x); b += e * Math.sin(30 * x); }
+      cr0[n] = a; ci0[n] = b;
+    }
+    let nn = 0; for (let n = 1; n <= M; n++) nn += cr0[n] ** 2 + ci0[n] ** 2; nn = Math.sqrt(nn);
+    for (let n = 1; n <= M; n++) { cr0[n] /= nn; ci0[n] /= nn; }
+    const Tw = Trev / 2, SUB = 6; // 見せる時間は 0〜T_rev/2（1行は SUB 回の時刻の平均）
+    let row = 0, acc = 0, fade = 0, peak = 0;
+    const cur = new Float32Array(W), avg = new Float32Array(W), re = new Float64Array(W), im = new Float64Array(W);
+    function compute(t) {
+      re.fill(0); im.fill(0);
+      for (let n = 1; n <= M; n++) {
+        const ph = -n * n * Math.PI * Math.PI / 2 * t, c = Math.cos(ph), s = Math.sin(ph), cr = cr0[n] * c - ci0[n] * s, ci = cr0[n] * s + ci0[n] * c, v = sn[n];
+        for (let i = 0; i < W; i++) { re[i] += cr * v[i]; im[i] += ci * v[i]; }
+      }
+      for (let i = 0; i < W; i++) cur[i] = re[i] * re[i] + im[i] * im[i];
+    }
+    compute(0); for (let i = 0; i < W; i++) peak = Math.max(peak, cur[i]);
+    return {
+      draw(dt) {
+        acc += dt * 30;
+        while (acc >= 1 && row < W) {
+          acc -= 1; avg.fill(0);
+          for (let k = 0; k < SUB; k++) { compute((row + (k + .5) / SUB) / W * Tw); for (let i = 0; i < W; i++) avg[i] += cur[i] / SUB; }
+          for (let i = 0; i < W; i++) {
+            const t = Math.min(1, Math.sqrt(avg[i] / peak) * 1.6), [r, gg, b] = shade(t), p = (row * W + i) * 4;
+            P.d[p] = r; P.d[p + 1] = gg; P.d[p + 2] = b; P.d[p + 3] = Math.min(255, 300 * t);
+          }
+          row++;
+        }
+        if (row >= W) { fade += dt / 1.5; if (fade >= 1) { P.d.fill(0); row = 0; fade = 0; } }
+        g.globalAlpha = 1 - fade; P.put(g, 40, 30, S - 80, S - 60);
+        // いまの |ψ|²
+        const y = 30 + (S - 60) * row / W;
+        g.strokeStyle = "rgba(255,190,220,.9)"; g.lineWidth = 1.4; g.shadowColor = "#ff9fc4"; g.shadowBlur = 8; g.beginPath();
+        for (let i = 0; i < W; i++) { const x = 40 + (S - 80) * (i + .5) / W, yy = y - 26 * cur[i] / peak; i ? g.lineTo(x, yy) : g.moveTo(x, yy); }
+        g.stroke(); g.shadowBlur = 0;
+        g.strokeStyle = "rgba(159,180,255,.6)"; g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(40, 20); g.lineTo(40, S - 20); g.moveTo(S - 40, 20); g.lineTo(S - 40, S - 20); g.stroke();
+        g.globalAlpha = 1;
+        roundFade(g, .34);
+      },
+    };
+  }
+
+  // ---------- 3. 電子の二重スリット：1個ずつ当たって、しま模様ができる ----------
+  function slits(g) {
+    const off = document.createElement("canvas"); off.width = off.height = S; const og = off.getContext("2d");
+    // スクリーン上の強度 I(x) = cos²(πdx/λL)·sinc²(πax/λL)（d = 4a）
+    const fr = 30, I = (x) => { const b = Math.PI * x / fr, a = b / 4; const s = a ? Math.sin(a) / a : 1; return Math.cos(b) ** 2 * s * s; };
+    let n = 0, fade = 0, rate = 4;
+    return {
+      draw(dt) {
+        if (n < 14000) {
+          rate = Math.min(rate * (1 + dt * .9), 2500);
+          let k = Math.round(rate * dt);
+          og.fillStyle = "rgba(210,200,255,.7)";
+          while (k-- > 0) {
+            let x; do x = (Math.random() - .5) * S; while (Math.random() > I(x));
+            const y = S / 2 + (Math.random() - .5) * S * .8;
+            og.fillRect(S / 2 + x - .8, y - .8, 1.6, 1.6); n++;
+          }
+        } else { fade += dt / 1.5; if (fade >= 1) { og.clearRect(0, 0, S, S); n = 0; rate = 4; fade = 0; } }
+        g.globalAlpha = 1 - fade; g.drawImage(off, 0, 0); g.globalAlpha = 1;
+        roundFade(g, .3);
+      },
+    };
+  }
+
+  // ---------- 4. 二重振り子（はじめの角度が 0.001 rad だけちがう3つ） ----------
+  function pendulum(g) {
+    const gr = 9.8, l = 1, sc = 70, ox = S / 2, oy = S * .5;
+    const COL = ["143,176,255", "201,166,255", "255,160,200"];
+    let ps, t;
+    function reset() { t = 0; ps = COL.map((c, k) => ({ s: [2.2 + k * 1e-3, 2.6, 0, 0], trail: [], c })); }
+    reset();
+    function f(s) {
+      const [a1, a2, w1, w2] = s, d = a2 - a1, den = 2 - Math.cos(d) ** 2; // m₁ = m₂、l₁ = l₂
+      const A1 = (w1 * w1 * Math.sin(d) * Math.cos(d) + gr / l * Math.sin(a2) * Math.cos(d) + w2 * w2 * Math.sin(d) - 2 * gr / l * Math.sin(a1)) / den;
+      const A2 = (-w2 * w2 * Math.sin(d) * Math.cos(d) + 2 * (gr / l * Math.sin(a1) * Math.cos(d) - w1 * w1 * Math.sin(d) - gr / l * Math.sin(a2))) / den;
+      return [w1, w2, A1, A2];
+    }
+    function rk(s, h) {
+      const k1 = f(s), k2 = f(s.map((v, i) => v + k1[i] * h / 2)), k3 = f(s.map((v, i) => v + k2[i] * h / 2)), k4 = f(s.map((v, i) => v + k3[i] * h));
+      return s.map((v, i) => v + h / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+    }
+    return {
+      draw(dt) {
+        const n = 10, h = dt / n; t += dt;
+        if (t > 30) reset();
+        for (const p of ps) {
+          for (let i = 0; i < n; i++) p.s = rk(p.s, h);
+          const [a1, a2] = p.s, x1 = ox + sc * Math.sin(a1), y1 = oy + sc * Math.cos(a1), x2 = x1 + sc * Math.sin(a2), y2 = y1 + sc * Math.cos(a2);
+          p.x1 = x1; p.y1 = y1; p.x2 = x2; p.y2 = y2; p.trail.push([x2, y2]); if (p.trail.length > 110) p.trail.shift();
+        }
+        g.lineCap = "round";
+        for (const p of ps) for (let i = 1; i < p.trail.length; i++) {
+          const a = i / p.trail.length; g.strokeStyle = `rgba(${p.c},${a * .8})`; g.lineWidth = 2 * a + .3;
+          g.beginPath(); g.moveTo(...p.trail[i - 1]); g.lineTo(...p.trail[i]); g.stroke();
+        }
+        for (const p of ps) {
+          g.strokeStyle = `rgba(${p.c},.55)`; g.lineWidth = 1.5;
+          g.beginPath(); g.moveTo(ox, oy); g.lineTo(p.x1, p.y1); g.lineTo(p.x2, p.y2); g.stroke();
+          glowDot(g, p.x1, p.y1, 2.5, `rgba(${p.c},.6)`, 9); glowDot(g, p.x2, p.y2, 3.5, `rgba(${p.c},.7)`, 13);
+        }
+        glowDot(g, ox, oy, 2, "rgba(255,255,255,.5)", 6);
+        roundFade(g, .36);
+      },
+    };
+  }
+
+  // ---------- 5. 三体問題の「8の字」解（同じ質量の3つの星） ----------
+  function figure8(g) {
+    const sc = 135, COL = ["143,176,255", "201,166,255", "255,180,140"];
+    let b;
+    function reset() {
+      const x = .97000436, y = -.24308753, vx = -.93240737, vy = -.86473146;
+      b = [{ x, y, vx: -vx / 2, vy: -vy / 2 }, { x: -x, y: -y, vx: -vx / 2, vy: -vy / 2 }, { x: 0, y: 0, vx, vy }].map((o, k) => ({ ...o, c: COL[k], trail: [] }));
+    }
+    reset();
+    let t = 0;
+    function acc() {
+      for (const p of b) { p.ax = 0; p.ay = 0; }
+      for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
+        const dx = b[j].x - b[i].x, dy = b[j].y - b[i].y, r2 = dx * dx + dy * dy, f = 1 / (r2 * Math.sqrt(r2));
+        b[i].ax += dx * f; b[i].ay += dy * f; b[j].ax -= dx * f; b[j].ay -= dy * f;
+      }
+    }
+    acc();
+    return {
+      draw(dt) {
+        const T = dt * 1.1, n = 40, h = T / n; // G = m = 1（1周期 約 6.33 → 約 5.8 秒）
+        for (let i = 0; i < n; i++) { // 速度ベルレ法
+          for (const p of b) { p.vx += p.ax * h / 2; p.vy += p.ay * h / 2; p.x += p.vx * h; p.y += p.vy * h; }
+          acc(); for (const p of b) { p.vx += p.ax * h / 2; p.vy += p.ay * h / 2; }
+        }
+        if ((t += T) > 6.3259 * 6) { t = 0; reset(); acc(); }
+        g.lineCap = "round";
+        for (const p of b) {
+          const X = S / 2 + p.x * sc, Y = S / 2 - p.y * sc; p.trail.push([X, Y]); if (p.trail.length > 150) p.trail.shift();
+          for (let i = 1; i < p.trail.length; i++) {
+            const a = i / p.trail.length; g.strokeStyle = `rgba(${p.c},${a * a * .9})`; g.lineWidth = 3 * a + .3;
+            g.beginPath(); g.moveTo(...p.trail[i - 1]); g.lineTo(...p.trail[i]); g.stroke();
+          }
+          glowDot(g, X, Y, 4, `rgba(${p.c},.7)`, 18);
+        }
+        roundFade(g, .38);
+      },
+    };
+  }
+
+  // ---------- 6. 振動する電気双極子から出る電磁波（電気力線） ----------
+  function dipole(g) {
+    const G = 110, R = 2.3; // 範囲 ±2.3λ
+    const F = new Float32Array((G + 1) * (G + 1)), k = TAU;
+    const LV = [-.85, -.55, -.25, .25, .55, .85];
+    const pos = (i) => (i / G * 2 - 1) * R;
+    function seg(x1, y1, x2, y2) { g.moveTo(S / 2 + x1 * S / (2 * R), S / 2 - y1 * S / (2 * R)); g.lineTo(S / 2 + x2 * S / (2 * R), S / 2 - y2 * S / (2 * R)); }
+    return {
+      draw(dt, time) {
+        const wt = time * TAU / 2.6;
+        // 電気力線は F = sin²θ·{ sin(kr−ωt) + cos(kr−ωt)/(kr) } の等高線
+        for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) {
+          const x = pos(i), z = pos(j), r = Math.hypot(x, z), s2 = r ? x * x / (r * r) : 0, tau = k * r - wt;
+          F[j * (G + 1) + i] = r < .12 ? NaN : s2 * (Math.sin(tau) + Math.cos(tau) / (k * r));
+        }
+        g.lineWidth = 1.3;
+        for (const L of LV) {
+          g.strokeStyle = L > 0 ? "rgba(143,176,255,.85)" : "rgba(214,170,255,.85)";
+          g.beginPath();
+          for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+            const a = F[j * (G + 1) + i], b = F[j * (G + 1) + i + 1], c = F[(j + 1) * (G + 1) + i + 1], d = F[(j + 1) * (G + 1) + i];
+            if (a !== a || b !== b || c !== c || d !== d) continue;
+            const idx = (a > L) | ((b > L) << 1) | ((c > L) << 2) | ((d > L) << 3);
+            if (idx === 0 || idx === 15) continue;
+            const x0 = pos(i), x1 = pos(i + 1), y0 = pos(j), y1 = pos(j + 1);
+            const e = [[x0 + (x1 - x0) * (L - a) / (b - a), y0], [x1, y0 + (y1 - y0) * (L - b) / (c - b)], [x0 + (x1 - x0) * (L - d) / (c - d), y1], [x0, y0 + (y1 - y0) * (L - a) / (d - a)]];
+            const T = { 1: [0, 3], 2: [0, 1], 3: [1, 3], 4: [1, 2], 6: [0, 2], 7: [2, 3], 8: [2, 3], 9: [0, 2], 11: [1, 2], 12: [1, 3], 13: [0, 1], 14: [0, 3] }[idx];
+            if (T) seg(...e[T[0]], ...e[T[1]]);
+            else { seg(...e[0], ...e[3]); seg(...e[1], ...e[2]); }
+          }
+          g.stroke();
+        }
+        // 双極子（向きと大きさが cos ωt で変わる）
+        const p = Math.cos(wt) * 9;
+        g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.beginPath(); g.moveTo(S / 2, S / 2 + p); g.lineTo(S / 2, S / 2 - p); g.stroke();
+        glowDot(g, S / 2, S / 2 - p, 2.5, "rgba(255,143,177,.8)", 9); glowDot(g, S / 2, S / 2 + p, 2.5, "rgba(127,178,255,.8)", 9);
+        roundFade(g, .3);
+      },
+    };
+  }
+
+  // ---------- 7. 円形の膜（太鼓）の振動：ベッセル関数のモードの重ね合わせ ----------
+  function drum(g) {
+    const N = 120, P = pixels(N);
+    const J = (m, x) => { let s = 0, t = Math.pow(x / 2, m); for (let i = 1; i <= m; i++) t /= i; for (let k = 0; k < 30; k++) { s += t; t *= -(x * x / 4) / ((k + 1) * (k + 1 + m)); } return s; };
+    const MODES = [[0, 2, 5.5201, .7], [2, 1, 5.1356, .9], [3, 1, 6.3802, .8], [1, 2, 7.0156, .6]]; // m, n, j_mn, 振幅
+    const tab = MODES.map(([m, , j]) => { const a = new Float32Array(N * N); for (let q = 0; q < N; q++) for (let p = 0; p < N; p++) { const x = (p + .5) / N * 2 - 1, y = (q + .5) / N * 2 - 1, r = Math.hypot(x, y); a[q * N + p] = r <= 1 ? J(m, j * r) : 0; } return a; });
+    const phi = new Float32Array(N * N); for (let q = 0; q < N; q++) for (let p = 0; p < N; p++) phi[q * N + p] = Math.atan2((q + .5) / N * 2 - 1, (p + .5) / N * 2 - 1);
+    const inside = new Uint8Array(N * N); for (let q = 0; q < N; q++) for (let p = 0; p < N; p++) inside[q * N + p] = Math.hypot((p + .5) / N * 2 - 1, (q + .5) / N * 2 - 1) <= 1;
+    return {
+      draw(dt, time) {
+        const d = P.d, w0 = .9; // ω = c·j_mn/a（振動数の比はほんとうの比のまま）
+        for (let i = 0; i < N * N; i++) {
+          if (!inside[i]) { d[i * 4 + 3] = 0; continue; }
+          let u = 0;
+          for (let k = 0; k < MODES.length; k++) { const [m, , j, A] = MODES[k]; u += A * tab[k][i] * Math.cos(m * phi[i] - w0 * j * time); }
+          const v = Math.max(-1, Math.min(1, u * 1.4)), [r, gg, b] = shade(.5 + v / 2);
+          d[i * 4] = r; d[i * 4 + 1] = gg; d[i * 4 + 2] = b; d[i * 4 + 3] = 70 + 185 * Math.abs(v);
+        }
+        P.put(g, 30, 30, S - 60, S - 60);
+        g.strokeStyle = "rgba(201,166,255,.7)"; g.lineWidth = 2; g.shadowColor = "#c9a6ff"; g.shadowBlur = 12;
+        g.beginPath(); g.arc(S / 2, S / 2, (S - 60) / 2, 0, 7); g.stroke(); g.shadowBlur = 0;
+      },
+    };
+  }
+
+  // ---------- 8. イジング模型（臨界温度 T = 2.269 J/k の磁石のスピン） ----------
+  function ising(g) {
+    const N = 128, P = pixels(N), s = new Int8Array(N * N), T = 2 / Math.log(1 + Math.SQRT2);
+    for (let i = 0; i < N * N; i++) s[i] = Math.random() < .5 ? 1 : -1;
+    const W = [1, Math.exp(-4 / T), Math.exp(-8 / T)];
+    function sweep() {
+      for (let par = 0; par < 2; par++) for (let y = 0; y < N; y++) for (let x = (y + par) & 1; x < N; x += 2) {
+        const i = y * N + x, nb = s[y * N + ((x + 1) % N)] + s[y * N + ((x + N - 1) % N)] + s[((y + 1) % N) * N + x] + s[((y + N - 1) % N) * N + x];
+        const dE = 2 * s[i] * nb; // J = 1
+        if (dE <= 0 || Math.random() < W[dE / 4]) s[i] = -s[i];
+      }
+    }
+    for (let k = 0; k < 40; k++) sweep();
+    return {
+      draw() {
+        sweep();
+        const d = P.d;
+        for (let i = 0; i < N * N; i++) {
+          if (s[i] > 0) { d[i * 4] = 225; d[i * 4 + 1] = 170; d[i * 4 + 2] = 255; d[i * 4 + 3] = 200; }
+          else { d[i * 4] = 70; d[i * 4 + 1] = 110; d[i * 4 + 2] = 255; d[i * 4 + 3] = 170; }
+        }
+        P.put(g);
+        roundFade(g, .3);
+      },
+    };
+  }
+
+  // ---------- 9. 磁場の中のスピン：ラビ振動（ブロッホ球） ----------
+  function bloch(g) {
+    const R = 120, w0 = 9, Om = 1, de = .25, We = Math.hypot(Om, de); // ω₀・Ω・離調 δ（ħ = 1）
+    const tilt = .38, trail = [];
+    const proj = (x, y, z) => [S / 2 + R * x, S / 2 - R * (z * Math.cos(tilt) - y * Math.sin(tilt)), y * Math.cos(tilt) + z * Math.sin(tilt)];
+    let t = 0;
+    function spin(t) {
+      // 回転座標系：有効磁場 (Ω, 0, δ) のまわりの歳差 → 実験室系へ ω t だけ回す
+      const nx = Om / We, nz = de / We, c = Math.cos(We * t), sn = Math.sin(We * t);
+      const v = [0, 0, 1], dot = nz; // 最初は上向き
+      const cr = [0 * 0 - nz * 0, nz * 0 - nx * 1, nx * 0 - 0 * 0]; // n × v
+      const r = v.map((vi, i) => vi * c + cr[i] * sn + [nx, 0, nz][i] * dot * (1 - c));
+      const ph = (w0 - de) * t, cp = Math.cos(ph), sp = Math.sin(ph);
+      return [r[0] * cp - r[1] * sp, r[0] * sp + r[1] * cp, r[2]];
+    }
+    return {
+      draw(dt) {
+        t += dt * .9;
+        for (let k = 0; k < 6; k++) { trail.push(spin(t - dt * .9 * (5 - k) / 6)); if (trail.length > 700) trail.shift(); }
+        // 球
+        g.strokeStyle = "rgba(159,180,255,.35)"; g.lineWidth = 1;
+        g.beginPath(); g.arc(S / 2, S / 2, R, 0, 7); g.stroke();
+        g.beginPath(); g.ellipse(S / 2, S / 2, R, R * Math.sin(tilt), 0, 0, 7); g.stroke();
+        g.setLineDash([3, 5]); g.beginPath(); g.moveTo(S / 2, S / 2 - R * Math.cos(tilt) - 14); g.lineTo(S / 2, S / 2 + R * Math.cos(tilt) + 14); g.stroke(); g.setLineDash([]); // 静磁場 B₀ の向き（z 軸）
+        // 軌跡
+        g.lineCap = "round";
+        for (let i = 1; i < trail.length; i++) {
+          const a = i / trail.length, p0 = proj(...trail[i - 1]), p1 = proj(...trail[i]), front = (p1[2] + 1) / 2;
+          g.strokeStyle = `rgba(${Math.round(lerp(150, 255, trail[i][2] * -.5 + .5))},${Math.round(lerp(176, 150, trail[i][2] * -.5 + .5))},255,${a * (.35 + .65 * front)})`;
+          g.lineWidth = 1.6 * a + .3; g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke();
+        }
+        const v = spin(t), p = proj(...v);
+        g.strokeStyle = "rgba(255,255,255,.8)"; g.lineWidth = 2; g.beginPath(); g.moveTo(S / 2, S / 2); g.lineTo(p[0], p[1]); g.stroke();
+        glowDot(g, p[0], p[1], 3.5, "rgba(255,170,210,.8)", 14);
+        glowDot(g, S / 2, S / 2, 1.5, "rgba(255,255,255,.5)", 4);
+        roundFade(g, .4);
+      },
+    };
+  }
+
+  // ---------- 10. ローレンツ方程式（はじめの差 10⁻⁴ の3本） ----------
+  function lorenz(g) {
+    const sg = 10, rh = 28, be = 8 / 3, COL = ["143,176,255", "201,166,255", "255,160,200"];
+    let L, t;
+    const f = ([x, y, z]) => [sg * (y - x), x * (rh - z) - y, x * y - be * z];
+    function rk([x, y, z], h) {
+      const k1 = f([x, y, z]), k2 = f([x + k1[0] * h / 2, y + k1[1] * h / 2, z + k1[2] * h / 2]), k3 = f([x + k2[0] * h / 2, y + k2[1] * h / 2, z + k2[2] * h / 2]), k4 = f([x + k3[0] * h, y + k3[1] * h, z + k3[2] * h]);
+      return [x + h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]), y + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]), z + h / 6 * (k1[2] + 2 * k2[2] + 2 * k3[2] + k4[2])];
+    }
+    // アトラクターの上の点から始める（最初の 20 の時間は先に計算しておく）
+    let p0 = [1, 1, 1]; for (let i = 0; i < 8000; i++) p0 = rk(p0, .0025);
+    function reset() { t = 0; L = COL.map((c, k) => ({ p: [p0[0] + k * 1e-4, p0[1], p0[2]], trail: [], c })); }
+    reset();
+    return {
+      draw(dt) {
+        const T = dt * .8, n = 10; t += T;
+        if (t > 40) reset();
+        g.lineCap = "round";
+        for (const o of L) {
+          for (let i = 0; i < n; i++) { o.p = rk(o.p, T / n); }
+          const X = S / 2 + o.p[0] * 5.6, Y = S / 2 - (o.p[2] - 24) * 5.6;
+          o.trail.push([X, Y]); if (o.trail.length > 420) o.trail.shift();
+          for (let i = 1; i < o.trail.length; i++) {
+            const a = i / o.trail.length; g.strokeStyle = `rgba(${o.c},${a * .85})`; g.lineWidth = 1.8 * a + .2;
+            g.beginPath(); g.moveTo(...o.trail[i - 1]); g.lineTo(...o.trail[i]); g.stroke();
+          }
+          glowDot(g, X, Y, 2.5, `rgba(${o.c},.7)`, 11);
+        }
+        roundFade(g, .38);
+      },
+    };
+  }
+
+  const PATTERNS = [electron, field, planets, waves, packet, sheet, beam, doubleWell,
+    hydrogen, carpet, slits, pendulum, figure8, dipole, drum, ising, bloch, lorenz];
   let current = Math.floor(Math.random() * PATTERNS.length); // ページを開くたびにランダム
   let running = null;
 
