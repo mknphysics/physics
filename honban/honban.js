@@ -1,5 +1,5 @@
 // =============================================
-//  共テ本番モード（honban.html）
+//  自動採点（honban.html、もとの名前は共テ本番モード）
 //  年度をえらぶ → 60分タイマーで解く → マークする → 採点 → まちがえた設問の解説へ
 //  正解データは honban/keys.js（tools/honban/keys.py で作る）。
 //  解答と結果はこの端末（localStorage）だけに残る。
@@ -101,7 +101,7 @@
 
   // 年度の一覧
   function list() {
-    titleEl.textContent = L("共テ本番モード", "Common Test exam mode");
+    titleEl.textContent = L("自動採点", "Auto-grading");
     document.title = titleEl.textContent + " | " + L("物理のHP", "Physics HP");
     var groups = [["共通テスト", L("共通テスト", "Common Test")], ["センター試験", L("センター試験", "Center Test")]];
     view.innerHTML = groups.map(function (g) {
@@ -123,7 +123,7 @@
     if (!x || x.done) { x = st.ex[e.id] = { ans: {}, used: 0, run: false }; save(); }
     if (e.sel && !x.sel) x.sel = e.sel[0];
     titleEl.textContent = title(e);
-    document.title = title(e) + " | " + L("共テ本番モード", "Exam mode");
+    document.title = title(e) + " | " + L("自動採点", "Auto-grading");
     clock.hidden = false;
     var started = x.used > 0 || x.run;
     var html = '<div class="hb-bar">' +

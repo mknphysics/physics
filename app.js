@@ -759,7 +759,7 @@ function examsPage(arg, subject) {
       // 共テ・センター：ボタンで切りかえ（#exams/共テ・センター/センター試験）
       // 予想のページ（config.js の examTable.predict：「2027年予想」など）もボタンで出す
       const m = merge[uni], pr = ((CONFIG.examTable || {}).predict || {})[uni];
-      // 別のページへのボタン（config.js の examTable.links：「本番モード」など）
+      // 別のページへのボタン（config.js の examTable.links：「自動採点」など）
       const hb = ((CONFIG.examTable || {}).links || {})[uni];
       const prOn = !!pr && selYear === pr.key;
       const sub = prOn ? "" : (m.find((x) => x[0] === selYear) || m[0])[0];
