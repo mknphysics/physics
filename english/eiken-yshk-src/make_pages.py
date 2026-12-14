@@ -37,7 +37,7 @@ REP = [
     ("（1級）", ""),
     ("（1級：", "（"),
     # 単語がまだ0語のときは、ホームに「まだ単語がありません」だけを出す（0語だと ALL CLEAR に見えてしまうため）
-    ("function home() {\n", "function home() {\n  if (!D.words.length) { app.innerHTML = '<div class=\"head\"><h1>' + T(\"Grade YSHK <span>単語ゲーム</span>\", \"Grade YSHK <span>Word Game</span>\") + '</h1></div><div class=\"card\"><p>' + T(\"まだ単語がありません。これから追加していきます。\", \"No words yet. More are coming soon.\") + '</p></div>'; return; }\n"),
+    ("function home() {\n", "function home() {\n  if (!D.words.length) { app.innerHTML = '<div class=\"head\"><h1>' + T(\"Grade YSHK <span>英単語ゲーム</span>\", \"Grade YSHK <span>Word Game</span>\") + '</h1></div><div class=\"card\"><p>' + T(\"まだ単語がありません。これから追加していきます。\", \"No words yet. More are coming soon.\") + '</p></div>'; return; }\n"),
 ]
 for src, dst in (("eiken-1-quiz.html", "eiken-yshk-quiz.html"), ("eiken-1-list.html", "eiken-yshk-list.html")):
     s = open(os.path.join(eng, src), encoding="utf8").read()

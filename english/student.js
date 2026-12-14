@@ -120,7 +120,7 @@
     var last = sess() || {};
     if (last.id) ids.value = last.id;
     function paint() {
-      box.querySelector("h1").textContent = T("英検 単語ゲーム", "Eiken Word Game");
+      box.querySelector("h1").textContent = T("英単語ゲーム", "English Word Game");
       box.querySelector("p").textContent = T("先生からもらったIDとパスワードを入れてください。", "Enter the ID and password from your teacher.");
       ids.placeholder = "ID"; pw.placeholder = T("パスワード", "Password");
       go.textContent = T("ログイン", "Log in");

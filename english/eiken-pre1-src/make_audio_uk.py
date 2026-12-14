@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 英検準1級 単語ゲームの「イギリス英語の単語の発音」ファイルを作るスクリプト（例文はアメリカ英語の声だけ）
+# 英検準1級 英単語ゲームの「イギリス英語の単語の発音」ファイルを作るスクリプト（例文はアメリカ英語の声だけ）
 #   声：Piper TTS の en_GB-cori-medium（LibriVox の朗読から作られた声。パブリックドメイン）
 #   使い方： python3 make_audio_uk.py <en_GB-cori-medium.onnx> <sherpa-onnx-whisper-base.en のフォルダー> [単語 …]
 #   出力：../audio/pre1/wuk/<単語>.mp3

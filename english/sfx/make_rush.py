@@ -1,5 +1,5 @@
 # 焦るBGM（オリジナル。numpy だけで作る）。サンプル A〜D のうち、光さんが C（サスペンスの弦）を選んだ（2026-12-03）。
-# 単語ゲームの rush.mp3 の作り方:
+# 英単語ゲームの rush.mp3 の作り方:
 #   python3 make_rush.py C rush.wav 2 && ffmpeg -i rush.wav -ac 1 -b:a 96k rush.mp3
 #   同じ13.7秒を2回ならべたファイル。ゲームは 0.5秒〜0.5+13.71秒 をくり返すので、mp3 の頭とおしりのすき間が入らない。
 import sys, numpy as np, wave

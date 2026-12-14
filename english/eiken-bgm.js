@@ -1,4 +1,4 @@
-// 単語ゲームのBGM（いまは Grade YSHK だけ）。上のバーに「♪ BGM」ボタンを出して、ON/OFF を覚えておく（さいしょは OFF）。
+// 英単語ゲームのBGM（いまは Grade YSHK だけ）。上のバーに「♪ BGM」ボタンを出して、ON/OFF を覚えておく（さいしょは OFF）。
 //   <script src="eiken-bgm.js?v=1" data-src="sfx/yshk_bgm.m4a" data-key="eiken-bgm-yshk"></script>
 //   ・スマホは画面をさわらないと音が出せないので、ON のときは次にさわったときから流れる
 //   ・猫の動画・どっきりの曲・焦るBGM が鳴っているあいだは止める。単語の読み上げのあいだは小さくする（iPhone は音量を変えられないので、曲そのものを小さめにしてある）

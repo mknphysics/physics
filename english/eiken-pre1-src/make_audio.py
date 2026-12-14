@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# 英検準1級 単語ゲームの発音ファイル（単語・例文）を作るスクリプト
+# 英検準1級 英単語ゲームの発音ファイル（単語・例文）を作るスクリプト
 #   声：Piper TTS の en_US-libritts_r-medium（LibriTTS-R, CC BY 4.0）の話者 6
 #   使い方： python3 make_audio.py <モデルの .onnx のパス>
 #   出力：../audio/pre1/w/<単語>.mp3（単語）と ../audio/pre1/s/<単語>.mp3（例文）
