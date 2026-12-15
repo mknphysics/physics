@@ -998,7 +998,9 @@ function otherSubjectPage(arg) {
     <div class="cats">${others.map((x) => catTile(x, true, "#other")).join("")}</div>` : "";
   const fcfg = (CONFIG.otherFields || {})[c.name];
   if (fcfg && (fcfg.fields || []).length) return otherFieldsPage(c, fcfg, base, parts.slice(1), otherSubs);
-  return pageHead("Other Subjects", catName(c.name), "", { href: "#other", label: L(...NAV_TEXT.other) }) + `
+  // 英語の見出しの横に、英単語ゲームのトップへの小さなボタン
+  const titleExtra = c.name === "英語" ? `<div class="subj-btns"><a class="subj-btn" href="english/">${L("英単語ゲーム →", "Vocab Game →")}</a></div>` : "";
+  return pageHead("Other Subjects", catName(c.name), "", { href: "#other", label: L(...NAV_TEXT.other) }, "", titleExtra) + `
   <section class="section"><div class="wrap">
     ${loadingOr(otherListHtml(c.items, (CONFIG.otherTabs || {})[c.name] || [], base, parts.slice(1), c.name))}
     ${otherSubs}
