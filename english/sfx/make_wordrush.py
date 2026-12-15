@@ -176,6 +176,6 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:   # BGM の案だけ作る： python3 make_wordrush.py B C D E
         for k in sys.argv[1:]: write("wordrush_bgm_%s.wav" % k, np.tile({"A": bgm, "B": bgmB, "C": bgmC, "D": bgmD, "E": bgmE}[k](), 2), .6)
         sys.exit()
-    write("wordrush_bgm.wav", np.tile(bgm(), 2), .6)
+    write("wordrush_bgm.wav", np.tile(bgmE(), 2), .6)   # 2026-12-15 光さんが E を選んだ（ゲームのループは 0.5秒〜0.5+32拍/174BPM）
     write("wr_break.wav", brk()); write("wr_doon.wav", doon(), .85); write("wr_count.wav", count(), .5); write("wr_go.wav", go(), .5)
     write("wr_over.wav", over(), .6); write("wr_clear.wav", clear(), .6)
