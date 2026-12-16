@@ -31,6 +31,15 @@
     COMBO_AT.forEach(function (n, i) { if (combo >= n) r = m[i]; });
     return x * (r - 1);
   }
+  // 最高コンボ（全級まとめて・これまででいちばん長いコンボ）：ランキングの「最高コンボ」に出す（2026-12-16）
+  //   経験値が入る正解のときだけ数える（練習・裏ルールの経験値ゼロのときは数えない）。はじめては各級の今のコンボから
+  var BKEY = "eiken-best-combo";
+  function bestCombo() {
+    var b = 0; try { b = +localStorage.getItem(BKEY) || 0; } catch (e) {}
+    if (!b) { Object.keys(XP).forEach(function (k) { var s = null; try { s = JSON.parse(localStorage.getItem(k) || "null"); } catch (e) {} b = Math.max(b, +(s && s.combo) || 0); }); if (b) try { localStorage.setItem(BKEY, String(b)); } catch (e) {} }
+    return Math.floor(b);
+  }
+  function noteCombo(n) { n = Math.floor(+n || 0); if (n > bestCombo()) try { localStorage.setItem(BKEY, String(n)); } catch (e) {} }
   // レベル L になるまでの合計 = STEP × (1 + 2 + … + (L-1))
   function info() {
     var x = total(), L = 1;
@@ -127,7 +136,7 @@
       var id = myId(), n = lockedName() || myName(); if (!id || !n) return;
       small(function (ic) {
         var dirty = false; try { dirty = localStorage.getItem(WDIRTY) === "1"; } catch (e) {}   // 送るときは下でもう一度読む
-        var i = info(), same = JSON.stringify([n, i.xp, ic]);
+        var i = info(), cb = bestCombo(), same = JSON.stringify([n, i.xp, ic, cb]);
         var key = "eiken-rank-sent", sent = "";
         try { sent = localStorage.getItem(key); } catch (e) {}
         // 前と同じなら送らない。ただし5分に1回は送って、管理ページで変えた名前を受けとる（設定・対戦の名前もそれに変わる）
@@ -135,14 +144,14 @@
         if (!dirty && sent !== null && same === sent && Date.now() - chk < 300000) { if (!lockedName()) { try { localStorage.setItem(RNAME, n); } catch (e) {} lockName(); } return; }
         try { localStorage.setItem("eiken-rank-chk", String(Date.now())); } catch (e) {}
         var url = rankUrl(); if (!url) return;
-        var body = { _action: "rankSet", id: id, n: n, lv: String(i.lv), xp: String(i.xp), ic: ic }, wSent = myWord();
+        var body = { _action: "rankSet", id: id, n: n, lv: String(i.lv), xp: String(i.xp), ic: ic, cb: String(cb) }, wSent = myWord();
         try { dirty = localStorage.getItem(WDIRTY) === "1"; } catch (e) {}
         if (dirty) body.w = wSent;
         fetch(url, { method: "POST", body: new URLSearchParams(body) })
           .then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { try {
             // ひとこと：送ったものが保存されたら印を消す。サーバーの値に合わせる（送信中に書きかえた分は次に送る）
             if (dirty && myWord() === wSent && typeof d.w === "string") { localStorage.removeItem(WDIRTY); if (d.w !== wSent) { localStorage.setItem(WKEY, d.w); var we = document.getElementById("myword"); if (we && document.activeElement !== we) we.value = d.w; } }
-          } catch (e) {} try { localStorage.setItem(key, same); var nm = typeof d.name === "string" && d.name ? d.name : n; if (lockedName() !== nm) { localStorage.setItem(RNAME, nm); localStorage.setItem(key, JSON.stringify([nm, i.xp, ic])); } } catch (e) {} lockName(); } }).catch(function () {});   // 保存できたときだけ「送った」にする
+          } catch (e) {} try { localStorage.setItem(key, same); var nm = typeof d.name === "string" && d.name ? d.name : n; if (lockedName() !== nm) { localStorage.setItem(RNAME, nm); localStorage.setItem(key, JSON.stringify([nm, i.xp, ic, cb])); } } catch (e) {} lockName(); } }).catch(function () {});   // 保存できたときだけ「送った」にする
       });
     }, 1500);
   }
@@ -243,5 +252,5 @@
     try { var st = JSON.parse(localStorage.getItem(key) || "null") || { w: {}, opt: {} }; if (!st.opt) st.opt = {}; if (!st.w) st.w = {}; st.bonus = (+st.bonus || 0) + XP[key] * 1.1; localStorage.setItem(key, JSON.stringify(st)); } catch (e) {}
     sync();
   }
-  window.EikenLevel = { comboExtra: comboExtra, info: info, html: html, up: up, iconOpt: iconOpt, addTyping: addTyping, level: function () { return info().lv; } };
+  window.EikenLevel = { comboExtra: comboExtra, info: info, html: html, up: up, iconOpt: iconOpt, addTyping: addTyping, noteCombo: noteCombo, bestCombo: bestCombo, level: function () { return info().lv; } };
 })();
