@@ -69,12 +69,10 @@ li:nth-child(1)::before{content:"✦　✧　　✦　　✧　✦";position:abs
 #tip{position:fixed;z-index:9;background:#0f1729;color:#fff;font-size:.78rem;font-weight:700;padding:4px 10px;border-radius:8px;white-space:pre-wrap;max-width:min(320px,90vw);overflow-wrap:anywhere;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.25);display:none}
 .mon{margin:0;color:var(--sub);font-size:.84rem}
 .lv{font:800 1.05rem Inter,sans-serif;white-space:nowrap}.lv small{font-size:.7rem;color:var(--sub);margin-right:2px}
-/* タブ：レベル／最高コンボ（2026-12-16） */
-.tabs{display:inline-flex;gap:4px;margin-top:12px;padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
-.tabs button{border:0;background:none;border-radius:999px;padding:5px 16px;font-size:.86rem;font-weight:800;color:var(--sub)}
-.tabs button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
-.cb{font:900 1.05rem Inter,sans-serif;white-space:nowrap;font-style:italic}.cb small{font-size:.68rem;font-style:normal;color:var(--sub);margin-left:3px;font-weight:700}
-li:nth-child(-n+3) .cb small{color:#fff}
+/* 最高コンボ（全級まとめての自己ベスト）：Lv の下にちらっと小さく（2026-12-16） */
+.lvw{display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
+.cb{font:700 .68rem Inter,"Noto Sans JP",sans-serif;color:var(--sub);white-space:nowrap}
+li:nth-child(-n+3) .cb{color:#fff;opacity:.9}
 .msg{color:var(--sub);text-align:center;padding:24px 0}
 .back{display:inline-block;margin-top:20px;color:var(--accent);font-weight:700;text-decoration:none}
 </style>
@@ -87,7 +85,6 @@ li:nth-child(-n+3) .cb small{color:#fff}
 <main class="wrap">
   <h1 id="h"></h1>
   <p class="mon" id="mon"></p>
-  <div class="tabs" id="tabs"><button type="button" data-m="lv"></button><button type="button" data-m="cb"></button></div>
   <ol id="list" style="margin-top:14px"></ol>
   <p class="msg" id="msg"></p>
   <a class="back" id="game" href="eiken-pre1-quiz.html"></a>
@@ -101,7 +98,7 @@ li:nth-child(-n+3) .cb small{color:#fff}
   var URL_ = (typeof CONFIG !== "undefined" && String(CONFIG.questionUrl || "").trim()) || "";
   function T(j, e) { return lang === "en" ? e : j; }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  var list = null, err = false, month = 0, mode = location.hash === "#combo" ? "cb" : "lv";   // lv：レベル（毎月リセット）／cb：最高コンボ（これまでの記録）
+  var list = null, err = false, month = 0;
   // メダルの色：1〜3位は金・銀・銅、4〜10位はその順位の色、11〜20位は緑（リボンも緑・小さめ）
   var MC = ["#f5c02e", "#c3cad6", "#cd8a4e", "#9b8cff", "#9b8cff", "#7c9dff", "#5fb0f5", "#40c0e0", "#3cc8b4", "#55cc8a"];
   function ymText(ym) { var y = Math.floor(ym / 100), m = ym % 100; return T(y + "年" + m + "月", ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][m - 1] + " " + y); }
@@ -145,21 +142,18 @@ li:nth-child(-n+3) .cb small{color:#fff}
   function lvOf(x) { var L = 1; while (x >= 10 * L * (L + 1) / 2 && L < 9999) L++; return L; }
   function draw() {
     document.documentElement.lang = lang;
-    document.getElementById("h").innerHTML = mode === "cb" ? T("英検 <span>最高コンボランキング</span>", "Eiken <span>Best Combo Ranking</span>") : T("英検 <span>レベルランキング</span>", "Eiken <span>Level Ranking</span>");
+    document.getElementById("h").innerHTML = T("英検 <span>レベルランキング</span>", "Eiken <span>Level Ranking</span>");
     document.getElementById("game").textContent = T("← 英単語ゲームにもどる", "← Back to the word game");
     document.getElementById("lang").textContent = lang === "en" ? "日本語" : "EN";
-    document.getElementById("mon").textContent = mode === "cb" ? T("これまででいちばん長いコンボ（全級まとめて）", "Longest combo ever (all grades)") : month ? ymText(month) + T("（毎月1日 0:00 にリセット）", " · resets on the 1st at 0:00 JST") : "";
-    [].forEach.call(document.querySelectorAll("#tabs button"), function (b) { var m = b.getAttribute("data-m"); b.className = m === mode ? "on" : ""; b.textContent = m === "cb" ? "🔥 " + T("最高コンボ", "Best combo") : "🏆 " + T("レベル", "Level"); });
+    document.getElementById("mon").textContent = month ? ymText(month) + T("（毎月1日 0:00 にリセット）", " · resets on the 1st at 0:00 JST") : "";
     var a = list || [];
-    if (mode === "cb") a = a.filter(function (p) { return +p.cb > 0; }).map(function (p, i) { return [p, i]; }).sort(function (x, y) { return (+y[0].cb) - (+x[0].cb) || x[1] - y[1]; }).map(function (x) { return x[0]; });
     document.getElementById("list").innerHTML = a.map(function (p, i) {
       var ok = typeof p.ic === "string" && /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.ic);
       var ic = ok ? '<img class="ic" src="' + p.ic + '" alt="">' : '<img class="ic def" src="sfx/owl.svg" alt="">';
-      return '<li' + (meK && p.k === meK ? ' class="me"' : "") + '><span class="rk">' + (i + 1) + "</span>" + ic + '<span class="nmw"><span class="nm"' + (p.w ? ' role="button" tabindex="0" data-t="' + esc(p.w) + '"' : "") + ">" + esc(p.n) + "</span>" + medals(p.m) + "</span>" + (mode === "cb" ? '<span class="cb">' + Math.floor(+p.cb) + "<small>" + T("コンボ", "combo") + "</small></span>" : '<span class="lv"><small>Lv.</small>' + (month ? lvOf(+p.xp || 0) : Math.floor(+p.lv) || 1) + "</span>") + "</li>";
+      return '<li' + (meK && p.k === meK ? ' class="me"' : "") + '><span class="rk">' + (i + 1) + "</span>" + ic + '<span class="nmw"><span class="nm"' + (p.w ? ' role="button" tabindex="0" data-t="' + esc(p.w) + '"' : "") + ">" + esc(p.n) + "</span>" + medals(p.m) + '</span><span class="lvw"><span class="lv"><small>Lv.</small>' + (month ? lvOf(+p.xp || 0) : Math.floor(+p.lv) || 1) + "</span>" + (+p.cb > 0 ? '<span class="cb" title="' + T("最高コンボ", "Best combo") + '">🔥' + T("最高 ", "Best ") + Math.floor(+p.cb) + T("コンボ", " combo") + "</span>" : "") + "</span></li>";
     }).join("");
-    document.getElementById("msg").textContent = !URL_ ? T("ランキングは準備中です。", "The ranking is coming soon.") : err ? T("読みこめませんでした。あとでもう一度開いてください。", "Could not load. Please try again later.") : !list ? T("読みこみ中…", "Loading…") : a.length ? "" : mode === "cb" ? T("まだ記録がありません。", "No records yet.") : T("今月はまだだれもいません。", "No one yet this month.");
+    document.getElementById("msg").textContent = !URL_ ? T("ランキングは準備中です。", "The ranking is coming soon.") : err ? T("読みこめませんでした。あとでもう一度開いてください。", "Could not load. Please try again later.") : !list ? T("読みこみ中…", "Loading…") : a.length ? "" : T("今月はまだだれもいません。", "No one yet this month.");
   }
-  document.getElementById("tabs").onclick = function (e) { var m = e.target.getAttribute && e.target.getAttribute("data-m"); if (!m || m === mode) return; mode = m; try { history.replaceState(null, "", m === "cb" ? "#combo" : location.pathname + location.search); } catch (er) {} hideTip(); draw(); };
   document.getElementById("lang").onclick = function () { lang = lang === "en" ? "ja" : "en"; try { localStorage.setItem(LANG_KEY, lang); } catch (e) {} draw(); };
   var ref = /eiken-[a-z0-9]+-quiz\.html/.exec(document.referrer || ""); if (ref) document.getElementById("game").href = ref[0];   // 来たゲームにもどる
   draw();
