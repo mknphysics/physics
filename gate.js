@@ -335,3 +335,45 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup); else setup();
 })();
+
+// 「▶ Play」を出さない設問（アニメにしても意味がうすい設問）。ページ名 → <details> の id。
+// 元に戻すときは、ここから消すだけ（HTML 側はそのまま）。
+(function () {
+  var NOPLAY = {
+    "tohoku2007-q2-diode-bulbs-nonohmic-iv-graph-operating-point": ["d-1b", "d-2a"],
+    "tohoku2007-q3-cylinder-piston-isothermal-isobaric-adiabatic-heater": ["d-2a", "d-2b", "d-2c", "d-3b", "d-3c"],
+    "tohoku2007-late-q2-straight-current-pickup-coil-lc-oscillation-joule-heat": ["d-1b", "d-1d", "d-2b", "d-2d", "d-3a", "d-3b"],
+    "tohoku2007-late-q3-neutron-bragg-diffraction-elastic-collision-moderation": ["d-1c", "d-1d", "d-1e", "d-2b", "d-2c", "d-2d"],
+    "tsukuba2007-q1-bead-on-tilted-rod-friction-rotation": ["d-2", "d-4"],
+    "tsukuba2007-q2-velocity-selector-mass-spectrometer": ["d-3", "d-4", "d-5", "d-6"],
+    "tsukuba2007-q3-constant-volume-pressure-molar-heat-adiabatic": ["d-3", "d-4"],
+    "tsukuba2007-q4-boron-neutron-capture-reaction-energy-gamma": ["d-1", "d-3", "d-4"],
+    "osaka2007-q1-rod-on-step-edge-friction-region": ["d-6", "d-7"],
+    "osaka2007-q3-connected-pistons-lift-liquid": ["d-5"],
+    "osaka2007-late-q1-planet-swing-by-hyperbola": ["d-1", "d-3", "d-4"],
+    "osaka2007-late-q2-conducting-plates-surface-charge-switches": ["d-6"],
+    "osaka2007-late-q3-spherical-refraction-lens-focal-length": ["d-4", "d-6"],
+    "chiba2007-q2-block-start-moving-static-friction-angle": ["d-1", "d-4"],
+    "chiba2007-q4-solenoid-inductance-stretching-force-energy": ["d-1", "d-6"],
+    "chiba2007-q5-dielectric-capacitors-series-potential": ["d-1", "d-6"],
+    "chiba2007-q6-ac-resistor-coil-capacitor-bulbs-frequency": ["d-3"],
+    "chiba2007-q7-sine-wave-fixed-end-reflection-standing-wave": ["d-1", "d-2", "d-5"],
+    "chiba2007-q8-ideal-gas-four-processes-heat-comparison": ["d-1", "d-2"],
+    "kyoto2007-q1-buffer-reduced-mass": ["d-1"],
+    "kyoto2007-q2-magnet-coils-terminal-speed": ["d-p1"],
+    "kyoto2007-q3-rubber-band-heat-engine": ["d-2"],
+    "nagoya2007-q2-square-dielectric-capacitor-force": ["d-2", "d-3", "d-4"],
+    "nagoya2007-q3-laser-grating-medium": ["d-a"],
+    "nitech2007-q2-capacitor-dielectric-charge-motion": ["d-11"]
+  };
+  var page = decodeURIComponent(location.pathname.split("/").pop() || "").replace(/\.html?$/, "");
+  var ids = NOPLAY[page];
+  if (!ids) return;
+  function hide() {
+    ids.forEach(function (id) {
+      var d = document.getElementById(id);
+      if (d) d.querySelectorAll("button.goto").forEach(function (b) { b.style.display = "none"; });
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hide); else hide();
+})();
