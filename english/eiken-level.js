@@ -68,6 +68,7 @@
       ".mylvup{position:fixed;left:50%;top:18%;transform:translate(-50%,0) scale(.6);opacity:0;z-index:9999;padding:12px 22px;border-radius:16px;font:800 1.15rem \"Noto Sans JP\",sans-serif;color:#fff;background:linear-gradient(135deg,var(--accent,#4f7cff),var(--accent2,#9b5cff));box-shadow:0 8px 30px rgba(0,0,0,.3);pointer-events:none;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .35s;white-space:nowrap}" +
       ".mylvup.on{opacity:1;transform:translate(-50%,0) scale(1)}" +
       ".mylvup{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 26px 12px}.mylvup img{width:92px;height:103px;animation:lvhop .6s ease-in-out infinite alternate}" +
+      ".icbox .xcode{font:800 2rem/1.2 ui-monospace,Menlo,monospace;letter-spacing:.12em;margin:6px 0 10px;color:var(--accent,#4f7cff)}" +
       "@keyframes lvhop{from{transform:translateY(2px) rotate(-4deg)}to{transform:translateY(-6px) rotate(4deg)}}";
     document.head.appendChild(st);
   }
@@ -252,5 +253,62 @@
     try { var st = JSON.parse(localStorage.getItem(key) || "null") || { w: {}, opt: {} }; if (!st.opt) st.opt = {}; if (!st.w) st.w = {}; st.bonus = (+st.bonus || 0) + XP[key] * 1.1; localStorage.setItem(key, JSON.stringify(st)); } catch (e) {}
     sync();
   }
-  window.EikenLevel = { comboExtra: comboExtra, info: info, html: html, up: up, iconOpt: iconOpt, addTyping: addTyping, noteCombo: noteCombo, bestCombo: bestCombo, level: function () { return info().lv; } };
+  // 引き継ぎ（2026-12-16）：ホーム画面に追加したアプリと Safari などは記録の置き場所が別。
+  //   「コードを出す」→ この端末の記録を Apps Script に10分だけ置いて8桁のコード → うつしたい方で「コードを入れる」
+  //   うつす：eiken- で始まる記録（レベル・○×・名前・アイコン・設定など全部）＋スペルバトル・共テの設定など
+  //   うつさない：送信の印（次にもう一度送るため）・対戦の端末ID
+  var XPRE = ["eiken-", "spell-battle", "kyotest-", "physics-hp-poo"], XSKIP = { "eiken-rank-chk": 1, "eiken-rank-sent": 1, "eiken-battle-id": 1 };
+  function xKeys() { var a = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (!XSKIP[k] && XPRE.some(function (p) { return k.indexOf(p) === 0; })) a.push(k); } } catch (e) {} return a; }
+  function moveOpt(T) {
+    addCss(); TT = T;
+    return '<div class="opt"><span>' + T("引き継ぎ", "Transfer") + '</span><span class="icopt"><button type="button" id="xfer-out">' + T("コードを出す", "Get code") + '</button><button type="button" id="xfer-in">' + T("コードを入れる", "Enter code") + "</button></span></div>" +
+      '<p class="note" style="margin:-4px 0 8px;font-size:.72rem">' + T("ホーム画面のアプリとSafariなど、別の場所に記録をまるごとうつせます。", "Move all your progress to another app or browser.") + "</p>";
+  }
+  function xBox(html) {
+    var bg = document.querySelector(".xferbg"); if (!bg) { bg = document.createElement("div"); bg.className = "iccrop xferbg"; document.body.appendChild(bg); }
+    bg.innerHTML = '<div class="icbox nmbox">' + html + "</div>"; return bg;
+  }
+  function xClose() { var bg = document.querySelector(".xferbg"); if (bg) bg.parentNode.removeChild(bg); }
+  function xPost(body) { return fetch(rankUrl(), { method: "POST", body: new URLSearchParams(body) }).then(function (r) { return r.json(); }); }
+  function xMsg(t) { xBox("<p>" + t + '</p><div class="icbtn"><button type="button" data-x="close">' + TT("閉じる", "Close") + "</button></div>"); }
+  function xOut() {
+    if (!rankUrl()) return;
+    var d = {}; xKeys().forEach(function (k) { d[k] = localStorage.getItem(k); });
+    xBox("<p>" + TT("コードを作っています…", "Making a code…") + "</p>");
+    xPost({ _action: "xferPut", data: JSON.stringify(d) }).then(function (r) {
+      if (!r || !r.ok) throw 0;
+      var c = String(r.code);
+      xBox('<p class="nmt">' + TT("引き継ぎコード", "Transfer code") + '</p><p class="xcode">' + c.slice(0, 4) + " " + c.slice(4) + "</p>" +
+        '<p class="nmn">' + TT("10分以内に、うつしたい方の「コードを入れる」で入力してね。使えるのは1回だけ。", "Enter it with \"Enter code\" on the other side within 10 minutes. Works once.") + "</p>" +
+        '<div class="icbtn"><button type="button" data-x="close" class="ok">OK</button></div>');
+    }).catch(function () { xMsg(TT("うまくいきませんでした。もう一度ためしてね。", "Something went wrong. Please try again.")); });
+  }
+  function xIn() {
+    if (!rankUrl()) return;
+    var bg = xBox('<p class="nmt">' + TT("引き継ぎコードを入力", "Enter transfer code") + '</p><input class="nmin2 xin" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="12345678" aria-label="' + TT("引き継ぎコード", "Transfer code") + '">' +
+      '<p class="nmn">' + TT("この端末の今の記録は、うつしてきた記録に上書きされます。", "Progress on this device will be replaced.") + "</p>" +
+      '<div class="icbtn"><button type="button" data-x="close">' + TT("キャンセル", "Cancel") + '</button><button type="button" data-x="go" class="ok">' + TT("うつす", "Transfer") + "</button></div>");
+    var inp = bg.querySelector("input"); setTimeout(function () { try { inp.focus(); } catch (e) {} }, 50);
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") xGo(); });
+  }
+  function xGo() {
+    var inp = document.querySelector(".xin"); if (!inp) return;
+    var c = inp.value.replace(/\D/g, "");
+    if (c.length !== 8) { inp.style.borderColor = "#e5484d"; inp.focus(); return; }
+    xBox("<p>" + TT("うつしています…", "Transferring…") + "</p>");
+    xPost({ _action: "xferGet", code: c }).then(function (r) {
+      if (!r || !r.ok) { xMsg(r && r.error === "busy" ? TT("少し待ってからためしてね。", "Please wait a bit and try again.") : TT("コードがちがうか、期限（10分）が切れています。", "Wrong or expired code (10 minutes).")); return; }
+      var d = JSON.parse(r.data);
+      xKeys().concat(Object.keys(XSKIP)).forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+      Object.keys(d).forEach(function (k) { if (typeof d[k] === "string" && XPRE.some(function (p) { return k.indexOf(p) === 0; })) try { localStorage.setItem(k, d[k]); } catch (e) {} });
+      xBox("<p>" + TT("うつしました！", "Done!") + "</p>");
+      setTimeout(function () { location.reload(); }, 900);
+    }).catch(function () { xMsg(TT("うまくいきませんでした。もう一度ためしてね。", "Something went wrong. Please try again.")); });
+  }
+  document.addEventListener("click", function (ev) {
+    var t = ev.target; if (!t || !t.getAttribute) return;
+    if (t.id === "xfer-out") xOut(); else if (t.id === "xfer-in") xIn();
+    var x = t.getAttribute("data-x"); if (x === "close") xClose(); else if (x === "go") xGo();
+  });
+  window.EikenLevel = { moveOpt: moveOpt, comboExtra: comboExtra, info: info, html: html, up: up, iconOpt: iconOpt, addTyping: addTyping, noteCombo: noteCombo, bestCombo: bestCombo, level: function () { return info().lv; } };
 })();
