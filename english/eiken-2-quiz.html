@@ -588,6 +588,7 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 <script src="eiken-mpos.js?v=1"></script>
 <script src="eiken-freq.js?v=1"></script>
 <script src="eiken-level.js?v=34"></script>
+<script src="eiken-combo-fx.js?v=1"></script>
 <script>
 (function () {
 "use strict";
@@ -751,13 +752,13 @@ function cenEx(w) {
 // 単語リストを別のタブで開いていても消し合わないように、☆はいつも端末の記録から読みなおしてから書く
 function lsFav() { try { var r = JSON.parse(localStorage.getItem(KEY) || "null"); return r && r.fav ? r.fav : null; } catch (e) { return null; } }
 // コンボ：続けて正解した数。森や回が変わっても続き、まちがえると 0 にもどる（この端末に保存）
-function comboCls(n) { return "combo" + (n >= 100 ? " c50 c100" : n >= 50 ? " c50" : n >= 30 ? " c30" : n >= 10 ? " c10" : ""); }
+function comboCls(n) { return "combo" + (n >= 100 ? " c50 c100" : n >= 50 ? " c50" : n >= 30 ? " c30" : n >= 10 ? " c10" : "") + (window.EikenComboFx ? EikenComboFx.cls(n) : ""); }
 // 100コンボから：正解のたびにコンボの文字から金色の粒が飛ぶ。100, 150, 200…（50ごと）は画面いっぱいの花火と音
 var CB_COL = ["#ffd54a", "#ff7ad9", "#7dd3fc", "#86efac", "#fca5a5", "#c4b5fd", "#fff"];
+// コンボの段（5, 10, 30, 50, 100…10000）に届いたら、段ごとにだんだん派手な演出（eiken-combo-fx.js）
 function comboFx(n, st) {
-  if (n < 100) return;
   var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (st && !reduce) {
+  if (n >= 100 && st && !reduce) {
     var b = st.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2;
     for (var k = 0; k < 10; k++) {
       var a = Math.PI * 2 * k / 10 + Math.random() * 0.5, d = 26 + Math.random() * 26, p = document.createElement("i");
@@ -765,7 +766,8 @@ function comboFx(n, st) {
       document.body.appendChild(p); setTimeout(function (q) { return function () { q.remove(); }; }(p), 800);
     }
   }
-  if (n % 50) return;
+  if (window.EikenComboFx && EikenComboFx.fire(n, { tone: opt.sfx ? tone : null, ctx: audioCtx })) return;
+  if (n < 100 || n % 50) return;
   var old = document.querySelector(".cb100"); if (old) old.remove();
   var h = '<div class="fl"></div><div class="rg"></div><div class="rg r2"></div>';
   if (!reduce) for (var j = 0; j < 30; j++) {
