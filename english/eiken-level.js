@@ -68,7 +68,8 @@
       ".mylvup{position:fixed;left:50%;top:18%;transform:translate(-50%,0) scale(.6);opacity:0;z-index:9999;padding:12px 22px;border-radius:16px;font:800 1.15rem \"Noto Sans JP\",sans-serif;color:#fff;background:linear-gradient(135deg,var(--accent,#4f7cff),var(--accent2,#9b5cff));box-shadow:0 8px 30px rgba(0,0,0,.3);pointer-events:none;transition:transform .35s cubic-bezier(.2,1.6,.4,1),opacity .35s;white-space:nowrap}" +
       ".mylvup.on{opacity:1;transform:translate(-50%,0) scale(1)}" +
       ".mylvup{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 26px 12px}.mylvup img{width:92px;height:103px;animation:lvhop .6s ease-in-out infinite alternate}" +
-      ".icbox .xcode{font:800 2rem/1.2 ui-monospace,Menlo,monospace;letter-spacing:.12em;margin:6px 0 10px;color:var(--accent,#4f7cff)}" +
+      "@font-face{font-family:XferTeX;src:url(https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/fonts/KaTeX_Main-Regular.woff2) format('woff2');font-display:swap}" +
+      ".icbox .xcode{font:400 2.5rem/1.15 XferTeX,'Latin Modern Roman','CMU Serif','Times New Roman',Times,serif;letter-spacing:.06em;margin:4px 0 12px;color:var(--text,#111);font-variant-numeric:lining-nums}" +
       "@keyframes lvhop{from{transform:translateY(2px) rotate(-4deg)}to{transform:translateY(-6px) rotate(4deg)}}";
     document.head.appendChild(st);
   }
@@ -265,7 +266,7 @@
     if (document.querySelector(".xferdone")) return;
     xKeys().concat(Object.keys(XSKIP), [XOUT]).forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
     var m = document.querySelector(".nmask"); if (m) m.parentNode.removeChild(m);
-    var bg = xBox('<p class="nmt">' + TT("引き継ぎずみ", "Transferred") + "</p><p>" + TT("記録は新しい方にうつったので、この端末の記録は消しました。", "Your progress moved to the other side, so it was cleared here.") + '</p><div class="icbtn"><button type="button" data-x="reload" class="ok">OK</button></div>');
+    var bg = xBox('<p class="nmt">' + TT("引き継ぎ済み", "Transferred") + "</p><p>" + TT("記録は移行先に引き継がれたため、この端末の記録を削除しました。", "Your progress moved to the other side, so it was cleared here.") + '</p><div class="icbtn"><button type="button" data-x="reload" class="ok">OK</button></div>');
     bg.classList.add("xferdone");
   }
   var XPRE = ["eiken-", "spell-battle", "kyotest-", "physics-hp-poo"], XSKIP = { "eiken-rank-chk": 1, "eiken-rank-sent": 1, "eiken-battle-id": 1 };
@@ -273,7 +274,7 @@
   function moveOpt(T) {
     addCss(); TT = T;
     return '<div class="opt"><span>' + T("引き継ぎ", "Transfer") + '</span><span class="icopt"><button type="button" id="xfer-out">' + T("コードを出す", "Get code") + '</button><button type="button" id="xfer-in">' + T("コードを入れる", "Enter code") + "</button></span></div>" +
-      '<p class="note" style="margin:-4px 0 8px;font-size:.72rem">' + T("ホーム画面のアプリとSafariなど、別の場所に記録をまるごとうつせます。", "Move all your progress to another app or browser.") + "</p>";
+      '<p class="note" style="margin:-4px 0 8px;font-size:.72rem">' + T("ホーム画面のアプリとSafariなど、別の場所に記録を移行できます。", "Move all your progress to another app or browser.") + "</p>";
   }
   function xBox(html) {
     var bg = document.querySelector(".xferbg"); if (!bg) { bg = document.createElement("div"); bg.className = "iccrop xferbg"; document.body.appendChild(bg); }
@@ -285,21 +286,21 @@
   function xOut() {
     if (!rankUrl()) return;
     var d = {}; xKeys().forEach(function (k) { d[k] = localStorage.getItem(k); });
-    xBox("<p>" + TT("コードを作っています…", "Making a code…") + "</p>");
+    xBox("<p>" + TT("コードを発行しています…", "Making a code…") + "</p>");
     xPost({ _action: "xferPut", data: JSON.stringify(d) }).then(function (r) {
       if (!r || !r.ok) throw 0;
       var c = String(r.code);
       try { localStorage.setItem(XOUT, String(Date.now())); } catch (e) {}
       xBox('<p class="nmt">' + TT("引き継ぎコード", "Transfer code") + '</p><p class="xcode">' + c.slice(0, 4) + " " + c.slice(4) + "</p>" +
-        '<p class="nmn">' + TT("10分以内に、うつしたい方の「コードを入れる」で入力してね。使えるのは1回だけ。人には教えないでね。", "Enter it with \"Enter code\" on the other side within 10 minutes. Works once. Keep it to yourself.") + "</p>" +
+        '<p class="nmn">' + TT("10分以内に、移行先の「コードを入れる」で入力してください。1回のみ有効です。第三者には教えないでください。", "Enter this code on the other device within 10 minutes. Valid once. Do not share it.") + "</p>" +
         '<div class="icbtn"><button type="button" data-x="close" class="ok">OK</button></div>');
-    }).catch(function () { xMsg(TT("うまくいきませんでした。もう一度ためしてね。", "Something went wrong. Please try again.")); });
+    }).catch(function () { xMsg(TT("通信に失敗しました。もう一度お試しください。", "Something went wrong. Please try again.")); });
   }
   function xIn() {
     if (!rankUrl()) return;
     var bg = xBox('<p class="nmt">' + TT("引き継ぎコードを入力", "Enter transfer code") + '</p><input class="nmin2 xin" type="text" inputmode="numeric" maxlength="9" autocomplete="off" placeholder="12345678" aria-label="' + TT("引き継ぎコード", "Transfer code") + '">' +
-      '<p class="nmn">' + TT("この端末の今の記録は、うつしてきた記録に上書きされます。", "Progress on this device will be replaced.") + "</p>" +
-      '<div class="icbtn"><button type="button" data-x="close">' + TT("キャンセル", "Cancel") + '</button><button type="button" data-x="go" class="ok">' + TT("うつす", "Transfer") + "</button></div>");
+      '<p class="nmn">' + TT("この端末の現在の記録は上書きされます。", "Progress on this device will be replaced.") + "</p>" +
+      '<div class="icbtn"><button type="button" data-x="close">' + TT("キャンセル", "Cancel") + '</button><button type="button" data-x="go" class="ok">' + TT("移行する", "Transfer") + "</button></div>");
     var inp = bg.querySelector("input"); setTimeout(function () { try { inp.focus(); } catch (e) {} }, 50);
     inp.addEventListener("keydown", function (e) { if (e.key === "Enter") xGo(); });
   }
@@ -308,18 +309,18 @@
     var c = inp.value.replace(/\D/g, "");
     if (c.length !== 8) { inp.style.borderColor = "#e5484d"; inp.focus(); return; }
     var bad = []; try { bad = JSON.parse(localStorage.getItem(XBAD) || "[]").filter(function (t) { return Date.now() - t < 60000; }); } catch (e) {}
-    if (bad.length >= 5) { xMsg(TT("少し待ってからためしてね。", "Please wait a bit and try again.")); return; }   // この端末でのまちがいは1分に5回まで
-    xBox("<p>" + TT("うつしています…", "Transferring…") + "</p>");
+    if (bad.length >= 5) { xMsg(TT("しばらく待ってからお試しください。", "Please wait a bit and try again.")); return; }   // この端末でのまちがいは1分に5回まで
+    xBox("<p>" + TT("移行しています…", "Transferring…") + "</p>");
     xPost({ _action: "xferGet", code: c }).then(function (r) {
       if (r && r.error === "code") try { bad.push(Date.now()); localStorage.setItem(XBAD, JSON.stringify(bad)); } catch (e) {}
-      if (!r || !r.ok) { xMsg(r && r.error === "busy" ? TT("少し待ってからためしてね。", "Please wait a bit and try again.") : TT("コードがちがうか、期限（10分）が切れています。", "Wrong or expired code (10 minutes).")); return; }
+      if (!r || !r.ok) { xMsg(r && r.error === "busy" ? TT("しばらく待ってからお試しください。", "Please wait a bit and try again.") : TT("コードが正しくないか、有効期限（10分）が切れています。", "Wrong or expired code (10 minutes).")); return; }
       var d = JSON.parse(r.data);
       xKeys().concat(Object.keys(XSKIP)).forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
       Object.keys(d).forEach(function (k) { if (typeof d[k] === "string" && XPRE.some(function (p) { return k.indexOf(p) === 0; })) try { localStorage.setItem(k, d[k]); } catch (e) {} });
       if (r.rid) try { localStorage.setItem(RID, r.rid); } catch (e) {}   // ランキングは同じ人のまま、端末IDだけ新しくなる（古い端末からは送れなくなる）
-      xBox("<p>" + TT("うつしました！", "Done!") + "</p>");
+      xBox("<p>" + TT("移行しました。", "Done!") + "</p>");
       setTimeout(function () { location.reload(); }, 900);
-    }).catch(function () { xMsg(TT("うまくいきませんでした。もう一度ためしてね。", "Something went wrong. Please try again.")); });
+    }).catch(function () { xMsg(TT("通信に失敗しました。もう一度お試しください。", "Something went wrong. Please try again.")); });
   }
   document.addEventListener("click", function (ev) {
     var t = ev.target; if (!t || !t.getAttribute) return;
