@@ -1022,7 +1022,7 @@ function otherFieldsPage(c, fcfg, base, parts, otherSubs) {
   if (!f) {
     // 分野のボタン。分野名のタグがない行は、下にまとめて出す
     const loose = c.items.filter((i) => !fieldOfItem(i));
-    return pageHead(eyebrow, catName(c.name), L("分野を選ぶと、その分野の一覧が見られます。", "Choose a field to see its list."), { href: "#other", label: L(...NAV_TEXT.other) }) + `
+    return pageHead(eyebrow, catName(c.name), "", { href: "#other", label: L(...NAV_TEXT.other) }) + `
   <section class="section"><div class="wrap">
     ${data.error ? errorHtml() : ""}
     <div class="cats four">${fields.map((x) => catTile(x, false, base, "件")).join("")}</div>
@@ -1270,8 +1270,8 @@ const ACL_CROWN = '<svg viewBox="0 0 64 56" aria-hidden="true"><path d="M6 46 2 
 function card(item, hideUni) {
   let media;
   const ac = allClearOf(item);
-  // 「その他」の英語のカードは、小さい説明文を出さない（光さん 2026-12-11）
-  const noDesc = item.isOther && (item.category === "英語" || item.tagList.includes("英語"));
+  // 「その他」の英語・大学の物理のカードは、小さい説明文を出さない（光さん 2026-12-11, 2026-12-16）
+  const noDesc = item.isOther && ["英語", "大学の物理"].some((c) => item.category === c || item.tagList.includes(c));
   if (item.videoId) {
     media = `<img class="thumb" loading="lazy" alt="" onerror="this.style.visibility='hidden'" src="https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg"><span class="play">${PLAY}</span>`;
   } else if (item.image) {
@@ -1591,8 +1591,7 @@ function linksPage(subject, part) {
         <span class="log-text"><strong class="link-name">${esc(L(l.name, l.nameEn || l.name))}${l.info ? `<span class="tag plain link-info">${L("入試情報", "Admission info")}</span>` : ""}</strong>${l.note ? `<span class="link-note">${esc(L(l.note, l.noteEn || l.note))}</span>` : ""}</span>
         <span class="log-go">${L("開く", "Open")} ↗</span></a></li>`).join("")}</ul>
     </div>`).join("");
-  return pageHead("Links", L(...NAV_TEXT.links), L("各大学が公式サイトで公開している入試問題（過去問）のページです。押すと新しいタブで開きます。",
-    "Official pages where each university publishes its past entrance exams. Links open in a new tab."), null, null, subTabs) + `
+  return pageHead("Links", L(...NAV_TEXT.links), "", null, null, subTabs) + `
   <section class="section"><div class="wrap">
     ${partTabs}
     ${univ ? `<p class="link-sub-note">${L(`いまは「${sub}」。教科ごとのページがない大学は、全教科のページを開きます。`, `Showing ${L(...LINK_SUBJECTS.find(([j]) => j === sub))}. Universities without a page for each subject open their all-subject page.`)}</p>` : ""}
@@ -1876,7 +1875,7 @@ function renderDiary(scroll) {
   if (scroll && box && window.innerWidth < 860) box.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function diaryPage() {
-  return pageHead("Diary", L(...NAV_TEXT.diary), L("日々のできごとや、サイトづくりのメモを書いています。", "Notes on everyday things and on building this site.")) + `
+  return pageHead("Diary", L(...NAV_TEXT.diary), "") + `
   <section class="section"><div class="wrap diary-layout">
     <aside class="diary-cal" id="diary-cal">${diaryCalHtml()}</aside>
     <div id="diary-list">${diaryListHtml()}</div>
