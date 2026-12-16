@@ -30,10 +30,29 @@
   var ALTP_MUL = { 10: 1, 20: 1.05, 30: 1.1, 40: 1.15, 50: 1.2, 60: 1.25, 70: 1.3, 80: 1.35, 90: 1.4, 100: 1.5 };
   var LIM_MUL = { 20: 1, 15: 1.1, 10: 1.25 };
   function optMul(o) { if (!o) return 1; return (ALTP_MUL[+o.altp || 20] || 1) * (LIM_MUL[+o.lim] || 1); }
+  // ボーナスタイム（2026-12-16 本人の指定）：1日2回・各30分、毎日ランダム（8:00〜20:00 に収まる・日本時間）。全員同じ時間
+  //   時刻は Google のサーバー時刻（gate.js の SiteTime）。日付から決めるので、だれが見ても同じ。その間は経験値2倍（ほかの倍率とかけ算）
+  var BONUS_MIN = 30, BONUS_MUL = 2;
+  function jstNow() { return window.SiteTime ? SiteTime.jst() : new Date(Date.now() + 9 * 3600000); }
+  function bonusSlots(d) {
+    var key = d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(), h = Math.imul(key, 2654435761) >>> 0;
+    function rnd() { h ^= h << 13; h >>>= 0; h ^= h >>> 17; h ^= h << 5; h >>>= 0; return h / 4294967296; }
+    for (var i = 0; i < 8; i++) rnd();
+    var lo = 8 * 60, hi = 20 * 60 - BONUS_MIN, a, b;   // 開始は 8:00〜19:30（分）＝20時までに終わる
+    do { a = lo + Math.floor(rnd() * (hi - lo + 1)); b = lo + Math.floor(rnd() * (hi - lo + 1)); } while (Math.abs(a - b) < 90);
+    return [Math.min(a, b), Math.max(a, b)];
+  }
+  // いまボーナス中なら残り分数（1〜30）、ちがえば 0
+  function bonusLeft() {
+    var d = jstNow(), m = d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60, s = bonusSlots(d);
+    for (var i = 0; i < s.length; i++) if (m >= s[i] && m < s[i] + BONUS_MIN) return Math.ceil(s[i] + BONUS_MIN - m);
+    return 0;
+  }
+  function bonusMul() { return bonusLeft() ? BONUS_MUL : 1; }
   function comboExtra(key, combo, o) {
     var x = XP[key] || 3, m = COMBO[key] || COMBO_DEF, r = 1;
     COMBO_AT.forEach(function (n, i) { if (combo >= n) r = m[i]; });
-    return x * (r * optMul(o) - 1);   // 基本の分（cnt × XP）はもう入っているので、ふえた分だけ bonus に足す
+    return x * (r * optMul(o) * bonusMul() - 1);   // 基本の分（cnt × XP）はもう入っているので、ふえた分だけ bonus に足す
   }
   // 最高コンボ（全級まとめて・これまででいちばん長いコンボ）：ランキングの「最高コンボ」に出す（2026-12-16）
   //   経験値が入る正解のときだけ数える（練習・裏ルールの経験値ゼロのときは数えない）。はじめては各級の今のコンボから
@@ -256,7 +275,7 @@
   // タイピングバトルの正解：4択の1.1倍の経験値を、その級の記録の bonus に足す（光さん 2026-12-06。数字は画面に出さない）
   function addTyping(key) {
     if (!XP[key]) return;
-    try { var st = JSON.parse(localStorage.getItem(key) || "null") || { w: {}, opt: {} }; if (!st.opt) st.opt = {}; if (!st.w) st.w = {}; st.bonus = (+st.bonus || 0) + XP[key] * 1.1; localStorage.setItem(key, JSON.stringify(st)); } catch (e) {}
+    try { var st = JSON.parse(localStorage.getItem(key) || "null") || { w: {}, opt: {} }; if (!st.opt) st.opt = {}; if (!st.w) st.w = {}; st.bonus = (+st.bonus || 0) + XP[key] * 1.1 * bonusMul(); localStorage.setItem(key, JSON.stringify(st)); } catch (e) {}
     sync();
   }
   // 引き継ぎ（2026-12-16）：ホーム画面に追加したアプリと Safari などは記録の置き場所が別。
@@ -331,5 +350,5 @@
     if (t.id === "xfer-out") xOut(); else if (t.id === "xfer-in") xIn();
     var x = t.getAttribute("data-x"); if (x === "close") xClose(); else if (x === "go") xGo(); else if (x === "reload") location.reload();
   });
-  window.EikenLevel = { moveOpt: moveOpt, comboExtra: comboExtra, info: info, html: html, up: up, iconOpt: iconOpt, addTyping: addTyping, noteCombo: noteCombo, bestCombo: bestCombo, level: function () { return info().lv; } };
+  window.EikenLevel = { moveOpt: moveOpt, comboExtra: comboExtra, info: info, html: html, up: up, iconOpt: iconOpt, addTyping: addTyping, noteCombo: noteCombo, bestCombo: bestCombo, bonusLeft: bonusLeft, bonusSlots: bonusSlots, jstNow: jstNow, level: function () { return info().lv; } };
 })();

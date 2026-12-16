@@ -60,10 +60,31 @@
 
   // Apps Script から最新の設定（パスワード・今日の一言）を読む。app.js もこれを使い回します
   var url = String(cfg.questionUrl || "").trim();
+  var tReq = pnow();
   var info = url && window.fetch
     ? fetch(url, { cache: "no-store" }).then(function (r) { return r.json(); }).catch(function () { return null; })
     : Promise.resolve(null);
   window.SITE_INFO = info;
+
+  // サーバー（Apps Script）の時刻。本体の時計をずらしても変わらない。つながらないときは本体の時計
+  function pnow() { return window.performance && performance.now ? performance.now() : Date.now(); }
+  var srvAt = 0, perfAt = 0;
+  function takeTime(j, t0) { if (j && +j.now > 0) { var p = pnow(); srvAt = +j.now; perfAt = (t0 + p) / 2; } }
+  info.then(function (j) { takeTime(j, tReq); });
+  // スリープから戻ったら合わせ直す（スマホは寝ている間 performance.now が止まることがある）
+  var lastSync = 0;
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden || !url || !window.fetch || Date.now() - lastSync < 5000) return;
+    lastSync = Date.now(); var t0 = pnow();
+    fetch(url + (url.indexOf("?") < 0 ? "?" : "&") + "time=1", { cache: "no-store" }).then(function (r) { return r.json(); })
+      .then(function (j) { takeTime(j, t0); }).catch(function () {});
+  });
+  window.SiteTime = {
+    now: function () { return srvAt ? Math.round(srvAt + pnow() - perfAt) : Date.now(); },
+    synced: function () { return !!srvAt; },
+    // 日本時間の Date（getUTC〜 で読む）
+    jst: function () { return new Date(this.now() + 9 * 3600000); },
+  };
 
   // 管理ページでパスワードを変えた人は、そのまま見られるようにする
   window.SiteGate = {
