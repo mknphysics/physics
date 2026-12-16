@@ -262,30 +262,40 @@
   window.addEventListener("hashchange", go);
 })();
 
-// 設問の「▶ Play」：押すと上のアニメへ飛ぶ → 飛んだあとだけ「↩ Back」を出して、読んでいた設問へ戻れるようにする
+// 設問の「▶ Play」：押すと上のアニメへ飛ぶ → 飛んだあとだけアニメの上に「↩ Back」を出して、読んでいた設問へ戻れるようにする
+// （fixed で浮かせると何かにかぶるので、.stage の先頭に 1 行だけ差しこむ）
 (function () {
-  var back = null, from = null, offset = 0, left = false;
-  function hideBack() { if (back) back.style.display = "none"; from = null; }
+  var row = null, stage = null, from = null, offset = 0, left = false;
   function seen(el) { var r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }
+  function showBack() { if (row && !row.parentNode) stage.insertBefore(row, stage.firstChild); }
+  // 消すとき：下の内容が上にずれないよう、見ている位置をそのまま保つ
+  function hideBack() {
+    if (!row || !row.parentNode) return;
+    var a = from, t = a && a.getBoundingClientRect().top;
+    row.remove();
+    if (a) { var d = a.getBoundingClientRect().top - t; if (d) scrollBy(0, d); }
+  }
   function makeBack() {
     var st = document.createElement("style");
-    st.textContent = ".goto-back{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9000;display:none;" +
-      "padding:8px 14px;min-height:40px;border:1px solid rgba(0,0,0,.18);border-radius:999px;background:#fff;color:#222;font:600 14px/1 system-ui,sans-serif;" +
-      "box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer}";
+    st.textContent = ".goto-back-row{display:flex;justify-content:flex-end;padding:6px 6px 2px}" +
+      ".goto-back{padding:6px 14px;min-height:36px;border:1px solid rgba(0,0,0,.18);border-radius:999px;background:#fff;color:#222;font:600 14px/1 system-ui,sans-serif;cursor:pointer}";
     document.head.appendChild(st);
-    back = document.createElement("button");
-    back.type = "button"; back.className = "goto-back"; back.textContent = "↩ Back";
-    back.addEventListener("click", function () {
-      if (!from) return hideBack();
-      var y = from.getBoundingClientRect().top + scrollY - offset;
-      hideBack();
+    row = document.createElement("div"); row.className = "goto-back-row";
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "goto-back"; b.textContent = "↩ Back";
+    b.addEventListener("click", function () {
+      var a = from;
+      row.remove(); from = null;
+      if (!a) return;
+      var y = a.getBoundingClientRect().top + scrollY - offset;
       scrollTo({ top: Math.max(0, y), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     });
-    document.body.appendChild(back);
+    row.appendChild(b);
   }
   function setup() {
     var gs = document.querySelectorAll("button.goto");
-    if (!gs.length) return;
+    stage = document.querySelector(".stage");
+    if (!gs.length || !stage) return;
     gs.forEach(function (b) { if (b.textContent.trim() === "この状況にする") b.textContent = "▶ Play"; });
     makeBack();
     // 押した瞬間の位置を覚える（ページ側のスクロールより先に動くように capture で）
@@ -293,13 +303,13 @@
       var b = e.target.closest && e.target.closest("button.goto");
       if (!b) return;
       from = b; offset = b.getBoundingClientRect().top; left = false;
-      setTimeout(function () { if (from === b && !seen(b)) { left = true; back.style.display = "block"; } }, 700);
+      setTimeout(function () { if (from === b && !seen(b)) { left = true; showBack(); } }, 700);
     }, true);
     // 自分でスクロールして設問のところまで戻ったら消す
     addEventListener("scroll", function () {
       if (!from) return;
-      if (!seen(from)) { if (!left) { left = true; back.style.display = "block"; } }
-      else if (left) hideBack();
+      if (!seen(from)) { if (!left) { left = true; showBack(); } }
+      else if (left) { hideBack(); from = null; }
     }, { passive: true });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup); else setup();
