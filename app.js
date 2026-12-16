@@ -1270,8 +1270,8 @@ const ACL_CROWN = '<svg viewBox="0 0 64 56" aria-hidden="true"><path d="M6 46 2 
 function card(item, hideUni) {
   let media;
   const ac = allClearOf(item);
-  // 「その他」の英語のカードは、小さい説明文を出さない（光さん 2026-12-11）
-  const noDesc = item.isOther && (item.category === "英語" || item.tagList.includes("英語"));
+  // 「その他」の英語・大学の物理のカードは、小さい説明文を出さない（光さん 2026-12-11, 2026-12-16）
+  const noDesc = item.isOther && ["英語", "大学の物理"].some((c) => item.category === c || item.tagList.includes(c));
   if (item.videoId) {
     media = `<img class="thumb" loading="lazy" alt="" onerror="this.style.visibility='hidden'" src="https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg"><span class="play">${PLAY}</span>`;
   } else if (item.image) {
