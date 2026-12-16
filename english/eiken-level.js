@@ -257,6 +257,7 @@
   //   「コードを出す」→ この端末の記録を Apps Script に10分だけ置いて8桁のコード → うつしたい方で「コードを入れる」
   //   うつす：eiken- で始まる記録（レベル・○×・名前・アイコン・設定など全部）＋スペルバトル・共テの設定など
   //   うつさない：送信の印（次にもう一度送るため）・対戦の端末ID
+  var XBAD = "xfer-bad";
   var XPRE = ["eiken-", "spell-battle", "kyotest-", "physics-hp-poo"], XSKIP = { "eiken-rank-chk": 1, "eiken-rank-sent": 1, "eiken-battle-id": 1 };
   function xKeys() { var a = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (!XSKIP[k] && XPRE.some(function (p) { return k.indexOf(p) === 0; })) a.push(k); } } catch (e) {} return a; }
   function moveOpt(T) {
@@ -279,7 +280,7 @@
       if (!r || !r.ok) throw 0;
       var c = String(r.code);
       xBox('<p class="nmt">' + TT("引き継ぎコード", "Transfer code") + '</p><p class="xcode">' + c.slice(0, 4) + " " + c.slice(4) + "</p>" +
-        '<p class="nmn">' + TT("10分以内に、うつしたい方の「コードを入れる」で入力してね。使えるのは1回だけ。", "Enter it with \"Enter code\" on the other side within 10 minutes. Works once.") + "</p>" +
+        '<p class="nmn">' + TT("10分以内に、うつしたい方の「コードを入れる」で入力してね。使えるのは1回だけ。人には教えないでね。", "Enter it with \"Enter code\" on the other side within 10 minutes. Works once. Keep it to yourself.") + "</p>" +
         '<div class="icbtn"><button type="button" data-x="close" class="ok">OK</button></div>');
     }).catch(function () { xMsg(TT("うまくいきませんでした。もう一度ためしてね。", "Something went wrong. Please try again.")); });
   }
@@ -295,12 +296,16 @@
     var inp = document.querySelector(".xin"); if (!inp) return;
     var c = inp.value.replace(/\D/g, "");
     if (c.length !== 8) { inp.style.borderColor = "#e5484d"; inp.focus(); return; }
+    var bad = []; try { bad = JSON.parse(localStorage.getItem(XBAD) || "[]").filter(function (t) { return Date.now() - t < 60000; }); } catch (e) {}
+    if (bad.length >= 5) { xMsg(TT("少し待ってからためしてね。", "Please wait a bit and try again.")); return; }   // この端末でのまちがいは1分に5回まで
     xBox("<p>" + TT("うつしています…", "Transferring…") + "</p>");
     xPost({ _action: "xferGet", code: c }).then(function (r) {
+      if (r && r.error === "code") try { bad.push(Date.now()); localStorage.setItem(XBAD, JSON.stringify(bad)); } catch (e) {}
       if (!r || !r.ok) { xMsg(r && r.error === "busy" ? TT("少し待ってからためしてね。", "Please wait a bit and try again.") : TT("コードがちがうか、期限（10分）が切れています。", "Wrong or expired code (10 minutes).")); return; }
       var d = JSON.parse(r.data);
       xKeys().concat(Object.keys(XSKIP)).forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
       Object.keys(d).forEach(function (k) { if (typeof d[k] === "string" && XPRE.some(function (p) { return k.indexOf(p) === 0; })) try { localStorage.setItem(k, d[k]); } catch (e) {} });
+      if (r.rid) try { localStorage.setItem(RID, r.rid); } catch (e) {}   // ランキングは同じ人のまま、端末IDだけ新しくなる（古い端末からは送れなくなる）
       xBox("<p>" + TT("うつしました！", "Done!") + "</p>");
       setTimeout(function () { location.reload(); }, 900);
     }).catch(function () { xMsg(TT("うまくいきませんでした。もう一度ためしてね。", "Something went wrong. Please try again.")); });
