@@ -1022,7 +1022,7 @@ function otherFieldsPage(c, fcfg, base, parts, otherSubs) {
   if (!f) {
     // 分野のボタン。分野名のタグがない行は、下にまとめて出す
     const loose = c.items.filter((i) => !fieldOfItem(i));
-    return pageHead(eyebrow, catName(c.name), L("分野を選ぶと、その分野の一覧が見られます。", "Choose a field to see its list."), { href: "#other", label: L(...NAV_TEXT.other) }) + `
+    return pageHead(eyebrow, catName(c.name), "", { href: "#other", label: L(...NAV_TEXT.other) }) + `
   <section class="section"><div class="wrap">
     ${data.error ? errorHtml() : ""}
     <div class="cats four">${fields.map((x) => catTile(x, false, base, "件")).join("")}</div>
