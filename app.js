@@ -1293,14 +1293,17 @@ function allClearOf(item) {
 }
 const ACL_CROWN = '<svg viewBox="0 0 64 56" aria-hidden="true"><path d="M6 46 2 14l16 13L32 4l14 23 16-13-4 32z" fill="#ffd23f" stroke="#8a5a00" stroke-width="3" stroke-linejoin="round"/><rect x="6" y="45" width="52" height="8" rx="2" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="32" cy="34" r="5" fill="#e0457b"/></svg>';
 
+// 「その他」の英語・大学の物理は、カードにも詳細画面にも小さい説明文を出さない（光さん 2026-12-11, 2026-12-16）
+function noDescOf(item) {
+  return item.isOther && ["英語", "大学の物理"].some((c) => item.category === c || item.tagList.includes(c));
+}
 function card(item, hideUni) {
   // 大学の物理の英語・日本語のある行は大学の物理の切りかえで、それ以外は今の表示の言語で（大学の物理のページの中でも Ex 1 はサイトの言語）
   const want = langOfItem(item);
   if (want !== (forceLang || lang)) return withLang(want, () => card(item, hideUni));
   let media;
   const ac = allClearOf(item);
-  // 「その他」の英語・大学の物理のカードは、小さい説明文を出さない（光さん 2026-12-11, 2026-12-16）
-  const noDesc = item.isOther && ["英語", "大学の物理"].some((c) => item.category === c || item.tagList.includes(c));
+  const noDesc = noDescOf(item);
   if (item.videoId) {
     media = `<img class="thumb" loading="lazy" alt="" onerror="this.style.visibility='hidden'" src="https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg"><span class="play">${PLAY}</span>`;
   } else if (item.image) {
@@ -1388,7 +1391,7 @@ function openModal(item, from) {
   document.querySelector(".modal-box").style.setProperty("--c", colorOf(item));
   $("modal-title").textContent = tx(item, "title");
   $("modal").dataset.title = item.title;
-  $("modal-desc").textContent = [tx(item, "description"), item.updatedAt ? updatedText(item.updatedAt) : ""].filter(Boolean).join("\n\n");
+  $("modal-desc").textContent = [noDescOf(item) ? "" : tx(item, "description"), item.updatedAt ? updatedText(item.updatedAt) : ""].filter(Boolean).join("\n\n");
   const links = [];
   if (item.pdf) links.push(`<a class="btn" href="${esc(item.pdf)}" target="_blank" rel="noopener">${item.isOther ? L("PDFを開く", "Open PDF") : L("問題・解答（PDF）を開く", "Open problem & solution (PDF)")}</a>`);
   if (item.image && item.videoId) links.push(`<a class="btn ghost" href="${esc(item.image)}" target="_blank" rel="noopener">${L("画像を開く", "Open image")}</a>`);
