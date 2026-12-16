@@ -261,3 +261,46 @@
   else go();
   window.addEventListener("hashchange", go);
 })();
+
+// 設問の「▶ Play」：押すと上のアニメへ飛ぶ → 飛んだあとだけ「↩ Back」を出して、読んでいた設問へ戻れるようにする
+(function () {
+  var back = null, from = null, offset = 0, left = false;
+  function hideBack() { if (back) back.style.display = "none"; from = null; }
+  function seen(el) { var r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }
+  function makeBack() {
+    var st = document.createElement("style");
+    st.textContent = ".goto-back{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9000;display:none;" +
+      "padding:8px 14px;min-height:40px;border:1px solid rgba(0,0,0,.18);border-radius:999px;background:#fff;color:#222;font:600 14px/1 system-ui,sans-serif;" +
+      "box-shadow:0 2px 10px rgba(0,0,0,.18);cursor:pointer}";
+    document.head.appendChild(st);
+    back = document.createElement("button");
+    back.type = "button"; back.className = "goto-back"; back.textContent = "↩ Back";
+    back.addEventListener("click", function () {
+      if (!from) return hideBack();
+      var y = from.getBoundingClientRect().top + scrollY - offset;
+      hideBack();
+      scrollTo({ top: Math.max(0, y), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    });
+    document.body.appendChild(back);
+  }
+  function setup() {
+    var gs = document.querySelectorAll("button.goto");
+    if (!gs.length) return;
+    gs.forEach(function (b) { if (b.textContent.trim() === "この状況にする") b.textContent = "▶ Play"; });
+    makeBack();
+    // 押した瞬間の位置を覚える（ページ側のスクロールより先に動くように capture で）
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("button.goto");
+      if (!b) return;
+      from = b; offset = b.getBoundingClientRect().top; left = false;
+      setTimeout(function () { if (from === b && !seen(b)) { left = true; back.style.display = "block"; } }, 700);
+    }, true);
+    // 自分でスクロールして設問のところまで戻ったら消す
+    addEventListener("scroll", function () {
+      if (!from) return;
+      if (!seen(from)) { if (!left) { left = true; back.style.display = "block"; } }
+      else if (left) hideBack();
+    }, { passive: true });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup); else setup();
+})();
