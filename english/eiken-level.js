@@ -142,14 +142,15 @@
         try { sent = localStorage.getItem(key); } catch (e) {}
         // 前と同じなら送らない。ただし5分に1回は送って、管理ページで変えた名前を受けとる（設定・対戦の名前もそれに変わる）
         var chk = 0; try { chk = +localStorage.getItem("eiken-rank-chk") || 0; } catch (e) {}
-        if (!dirty && sent !== null && same === sent && Date.now() - chk < 300000) { if (!lockedName()) { try { localStorage.setItem(RNAME, n); } catch (e) {} lockName(); } return; }
+        var xo = false; try { xo = Date.now() - (+localStorage.getItem(XOUT) || 0) < 900000; } catch (e) {}   // コードを出した端末は毎回たしかめる（引き継ぎずみか）
+        if (!xo && !dirty && sent !== null && same === sent && Date.now() - chk < 300000) { if (!lockedName()) { try { localStorage.setItem(RNAME, n); } catch (e) {} lockName(); } return; }
         try { localStorage.setItem("eiken-rank-chk", String(Date.now())); } catch (e) {}
         var url = rankUrl(); if (!url) return;
         var body = { _action: "rankSet", id: id, n: n, lv: String(i.lv), xp: String(i.xp), ic: ic, cb: String(cb) }, wSent = myWord();
         try { dirty = localStorage.getItem(WDIRTY) === "1"; } catch (e) {}
         if (dirty) body.w = wSent;
         fetch(url, { method: "POST", body: new URLSearchParams(body) })
-          .then(function (r) { return r.json(); }).then(function (d) { if (d && d.ok) { try {
+          .then(function (r) { return r.json(); }).then(function (d) { if (d && d.error === "moved") return xDone(); if (d && d.ok) { try {
             // ひとこと：送ったものが保存されたら印を消す。サーバーの値に合わせる（送信中に書きかえた分は次に送る）
             if (dirty && myWord() === wSent && typeof d.w === "string") { localStorage.removeItem(WDIRTY); if (d.w !== wSent) { localStorage.setItem(WKEY, d.w); var we = document.getElementById("myword"); if (we && document.activeElement !== we) we.value = d.w; } }
           } catch (e) {} try { localStorage.setItem(key, same); var nm = typeof d.name === "string" && d.name ? d.name : n; if (lockedName() !== nm) { localStorage.setItem(RNAME, nm); localStorage.setItem(key, JSON.stringify([nm, i.xp, ic, cb])); } } catch (e) {} lockName(); } }).catch(function () {});   // 保存できたときだけ「送った」にする
@@ -257,7 +258,16 @@
   //   「コードを出す」→ この端末の記録を Apps Script に10分だけ置いて8桁のコード → うつしたい方で「コードを入れる」
   //   うつす：eiken- で始まる記録（レベル・○×・名前・アイコン・設定など全部）＋スペルバトル・共テの設定など
   //   うつさない：送信の印（次にもう一度送るため）・対戦の端末ID
-  var XBAD = "xfer-bad";
+  var XBAD = "xfer-bad", XOUT = "xfer-out";
+  // 引き継ぎずみ：コードが使われたあと、元の端末はランキングに送ると "moved" が返る → この端末の記録を消して知らせる
+  //   コードを出しただけ（まだ使われていない）のときは消さない
+  function xDone() {
+    if (document.querySelector(".xferdone")) return;
+    xKeys().concat(Object.keys(XSKIP), [XOUT]).forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    var m = document.querySelector(".nmask"); if (m) m.parentNode.removeChild(m);
+    var bg = xBox('<p class="nmt">' + TT("引き継ぎずみ", "Transferred") + "</p><p>" + TT("記録は新しい方にうつったので、この端末の記録は消しました。", "Your progress moved to the other side, so it was cleared here.") + '</p><div class="icbtn"><button type="button" data-x="reload" class="ok">OK</button></div>');
+    bg.classList.add("xferdone");
+  }
   var XPRE = ["eiken-", "spell-battle", "kyotest-", "physics-hp-poo"], XSKIP = { "eiken-rank-chk": 1, "eiken-rank-sent": 1, "eiken-battle-id": 1 };
   function xKeys() { var a = []; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (!XSKIP[k] && XPRE.some(function (p) { return k.indexOf(p) === 0; })) a.push(k); } } catch (e) {} return a; }
   function moveOpt(T) {
@@ -279,6 +289,7 @@
     xPost({ _action: "xferPut", data: JSON.stringify(d) }).then(function (r) {
       if (!r || !r.ok) throw 0;
       var c = String(r.code);
+      try { localStorage.setItem(XOUT, String(Date.now())); } catch (e) {}
       xBox('<p class="nmt">' + TT("引き継ぎコード", "Transfer code") + '</p><p class="xcode">' + c.slice(0, 4) + " " + c.slice(4) + "</p>" +
         '<p class="nmn">' + TT("10分以内に、うつしたい方の「コードを入れる」で入力してね。使えるのは1回だけ。人には教えないでね。", "Enter it with \"Enter code\" on the other side within 10 minutes. Works once. Keep it to yourself.") + "</p>" +
         '<div class="icbtn"><button type="button" data-x="close" class="ok">OK</button></div>');
@@ -313,7 +324,7 @@
   document.addEventListener("click", function (ev) {
     var t = ev.target; if (!t || !t.getAttribute) return;
     if (t.id === "xfer-out") xOut(); else if (t.id === "xfer-in") xIn();
-    var x = t.getAttribute("data-x"); if (x === "close") xClose(); else if (x === "go") xGo();
+    var x = t.getAttribute("data-x"); if (x === "close") xClose(); else if (x === "go") xGo(); else if (x === "reload") location.reload();
   });
   window.EikenLevel = { moveOpt: moveOpt, comboExtra: comboExtra, info: info, html: html, up: up, iconOpt: iconOpt, addTyping: addTyping, noteCombo: noteCombo, bestCombo: bestCombo, level: function () { return info().lv; } };
 })();
