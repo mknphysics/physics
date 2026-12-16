@@ -1388,7 +1388,7 @@ function openModal(item, from) {
   document.querySelector(".modal-box").style.setProperty("--c", colorOf(item));
   $("modal-title").textContent = tx(item, "title");
   $("modal").dataset.title = item.title;
-  $("modal-desc").textContent = tx(item, "description") + (item.updatedAt ? `\n\n${updatedText(item.updatedAt)}` : "");
+  $("modal-desc").textContent = [tx(item, "description"), item.updatedAt ? updatedText(item.updatedAt) : ""].filter(Boolean).join("\n\n");
   const links = [];
   if (item.pdf) links.push(`<a class="btn" href="${esc(item.pdf)}" target="_blank" rel="noopener">${item.isOther ? L("PDFを開く", "Open PDF") : L("問題・解答（PDF）を開く", "Open problem & solution (PDF)")}</a>`);
   if (item.image && item.videoId) links.push(`<a class="btn ghost" href="${esc(item.image)}" target="_blank" rel="noopener">${L("画像を開く", "Open image")}</a>`);
