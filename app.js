@@ -94,14 +94,26 @@ const commentDraft = {}; // 書きかけのコメントと返信 { 日記のID�
 const LANG_KEY = "physics-hp-lang";
 let lang = "ja";
 try { if (localStorage.getItem(LANG_KEY) === "en") lang = "en"; } catch (e) {}
-// 大学の物理は、日本語表示でも英語で出す（光さん 2026-12-16）。forceEn は withEn() の中だけ true になる
-let forceEn = false;
-const en = () => lang === "en" || forceEn;
+// 大学の物理は、サイトの言語とは別に「English / 日本語」で切りかえる。ふだんは英語（光さん 2026-12-16）
+// forceLang は withLang() の中だけ入る（"en" か "ja"）
+let forceLang = "";
+const en = () => (forceLang || lang) === "en";
 const L = (ja, english) => (en() ? english : ja); // 日本語と英語のどちらかを返す
-function withEn(on, fn) { const was = forceEn; forceEn = on; try { return fn(); } finally { forceEn = was; } }
+function withLang(l, fn) { const was = forceLang; forceLang = l; try { return fn(); } finally { forceLang = was; } }
 const ENGLISH_SUBJECT = "大学の物理";
-// 英語で出すカード：大学の物理の行で、シートの「タイトル」に日本語がないもの（素粒子物理学の Ex 1 など日本語のページはそのまま）
-function enOnlyItem(item) { return !!item && item.isOther && item.category === ENGLISH_SUBJECT && !/[\u3040-\u30ff\u3400-\u9fff]/.test(item.title || ""); }
+const UNIV_LANG_KEY = "physics-hp-univ-lang"; // univ/ex.js でも同じ名前で書く
+function univLang() { try { return localStorage.getItem(UNIV_LANG_KEY) === "ja" ? "ja" : "en"; } catch (e) { return "en"; } }
+// 英語版と日本語版のページがある行（シートの リンク と リンク_en のページがちがう）は、大学の物理の切りかえにしたがう。
+// それ以外（素粒子物理学の Ex 1 など日本語のページだけのもの）は、ふつうにサイトの言語にしたがう
+function langOfItem(item) {
+  const bi = !!item && item.isOther && item.category === ENGLISH_SUBJECT && item.linkList.length && item.en.linkList.length && item.linkList[0].url !== item.en.linkList[0].url;
+  return bi ? univLang() : lang;
+}
+function univLangSwitch() {
+  const u = univLang();
+  return `<div class="subj-btns" style="--c:#7c3aed">${[["en", "English"], ["ja", "日本語"]].map(([k, t]) =>
+    `<button type="button" class="subj-btn${u === k ? " on" : ""}" data-univ-lang="${k}" aria-pressed="${u === k}">${t}</button>`).join("")}</div>`;
+}
 
 const NAV_TEXT = {
   exams: ["過去問研究", "Past Exams"], anime: ["アニメーション集", "Animations"],
@@ -332,6 +344,9 @@ function route() {
   else if (page === "admin") { view.innerHTML = adminPage(); bindAdmin(); }
   else view.innerHTML = homePage();
   bindCards(view);
+  view.querySelectorAll("[data-univ-lang]").forEach((b) => {
+    b.onclick = () => { try { localStorage.setItem(UNIV_LANG_KEY, b.dataset.univLang); } catch (e) {} route.keep = true; route(); };
+  });
   if ($("ov-body")) loadOverview($("ov-body"));
   const heroAnim = view.querySelector(".hero-anim");
   if (heroAnim && typeof HeroAnim !== "undefined") HeroAnim.mount(heroAnim);
@@ -816,7 +831,7 @@ function animeCategories() {
 }
 
 function catTile(c, small, base = "#anime", unit = "本") {
-  if (c.name === ENGLISH_SUBJECT && !en()) return withEn(true, () => catTile(c, small, base, unit));
+  if (c.name === ENGLISH_SUBJECT && (forceLang || lang) !== univLang()) return withLang(univLang(), () => catTile(c, small, base, unit));
   return `<a class="cat${small ? " small" : ""}" style="--c:${c.color}" href="${base}/${encodeURIComponent(c.name)}">
     <span class="cat-icon">${c.icon}</span>
     <h3>${esc(catName(c.name))}</h3>
@@ -1006,7 +1021,7 @@ function otherSubjectPage(arg) {
   const fcfg = (CONFIG.otherFields || {})[c.name];
   if (fcfg && (fcfg.fields || []).length) {
     const page = () => otherFieldsPage(c, fcfg, base, parts.slice(1), otherSubs);
-    return c.name === ENGLISH_SUBJECT ? withEn(true, page) : page();
+    return c.name === ENGLISH_SUBJECT ? withLang(univLang(), page) : page();
   }
   // 英語の見出しの横に、英単語ゲームのトップへの小さなボタン
   const titleExtra = c.name === "英語" ? `<div class="subj-btns"><a class="subj-btn" href="english/">${L("英単語ゲーム →", "Vocab Game →")}</a></div>` : "";
@@ -1029,10 +1044,11 @@ function otherFieldsPage(c, fcfg, base, parts, otherSubs) {
     items: c.items.filter((i) => i.tagList.some((t) => tabKey(t) === tabKey(name))),
   }));
   const f = fields.find((x) => x.name === parts[0]);
+  const sw = c.name === ENGLISH_SUBJECT ? univLangSwitch() : "";
   if (!f) {
     // 分野のボタン。分野名のタグがない行は、下にまとめて出す
     const loose = c.items.filter((i) => !fieldOfItem(i));
-    return pageHead(eyebrow, catName(c.name), "", { href: "#other", label: L(...NAV_TEXT.other) }) + `
+    return pageHead(eyebrow, catName(c.name), "", { href: "#other", label: L(...NAV_TEXT.other) }, "", sw) + `
   <section class="section"><div class="wrap">
     ${data.error ? errorHtml() : ""}
     <div class="cats four">${fields.map((x) => catTile(x, false, base, "件")).join("")}</div>
@@ -1043,7 +1059,7 @@ function otherFieldsPage(c, fcfg, base, parts, otherSubs) {
   }
   const fbase = base + "/" + encodeURIComponent(f.name);
   const rest = fields.filter((x) => x !== f);
-  return pageHead(eyebrow, catName(f.name), "", { href: base, label: catName(c.name) }) + `
+  return pageHead(eyebrow, catName(f.name), "", { href: base, label: catName(c.name) }, "", sw) + `
   <section class="section"><div class="wrap">
     ${loadingOr(otherListHtml(f.items, fcfg.tabs || [], fbase, parts.slice(1), f.name, fcfg.fields))}
     <div class="section-title" style="margin-top:56px"><h2>${L("ほかの分野", "Other fields")}</h2></div>
@@ -1278,9 +1294,9 @@ function allClearOf(item) {
 const ACL_CROWN = '<svg viewBox="0 0 64 56" aria-hidden="true"><path d="M6 46 2 14l16 13L32 4l14 23 16-13-4 32z" fill="#ffd23f" stroke="#8a5a00" stroke-width="3" stroke-linejoin="round"/><rect x="6" y="45" width="52" height="8" rx="2" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="32" cy="34" r="5" fill="#e0457b"/></svg>';
 
 function card(item, hideUni) {
-  // 大学の物理の英語の行は英語で、それ以外は今の表示の言語で（大学の物理のページの中でも Ex 1 は日本語）
-  const want = lang === "en" || enOnlyItem(item);
-  if (want !== en()) return withEn(want, () => card(item, hideUni));
+  // 大学の物理の英語・日本語のある行は大学の物理の切りかえで、それ以外は今の表示の言語で（大学の物理のページの中でも Ex 1 はサイトの言語）
+  const want = langOfItem(item);
+  if (want !== (forceLang || lang)) return withLang(want, () => card(item, hideUni));
   let media;
   const ac = allClearOf(item);
   // 「その他」の英語・大学の物理のカードは、小さい説明文を出さない（光さん 2026-12-11, 2026-12-16）
@@ -1325,8 +1341,8 @@ function bindCards(root) {
 // ---------- 動画ウィンドウ ----------
 let modalStack = []; // 類題から別の問題に移ったとき、「もどる」で元の問題に戻るため
 function openModal(item, from) {
-  const want = lang === "en" || enOnlyItem(item);
-  if (want !== en()) return withEn(want, () => openModal(item, from));
+  const want = langOfItem(item);
+  if (want !== (forceLang || lang)) return withLang(want, () => openModal(item, from));
   if (from) modalStack.push(from); else if (from !== false) modalStack = [];
   let media = "";
   if (item.videoId) {

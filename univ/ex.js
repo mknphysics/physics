@@ -44,6 +44,24 @@
     function fromHash() { if (location.hash === "#kaisetsu") setOpen(true, true); }
     window.addEventListener("hashchange", fromHash);
     fromHash();
+    // 英語・日本語の切りかえ：解答が開いていれば開いたまま、だいたい同じ位置に移る
+    var KEY = "ex-lang-pos";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-lang-go]"), function (a) {
+      a.addEventListener("click", function () {
+        // サイトの「大学の物理」の一覧も同じ言語で出すために覚えておく（app.js の UNIV_LANG_KEY と同じ名前）
+        try { localStorage.setItem("physics-hp-univ-lang", /-ja\.html$/.test(a.getAttribute("href")) ? "ja" : "en"); } catch (e) {}
+        try { sessionStorage.setItem(KEY, JSON.stringify({ open: !sec.hidden, y: scrollY / Math.max(1, document.documentElement.scrollHeight) })); } catch (e) {}
+      });
+    });
+    try {
+      var pos = JSON.parse(sessionStorage.getItem(KEY) || "null");
+      sessionStorage.removeItem(KEY);
+      if (pos) {
+        if (pos.open) setOpen(true);
+        var go = function () { setTimeout(function () { scrollTo(0, pos.y * document.documentElement.scrollHeight); }, 30); };
+        if (document.readyState === "complete") go(); else window.addEventListener("load", go);
+      }
+    } catch (e) {}
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup); else setup();
