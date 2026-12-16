@@ -1591,8 +1591,7 @@ function linksPage(subject, part) {
         <span class="log-text"><strong class="link-name">${esc(L(l.name, l.nameEn || l.name))}${l.info ? `<span class="tag plain link-info">${L("入試情報", "Admission info")}</span>` : ""}</strong>${l.note ? `<span class="link-note">${esc(L(l.note, l.noteEn || l.note))}</span>` : ""}</span>
         <span class="log-go">${L("開く", "Open")} ↗</span></a></li>`).join("")}</ul>
     </div>`).join("");
-  return pageHead("Links", L(...NAV_TEXT.links), L("各大学が公式サイトで公開している入試問題（過去問）のページです。押すと新しいタブで開きます。",
-    "Official pages where each university publishes its past entrance exams. Links open in a new tab."), null, null, subTabs) + `
+  return pageHead("Links", L(...NAV_TEXT.links), "", null, null, subTabs) + `
   <section class="section"><div class="wrap">
     ${partTabs}
     ${univ ? `<p class="link-sub-note">${L(`いまは「${sub}」。教科ごとのページがない大学は、全教科のページを開きます。`, `Showing ${L(...LINK_SUBJECTS.find(([j]) => j === sub))}. Universities without a page for each subject open their all-subject page.`)}</p>` : ""}
@@ -1876,7 +1875,7 @@ function renderDiary(scroll) {
   if (scroll && box && window.innerWidth < 860) box.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function diaryPage() {
-  return pageHead("Diary", L(...NAV_TEXT.diary), L("日々のできごとや、サイトづくりのメモを書いています。", "Notes on everyday things and on building this site.")) + `
+  return pageHead("Diary", L(...NAV_TEXT.diary), "") + `
   <section class="section"><div class="wrap diary-layout">
     <aside class="diary-cal" id="diary-cal">${diaryCalHtml()}</aside>
     <div id="diary-list">${diaryListHtml()}</div>
