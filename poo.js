@@ -121,7 +121,9 @@
     "@keyframes fwstar{0%{opacity:0;transform:scale(.2) rotate(0)}30%{opacity:1;transform:scale(1.2) rotate(40deg)}100%{opacity:0;transform:scale(.6) rotate(90deg)}}" +
     "@keyframes pcshake{0%,100%{translate:0 0}20%{translate:-5px 3px}40%{translate:5px -3px}60%{translate:-4px -2px}80%{translate:4px 2px}}";
 
-  function has() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } }
+  // うんち刑（physics-hp-poo-z、gate.js）の人はずっとうんちまみれ。花畑を完成させても流れない
+  function jail() { try { return !!localStorage.getItem(KEY + "-z"); } catch (e) { return false; } }
+  function has() { if (jail()) return true; try { return !!localStorage.getItem(KEY); } catch (e) { return false; } }
   function rnd(a, b) { return a + Math.random() * (b - a); }
   function el(cls, w, css) { var i = document.createElement("i"); i.className = cls; i.style.cssText = "width:" + w + "px;height:" + w + "px;" + css; return i; }
 
@@ -213,6 +215,7 @@
   function flush(kind) {
     var box = document.getElementById(ID);
     clock();
+    if (jail()) { build(); return; }
     if (!box || flushing) return;
     if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) { remove(); return; }
     flushing = true; kind = kind || "a";
@@ -295,7 +298,7 @@
   var timer;
   function sync() { if (has()) build(); else if (!flushing) remove(); clock(); }
   window.PooCurse = { sync: sync, strike: strike, dump: dump, flush: flush };
-  window.addEventListener("storage", function (ev) { if (ev.key === DUE) clock(); });
+  window.addEventListener("storage", function (ev) { if (ev.key === DUE) clock(); if (ev.key === KEY + "-z") sync(); });
   window.addEventListener("resize", function () {   // 画面の大きさが変わったら作りなおす
     clearTimeout(timer); timer = setTimeout(function () { var box = document.getElementById(ID); if (box && has()) { box.parentNode.removeChild(box); build(); } }, 400);
   });

@@ -198,8 +198,9 @@
         var body = { _action: "rankSet", id: id, n: n, lv: String(i.lv), xp: String(i.xp), ic: ic, cb: String(cb), g: grades(), a: ansTime() }, wSent = myWord();
         try { dirty = localStorage.getItem(WDIRTY) === "1"; } catch (e) {}
         if (dirty) body.w = wSent;
+        if (window.pooCurse && window.pooCurse.jailed && window.pooCurse.jailed()) body.z = "1";   // うんち刑の端末（IDを作り直しても刑のまま）
         fetch(url, { method: "POST", body: new URLSearchParams(body) })
-          .then(function (r) { return r.json(); }).then(function (d) { if (d && d.error === "moved") return xDone(); if (d && d.ok) { try {
+          .then(function (r) { return r.json(); }).then(function (d) { if (d && d.error === "moved") return xDone(); if (d && d.ok && window.pooCurse && window.pooCurse.jail && (d.z === 1 || (d.z === 0 && body.z))) window.pooCurse.jail(d.z === 1); if (d && d.ok) { try {
             // ひとこと：送ったものが保存されたら印を消す。サーバーの値に合わせる（送信中に書きかえた分は次に送る）
             if (dirty && myWord() === wSent && typeof d.w === "string") { localStorage.removeItem(WDIRTY); if (d.w !== wSent) { localStorage.setItem(WKEY, d.w); var we = document.getElementById("myword"); if (we && document.activeElement !== we) we.value = d.w; } }
           } catch (e) {} try { localStorage.setItem(key, same); var nm = typeof d.name === "string" && d.name ? d.name : n; if (lockedName() !== nm) { localStorage.setItem(RNAME, nm); localStorage.setItem(key, JSON.stringify([nm, i.xp, ic, cb])); } } catch (e) {} lockName(); } }).catch(function () {});   // 保存できたときだけ「送った」にする

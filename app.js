@@ -2176,7 +2176,8 @@ function bindAdmin() {
         <li data-id="${esc(r.id)}" style="flex-wrap:wrap${r.hidden ? ";opacity:.55" : ""}"><span class="ad-d-info"><span class="ad-d-date">Lv.${Number(r.lv) || 1}${r.hidden ? " ・ " + L("消した人", "Removed") : ""}</span>
           <input class="ad-rank-name" maxlength="10" value="${esc(r.n)}" aria-label="${L("名前", "Name")}" style="width:9em"></span>
           <span class="ad-d-btns"><button class="btn ghost small" data-rename type="button">${L("名前を変える", "Rename")}</button>
-            <button class="btn ghost small${r.hidden ? "" : " danger"}" data-hide="${r.hidden ? 0 : 1}" type="button">${r.hidden ? L("もどす", "Restore") : L("消す", "Remove")}</button></span>${r.w ? `
+            <button class="btn ghost small${r.hidden ? "" : " danger"}" data-hide="${r.hidden ? 0 : 1}" type="button">${r.hidden ? L("もどす", "Restore") : L("消す", "Remove")}</button>
+            ${r.poo ? `<span class="ad-d-date">💩 ${L("うんち刑", "Poo")}</span>` : `<button class="btn ghost small" data-poo type="button" aria-label="${L("うんち刑", "Poo")}">💩</button>`}</span>${r.w ? `
           <span class="ad-d-info" style="flex-basis:100%">💬 ${esc(r.w)} <button class="btn ghost small" data-wclear type="button">${L("ひとことを消す", "Delete message")}</button></span>` : ""}</li>`).join("")}</ul>`;
       el.querySelectorAll("li").forEach((li) => {
         const id = li.dataset.id;
@@ -2191,6 +2192,12 @@ function bindAdmin() {
           if (!confirm(L("この人のひとことを消しますか？", "Delete this message?"))) return;
           const res = await busy(e.target, L("保存中…", "Saving…"), () => adminCall({ _action: "rankWordClear", _password: pw, _id: id }));
           if (res.ok) { show("ad-rank-result", true, L("ひとことを消しました。", "Deleted.")); rankAdmin(res.list || []); } else failed("ad-rank-result", res);
+        };
+        const pb = li.querySelector("[data-poo]");
+        if (pb) pb.onclick = async (e) => {
+          if (!confirm(L("この人をうんち刑にしますか？", "Sentence this person to poo?"))) return;
+          const res = await busy(e.target, "…", () => adminCall({ _action: "rankPoo", _password: pw, _id: id }));
+          if (res.ok) { show("ad-rank-result", true, L("うんち刑にしました。", "Done.")); rankAdmin(res.list || []); } else failed("ad-rank-result", res);
         };
         li.querySelector("[data-hide]").onclick = async (e) => {
           const hide = e.target.dataset.hide;

@@ -58,8 +58,17 @@ var OWNER_HASH = "8258734f527d3abb509114123f48c80e89da94915fd6fc5ea2466ab20e9398
 // =============================================
 // サイト全体の「うんちまみれ」（かくし要素）：この端末に印があるときだけ poo.js を読みこむ。くわしくは poo.js
 (function () {
-  var K = "physics-hp-poo", src = ((document.currentScript && document.currentScript.src) || "").replace(/gate\.js.*$/, "poo.js?v=15");
-  function has() { try { return !!localStorage.getItem(K); } catch (e) { return false; } }
+  var K = "physics-hp-poo", src = ((document.currentScript && document.currentScript.src) || "").replace(/gate\.js.*$/, "poo.js?v=16");
+  // うんち刑（2026-12-17）：管理ページで💩を押された人。印は localStorage の physics-hp-poo-z とクッキーの両方に置き、片方だけ消されても戻す
+  var Z = "physics-hp-poo-z";
+  function zCookie() { return /(?:^|;\s*)phpz=1/.test(document.cookie || ""); }
+  function jailed() {
+    var z = false; try { z = !!localStorage.getItem(Z); } catch (e) {}
+    if (z && !zCookie()) try { document.cookie = "phpz=1;path=/;max-age=315360000;samesite=lax"; } catch (e) {}
+    if (!z && zCookie()) { z = true; try { localStorage.setItem(Z, "1"); } catch (e) {} }
+    return z;
+  }
+  function has() { if (jailed()) return true; try { return !!localStorage.getItem(K); } catch (e) { return false; } }
   function load() {
     if (window.PooCurse) return window.PooCurse.sync();
     if (!/poo\.js/.test(src) || document.getElementById("poo-js")) return;
@@ -73,11 +82,17 @@ var OWNER_HASH = "8258734f527d3abb509114123f48c80e89da94915fd6fc5ea2466ab20e9398
       if (window.PooCurse) return window.PooCurse.strike(cb);
       window.__pooStrike = cb || true; load();
     },
-    clear: function () { try { localStorage.removeItem(K); } catch (e) {} if (window.PooCurse) window.PooCurse.sync(); }
+    clear: function () { try { localStorage.removeItem(K); } catch (e) {} if (window.PooCurse) window.PooCurse.sync(); },
+    jailed: jailed,
+    // ランキングの返事で決まる（on：刑にする／off：シートの行が消された）
+    jail: function (on) {
+      if (on) { try { localStorage.setItem(Z, "1"); } catch (e) {} jailed(); load(); }
+      else { try { localStorage.removeItem(Z); } catch (e) {} try { document.cookie = "phpz=;path=/;max-age=0"; } catch (e) {} if (window.PooCurse) window.PooCurse.sync(); }
+    }
   };
   if (has()) load();
   function check() { if (has()) load(); else if (window.PooCurse) window.PooCurse.sync(); }
-  window.addEventListener("storage", function (ev) { if (ev.key === K) check(); });
+  window.addEventListener("storage", function (ev) { if (ev.key === K || ev.key === Z) check(); });
   // 「戻る」でページがそのまま出てきたとき（スマホに多い）や、別のタブからもどったときにも見直す
   window.addEventListener("pageshow", function (ev) { if (ev.persisted) check(); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
