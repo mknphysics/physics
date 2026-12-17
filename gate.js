@@ -5,7 +5,7 @@ var SITE_MAINTENANCE = true;
   try { window.stop(); } catch (e) {}
   document.documentElement.innerHTML = '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>メンテナンス中</title></head>'
     + '<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;color:#333;background:#fff">'
-    + '<p>メンテナンス中です</p></body>';
+    + '<p>メンテナンス中です。</p></body>';
   throw new Error("maintenance");
 })();
 
