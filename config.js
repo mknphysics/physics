@@ -57,7 +57,7 @@ const CONFIG = {
     mergeEn: { "共テ・センター": "Common Test / Center Test" },
     // まとめたタブに「予想」のボタンを足す：key がボタンの名前、src が文章（書き方は overview/tokyotech.md と同じ）
     predict: {
-      "共テ・センター": { key: "2027年予想", en: "2027 Forecast", src: "overview/kyotsu2027.md", uni: "共通テスト" },
+      "共テ・センター": { key: "予想(AI)", en: "Forecast (AI)", src: "overview/kyotsu2027.md", uni: "共通テスト" },
     },
     // まとめたタブに、別のページへのボタンを足す（自動採点：60分で解いてマークして自動採点）
     links: {
