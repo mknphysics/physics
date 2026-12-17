@@ -1802,6 +1802,8 @@ function commentError(r) {
     : r.error === "nodiary" ? L("この日記が見つかりませんでした。ページを読みこみ直してから、もう一度お試しください。", "This entry was not found. Please reload the page and try again.")
     : r.error === "full" ? L("この日記のコメントはいっぱいになりました。", "This entry cannot take any more comments.")
     : r.error === "busy" ? L("いまコメントが集中しています。少し時間をおいてから、もう一度お試しください。", "Too many comments right now. Please try again in a little while.")
+    : r.error === "name" ? L("その名前は使えません。", "That name can't be used.")
+    : r.error === "ng" ? L("使えない言葉が入っています。", "Your comment contains words that can't be used.")
     : L("送れませんでした。時間をおいてもう一度お試しください。", "Could not post. Please try again later.");
 }
 async function sendComment(form) {
@@ -1819,7 +1821,9 @@ async function sendComment(form) {
   const old = btn.textContent;
   btn.disabled = true; btn.textContent = L("送信中…", "Posting…");
   let res;
-  try { res = await adminCall({ _action: "commentAdd", _diary: id, _parent: parent, _name: name, _comment: text, website: form.elements.website.value }); }
+  let adminPw = "";
+  try { adminPw = sessionStorage.getItem(ADMIN_KEY) || ""; } catch (e) {}
+  try { res = await adminCall({ _action: "commentAdd", _diary: id, _parent: parent, _name: name, _comment: text, website: form.elements.website.value, ...(adminPw ? { _password: adminPw } : {}) }); }
   catch (e) { res = { ok: false }; }
   if (res.ok) {
     try { localStorage.setItem(COMMENT_NAME_KEY, name); localStorage.setItem(COMMENT_SENT_KEY, String(Date.now())); } catch (e) {}
