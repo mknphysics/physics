@@ -1,5 +1,5 @@
 // メンテナンス中：true にすると全ページ（パスワードを入れても）中身を出さず「メンテナンス中」だけ出す。戻すときは false にする
-var SITE_MAINTENANCE = true;
+var SITE_MAINTENANCE = false;
 // メンテ中でも本人の端末だけは通す：一度 ?owner=合言葉 をつけて開くと、この端末に覚える（合言葉の SHA-256 を OWNER_HASH に入れる）
 var OWNER_HASH = "8258734f527d3abb509114123f48c80e89da94915fd6fc5ea2466ab20e9398f9";
 (function () {
