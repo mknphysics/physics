@@ -5,7 +5,7 @@
 //  ・音声の <audio>（Range つき）、Apps Script への送受信は保存しない
 //  中身を大きく変えて、古い保存を全部捨てたいときは VERSION を1つ上げる
 // =============================================
-var VERSION = "eiken-app-v1";
+var VERSION = "eiken-app-v2";
 var CORE = ["./", "index.html", "student.js", "manifest.webmanifest", "app/icon-192.png", "app/icon-512.png", "sfx/owl.svg", "../config.js"];
 
 self.addEventListener("install", function (ev) {
@@ -32,6 +32,11 @@ self.addEventListener("fetch", function (ev) {
   var same = url.origin === self.location.origin;
   var font = /(^|\.)fonts\.(googleapis|gstatic)\.com$/.test(url.hostname) || url.hostname === "cdn.jsdelivr.net";
   if (!same && !font) return;                       // Apps Script などはそのまま
+
+  if (same && /\/gate\.js$/.test(url.pathname)) {  // gate.js（メンテナンスの切りかえ）はいつもネットから
+    ev.respondWith(fetch(req).catch(function () { return caches.match(req); }));
+    return;
+  }
 
   if (req.mode === "navigate") {
     ev.respondWith(new Promise(function (resolve) {

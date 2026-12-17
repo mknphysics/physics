@@ -1,3 +1,14 @@
+// メンテナンス中：true にすると全ページ（パスワードを入れても）中身を出さず「メンテナンス中」だけ出す。戻すときは false にする
+var SITE_MAINTENANCE = true;
+(function () {
+  if (!SITE_MAINTENANCE) return;
+  try { window.stop(); } catch (e) {}
+  document.documentElement.innerHTML = '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>メンテナンス中</title></head>'
+    + '<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;color:#333;background:#fff">'
+    + '<p>メンテナンス中です</p></body>';
+  throw new Error("maintenance");
+})();
+
 // インスタ経由（instagram.com から来た・インスタのアプリ内ブラウザ）なら中身を出さない。URL を直接開けば見られる簡易ブロック
 (function () {
   var ref = "";
