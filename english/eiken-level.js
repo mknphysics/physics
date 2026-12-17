@@ -15,6 +15,19 @@
     });
     return Math.floor(sum);
   }
+  // 級ごとの [経験値, 正解数]：ランキングの送信記録に「何級をプレイしたか」を残す（2026-12-17）
+  var GKEY = { "eiken-p2-v1": "p2", "eiken-2-v1": "g2", "eiken-pre1-v1": "pre1", "eiken-1-v1": "g1", "eiken-yshk-v1": "yshk" };
+  function grades() {
+    var out = {};
+    Object.keys(XP).forEach(function (k) {
+      var s = null; try { s = JSON.parse(localStorage.getItem(k) || "null"); } catch (e) {}
+      var c = (s && s.cnt) || {}, n = 0;
+      Object.keys(c).forEach(function (w) { n += c[w][0] || 0; });
+      var x = n * XP[k] - Math.max(0, +(s && s.noxp) || 0) * XP[k] + Math.max(0, +(s && s.bonus) || 0);
+      if (n) out[GKEY[k]] = [Math.max(0, Math.floor(x)), n];
+    });
+    return JSON.stringify(out);
+  }
   // コンボボーナス：続けて正解している数で、1問の経験値が少しずつ増える（光さんの指定。数字は画面に出さない）
   //   準1級が基準。ほかの級は増える分（倍率−1）に係数をかける：準2級×0.3・2級×0.5・1級×1.3・YSHK×0.65
   //   例）1000コンボ：準2 1.45倍・2級 1.75倍・準1 2.5倍・1級 2.95倍・YSHK 1.975倍
@@ -170,7 +183,7 @@
         if (!xo && !dirty && sent !== null && same === sent && Date.now() - chk < 300000) { if (!lockedName()) { try { localStorage.setItem(RNAME, n); } catch (e) {} lockName(); } return; }
         try { localStorage.setItem("eiken-rank-chk", String(Date.now())); } catch (e) {}
         var url = rankUrl(); if (!url) return;
-        var body = { _action: "rankSet", id: id, n: n, lv: String(i.lv), xp: String(i.xp), ic: ic, cb: String(cb) }, wSent = myWord();
+        var body = { _action: "rankSet", id: id, n: n, lv: String(i.lv), xp: String(i.xp), ic: ic, cb: String(cb), g: grades() }, wSent = myWord();
         try { dirty = localStorage.getItem(WDIRTY) === "1"; } catch (e) {}
         if (dirty) body.w = wSent;
         fetch(url, { method: "POST", body: new URLSearchParams(body) })
