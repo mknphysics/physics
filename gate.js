@@ -1,7 +1,35 @@
 // メンテナンス中：true にすると全ページ（パスワードを入れても）中身を出さず「メンテナンス中」だけ出す。戻すときは false にする
 var SITE_MAINTENANCE = true;
+// メンテ中でも本人の端末だけは通す：一度 ?owner=合言葉 をつけて開くと、この端末に覚える（合言葉の SHA-256 を OWNER_HASH に入れる）
+var OWNER_HASH = "8258734f527d3abb509114123f48c80e89da94915fd6fc5ea2466ab20e9398f9";
 (function () {
   if (!SITE_MAINTENANCE) return;
+  var OK = "physics-hp-owner";
+  function sha256(str) {
+    var b = unescape(encodeURIComponent(str)), K = [], H = [], i, j;
+    function isP(n) { for (var f = 2; f * f <= n; f++) if (n % f === 0) return false; return true; }
+    function fr(x) { return ((x - Math.floor(x)) * 4294967296) | 0; }
+    for (i = 2, j = 0; j < 64; i++) if (isP(i)) { if (j < 8) H[j] = fr(Math.pow(i, 1 / 2)); K[j++] = fr(Math.pow(i, 1 / 3)); }
+    var w = [], l = b.length * 8; b += "\x80"; while (b.length % 64 !== 56) b += "\x00";
+    for (i = 0; i < b.length; i++) w[i >> 2] |= b.charCodeAt(i) << (24 - (i % 4) * 8);
+    w.push((l / 4294967296) | 0, l | 0);
+    function r(x, n) { return (x >>> n) | (x << (32 - n)); }
+    for (j = 0; j < w.length; j += 16) {
+      var W = w.slice(j, j + 16), a = H.slice(0);
+      for (i = 0; i < 64; i++) {
+        if (i >= 16) { var x = W[i - 15], y = W[i - 2]; W[i] = (W[i - 16] + (r(x, 7) ^ r(x, 18) ^ (x >>> 3)) + W[i - 7] + (r(y, 17) ^ r(y, 19) ^ (y >>> 10))) | 0; }
+        var t1 = a[7] + (r(a[4], 6) ^ r(a[4], 11) ^ r(a[4], 25)) + ((a[4] & a[5]) ^ (~a[4] & a[6])) + K[i] + W[i];
+        var t2 = (r(a[0], 2) ^ r(a[0], 13) ^ r(a[0], 22)) + ((a[0] & a[1]) ^ (a[0] & a[2]) ^ (a[1] & a[2]));
+        a = [(t1 + t2) | 0].concat(a.slice(0, 3), [(a[3] + t1) | 0], a.slice(4, 7));
+      }
+      for (i = 0; i < 8; i++) H[i] = (H[i] + a[i]) | 0;
+    }
+    return H.map(function (v) { return ("0000000" + (v >>> 0).toString(16)).slice(-8); }).join("");
+  }
+  var q = ""; try { q = new URLSearchParams(location.search).get("owner") || ""; } catch (e) {}
+  var saved = ""; try { saved = localStorage.getItem(OK) || ""; } catch (e) {}
+  if (q && sha256(q) === OWNER_HASH) { try { localStorage.setItem(OK, q); } catch (e) {} return; }
+  if (saved && sha256(saved) === OWNER_HASH) return;
   try { window.stop(); } catch (e) {}
   document.documentElement.innerHTML = '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>メンテナンス中</title></head>'
     + '<body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;color:#333;background:#fff">'
