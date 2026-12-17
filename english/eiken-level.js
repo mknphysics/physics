@@ -21,13 +21,25 @@
     var out = {};
     Object.keys(XP).forEach(function (k) {
       var s = null; try { s = JSON.parse(localStorage.getItem(k) || "null"); } catch (e) {}
-      var c = (s && s.cnt) || {}, n = 0;
-      Object.keys(c).forEach(function (w) { n += c[w][0] || 0; });
+      var c = (s && s.cnt) || {}, n = 0, m = 0, ty = typingN()[k] || 0;
+      Object.keys(c).forEach(function (w) { n += c[w][0] || 0; m += c[w][1] || 0; });
       var x = n * XP[k] - Math.max(0, +(s && s.noxp) || 0) * XP[k] + Math.max(0, +(s && s.bonus) || 0);
-      if (n) out[GKEY[k]] = [Math.max(0, Math.floor(x)), n];
+      if (n || ty) out[GKEY[k]] = [Math.max(0, Math.floor(x)), n, m, ty];   // [経験値, 正解数, まちがい, タイピングで入った数]
     });
     return JSON.stringify(out);
   }
+  // チート判定用（2026-12-17）：ランキングの送信記録にだけ使う。画面には出さない
+  //   ・タイピング・せまる単語で経験値が入った数（級ごと）
+  //   ・4択で問題が出てから答えるまでの秒数 [回数, 合計, 二乗の合計]（練習以外。60秒をこえたら放置とみて数えない）
+  var TKEY = "eiken-typing-n", AKEY = "eiken-ans-time", shownAt = 0;
+  function typingN() { try { return JSON.parse(localStorage.getItem(TKEY) || "null") || {}; } catch (e) { return {}; } }
+  function qShown() { shownAt = Date.now(); }
+  function noteAnswer() {
+    var t = shownAt ? (Date.now() - shownAt) / 1000 : 0; shownAt = 0;
+    if (!(t > 0 && t <= 60)) return;
+    try { var a = JSON.parse(localStorage.getItem(AKEY) || "null") || [0, 0, 0]; localStorage.setItem(AKEY, JSON.stringify([a[0] + 1, +(a[1] + t).toFixed(2), +(a[2] + t * t).toFixed(2)])); } catch (e) {}
+  }
+  function ansTime() { try { return localStorage.getItem(AKEY) || ""; } catch (e) { return ""; } }
   // コンボボーナス：続けて正解している数で、1問の経験値が少しずつ増える（光さんの指定。数字は画面に出さない）
   //   準1級が基準。ほかの級は増える分（倍率−1）に係数をかける：準2級×0.3・2級×0.5・1級×1.3・YSHK×0.65
   //   例）1000コンボ：準2 1.45倍・2級 1.75倍・準1 2.5倍・1級 2.95倍・YSHK 1.975倍
@@ -183,7 +195,7 @@
         if (!xo && !dirty && sent !== null && same === sent && Date.now() - chk < 300000) { if (!lockedName()) { try { localStorage.setItem(RNAME, n); } catch (e) {} lockName(); } return; }
         try { localStorage.setItem("eiken-rank-chk", String(Date.now())); } catch (e) {}
         var url = rankUrl(); if (!url) return;
-        var body = { _action: "rankSet", id: id, n: n, lv: String(i.lv), xp: String(i.xp), ic: ic, cb: String(cb), g: grades() }, wSent = myWord();
+        var body = { _action: "rankSet", id: id, n: n, lv: String(i.lv), xp: String(i.xp), ic: ic, cb: String(cb), g: grades(), a: ansTime() }, wSent = myWord();
         try { dirty = localStorage.getItem(WDIRTY) === "1"; } catch (e) {}
         if (dirty) body.w = wSent;
         fetch(url, { method: "POST", body: new URLSearchParams(body) })
@@ -288,7 +300,7 @@
   // タイピングバトルの正解：4択の1.1倍の経験値を、その級の記録の bonus に足す（光さん 2026-12-06。数字は画面に出さない）
   function addTyping(key) {
     if (!XP[key]) return;
-    try { var st = JSON.parse(localStorage.getItem(key) || "null") || { w: {}, opt: {} }; if (!st.opt) st.opt = {}; if (!st.w) st.w = {}; st.bonus = (+st.bonus || 0) + XP[key] * 1.1 * bonusMul(); localStorage.setItem(key, JSON.stringify(st)); } catch (e) {}
+    try { var st = JSON.parse(localStorage.getItem(key) || "null") || { w: {}, opt: {} }; if (!st.opt) st.opt = {}; if (!st.w) st.w = {}; st.bonus = (+st.bonus || 0) + XP[key] * 1.1 * bonusMul(); localStorage.setItem(key, JSON.stringify(st)); var tn = typingN(); tn[key] = (tn[key] || 0) + 1; localStorage.setItem(TKEY, JSON.stringify(tn)); } catch (e) {}
     sync();
   }
   // 引き継ぎ（2026-12-16）：ホーム画面に追加したアプリと Safari などは記録の置き場所が別。
@@ -363,5 +375,5 @@
     if (t.id === "xfer-out") xOut(); else if (t.id === "xfer-in") xIn();
     var x = t.getAttribute("data-x"); if (x === "close") xClose(); else if (x === "go") xGo(); else if (x === "reload") location.reload();
   });
-  window.EikenLevel = { moveOpt: moveOpt, comboExtra: comboExtra, info: info, html: html, up: up, iconOpt: iconOpt, addTyping: addTyping, noteCombo: noteCombo, bestCombo: bestCombo, bonusLeft: bonusLeft, bonusSlots: bonusSlots, jstNow: jstNow, level: function () { return info().lv; } };
+  window.EikenLevel = { moveOpt: moveOpt, comboExtra: comboExtra, info: info, html: html, up: up, iconOpt: iconOpt, addTyping: addTyping, noteCombo: noteCombo, qShown: qShown, noteAnswer: noteAnswer, bestCombo: bestCombo, bonusLeft: bonusLeft, bonusSlots: bonusSlots, jstNow: jstNow, level: function () { return info().lv; } };
 })();
