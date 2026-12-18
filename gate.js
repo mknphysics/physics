@@ -431,3 +431,71 @@ var OWNER_HASH = "8258734f527d3abb509114123f48c80e89da94915fd6fc5ea2466ab20e9398
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", hide); else hide();
 })();
+
+// 各設問の折りたたみ「Comment」「生徒からの質問」：「アニメーションについて」の下に入れる（ない設問は解説のいちばん下）。
+// 中身は comments.json（ページ名 → 設問の <details> の id → {"comment": "…", "question": "…"}、HTML と \( \) の数式が使える）。
+// 書いていないところは「まだ」。
+(function () {
+  var me = document.currentScript;
+  var base = ((me && me.src) || "").replace(/[^\/]*$/, "");
+  var page = decodeURIComponent(location.pathname.split("/").pop() || "").replace(/\.html?$/, "");
+  var ITEMS = [["comment", "Comment"], ["question", "生徒からの質問"]];
+  var made = [];
+  function block(id) {
+    var wrap = document.createDocumentFragment();
+    ITEMS.forEach(function (it) {
+      var c = document.createElement("div"); c.className = "cq"; c.dataset.k = it[0];
+      var h = document.createElement("button"); h.type = "button"; h.className = "cq-h";
+      h.setAttribute("aria-expanded", "false"); h.textContent = it[1];
+      var b = document.createElement("div"); b.className = "cq-b empty"; b.hidden = true; b.textContent = "まだ";
+      h.addEventListener("click", function () {
+        var o = h.getAttribute("aria-expanded") !== "true";
+        h.setAttribute("aria-expanded", o ? "true" : "false"); b.hidden = !o;
+      });
+      c.appendChild(h); c.appendChild(b); wrap.appendChild(c);
+      made.push({ id: id, k: it[0], b: b });
+    });
+    return wrap;
+  }
+  function fill(data) {
+    var p = data && data[page]; if (!p) return;
+    made.forEach(function (m) {
+      var t = p[m.id] && p[m.id][m.k];
+      if (!t) return;
+      m.b.innerHTML = t; m.b.classList.remove("empty");
+      if (window.renderMathInElement) try {
+        renderMathInElement(m.b, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "\\(", right: "\\)", display: false }],
+          throwOnError: false, trust: true, strict: "ignore", macros: typeof KMAC !== "undefined" ? KMAC : {} });
+      } catch (e) {}
+    });
+  }
+  function setup() {
+    var root = document.getElementById("kaisetsu");
+    if (!root || !/\/animations\/[^\/]*$/.test(location.pathname)) return;
+    root.querySelectorAll("details[id]").forEach(function (d) {
+      var body = d.querySelector(":scope>.body");
+      if (!body || body.querySelector(":scope>.cq")) return;
+      var sx = body.querySelector(":scope>.s-x");
+      // 設問でない見出しだけのカード（教科書ページの「横波」など）には付けない
+      if (!sx && !d.querySelector(":scope>summary .ans")) return;
+      var where = sx || body, anim = null;
+      where.querySelectorAll(".box").forEach(function (x) {
+        var t = x.firstElementChild;
+        if (t && t.tagName === "B" && t.textContent.indexOf("アニメーションについて") === 0) anim = x;
+      });
+      var blk = block(d.id);
+      if (anim) anim.parentNode.insertBefore(blk, anim.nextSibling);
+      else if (sx) sx.appendChild(blk);
+      else { var g = body.querySelector(":scope>button.goto"); body.insertBefore(blk, g); }
+    });
+    if (!made.length) return;
+    var st = document.createElement("style");
+    st.textContent = ".cq{margin:8px 0;border:1px solid var(--line,#d9dce1);border-radius:8px;background:var(--bg,#fff)}" +
+      ".cq-h{display:flex;align-items:center;gap:8px;width:100%;min-height:40px;padding:8px 12px;border:0;background:none;color:var(--ink,#16181c);font:inherit;font-weight:600;text-align:left;cursor:pointer}" +
+      ".cq-h::before{content:\"＋\";color:var(--acc,#2f4fa8)}.cq-h[aria-expanded=true]::before{content:\"－\"}" +
+      ".cq-b{padding:0 12px 10px;line-height:1.75}.cq-b.empty{color:var(--mute,#5b6068)}";
+    document.head.appendChild(st);
+    if (window.fetch) fetch(base + "comments.json").then(function (r) { return r.ok ? r.json() : null; }).then(fill).catch(function () {});
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup); else setup();
+})();
