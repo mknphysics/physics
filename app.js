@@ -767,6 +767,7 @@ function examsPage(arg, subject) {
     ${year || !uni ? L("<span>年</span>", "") : ""}
     <span class="count">${L(`${list.length} 問`, `${list.length} problem${list.length === 1 ? "" : "s"}`)}</span>
     ${ovSrc ? `<button class="subtab ov-btn" aria-pressed="${ovOn}" data-href="${ovOn ? href(uni) : href(uni, "概要")}">${L("概要", "Trends")}</button>` : ""}
+    ${uni && !subject ? ((CONFIG.examLinks || {})[uni] || []).map((x) => `<a class="subtab ov-btn ext-btn" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(L(x.label, x.labelEn || x.label))}</a>`).join("") : ""}
   </div>` : "";
 
   // 「概要」を押したとき → その大学の出題傾向の文章

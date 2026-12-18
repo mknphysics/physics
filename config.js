@@ -78,6 +78,14 @@ const CONFIG = {
     "東京科学大学（旧 東京工業大学）": "overview/tokyotech.md",
   },
 
+  // ↓↓↓ 大学ごとの外部リンク（一覧表の画面に小さいボタン、新しいタブで開く）↓↓↓
+  // 大学名: [{ label: "ボタンの名前", labelEn: "英語の名前", url: "https://..." }, ...]
+  examLinks: {
+    "東京科学大学（旧 東京工業大学）": [
+      { label: "入試データ", labelEn: "Exam data", url: "https://www.yozemi.ac.jp/nyushi/data/tokyokogyo/tokyokogyo_data_3.html" },
+    ],
+  },
+
   // ↓↓↓ パスワード：パスワードそのものではなく「SHA-256」という方式で変換した値を入れます ↓↓↓
   // ※ パスワードはサイトの「管理」ページから変えられます（そちらが優先されます）。
   //   ここの値は、管理ページで一度も変えていないとき／Apps Script に届かないときの予備です。
