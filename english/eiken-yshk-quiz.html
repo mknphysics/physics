@@ -556,6 +556,13 @@ h2 small{font-weight:500;color:var(--sub);font-size:.78rem;margin-left:6px}
 .result .big{font-family:Inter,sans-serif;font-weight:800;font-size:3rem;line-height:1.1}
 .result .big small{font-size:1.2rem;color:var(--sub);font-weight:700}
 .result p{margin:6px 0 0;color:var(--sub)}
+.rlist li[data-w]{cursor:pointer;-webkit-tap-highlight-color:transparent}.rlist li[data-w]:active{background:var(--bg)}
+.winfo{position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.45);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px 10px 40px}
+.wibox{position:relative;max-width:640px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.wibox .ans{height:auto;display:block;border:0;box-shadow:none;background:transparent;padding-top:4px}
+.wih{padding:20px 52px 4px 16px;text-align:center}.wih .w{font-size:2rem;font-weight:800;line-height:1.2;word-break:break-word}.wih .meta{justify-content:center}
+.wix{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:1rem;cursor:pointer}
+body.wilock{overflow:hidden}
 .rlist{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:6px}
 .rlist li{display:grid;grid-template-columns:18px minmax(0,auto) 1fr auto;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:.9rem}
 .rlist .mk{font-weight:900}.rlist .mk.o{color:var(--ok)}.rlist .mk.x{color:var(--ng)}
@@ -1224,6 +1231,7 @@ function seg(name, items) {
 }
 
 function home() {
+  infoClose();
   if (!D.words.length) { app.innerHTML = '<div class="head"><h1>' + T("Grade YSHK <span>英単語ゲーム</span>", "Grade YSHK <span>Word Game</span>") + '</h1></div><div class="card"><p>' + T("まだ単語がありません。これから追加していきます。", "No words yet. More are coming soon.") + '</p></div>'; return; }
   round = null; stopVoice(); stopCat(); dkBgmStop();
   [].forEach.call(document.querySelectorAll(".petals"), function (c) { c.parentNode.removeChild(c); });
@@ -1398,6 +1406,9 @@ function askReset(kind, id) {
 }
 
 app.addEventListener("click", function (ev) {
+  if (ev.target.id === "winfo" || ev.target.closest("#infox")) return infoClose();   // 単語のくわしい情報：外側か✕で閉じる
+  var rw = ev.target.closest(".rlist li[data-w]");   // 結果画面の単語を押すと、くわしい情報を出す（☆は別）
+  if (rw && !ev.target.closest("button,a,.xw")) return infoOpen(byWord[rw.dataset.w], +rw.dataset.mi || 0);
   var t = ev.target.closest("button,a"); if (!t) return;
   if (t.dataset.fav) { toggleFav(t.dataset.fav); return; }
   if (t.dataset.fold) {   // 苦手リスト・設定をたたむ／ひらく
@@ -1441,11 +1452,11 @@ app.addEventListener("click", function (ev) {
   }
   if (t.dataset.choice) return answer(+t.dataset.choice);
   if (t.id === "next" || t.id === "next2") return next();
-  if (t.id === "sayw" || t.id === "sayw2") return say(round.cur, "w");
-  if (t.id === "saywuk") return say(round.cur, "wuk");
-  var ib = t.closest ? t.closest(".ipab") : null; if (ib) return say(round.cur, ib.dataset.acc === "uk" ? "wuk" : "wus");
-  if (t.id === "saye") return say(round.cur, "s");
-  if (t.id === "says") return say(round.cur, "s", true);
+  if (t.id === "sayw" || t.id === "sayw2") return say(infoE || round.cur, "w");
+  if (t.id === "saywuk") return say(infoE || round.cur, "wuk");
+  var ib = t.closest ? t.closest(".ipab") : null; if (ib) return say(infoE || round.cur, ib.dataset.acc === "uk" ? "wuk" : "wus");
+  if (t.id === "saye") return say(infoE || round.cur, "s");
+  if (t.id === "says") return say(infoE || round.cur, "s", true);
 });
 app.addEventListener("change", function (ev) {
   if (ev.target.id === "myname") { setMyName(ev.target.value); ev.target.value = myName(); }
@@ -1465,6 +1476,7 @@ document.addEventListener("keydown", function (ev) {
 });
 
 function start(list, kind, prac) {
+  infoClose();
   if (!list.length) return;
   rsOpen = false;   // 夜空のリセットの箱は、ゲームからもどったら閉じておく
   perfectSound.stop(); allClearSound.stop(); pooSound.stop(); tenseSound.stop(); var fin0 = document.querySelector(".fin"); if (fin0) fin0.parentNode.removeChild(fin0);
@@ -1476,6 +1488,53 @@ function start(list, kind, prac) {
   question();
 }
 
+// 単語カードのくわしい情報（答えの裏面と、結果画面で単語を押したときの両方で使う）。mi = 問題に出た意味の番号
+function infoHtml(e, mi) {
+  var pic = function (x) { return x.pic ? '<img class="pic" src="img/yshk/' + encodeURIComponent(x.w) + '.svg" width="96" height="96" alt="' + esc(T(x.w + " のイメージ", "Picture for " + x.w)) + '">' : ""; };
+  var exHtml = esc(e.ex).replace(/\*([^*]+)\*/, "<b>$1</b>");
+  return (
+        (K.words[e.w] ? '<p class="kyo"><span class="kt">' + T("共通テストに出題", "In the Common Test") + "</span><span>" + kyoLine(e.w) + "</span></p>" : "") +
+        (C.words[e.w] ? '<p class="kyo"><span class="kt ct">' + T("センター試験に出題", "In the Center Test") + "</span><span>" + cenLine(e.w) + "</span></p>" : "") +
+        (TD.words[e.w] ? '<p class="kyo"><span class="kt td">' + T("東大に出題", "In the UTokyo exam") + "</span><span>" + tdLine(e.w) + "</span></p>" : "") +
+        '<div class="lab">' + T("意味（よく使う順）", "MEANINGS (MOST COMMON FIRST)") + '</div><ol class="means">' + e.means.map(function (m, k) { return "<li" + (mi && k === mi ? ' class="used"' : "") + "><span>" + (window.EikenPos ? EikenPos.tag(e, "EIKEN_YSHK", k) : "") + esc(m) + (mi && k === mi ? '<em class="usedtag">' + T("この問題の意味", "Asked here") + "</em>" : "") + "</span></li>"; }).join("") + "</ol>" +
+        tgHtml(e, "div") +
+        (window.EikenFreq ? EikenFreq.html(e.w, T, "div") : "") +
+        '<div class="lab">' + T("例文", "EXAMPLE") + mexTag(e, 0) + '</div><div class="exrow"><div><p class="ex" lang="en">' + exHtml + '</p><p class="exja">' + esc(e.ja) + "</p></div>" + pic(e) + "</div>" +
+        '<div class="say"><button type="button" class="spk" id="sayw2">' + SPK + T("単語（米）", "Word (US)") + '</button><button type="button" class="spk" id="saywuk">' + SPK + T("単語（英）", "Word (UK)") + '</button><button type="button" class="spk" id="saye">' + SPK + T("例文", "Sentence") + '</button><button type="button" class="spk" id="says">' + SPK + T("例文（ゆっくり）", "Sentence (slow)") + "</button></div>" +
+        (e.ex2 ? '<div class="lab">' + T("例文2", "EXAMPLE 2") + mexTag(e, 1) + '</div><p class="ex" lang="en">' + esc(e.ex2).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="exja">' + esc(e.ex2ja) + "</p>" : "") +
+        mexHtml(e, "div", "exja", true) +
+        (e.cols.length ? '<div class="lab">' + T("コロケーション", "COMMON COLLOCATIONS") + '</div><ul class="cols">' + e.cols.map(function (c) { return '<li><b lang="en">' + esc(c[0]) + "</b><span>" + esc(c[1]) + "</span></li>"; }).join("") + "</ul>" : "") +
+        (e.ety && !e.tg ? '<div class="lab">' + T("語源", "WORD ORIGIN") + '</div><p class="ety">' + esc(e.ety) + "</p>" : "") +
+        relHtml(e, "div") +
+        useHtml(e, "div") +
+        synHtml(e, "div") +
+        ((K.ex || {})[e.w] ? '<div class="lab">' + T("共通テストで出た文", "FROM THE COMMON TEST") + "</div>" + kyoEx(e.w) : "") +
+        ((C.ex || {})[e.w] ? '<div class="lab">' + T("センター試験で出た文", "FROM THE CENTER TEST") + "</div>" + cenEx(e.w) : "") +
+        ((TD.ex || {})[e.w] ? '<div class="lab">' + T("東大で出た文", "FROM THE UTOKYO EXAM") + "</div>" + tdEx(e.w) : "")
+  );
+}
+// 結果画面で単語を押すと、その単語カードのくわしい情報を出す
+var infoE = null, infoY = 0;
+function infoOpen(e, mi) {
+  if (!e) return;
+  infoClose();
+  infoE = e; infoY = window.scrollY;
+  var d = document.createElement("div"); d.className = "winfo"; d.id = "winfo"; d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true"); d.setAttribute("aria-label", e.w);
+  d.innerHTML = '<div class="wibox"><button type="button" class="wix" id="infox" aria-label="' + T("閉じる", "Close") + '">✕</button>' +
+    '<div class="wih"><div class="w en" lang="en">' + esc(e.w) + "</div>" + (e.ipa ? '<div class="ipa" lang="en">' + ipaHtml(e) + "</div>" : "") +
+    '<div class="meta"><span class="pos">' + posText(e) + '</span><button type="button" class="spk round" id="sayw" aria-label="' + T("単語の発音を聞く", "Hear the word") + '">' + SPK + "</button></div></div>" +
+    '<div class="ans">' + infoHtml(e, mi) + "</div></div>";
+  app.appendChild(d);
+  document.body.classList.add("wilock");
+}
+function infoClose() {
+  var d = document.getElementById("winfo");
+  infoE = null;
+  if (!d) return;
+  d.parentNode.removeChild(d);
+  document.body.classList.remove("wilock");
+}
+document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && infoE) infoClose(); });
 function question() {
   var e = round.cur = round.queue[round.pos];
   round.answered = false; round.flipped = false;
@@ -1489,8 +1548,6 @@ function question() {
     round.opts = shuffle([e].concat(cz[3].map(function (d) { return byWord[d[0]]; })));
   } else { round.opts = choicesFor(e); round.mi = pickMeaning(e); }
   var retry = round.pos >= round.total;
-  var pic = function (x) { return x.pic ? '<img class="pic" src="img/yshk/' + encodeURIComponent(x.w) + '.svg" width="96" height="96" alt="' + esc(T(x.w + " のイメージ", "Picture for " + x.w)) + '">' : ""; };
-  var exHtml = esc(e.ex).replace(/\*([^*]+)\*/, "<b>$1</b>");
   app.innerHTML =
     '<div class="qbar"><button type="button" class="quit" id="quit" aria-label="' + T("やめる", "Quit") + '">✕</button>' +
       '<div class="prog"><i style="width:' + (100 * round.pos / round.queue.length) + '%"></i></div>' +
@@ -1514,24 +1571,7 @@ function question() {
         '<div class="favrow">' + favHtml(e.w) + "</div>" +
         '<button type="button" class="nx2" id="next2">' + (round.pos + 1 < round.queue.length ? T("次へ", "Next") + " →" : T("結果を見る", "See results") + " →") + "</button>" +
         (cz ? czHtml(e, cz) : "") +
-        (K.words[e.w] ? '<p class="kyo"><span class="kt">' + T("共通テストに出題", "In the Common Test") + "</span><span>" + kyoLine(e.w) + "</span></p>" : "") +
-        (C.words[e.w] ? '<p class="kyo"><span class="kt ct">' + T("センター試験に出題", "In the Center Test") + "</span><span>" + cenLine(e.w) + "</span></p>" : "") +
-        (TD.words[e.w] ? '<p class="kyo"><span class="kt td">' + T("東大に出題", "In the UTokyo exam") + "</span><span>" + tdLine(e.w) + "</span></p>" : "") +
-        '<div class="lab">' + T("意味（よく使う順）", "MEANINGS (MOST COMMON FIRST)") + '</div><ol class="means">' + e.means.map(function (m, k) { return "<li" + (round.mi && k === round.mi ? ' class="used"' : "") + "><span>" + (window.EikenPos ? EikenPos.tag(e, "EIKEN_YSHK", k) : "") + esc(m) + (round.mi && k === round.mi ? '<em class="usedtag">' + T("この問題の意味", "Asked here") + "</em>" : "") + "</span></li>"; }).join("") + "</ol>" +
-        tgHtml(e, "div") +
-        (window.EikenFreq ? EikenFreq.html(e.w, T, "div") : "") +
-        '<div class="lab">' + T("例文", "EXAMPLE") + mexTag(e, 0) + '</div><div class="exrow"><div><p class="ex" lang="en">' + exHtml + '</p><p class="exja">' + esc(e.ja) + "</p></div>" + pic(e) + "</div>" +
-        '<div class="say"><button type="button" class="spk" id="sayw2">' + SPK + T("単語（米）", "Word (US)") + '</button><button type="button" class="spk" id="saywuk">' + SPK + T("単語（英）", "Word (UK)") + '</button><button type="button" class="spk" id="saye">' + SPK + T("例文", "Sentence") + '</button><button type="button" class="spk" id="says">' + SPK + T("例文（ゆっくり）", "Sentence (slow)") + "</button></div>" +
-        (e.ex2 ? '<div class="lab">' + T("例文2", "EXAMPLE 2") + mexTag(e, 1) + '</div><p class="ex" lang="en">' + esc(e.ex2).replace(/\*([^*]+)\*/, "<b>$1</b>") + '</p><p class="exja">' + esc(e.ex2ja) + "</p>" : "") +
-        mexHtml(e, "div", "exja", true) +
-        (e.cols.length ? '<div class="lab">' + T("コロケーション", "COMMON COLLOCATIONS") + '</div><ul class="cols">' + e.cols.map(function (c) { return '<li><b lang="en">' + esc(c[0]) + "</b><span>" + esc(c[1]) + "</span></li>"; }).join("") + "</ul>" : "") +
-        (e.ety && !e.tg ? '<div class="lab">' + T("語源", "WORD ORIGIN") + '</div><p class="ety">' + esc(e.ety) + "</p>" : "") +
-        relHtml(e, "div") +
-        useHtml(e, "div") +
-        synHtml(e, "div") +
-        ((K.ex || {})[e.w] ? '<div class="lab">' + T("共通テストで出た文", "FROM THE COMMON TEST") + "</div>" + kyoEx(e.w) : "") +
-        ((C.ex || {})[e.w] ? '<div class="lab">' + T("センター試験で出た文", "FROM THE CENTER TEST") + "</div>" + cenEx(e.w) : "") +
-        ((TD.ex || {})[e.w] ? '<div class="lab">' + T("東大で出た文", "FROM THE UTOKYO EXAM") + "</div>" + tdEx(e.w) : "") +
+        infoHtml(e, round.mi) +
         (cz ? "" : '<details class="others"' + (round.opts.some(function (o) { return o !== e && (K.words[o.w] || C.words[o.w] || TD.words[o.w]); }) ? " open" : "") + "><summary>" + T("ほかの選択肢の単語", "Words for the other choices") + "</summary><ul>" + round.opts.filter(function (o) { return o !== e; }).map(function (o) { return "<li>" + esc(label(o)) + " … <b lang=\"en\">" + esc(o.w) + "</b>" + kyoTag(o.w) + "</li>"; }).join("") + "</ul></details>") +
         '<div class="next"><button type="button" class="btn primary" id="next">' + (round.pos + 1 < round.queue.length ? T("次へ", "Next") + " →" : T("結果を見る", "See results") + " →") + "</button></div>" +
       "</div></div></div></div>";
@@ -1713,7 +1753,7 @@ function result() {
   app.innerHTML = '<div class="card result' + (perfect ? " perfect" : "") + '">' + pooHtml + cmp + nxBtn(" top") + crown + '<div class="big">' + r + " <small>/ " + n + "</small></div>" + comboHtml(true) + "<p>" + msg + "</p>" +
       (cur.pw ? "</div>" : '<div class="gsum">' + G.icon("acknowledge", round.bloom ? 3 : round.bud ? 2 : 1) + "<span>" + (round.bloom ? T("この回で " + round.bloom + " 個が一等星になりました", round.bloom + " new first-magnitude star" + (round.bloom > 1 ? "s" : "") + " this round") : round.bud ? T("この回で " + round.bud + " 個が明るい星になりました（次も正解すると一等星）", round.bud + " bright star" + (round.bud > 1 ? "s" : "") + " this round (one more correct answer makes a first-magnitude star)") : T("夜空を光らせよう", "Keep lighting up your sky")) + "<small>" + T("夜空 " + flowers + " / " + D.words.length + " 個", "Sky: " + flowers + " / " + D.words.length + " stars") + "</small></span></div></div>") +
     '<ul class="rlist">' + round.log.map(function (x) {
-      return '<li><span class="mk ' + (x.ok ? "o" : "x") + '">' + (x.ok ? "○" : "×") + '</span><b lang="en">' + gIcon(x.e, cur.pw ? G.stage((store[wKey()] || {})[x.e.w]) : undefined) + esc(x.e.w) + "</b><span>" + esc(label(x.e, x.mi)) + (x.dt ? '<span class="rt">' + secTxt(x.dt) + "</span>" : "") + kyoTag(x.e.w) + (x.timeUp ? '<small class="pk">' + T("時間切れ", "Time's up") + "</small>" : "") + (!x.ok && x.pick ? '<small class="pk">' + T("選んだ答え：", "You chose: ") + '<b lang="en">' + esc(x.pick.w) + "</b>" + kyoTag(x.pick.w) + "</small>" : "") + "</span>" + favHtml(x.e.w, true) + "</li>";
+      return '<li data-w="' + esc(x.e.w) + '" data-mi="' + (x.mi || 0) + '"><span class="mk ' + (x.ok ? "o" : "x") + '">' + (x.ok ? "○" : "×") + '</span><b lang="en">' + gIcon(x.e, cur.pw ? G.stage((store[wKey()] || {})[x.e.w]) : undefined) + esc(x.e.w) + "</b><span>" + esc(label(x.e, x.mi)) + (x.dt ? '<span class="rt">' + secTxt(x.dt) + "</span>" : "") + kyoTag(x.e.w) + (x.timeUp ? '<small class="pk">' + T("時間切れ", "Time's up") + "</small>" : "") + (!x.ok && x.pick ? '<small class="pk">' + T("選んだ答え：", "You chose: ") + '<b lang="en">' + esc(x.pick.w) + "</b>" + kyoTag(x.pick.w) + "</small>" : "") + "</span>" + favHtml(x.e.w, true) + "</li>";
     }).join("") + "</ul>" +
     (restN || cur.kind !== "auto" ? "" : '<p class="note">' + T("ぜんぶの単語が一等星になりました。もう一度練習したいときは、ホームの「夜空のリセット」を使ってください。", "Every word is a star now. To practice again, use \"Reset the sky\" on the home screen.") + "</p>") +
     '<div class="go">' + nxBtn("") + (cur.pw ? '<button type="button" class="btn primary" id="again">' + T("もう1回", "Play again") + "</button>" : "") + (restN ? '<button type="button" class="btn' + (nxs < 0 ? " primary" : "") + '" id="again">' + T("もう1回", "Play again") + (cur.kind === "auto" ? "" : " <small>" + T("（残り " + restN + " 語）", "(" + restN + " left)") + "</small>") + "</button>" : "") + '<button type="button" class="btn' + (restN || nxs >= 0 || cur.pw ? "" : " primary") + '" id="home">' + T("ホームにもどる", "Back to home") + "</button></div>";
@@ -2197,6 +2237,6 @@ pooDoomCheck(); rushSync(); setInterval(function () { pooDoomCheck(); rushSync()
 </script>
 <script src="../online.js?v=1"></script>
 <script src="eiken-yshk-xref.js?v=4aba4b31"></script>
-<script src="eiken-links.js?v=7"></script>
+<script src="eiken-links.js?v=8"></script>
 </body>
 </html>

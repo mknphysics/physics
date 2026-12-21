@@ -43,7 +43,8 @@ function mark(el) {
   });
 }
 // 類義語の見出し（<li><b lang="en">単語</b>…）は、その語ごと押せるようにする
-function markB(b) { X = window.EIKEN_XREF; if (!X || b.dataset.xw || b.closest("details:not([open])")) return; b.dataset.xw = "1"; var k = b.textContent.trim().toLowerCase(); if (X.f[k] !== undefined) { b.classList.add("xw"); b.dataset.x = k; } }
+function markB(b) { X = window.EIKEN_XREF; if (!X || b.dataset.xw || b.closest("details:not([open])") || b.closest(".rlist li[data-w]")) return;   // テスト結果の単語は、押すとくわしい情報が出るので吹き出しにしない
+  b.dataset.xw = "1"; var k = b.textContent.trim().toLowerCase(); if (X.f[k] !== undefined) { b.classList.add("xw"); b.dataset.x = k; } }
 function scan(root) { if (root.querySelectorAll) [].forEach.call(root.querySelectorAll('li > b[lang="en"]'), markB);
   (root.querySelectorAll ? [].slice.call(root.querySelectorAll(SEL)) : []).concat(root.matches && root.matches(SEL) ? [root] : []).forEach(mark); }
 var pop = null;
