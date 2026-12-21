@@ -495,7 +495,7 @@ var OWNER_HASH = "8258734f527d3abb509114123f48c80e89da94915fd6fc5ea2466ab20e9398
       ".cq-h::before{content:\"＋\";color:var(--acc,#2f4fa8)}.cq-h[aria-expanded=true]::before{content:\"－\"}" +
       ".cq-b{padding:0 12px 10px;line-height:1.75}.cq-b.empty{color:var(--mute,#5b6068)}";
     document.head.appendChild(st);
-    if (window.fetch) fetch(base + "comments.json").then(function (r) { return r.ok ? r.json() : null; }).then(fill).catch(function () {});
+    if (window.fetch) fetch(base + "comments.json", { cache: "no-cache" }) /* 直したらすぐ出るように、毎回サーバーに新しいかを確かめる */.then(function (r) { return r.ok ? r.json() : null; }).then(fill).catch(function () {});
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", setup); else setup();
 })();
