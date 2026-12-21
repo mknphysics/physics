@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>サイクロイド</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 14px;text-wrap:balance}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%;touch-action:pan-y}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:10.5em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 5.5em;gap:10px;align-items:center}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+label.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;cursor:pointer}
+label.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.seg{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.seg button{min-height:40px}
+.note{margin:6px 0 0;color:var(--mute);font-size:14px}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read i.d{display:inline-block;width:.8em;height:.8em;border-radius:50%;margin-right:.5em;vertical-align:-.05em}
+.v{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.12em}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+.eqlive{border-top:1px solid var(--line);padding:8px 14px;background:var(--bg);text-align:center;overflow-x:auto;overflow-y:hidden;min-height:3.2em;display:grid;place-items:center}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[hidden]{display:none}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:16px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:12px 0}
+.box>b:first-child{color:var(--acc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,strict:'ignore'});window.__kx&&window.__kx()"></script>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E6%95%B0%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>サイクロイド</h1>
+
+<div class="stage">
+<canvas id="cv" role="img" aria-label="サイクロイドのアニメーション。転がる円の軌跡、最速降下線、等時性、サイクロイド振り子、速度、面積と長さ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="roll">軌跡</button>
+<button class="qb" data-q="fast">最速降下線</button>
+<button class="qb" data-q="iso">等時性</button>
+<button class="qb" data-q="pend">振り子</button>
+<button class="qb" data-q="vel">速度</button>
+<button class="qb" data-q="area">面積・長さ</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid" id="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="ctl"></div>
+</section>
+<section class="card" id="readcard">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解説</h2>
+
+<details id="d-roll" data-k="roll"><summary>軌跡<span class="qt">円が直線の上をすべらずに転がるとき、円周上の点がえがく曲線</span></summary><div class="body">
+<p>半径 \(a\) の円が直線の上をすべらずに転がるとき、円周上の 1 点 P がえがく曲線を<b>サイクロイド</b>といいます。</p>
+<h3>式</h3>
+<p>円が角 \(\theta\) だけ回ったとします。すべらないので、接地点が進んだ距離は、地面に触れてきた弧の長さ \(a\theta\) に等しくなります（アニメーションのオレンジの線と弧）。よって、円の中心は \((a\theta,\ a)\) にあります。</p>
+<p>P は、中心から見て真下の向きから時計回りに \(\theta\) だけ回った位置にあるので、中心から見た P の位置は \((-a\sin\theta,\ -a\cos\theta)\) です。</p>
+$$x=a(\theta-\sin\theta),\qquad y=a(1-\cos\theta)$$
+<div class="box"><b>補足</b><br><b>トロコイド</b>　円の中心から距離 \(d\) の点がえがく曲線です。
+$$x=a\theta-d\sin\theta,\qquad y=a-d\cos\theta$$
+<p>\(d\lt a\)（円の内側の点）ではなめらかな波の形になります。\(d\gt a\)（円の外側の点。列車の車輪のふちなど）では輪ができ、輪の下の部分では点が後ろ向きに動きます。</p>
+<p>\(d=a\) のときがサイクロイドで、点が地面に触れる瞬間にとがった点ができます。</p></div>
+</div></details>
+
+<details id="d-fast" data-k="fast"><summary>最速降下線<span class="qt">A から B まで、いちばん早くすべりおりる坂の形</span></summary><div class="body">
+<p>高さのちがう 2 点 A、B を、摩擦のない坂でつなぎます。A で静かに放した小球がいちばん早く B に着く坂の形（<b>最速降下線</b>）は、A をとがった点とするサイクロイドです（1696 年にヨハン・ベルヌーイが出した問題）。</p>
+<p class="law">力学的エネルギー保存則</p>
+$$\frac12mv^2=mgy\quad\Longrightarrow\quad v=\sqrt{2gy}$$
+<p>\(y\) は A からの深さです。速さは深さだけで決まり、坂の形によりません。直線は道のりが最短ですが、はじめの加速がゆるやかです。はじめに急に下って速さをかせぐと、道のりが長くなっても早く着けます。</p>
+<h3>サイクロイドでかかる時間</h3>
+<p>下向きを \(y\) の正の向きとして、坂を \(x=a(\theta-\sin\theta),\ y=a(1-\cos\theta)\) とします。道のりの微小な変化 \(ds\) と速さ \(v\) は</p>
+$$ds=\sqrt{dx^2+dy^2}=2a\sin\frac{\theta}{2}\,d\theta$$
+$$v=\sqrt{2ga(1-\cos\theta)}=2\sqrt{ga}\,\sin\frac{\theta}{2}$$
+<p>\(v=\dfrac{ds}{dt}\) に入れると、</p>
+$$\frac{d\theta}{dt}=\sqrt{\frac{g}{a}}\quad(\text{一定})$$
+<p>小球は、一定の速さで転がる円の円周上の点と同じ動きをします（設定の「転がる円」）。B での角を \(\theta_{\mathrm B}\) とすると、かかる時間は</p>
+$$t=\theta_{\mathrm B}\sqrt{\frac{a}{g}}$$
+<h3>直線でかかる時間</h3>
+<p>B が A から横に \(D\)、下に \(h\) の位置にあるとき、斜面に沿った加速度は \(g\cdot\dfrac{h}{\sqrt{D^2+h^2}}\) で一定です。</p>
+$$\sqrt{D^2+h^2}=\frac12\cdot\frac{gh}{\sqrt{D^2+h^2}}\,t^2$$
+$$t=\sqrt{\frac{2(D^2+h^2)}{gh}}$$
+<div class="box"><b>補足</b>
+<p>B が遠いとき（\(\dfrac{D}{h}>\dfrac{\pi}{2}\)）、最速の道は B より深くもぐってから上がってきます。</p>
+<p>円弧は、A で真下に出発して B を通る円（中心が A と同じ高さ）です。</p>
+<p>サイクロイドが最速であることの証明には、変分法（大学で学ぶ数学）を使います。</p></div>
+</div></details>
+
+<details id="d-iso" data-k="iso"><summary>等時性<span class="qt">どの高さから放しても、底に着くまでの時間が同じ</span></summary><div class="body">
+<p>サイクロイドを上下逆にした谷で、小球を静かに放します。どの高さから放しても、底に着くまでの時間は同じです（<b>等時性</b>）。</p>
+<h3>式</h3>
+<p>底を原点、上向きを \(y\) の正の向きとして、谷を次のように表します（\(-\pi\le\theta\le\pi\)）。</p>
+$$x=a(\theta+\sin\theta),\qquad y=a(1-\cos\theta)$$
+<p>底から測った道のり \(s\) と、接線の傾きは</p>
+$$s=\int_0^{\theta}2a\cos\frac{\theta}{2}\,d\theta=4a\sin\frac{\theta}{2}$$
+$$\frac{dy}{dx}=\frac{\sin\theta}{1+\cos\theta}=\tan\frac{\theta}{2}$$
+<p>斜面が水平となす角は \(\dfrac{\theta}{2}\) です。</p>
+<p class="law">運動方程式（接線方向）</p>
+$$m\frac{d^2s}{dt^2}=-mg\sin\frac{\theta}{2}=-\frac{mg}{4a}\,s$$
+<p>底に引きもどす力が、底からの道のり \(s\) に比例します。これは単振動の式なので、周期は</p>
+$$T=2\pi\sqrt{\frac{4a}{g}}=4\pi\sqrt{\frac{a}{g}}$$
+<p>となり、放す高さによりません。底に着くまでの時間は \(\dfrac{T}{4}=\pi\sqrt{\dfrac{a}{g}}\) です。グラフでは、どの小球の \(s\) も同じ時刻に 0 になります。</p>
+<div class="box"><b>補足</b><br><b>円弧の谷</b>　半径 \(R\) の円弧では
+$$m\frac{d^2s}{dt^2}=-mg\sin\frac{s}{R}$$
+<p>です。\(s\) が \(R\) に比べて小さいときだけ \(\sin\dfrac{s}{R}\fallingdotseq\dfrac{s}{R}\) と見なせて単振動になります。高いところから放すほど、引きもどす力が比例の関係より弱くなり、底に着くまでの時間が長くなります（設定の「円弧」）。</p></div>
+</div></details>
+
+<details id="d-pend" data-k="pend"><summary>サイクロイド振り子<span class="qt">振れ角によらず周期が同じ振り子</span></summary><div class="body">
+<p>ふつうの振り子（単振り子）の周期は、振れ角が大きくなると長くなります。ホイヘンスは 1659 年ごろ、振れ角によらず周期が同じ振り子を考えました。</p>
+<p>半径 \(a\) の円がつくるサイクロイドの形の壁を 2 枚、とがった点で合わせ、そこから長さ \(L=4a\) の糸でおもりをつるします。糸が壁に巻きつきながら振れると、おもりは壁と同じ大きさのサイクロイドをえがきます。「等時性」の谷と同じ曲線なので、周期は</p>
+$$T=4\pi\sqrt{\frac{a}{g}}=2\pi\sqrt{\frac{L}{g}}$$
+<p>となり、振れ角によりません。</p>
+<div class="box"><b>補足</b><br><b>糸の長さの確かめ</b>　おもりが「等時性」の式の \(\theta\) の位置にあるとき、
+$$\underbrace{4a\left(1-\cos\frac{\theta}{2}\right)}_{\text{壁に巻きついた部分}}+\underbrace{4a\cos\frac{\theta}{2}}_{\text{まっすぐな部分}}=4a$$
+<p>で、いつも糸の長さに等しくなっています。</p>
+<p><b>単振り子の周期</b>　振れ角（最大の角）を \(\theta_0\)〔rad〕とすると、</p>
+$$T\fallingdotseq2\pi\sqrt{\frac{L}{g}}\left(1+\frac{1}{16}\theta_0^{\,2}\right)$$
+<p>です。\(\theta_0=60^\circ\) では約 7 % 長くなります。振れ角が小さいときは、2 つの振り子の動きはほとんど同じです。</p></div>
+</div></details>
+
+<details id="d-vel" data-k="vel"><summary>速度<span class="qt">転がる円の上の点の速度</span></summary><div class="body">
+<p>円の中心の速さを \(V\)、角速度を \(\omega\) とします。すべらないので \(V=a\omega\) です。\(\theta=\omega t\) を位置の式に入れて時間で微分すると、</p>
+$$v_x=V(1-\cos\theta),\qquad v_y=V\sin\theta$$
+$$v=\sqrt{v_x^{\,2}+v_y^{\,2}}=2V\left|\sin\frac{\theta}{2}\right|$$
+<p>接地点（\(\theta=0\)）で 0、いちばん上（\(\theta=\pi\)）で \(2V\) です。速度の向きは、いつも軌跡の接線の向きです。</p>
+<h3>2 つの見方</h3>
+<p><b>並進 ＋ 回転</b>　中心といっしょに進む速度（右向き、大きさ \(V\)）と、中心のまわりを回る速度（円の接線の向き、大きさ \(a\omega=V\)）の和です。接地点では逆向きで打ち消し合い、いちばん上では同じ向きに重なります。</p>
+<p><b>接地点のまわりの回転</b>　どの瞬間も、円は接地点 C を中心に角速度 \(\omega\) で回っていると見ることができます。P の速度は CP に垂直で、大きさは</p>
+$$v=\omega\cdot\mathrm{CP}=\omega\cdot2a\sin\frac{\theta}{2}$$
+<div class="box"><b>補足</b>
+<p>接地点は、地面に対して一瞬止まっています。すべらずに転がるタイヤにはたらく摩擦力が静止摩擦力であるのは、このためです。</p>
+<p>サイクロイドのとがった点は、速度が 0 になる点です。</p></div>
+</div></details>
+
+<details id="d-area" data-k="area"><summary>面積と長さ<span class="qt">山 1 つの面積は円 3 つ分、長さは直径 4 つ分</span></summary><div class="body">
+<h3>面積</h3>
+$$\begin{aligned}S&=\int_0^{2\pi a}y\,dx\\&=\int_0^{2\pi}a(1-\cos\theta)\cdot a(1-\cos\theta)\,d\theta\\&=a^2\int_0^{2\pi}\left(1-2\cos\theta+\cos^2\theta\right)d\theta\\&=a^2(2\pi-0+\pi)=3\pi a^2\end{aligned}$$
+<p><b>図で見る</b>（ロベルヴァルの方法）　P の高さを、円の中心を通る縦の線の上にうつした点がえがく曲線 \(x=a\theta,\ y=a(1-\cos\theta)\) で、山を内側と外側に分けます。</p>
+<p><b>外側の 2 つ</b>　同じ高さでの横幅は \(a|\sin\theta|\) で、円の半分の横幅と同じです。横にずらしても面積は変わらないので、合わせて円 1 つ分 \(\pi a^2\) です。</p>
+<p><b>内側</b>　高さ \(a\) より上の山を左右に切って 180° 回すと、両端のくぼみにぴったりはまり、横 \(2\pi a\)、縦 \(a\) の長方形になります。面積は \(2\pi a^2\) です。</p>
+$$S=2\pi a^2+\pi a^2=3\pi a^2$$
+<h3>長さ</h3>
+$$\begin{aligned}L&=\int_0^{2\pi}\sqrt{\left(\frac{dx}{d\theta}\right)^2+\left(\frac{dy}{d\theta}\right)^2}\,d\theta\\&=\int_0^{2\pi}a\sqrt{2-2\cos\theta}\,d\theta\\&=\int_0^{2\pi}2a\sin\frac{\theta}{2}\,d\theta=8a\end{aligned}$$
+<p>\(\pi\) が出てこず、直径 \(2a\) のちょうど 4 倍です。</p>
+</div></details>
+
+</section>
+</div>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",system-ui,sans-serif',MF='KaTeX_Math,"Times New Roman",serif';
+const PI=Math.PI,TAU=PI*2,G=9.8;
+const ez=f=>f<=0?0:f>=1?1:f*f*(3-2*f),cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rad=d=>d*PI/180,cross=(p,q,x)=>p<x&&q>=x;
+function agm(a,b){for(let i=0;i<40;i++){const m=(a+b)/2;b=Math.sqrt(a*b);a=m}return a}
+function fmt(v,d){const s=(+v).toFixed(d);return(/^-0\.?0*$/.test(s)?s.slice(1):s).replace("-","−")}
+const mh=s=>String(s).replace(/‹([^›]*)›/g,'<span class="v">$1</span>');
+
+/* ---- 状態 ---- */
+const st={q:"roll",k:1,D:1.8,h:1,spd:.3,gen:false,nb:4,trk:"cyc",f:[.96,.62,.34,.12,.8,.45],sd:[-1,-1,-1,-1,1,1],amp:60,dec:true,cline:false,rim:false,mode:"S"};
+let S={},hold=0,endHold=0,cap="",capT=0,drag=null;
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+function pause(d,s){hold=PMODE.h(d);cap=s||"";capT=Math.max(hold,s?1.3:0)}
+function finish(d){endHold=d}
+function restart(){hold=0;endHold=0;cap="";capT=0;S={};SC[st.q].init()}
+
+/* ---- 描画の道具 ---- */
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+function txt(c,s,x,y,col,o={}){const sz=o.s||14,parts=String(s).split(/‹([^›]*)›/),f=i=>i%2?`italic ${o.b?"700 ":""}${(sz*1.15).toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${sz}px ${JF}`;
+ let w=0;parts.forEach((p,i)=>{c.font=f(i);w+=c.measureText(p).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;
+ if(o.bg){c.fillStyle=o.bg;c.fillRect(cx-4,y-sz*.75,w+8,sz*1.5)}
+ c.fillStyle=col||CL.ink;c.textAlign="left";c.textBaseline=o.bl||"middle";
+ parts.forEach((p,i)=>{c.font=f(i);c.fillText(p,cx,y);cx+=c.measureText(p).width});return w}
+function arrow(c,x1,y1,x2,y2,col,w=3,hmax=11){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<1.5)return;const ux=dx/L,uy=dy/L,h=Math.min(hmax,L*.55);c.strokeStyle=col;c.fillStyle=col;c.lineWidth=w;c.lineCap="butt";c.setLineDash([]);c.beginPath();c.moveTo(x1,y1);c.lineTo(x2-ux*h*.7,y2-uy*h*.7);c.stroke();c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-ux*h-uy*h*.48,y2-uy*h+ux*h*.48);c.lineTo(x2-ux*h+uy*h*.48,y2-uy*h-ux*h*.48);c.closePath();c.fill()}
+function line(c,x1,y1,x2,y2,col,w=1.5,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();c.setLineDash([])}
+function dot(c,x,y,r,fill,stroke,w=2){c.beginPath();c.arc(x,y,r,0,TAU);if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=w;c.setLineDash([]);c.stroke()}}
+function ring(c,x,y,r,col,w=1.5,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,r,0,TAU);c.stroke();c.setLineDash([])}
+function path(c,fn,a,b,n,cont){for(let i=0;i<=n;i++){const p=fn(a+(b-a)*i/n);i||cont?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])}}
+function curve(c,fn,a,b,col,w,dash,n){if(b<=a)return;c.strokeStyle=col;c.lineWidth=w;c.lineJoin="round";c.lineCap="butt";c.setLineDash(dash||[]);c.beginPath();path(c,fn,a,b,n||Math.max(8,Math.ceil((b-a)*24)));c.stroke();c.setLineDash([])}
+function dbl(c,x1,y,x2,col,label,s){line(c,x1,y,x2,y,col,1.5);for(const[x,d]of[[x1,1],[x2,-1]]){c.beginPath();c.moveTo(x+d*7,y-4);c.lineTo(x,y);c.lineTo(x+d*7,y+4);c.strokeStyle=col;c.lineWidth=1.5;c.stroke()}
+ if(label)txt(c,label,(x1+x2)/2,y,col,{s:s||14,b:1,al:"center",bg:CL.bg})}
+function dblV(c,x,y1,y2,col,label,s){line(c,x,y1,x,y2,col,1.5);for(const[y,d]of[[y1,1],[y2,-1]]){c.beginPath();c.moveTo(x-4,y+d*7);c.lineTo(x,y);c.lineTo(x+4,y+d*7);c.strokeStyle=col;c.lineWidth=1.5;c.stroke()}
+ if(label)txt(c,label,x,(y1+y2)/2,col,{s:s||14,b:1,al:"center",bg:CL.bg})}
+function wheel(c,x,y,a,th,col){ring(c,x,y,a,col,2);c.strokeStyle=alpha(col,.22);c.lineWidth=1.2;for(let j=0;j<4;j++){const g=PI/2+th+j*PI/4;c.beginPath();c.moveTo(x+a*Math.cos(g),y+a*Math.sin(g));c.lineTo(x-a*Math.cos(g),y-a*Math.sin(g));c.stroke()}}
+function capDraw(c){if(cap&&(hold>0||capT>0))txt(c,cap,10,18,CL.ink,{s:cv.narrow?12.5:15,b:1})}
+function head(c,s){txt(c,s,10,18,CL.ink,{s:cv.narrow?12.5:15,b:1})}
+const BC=()=>[CL.frc,CL.acc,CL.grav,CL.fic,CL.fr,CL.mute];
+/* 時間のグラフ：g=[左,右,中心の y,半分の高さ] */
+function graph(c,g,o){const[x0,x1,yc,hh]=g,X=t=>x0+(x1-x0)*t/o.tmax,Y=v=>yc-hh*v/o.ymax,n=cv.narrow,fs=n?12:13;
+ (o.vl||[]).forEach(v=>{line(c,X(v.t),yc-hh,X(v.t),yc+hh,alpha(CL.mute,.55),1,[4,4]);if(v.lab)txt(c,v.lab,X(v.t),yc+hh+12,CL.mute,{s:fs,al:"center"})});
+ line(c,x0,yc-hh-8,x0,yc+hh+8,CL.mute,1.2);line(c,x0,yc,x1+6,yc,CL.mute,1.2);
+ txt(c,o.ylab,x0+6,yc-hh-10,CL.mute,{s:fs});txt(c,"‹t›",x1+4,yc-12,CL.mute,{s:fs,al:"right"});txt(c,"0",x0-5,yc,CL.mute,{s:fs,al:"right"});
+ const H=o.hist;if(!H.length)return;
+ o.cols.forEach((col,k)=>{c.strokeStyle=col;c.lineWidth=2;c.lineJoin="round";c.setLineDash([]);c.beginPath();H.forEach((p,i)=>{const x=X(p[0]),y=Y(p[k+1]);i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();const p=H[H.length-1];dot(c,X(p[0]),Y(p[k+1]),3.5,col)})}
+
+/* ---- キャンバス ---- */
+const cv={el:$("#cv"),ctx:$("#cv").getContext("2d"),W:1000,H:400,K:1,narrow:false,pw:0};
+function begin(){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2),[W,H]=SC[st.q].dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){const flip=n!==cv.narrow;cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.height=(w*H/W)+"px";cv.K=cv.el.width/W;if(flip)buildCtl()}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);c.setLineDash([]);c.globalAlpha=1;c.lineCap="butt";return c}
+
+/* ---- 場面 ---- */
+const SC={};
+
+/* 1 軌跡 */
+SC.roll={
+ dims:n=>n?[400,172]:[1000,262],
+ lay(n){const W=n?400:1000,H=n?172:262,a=n?24:54,OX=(n?20:56)+a*.6,Y0=H-(n?26:34)-a*.5;return{W,H,a,OX,Y0,tm:(W-OX-a-(n?12:26))/a}},
+ init(){S.th=0},
+ step(dt){const L=this.lay(cv.narrow),p=S.th;S.th+=1.5*dt;
+  if(cross(p,S.th,PI)){S.th=PI;pause(.9,"半回転　いちばん高い")}
+  else if(cross(p,S.th,TAU)){S.th=TAU;pause(1.1,"1 回転　進んだ距離 ＝ 円周 2π‹a›")}
+  if(S.th>=L.tm){S.th=L.tm;finish(1.4)}},
+ draw(c,n){const L=this.lay(n),{a,OX,Y0,W}=L,k=st.k,th=Math.min(S.th,L.tm),cx=OX+a*th,cy=Y0-a,P=u=>[OX+a*(u-k*Math.sin(u)),Y0-a*(1-k*Math.cos(u))];
+  line(c,0,Y0,W,Y0,CL.ink,1.5);line(c,OX,Y0-5,OX,Y0+5,CL.ink,1.5);
+  if(th>=TAU-1e-9)dbl(c,OX,Y0+(n?14:18),OX+TAU*a,CL.mute,"2π‹a›",n?12:14);
+  const m=Math.floor(th/TAU+1e-9),tm=th-m*TAU,gx=OX+a*TAU*m;
+  if(k>1)ring(c,cx,cy,a*k,alpha(CL.ink,.3),1.2,[4,4]);
+  wheel(c,cx,cy,a,th,CL.ink);
+  if(tm>.02){line(c,gx,Y0,cx,Y0,CL.fr,n?4:5);c.strokeStyle=CL.fr;c.lineWidth=n?4:5;c.beginPath();c.arc(cx,cy,a,PI/2,PI/2+tm);c.stroke()}
+  curve(c,P,0,th,CL.frc,n?2.5:3);
+  const p=P(th);line(c,cx,cy,cx,Y0,alpha(CL.mute,.8),1.2,[3,3]);line(c,cx,cy,p[0],p[1],CL.acc,2.5);
+  if(tm>.3&&tm<TAU-.15){const r=a*(n?.36:.32);c.strokeStyle=CL.acc;c.lineWidth=1.5;c.beginPath();c.arc(cx,cy,r,PI/2,PI/2+tm);c.stroke();const g=PI/2+tm/2;txt(c,"‹θ›",cx+(r+10)*Math.cos(g),cy+(r+10)*Math.sin(g),CL.acc,{s:n?12:14,al:"center"})}
+  dot(c,cx,cy,2.5,CL.ink);dot(c,p[0],p[1],n?5:6.5,CL.frc,CL.bg);txt(c,"P",p[0]+(n?7:9),p[1]-(n?9:11),CL.frc,{s:n?12:14,b:1});
+  capDraw(c)},
+ ctl(){const L=this.lay(cv.narrow);return[
+  {t:"sl",id:"k",lab:"中心から点 P まで ‹d›",min:0,max:1.5,step:.05,get:()=>st.k,set:v=>{st.k=v},out:v=>fmt(v,2)+" ‹a›"},
+  {t:"sl",id:"th",lab:"回転角 ‹θ›",min:0,max:Math.floor(L.tm*180/PI),step:1,get:()=>Math.round(S.th*180/PI),set:v=>{scrub();S.th=rad(v)},out:v=>fmt(v,0)+"°"}]},
+ read(){const k=st.k,th=S.th;return[["回転角 ‹θ›",fmt(th*180/PI,0)+"°"],["進んだ距離 ‹a›‹θ›",fmt(th,2)+" ‹a›"],["P の位置 (‹x›, ‹y›)",`(${fmt(th-k*Math.sin(th),2)} ‹a›, ${fmt(1-k*Math.cos(th),2)} ‹a›)`],["曲線",k===1?"サイクロイド":k<1?"トロコイド（内側の点）":"トロコイド（外側の点）"]]},
+ eq(){return st.k===1?"x=a(\\theta-\\sin\\theta),\\qquad y=a(1-\\cos\\theta)":"x=a\\theta-d\\sin\\theta,\\qquad y=a-d\\cos\\theta"}
+};
+
+/* 2 最速降下線 */
+SC.fast={
+ dims:n=>n?[400,404]:[1000,470],
+ lay(n){return n?{sx:118,AX:24,AY:46,bx:24,bw:352,by:306}:{sx:190,AX:70,AY:62,bx:700,bw:262,by:150}},
+ calc(){const D=st.D,h=st.h,key=D+","+h;if(this._k===key)return this._c;
+  const Ls=Math.hypot(D,h),Tl=Ls*Math.sqrt(2/(G*h));
+  let lo=1e-6,hi=TAU-1e-6;for(let i=0;i<60;i++){const m=(lo+hi)/2;((m-Math.sin(m))/(1-Math.cos(m))<D/h)?lo=m:hi=m}
+  const thB=(lo+hi)/2,a=h/(1-Math.cos(thB)),Tc=thB*Math.sqrt(a/G);
+  const r=(D*D+h*h)/(2*D),psB=D>=h?PI-Math.asin(Math.min(1,h/r)):Math.asin(h/r),N=900,TT=new Float64Array(N+1);
+  for(let i=1;i<=N;i++){const v0=Math.sqrt(2*G*r*Math.sin(psB*(i-1)/N)),v1=Math.sqrt(2*G*r*Math.sin(psB*i/N));TT[i]=TT[i-1]+2*r*psB/N/(v0+v1)}
+  const Ta=TT[N];
+  this._k=key;return this._c={D,h,a,thB,r,psB,
+   line:{T:Tl,pos:t=>{const u=Math.min(1,(t/Tl)*(t/Tl));return[D*u,h*u,D/Ls,h/Ls]},pts:(X,Y)=>[[X(0),Y(0)],[X(D),Y(h)]]},
+   cyc:{T:Tc,pos:t=>{const u=Math.min(thB,t*Math.sqrt(G/a));return[a*(u-Math.sin(u)),a*(1-Math.cos(u)),Math.sin(u/2),Math.cos(u/2),u]}},
+   arc:{T:Ta,pos:t=>{let ps;if(t>=Ta)ps=psB;else{let i0=0,i1=N;while(i1-i0>1){const m=(i0+i1)>>1;TT[m]<=t?i0=m:i1=m}let f=(t-TT[i0])/(TT[i1]-TT[i0]);if(i0===0)f*=f;ps=psB*(i0+f)/N}return[r-r*Math.cos(ps),r*Math.sin(ps),Math.sin(ps),Math.cos(ps)]}}}},
+ init(){S.t=0},
+ step(dt){const C=this.calc(),p=S.t,Ts=[C.cyc.T,C.arc.T,C.line.T],first=Math.min(...Ts),last=Math.max(...Ts);S.t+=dt*st.spd;
+  if(cross(p,S.t,first)){S.t=first;pause(.9)}
+  if(S.t>=last){S.t=last;finish(2.8)}},
+ names:[["cyc","サイクロイド","frc"],["arc","円弧","acc"],["line","直線","grav"]],
+ draw(c,n){const L=this.lay(n),C=this.calc(),{sx,AX,AY}=L,X=x=>AX+x*sx,Y=y=>AY+y*sx,t=S.t,rb=n?6:8,W=cv.W;
+  line(c,0,AY,n?W:660,AY,CL.line,1.2,[5,5]);
+  line(c,X(0),Y(0),X(C.D),Y(C.h),CL.grav,2.5);
+  curve(c,ps=>[X(C.r-C.r*Math.cos(ps)),Y(C.r*Math.sin(ps))],0,C.psB,CL.acc,2.5,null,80);
+  curve(c,u=>[X(C.a*(u-Math.sin(u))),Y(C.a*(1-Math.cos(u)))],0,C.thB,CL.frc,2.5,null,80);
+  if(st.gen){const u=C.cyc.pos(t)[4],gx=X(C.a*u),gy=Y(C.a),p=C.cyc.pos(t);wheel(c,gx,gy,C.a*sx,-u,alpha(CL.frc,.75));line(c,gx,gy,X(p[0]),Y(p[1]),CL.frc,1.5)}
+  dot(c,X(0),Y(0),4,CL.ink);txt(c,"A",X(0)-(n?4:14),Y(0)-(n?14:14),CL.ink,{s:n?13:15,b:1,al:"center"});
+  const bx=X(C.D),by=Y(C.h);ring(c,bx,by,n?11:13,CL.fr,2.5);dot(c,bx,by,4,CL.ink);txt(c,"B",bx+(n?14:18),by+(n?12:14),CL.ink,{s:n?13:15,b:1});
+  [["line","grav"],["arc","acc"],["cyc","frc"]].forEach(([k,col])=>{const p=C[k].pos(t),px=X(p[0])+p[3]*rb,py=Y(p[1])-p[2]*rb;dot(c,px,py,rb,CL[col],CL.bg,1.5)});
+  /* 時間の棒 */
+  const Tm=Math.max(C.cyc.T,C.arc.T,C.line.T),rh=n?26:44,lw=n?86:0,fs=n?12.5:15;
+  this.names.forEach(([k,nm,col],i)=>{const T=C[k].T,done=t>=T-1e-9,y=L.by+i*rh,x0=L.bx+lw,w=L.bw-lw-(n?58:0);
+   if(n){txt(c,nm,L.bx,y,CL[col],{s:fs,b:1})}else txt(c,nm,x0,y-15,CL[col],{s:fs,b:1});
+   c.fillStyle=CL.panel;c.fillRect(x0,y-(n?5:3),w,n?10:12);c.fillStyle=CL[col];c.fillRect(x0,y-(n?5:3),w*Math.min(t,T)/Tm,n?10:12);
+   txt(c,fmt(Math.min(t,T),2)+" s",n?L.bx+L.bw:x0+w,n?y:y-15,done?CL.ink:CL.mute,{s:fs,b:done,al:"right"})});
+  capDraw(c)},
+ hit(p){const L=this.lay(cv.narrow),C=this.calc();return Math.hypot(p[0]-(L.AX+C.D*L.sx),p[1]-(L.AY+C.h*L.sx))<28?0:null},
+ drag(h,p){const L=this.lay(cv.narrow);st.D=cl(Math.round((p[0]-L.AX)/L.sx*20)/20,.4,3);st.h=cl(Math.round((p[1]-L.AY)/L.sx*20)/20,.3,1.5);restart()},
+ ctl(){return[
+  {t:"sl",id:"D",lab:"B までの横の距離",min:.4,max:3,step:.05,get:()=>st.D,set:v=>{st.D=v;restart()},out:v=>fmt(v,2)+" m"},
+  {t:"sl",id:"h",lab:"B の深さ",min:.3,max:1.5,step:.05,get:()=>st.h,set:v=>{st.h=v;restart()},out:v=>fmt(v,2)+" m"},
+  {t:"sl",id:"spd",lab:"再生の速さ",min:.1,max:1,step:.1,get:()=>st.spd,set:v=>{st.spd=v},out:v=>"× "+fmt(v,1)},
+  {t:"ck",id:"gen",lab:"転がる円"},{t:"note",lab:"B はドラッグで動かせます"}]},
+ read(){const C=this.calc(),t=S.t;return this.names.map(([k,nm,col])=>[`<i class="d" style="background:var(--${col})"></i>${nm}`,t>=C[k].T-1e-9?fmt(C[k].T,3)+" s":"…"])},
+ eq(){return"\\frac12mv^2=mgy\\quad\\Longrightarrow\\quad v=\\sqrt{2gy}"}
+};
+
+/* 3 等時性 */
+SC.iso={
+ T:4*PI*Math.sqrt(1/G),
+ dims:n=>n?[400,372]:[1000,300],
+ lay(n){return n?{ap:56,BX:200,TY:50,g:[46,384,282,62]}:{ap:66,BX:250,TY:62,g:[580,960,150,96]}},
+ init(){S.t=0;S.h=[];S.first=false;S.b=[];for(let i=0;i<st.nb;i++){const f=st.f[i],sd=st.sd[i];S.b.push(st.trk==="cyc"?{s0:sd*4*Math.sqrt(f),s:sd*4*Math.sqrt(f),arr:null}:{th:sd*Math.acos(1-f),w:0,s:2*sd*Math.acos(1-f),arr:null})}S.h.push([0,...S.b.map(b=>b.s)])},
+ step(dt){const T=this.T,cyc=st.trk==="cyc",p=S.t;let t1=p+dt,hit=false,hitA=false;
+  if(cyc&&cross(p,t1,T/4)){t1=T/4;hit=true}
+  const h=t1-p;
+  S.b.forEach(b=>{const s0=b.s;
+   if(cyc){b.s=b.s0*Math.cos(Math.sqrt(G/4)*t1);if(b.arr==null&&t1>=T/4)b.arr=T/4}
+   else{const acc=x=>-(G/2)*Math.sin(x),m=4,e=h/m;for(let j=0;j<m;j++){const k1=b.w,l1=acc(b.th),k2=b.w+e/2*l1,l2=acc(b.th+e/2*k1),k3=b.w+e/2*l2,l3=acc(b.th+e/2*k2),k4=b.w+e*l3,l4=acc(b.th+e*k3);b.th+=e/6*(k1+2*k2+2*k3+k4);b.w+=e/6*(l1+2*l2+2*l3+l4)}
+    b.s=2*b.th;if(b.arr==null&&s0*b.s<=0){b.arr=p+h*s0/(s0-b.s);if(!S.first){S.first=true;hitA=true}}}});
+  S.t=t1;S.h.push([t1,...S.b.map(b=>b.s)]);
+  if(hit)pause(1.3,"同時に底を通る");if(hitA)pause(1.3,"底を通る時刻がずれる");
+  if(S.t>=1.5*T)finish(2.2)},
+ geo(n){const L=this.lay(n),{ap,BX,TY}=L,cyc=st.trk==="cyc",yb=TY+2*ap;
+  return{L,cyc,yb,um:cyc?PI:PI/2,pt:cyc?u=>[BX+ap*(u+Math.sin(u)),yb-ap*(1-Math.cos(u))]:u=>[BX+2*ap*Math.sin(u),yb-2*ap*(1-Math.cos(u))],
+   ball:(b,r)=>{const u=cyc?2*Math.asin(cl(b.s/4,-1,1)):b.s/2,g=cyc?u/2:u,q=cyc?[BX+ap*(u+Math.sin(u)),yb-ap*(1-Math.cos(u))]:[BX+2*ap*Math.sin(u),yb-2*ap*(1-Math.cos(u))];return[q[0]-Math.sin(g)*r,q[1]-Math.cos(g)*r]}}},
+ draw(c,n){const Gm=this.geo(n),{L,cyc,yb,um,pt}=Gm,{ap,BX,TY}=L,rb=n?6:8,cols=BC(),T=this.T;
+  const pl=pt(-um),pr=pt(um);
+  c.beginPath();path(c,pt,-um,um,90);c.lineTo(pr[0]+12,pr[1]);c.lineTo(pr[0]+12,yb+14);c.lineTo(pl[0]-12,yb+14);c.lineTo(pl[0]-12,pl[1]);c.closePath();c.fillStyle=CL.panel;c.fill();
+  curve(c,pt,-um,um,CL.ink,2.5,null,90);
+  S.b.forEach((b,i)=>{const f=st.f[i],y=yb-2*ap*f;line(c,pl[0]-10,y,pr[0]+10,y,alpha(cols[i],.35),1,[3,4])});
+  S.b.forEach((b,i)=>{const p=Gm.ball(b,rb);dot(c,p[0],p[1],rb,cols[i],CL.bg,1.5)});
+  graph(c,L.g,{tmax:1.5*T+.15,ymax:4.3,ylab:"底からの道のり ‹s›",hist:S.h,cols:cols.slice(0,S.b.length),vl:cyc?[{t:T/4,lab:"‹T›/4"},{t:3*T/4,lab:"3‹T›/4"},{t:5*T/4,lab:"5‹T›/4"}]:[]});
+  capDraw(c)},
+ hit(p){const Gm=this.geo(cv.narrow);let best=null,bd=26;S.b.forEach((b,i)=>{const q=Gm.ball(b,8),d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<bd){bd=d;best=i}});return best},
+ drag(i,p){const L=this.lay(cv.narrow),yb=L.TY+2*L.ap;st.f[i]=cl((yb-p[1])/(2*L.ap),.03,1);st.sd[i]=p[0]<L.BX?-1:1;restart()},
+ ctl(){return[
+  {t:"seg",key:"trk",opts:[["cyc","サイクロイド"],["arc","円弧"]]},
+  {t:"sl",id:"nb",lab:"小球の数",min:1,max:6,step:1,get:()=>st.nb,set:v=>{st.nb=v;restart()},out:v=>fmt(v,0)+" 個"},{t:"note",lab:"小球はドラッグで動かせます"}]},
+ read(){return S.b.map((b,i)=>[`<i class="d" style="background:${BC()[i]}"></i>高さ ${fmt(2*st.f[i],2)} m から`,b.arr!=null?fmt(b.arr,2)+" s":"…"])},
+ eq(){return st.trk==="cyc"?"m\\dfrac{d^2s}{dt^2}=-\\dfrac{mg}{4a}\\,s\\quad\\Longrightarrow\\quad T=4\\pi\\sqrt{\\dfrac{a}{g}}":"m\\dfrac{d^2s}{dt^2}=-mg\\sin\\dfrac{s}{R}"}
+};
+
+/* 4 サイクロイド振り子 */
+SC.pend={
+ T0:TAU*Math.sqrt(1/G),TM:12,
+ Ts(){return this.T0/agm(1,Math.cos(rad(st.amp)/2))},
+ dims:n=>n?[400,330]:[1000,270],
+ lay(n){return n?{Lp:90,P1:[84,42],P2:[288,42],g:[46,384,258,50]}:{Lp:150,P1:[160,46],P2:[468,46],g:[690,962,128,78]}},
+ psi(t){return Math.asin(-Math.sin(rad(st.amp))*Math.cos(Math.sqrt(G)*t))},
+ init(){S.t=0;S.th=-rad(st.amp);S.w=0;S.h=[[0,-st.amp,-st.amp]]},
+ step(dt){const p=S.t;let t1=p+dt,hit=false;if(cross(p,t1,this.T0)){t1=this.T0;hit=true}
+  const acc=x=>-G*Math.sin(x),m=4,e=(t1-p)/m;for(let j=0;j<m;j++){const k1=S.w,l1=acc(S.th),k2=S.w+e/2*l1,l2=acc(S.th+e/2*k1),k3=S.w+e/2*l2,l3=acc(S.th+e/2*k2),k4=S.w+e*l3,l4=acc(S.th+e*k3);S.th+=e/6*(k1+2*k2+2*k3+k4);S.w+=e/6*(l1+2*l2+2*l3+l4)}
+  S.t=t1;S.h.push([t1,this.psi(t1)*180/PI,S.th*180/PI]);
+  if(hit)pause(1.2,"サイクロイド振り子が 1 往復");
+  if(S.t>=this.TM)finish(2)},
+ draw(c,n){const L=this.lay(n),{Lp,P1,P2}=L,a=Lp/4,rb=n?7:9,fs=n?12:14,ph=2*this.psi(S.t);
+  /* サイクロイド振り子 */
+  const E=u=>[P1[0]+a*(u-Math.sin(u)),P1[1]+a*(1-Math.cos(u))],B=u=>[P1[0]+a*(u+Math.sin(u)),P1[1]+a*(3+Math.cos(u))];
+  for(const s of[-1,1]){c.beginPath();path(c,u=>E(s*u),0,PI,40);c.lineTo(P1[0]+s*PI*a,P1[1]);c.closePath();c.fillStyle=CL.panel;c.fill();curve(c,u=>E(s*u),0,PI,CL.ink,2,null,40)}
+  line(c,P1[0]-PI*a-6,P1[1],P1[0]+PI*a+6,P1[1],CL.ink,2);
+  curve(c,B,-PI,PI,alpha(CL.frc,.45),1.5,[4,4],80);
+  const b=B(ph);c.strokeStyle=CL.ink;c.lineWidth=1.8;c.lineJoin="round";c.beginPath();path(c,u=>E(ph*u),0,1,24);c.lineTo(b[0],b[1]);c.stroke();
+  dot(c,b[0],b[1],rb,CL.frc,CL.bg,1.5);
+  txt(c,"サイクロイド振り子",P1[0],P1[1]+Lp+(n?24:30),CL.frc,{s:fs,b:1,al:"center"});
+  /* 単振り子 */
+  line(c,P2[0]-(n?30:44),P2[1],P2[0]+(n?30:44),P2[1],CL.ink,2);
+  curve(c,u=>[P2[0]+Lp*Math.sin(u),P2[1]+Lp*Math.cos(u)],-PI/2,PI/2,alpha(CL.acc,.45),1.5,[4,4],60);
+  const q=[P2[0]+Lp*Math.sin(S.th),P2[1]+Lp*Math.cos(S.th)];line(c,P2[0],P2[1],q[0],q[1],CL.ink,1.8);dot(c,q[0],q[1],rb,CL.acc,CL.bg,1.5);
+  txt(c,"ふつうの振り子",P2[0],P2[1]+Lp+(n?24:30),CL.acc,{s:fs,b:1,al:"center"});
+  const vl=[];for(let k=1;k*this.T0<this.TM;k++)vl.push({t:k*this.T0,lab:k===1?"‹T›":k+"‹T›"});
+  graph(c,L.g,{tmax:this.TM+.2,ymax:95,ylab:"糸の傾き",hist:S.h,cols:[CL.frc,CL.acc],vl});
+  capDraw(c)},
+ ctl(){return[{t:"sl",id:"amp",lab:"振れ角",min:5,max:85,step:5,get:()=>st.amp,set:v=>{st.amp=v;restart()},out:v=>fmt(v,0)+"°"}]},
+ read(){return[[`<i class="d" style="background:var(--frc)"></i>サイクロイド振り子の周期`,fmt(this.T0,2)+" s"],[`<i class="d" style="background:var(--acc)"></i>ふつうの振り子の周期`,fmt(this.Ts(),2)+" s"],["糸の長さ ‹L›","1.00 m"],["時刻 ‹t›",fmt(S.t,1)+" s"]]},
+ eq(){return"T=2\\pi\\sqrt{\\dfrac{L}{g}}\\qquad(L=4a)"}
+};
+
+/* 5 速度 */
+SC.vel={
+ dims:n=>n?[400,172]:[1000,252],
+ lay(n){const W=n?400:1000,H=n?172:252,a=n?44:74,V=n?36:62,OX=n?52:112,Y0=H-(n?26:36);return{W,H,a,V,OX,Y0,tm:(W-OX-a-(n?26:60))/a}},
+ init(){S.th=0},
+ step(dt){const L=this.lay(cv.narrow),p=S.th;S.th+=1.2*dt;
+  if(cross(p,S.th,PI)){S.th=PI;pause(1.1,"いちばん上　速さ 2‹V›")}
+  else if(cross(p,S.th,TAU)){S.th=TAU;pause(1.1,"接地点　速さ 0")}
+  else if(cross(p,S.th,3*PI)){S.th=3*PI;pause(1.1,"いちばん上　速さ 2‹V›")}
+  if(S.th>=L.tm){S.th=L.tm;finish(1.4)}},
+ draw(c,n){const L=this.lay(n),{a,V,OX,Y0,W}=L,th=Math.min(S.th,L.tm),cx=OX+a*th,cy=Y0-a,P=u=>[OX+a*(u-Math.sin(u)),Y0-a*(1-Math.cos(u))],fs=n?12:14;
+  line(c,0,Y0,W,Y0,CL.ink,1.5);
+  curve(c,P,0,L.tm+.6,alpha(CL.frc,.28),1.5,[4,4]);curve(c,P,0,th,alpha(CL.frc,.7),2);
+  wheel(c,cx,cy,a,th,CL.ink);
+  const p=P(th),vx=V*(1-Math.cos(th)),vy=-V*Math.sin(th);
+  if(st.rim)for(let j=1;j<8;j++){const u=th+j*PI/4,x=cx-a*Math.sin(u),y=cy+a*Math.cos(u);arrow(c,x,y,x+V*(1-Math.cos(u)),y-V*Math.sin(u),alpha(CL.frc,.55),2,8);dot(c,x,y,3,CL.mute)}
+  if(st.cline){line(c,cx,Y0,p[0],p[1],CL.fic,1.5,[5,4]);dot(c,cx,Y0,4,CL.fic);txt(c,"C",cx+8,Y0+(n?11:13),CL.fic,{s:fs,b:1});
+   const d=Math.hypot(p[0]-cx,p[1]-Y0),sp=Math.hypot(vx,vy);if(d>24&&sp>10){const u1=[(cx-p[0])/d,(Y0-p[1])/d],u2=[vx/sp,vy/sp],k=n?7:9;c.strokeStyle=CL.fic;c.lineWidth=1.2;c.beginPath();c.moveTo(p[0]+u1[0]*k,p[1]+u1[1]*k);c.lineTo(p[0]+(u1[0]+u2[0])*k,p[1]+(u1[1]+u2[1])*k);c.lineTo(p[0]+u2[0]*k,p[1]+u2[1]*k);c.stroke()}}
+  arrow(c,cx,cy,cx+V,cy,CL.grav,3);txt(c,"‹V›",cx+V*.55,cy+(n?11:14),CL.grav,{s:fs,b:1,al:"center"});dot(c,cx,cy,3,CL.ink);
+  if(st.dec){const rx=-V*Math.cos(th),ry=-V*Math.sin(th);
+   line(c,p[0]+V,p[1],p[0]+vx,p[1]+vy,alpha(CL.mute,.7),1,[3,3]);line(c,p[0]+rx,p[1]+ry,p[0]+vx,p[1]+vy,alpha(CL.mute,.7),1,[3,3]);
+   arrow(c,p[0],p[1],p[0]+V,p[1],CL.grav,2,8);arrow(c,p[0],p[1],p[0]+rx,p[1]+ry,CL.acc,2,8)}
+  arrow(c,p[0],p[1],p[0]+vx,p[1]+vy,CL.frc,3.5);{const sp=Math.hypot(vx,vy);if(sp>16)txt(c,"‹v›",p[0]+vx+vx/sp*12,p[1]+vy+vy/sp*12,CL.frc,{s:fs,b:1,al:"center"})}
+  dot(c,p[0],p[1],n?5:6.5,CL.frc,CL.bg);
+  capDraw(c)},
+ ctl(){const L=this.lay(cv.narrow);return[
+  {t:"sl",id:"th",lab:"回転角 ‹θ›",min:0,max:Math.floor(L.tm*180/PI),step:1,get:()=>Math.round(S.th*180/PI),set:v=>{scrub();S.th=rad(v)},out:v=>fmt(v,0)+"°"},
+  {t:"ck",id:"dec",lab:"並進と回転に分ける"},{t:"ck",id:"cline",lab:"接地点 C からの線"},{t:"ck",id:"rim",lab:"円周上のほかの点"}]},
+ read(){const th=S.th;return[["回転角 ‹θ›",fmt(th*180/PI,0)+"°"],[`<i class="d" style="background:var(--frc)"></i>P の速さ`,fmt(2*Math.abs(Math.sin(th/2)),2)+" ‹V›"],[`<i class="d" style="background:var(--grav)"></i>並進（中心の速度）`,"‹V›"],[`<i class="d" style="background:var(--acc)"></i>回転（中心のまわり）`,"‹V›"]]},
+ eq(){return"v=2V\\left|\\sin\\dfrac{\\theta}{2}\\right|"}
+};
+
+/* 6 面積・長さ */
+SC.area={
+ dims:n=>st.mode==="S"?(n?[400,190]:[1000,270]):(n?[400,270]:[1000,404]),
+ lay(n){const a=n?40:70,W=n?400:1000,gap=n?22:50,tot=st.mode==="S"?TAU*a+gap+2*a:TAU*a,OX=(W-tot)/2,Y0=(n?54:62)+2*a;return{a,W,OX,Y0,XD:OX+TAU*a+gap+a,YL:Y0+(n?28:36)+a}},
+ seq(){return st.mode==="S"?[[5,1],[1.4,.8],[2.8,1],[2.8,1.2]]:[[5,1],[2.8,.8],[2.4,1.2]]},
+ init(){S.si=0;S.sf=0;S.sh=0},
+ step(dt){const Q=this.seq();if(S.si>=Q.length){finish(3);return}const s=Q[S.si];
+  if(S.sf<1){S.sf=Math.min(1,S.sf+dt/s[0]);if(S.sf>=1)S.sh=PMODE.h(s[1])}else if(S.sh>0)S.sh-=dt;else{S.si++;S.sf=0;if(S.si>=Q.length)finish(3.2)}},
+ SF(i){return i<S.si?1:i===S.si?S.sf:0},
+ prog(){const Q=this.seq(),tot=Q.reduce((s,q)=>s+q[0],0);let d=0;for(let i=0;i<Q.length;i++)d+=Q[i][0]*this.SF(i);return d/tot},
+ setProg(p){const Q=this.seq(),tot=Q.reduce((s,q)=>s+q[0],0);let d=p*tot;S.sh=0;for(let i=0;i<Q.length;i++){if(d<Q[i][0]||i===Q.length-1){S.si=i;S.sf=Math.min(1,d/Q[i][0]);if(i===Q.length-1&&S.sf>=1){S.si=Q.length;S.sf=0}return}d-=Q[i][0]}},
+ draw(c,n){const L=this.lay(n),{a,OX,Y0,W}=L,fs=n?12.5:15,X=u=>OX+a*u,Y=v=>Y0-a*v,cy=u=>[X(u-Math.sin(u)),Y(1-Math.cos(u))],co=u=>[X(u),Y(1-Math.cos(u))],SF=i=>this.SF(i);
+  const f0=SF(0),tm=TAU*f0,rolling=S.si===0;
+  line(c,OX-(n?14:30),Y0,X(TAU)+(n?14:30),Y0,CL.ink,1.5);
+  if(st.mode==="S"){const f1=ez(SF(1)),f2=SF(2),f3=SF(3),XDu=(L.XD-OX)/a,soft=alpha(CL.acc,.24),warm=alpha(CL.fr,.5);
+   if(S.si<2){c.beginPath();c.moveTo(X(0),Y0);path(c,cy,0,tm,90,1);c.lineTo(cy(tm)[0],Y0);c.closePath();c.fillStyle=soft;c.fill()}
+   if(S.si===1){c.globalAlpha=f1;c.beginPath();path(c,cy,0,TAU,90);path(c,u=>co(TAU-u),0,TAU,90,1);c.closePath();c.fillStyle=CL.bg;c.fill();c.fillStyle=warm;c.fill();c.globalAlpha=1;curve(c,co,0,TAU*SF(1),CL.acc,2,null,90)}
+   if(S.si>=2){
+    /* 内側：土台と、回す 2 つの山 */
+    const base=()=>{c.beginPath();c.moveTo(X(0),Y0);path(c,co,0,PI/2,24,1);c.lineTo(X(1.5*PI),Y(1));path(c,co,1.5*PI,TAU,24,1);c.closePath()};
+    base();c.fillStyle=soft;c.fill();
+    const g3=ez(f3)*PI;
+    for(const[u0,u1,pv,sg]of[[PI/2,PI,PI/2,-1],[PI,1.5*PI,1.5*PI,1]]){c.save();c.translate(X(pv),Y(1));c.rotate(sg*g3);c.translate(-X(pv),-Y(1));c.beginPath();path(c,co,u0,u1,24);c.lineTo(X(PI),Y(1));c.closePath();c.fillStyle=soft;c.fill();if(S.si>=3){c.strokeStyle=alpha(CL.acc,.7);c.lineWidth=1.2;c.stroke()}c.restore()}
+    if(S.si<3||f3<1)curve(c,co,0,TAU,alpha(CL.acc,S.si>=3?.35:1),S.si>=3?1.2:2,null,90);
+    if(S.si>=3&&f3>=1){c.strokeStyle=CL.acc;c.lineWidth=2;c.strokeRect(X(0),Y(1),TAU*a,a);txt(c,"2π‹a›²",X(PI),Y(.5),CL.acc,{s:fs,b:1,al:"center"});dbl(c,X(0),Y0+(n?13:17),X(TAU),CL.mute,"2π‹a›",n?12:14);dblV(c,X(0)-(n?9:14),Y(1),Y0,CL.mute,"‹a›",n?12:14)}
+    /* 外側：うすい切れはしを横にずらして円にする */
+    ring(c,L.XD,Y(1),a,alpha(CL.fr,.8),1.2,f2<1&&S.si===2?[4,4]:null);
+    const N=72;c.fillStyle=warm;for(let j=0;j<N;j++){const u0=TAU*j/N,u1=TAU*(j+1)/N,um=(u0+u1)/2,g=ez(cl(f2*1.3-.3*Math.abs(um-PI)/PI,0,1)),s0=g*(XDu-u0),s1=g*(XDu-u1);
+     c.beginPath();c.moveTo(X(u0-Math.sin(u0)+s0),Y(1-Math.cos(u0)));c.lineTo(X(u0+s0),Y(1-Math.cos(u0)));c.lineTo(X(u1+s1),Y(1-Math.cos(u1)));c.lineTo(X(u1-Math.sin(u1)+s1),Y(1-Math.cos(u1)));c.closePath();c.fill()}
+    if(f2>=1||S.si>2)txt(c,"π‹a›²",L.XD,Y(1),CL.ink,{s:fs,b:1,al:"center"})}
+   curve(c,cy,0,S.si?TAU:tm,CL.frc,n?2.5:3,null,90);
+   if(rolling)head(c,`面積 ＝ ${fmt((1.5*tm-2*Math.sin(tm)+Math.sin(2*tm)/4)/PI,2)} × π‹a›²`);
+   else if(S.si>=4||(S.si===3&&f3>=1))head(c,"面積 ＝ 2π‹a›² ＋ π‹a›² ＝ 3π‹a›²　円 3 つ分");
+   else head(c,"面積 ＝ 3.00 × π‹a›²")}
+  else{const f1=ez(SF(1)),f2=SF(2);
+   curve(c,cy,0,S.si?TAU:tm,S.si?alpha(CL.frc,.3):CL.frc,S.si?2:(n?2.5:3),null,90);
+   if(S.si>=1){const N=60,R=[[0,0]];let x=0,y=0;for(let i=0;i<N;i++){const um=PI+PI*(i+.5)/N,ds=2*Math.sin(um/2)*PI/N,ps=(1-f1)*(PI/2-um/2);x+=Math.cos(ps)*ds;y+=Math.sin(ps)*ds;R.push([x,y])}
+    const ax=X(PI),ay=Y(2)+(L.YL-Y(2))*f1;c.strokeStyle=CL.frc;c.lineWidth=n?2.5:3;c.lineJoin="round";c.beginPath();for(let i=N;i>=0;i--){const px=ax-a*R[i][0],py=ay-a*R[i][1];i===N?c.moveTo(px,py):c.lineTo(px,py)}for(let i=1;i<=N;i++)c.lineTo(ax+a*R[i][0],ay-a*R[i][1]);c.stroke()}
+   if(S.si>=2)for(let j=0;j<4;j++){const al=cl(f2*4-j,0,1);if(al<=0)continue;c.globalAlpha=al;const x=X(PI)+(2*j-3)*a;ring(c,x,L.YL,a,CL.ink,1.5);line(c,x-a,L.YL-8,x-a,L.YL+8,CL.ink,1.5);line(c,x+a,L.YL-8,x+a,L.YL+8,CL.ink,1.5);txt(c,"2‹a›",x,L.YL-(n?13:16),CL.ink,{s:fs,b:1,al:"center"});c.globalAlpha=1}
+   if(rolling)head(c,`長さ ＝ ${fmt(4*(1-Math.cos(tm/2)),2)} ‹a›`);
+   else if(S.si>=3||(S.si===2&&f2>=1))head(c,"長さ ＝ 8‹a›　直径 4 つ分");
+   else head(c,"長さ ＝ 8.00 ‹a›")}
+  if(rolling){const cx=X(tm),p=cy(tm);wheel(c,cx,Y(1),a,tm,CL.ink);line(c,cx,Y(1),p[0],p[1],CL.acc,2);dot(c,p[0],p[1],n?5:6.5,CL.frc,CL.bg)}},
+ ctl(){return[
+  {t:"seg",key:"mode",opts:[["S","面積"],["L","長さ"]]},
+  {t:"sl",id:"pr",lab:"進み具合",min:0,max:100,step:1,get:()=>Math.round(this.prog()*100),set:v=>{scrub();this.setProg(v/100)},out:v=>fmt(v,0)+" %"}]},
+ read(){return st.mode==="S"?[["山 1 つの面積","3π‹a›²"],["円の面積","π‹a›²"]]:[["山 1 つの長さ","8‹a›"],["円の直径","2‹a›"]]},
+ eq(){return st.mode==="S"?"S=\\displaystyle\\int_0^{2\\pi a}y\\,dx=3\\pi a^2":"L=\\displaystyle\\int_0^{2\\pi}\\sqrt{\\left(\\frac{dx}{d\\theta}\\right)^2+\\left(\\frac{dy}{d\\theta}\\right)^2}\\,d\\theta=8a"}
+};
+
+/* ---- 設定・値 ---- */
+function scrub(){playing=false;hold=0;endHold=0;cap="";capT=0;syncPlay()}
+let CT=[];
+function buildCtl(){CT=SC[st.q].ctl();
+ $("#ctl").innerHTML=CT.map(o=>o.t==="sl"?`<div class="row"><label for="s_${o.id}">${mh(o.lab)}</label><div class="sl"><input type="range" id="s_${o.id}" min="${o.min}" max="${o.max}" step="${o.step}"><output id="o_${o.id}"></output></div></div>`
+  :o.t==="note"?`<p class="note">${o.lab}</p>`
+  :o.t==="ck"?`<label class="chk"><input type="checkbox" id="c_${o.id}">${mh(o.lab)}</label>`
+  :`<div class="seg" role="group">${o.opts.map(([v,l])=>`<button type="button" data-seg="${o.key}" data-v="${v}">${l}</button>`).join("")}</div>`).join("");
+ CT.forEach(o=>{if(o.t==="sl"){const el=$("#s_"+o.id);el.value=o.get();el.addEventListener("input",()=>{o.set(+el.value);syncUI()})}
+  else if(o.t==="note"){}
+  else if(o.t==="ck"){const el=$("#c_"+o.id);el.checked=st[o.id];el.addEventListener("change",()=>{st[o.id]=el.checked})}
+  else document.querySelectorAll(`[data-seg="${o.key}"]`).forEach(b=>b.addEventListener("click",()=>{st[o.key]=b.dataset.v;playing=true;restart();syncPlay();syncUI()}))});
+ syncUI()}
+let eqKey="";
+function renderEq(){const el=$("#eqlive"),tex=SC[st.q].eq(),key=tex+(window.katex?1:0);if(key===eqKey)return;eqKey=key;
+ if(window.katex)katex.render(tex,el,{throwOnError:false,displayMode:false});else el.textContent=""}
+window.__kx=()=>{eqKey="";renderEq()};
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ CT.forEach(o=>{if(o.t==="sl"){const el=$("#s_"+o.id),v=o.get();if(+el.value!==v&&!el.matches(":active"))el.value=v;$("#o_"+o.id).innerHTML=mh(o.out(+el.value))}
+  else if(o.t==="seg")document.querySelectorAll(`[data-seg="${o.key}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===st[o.key])))});
+ $("#read").innerHTML=SC[st.q].read().map(([a,b])=>`<div><span>${mh(a)}</span><b>${mh(b)}</b></div>`).join("");
+ renderEq()}
+function setQ(q){st.q=q;restart();buildCtl();syncPlay();
+ document.querySelectorAll("#kaisetsu details").forEach(d=>{d.hidden=d.dataset.k!==q});
+ try{history.replaceState(null,"","#"+q)}catch(e){}}
+function drawAll(){const c=begin();SC[st.q].draw(c,cv.narrow)}
+function tick(dt){if(hold>0){hold-=dt;return}if(capT>0)capT-=dt;if(endHold>0){endHold-=dt;if(endHold<=0)restart();return}SC[st.q].step(dt)}
+function cpos(e){const r=cv.el.getBoundingClientRect();return[(e.clientX-r.left)*cv.W/r.width,(e.clientY-r.top)*cv.H/r.height]}
+function init(){colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ document.querySelectorAll("#qbar [data-q]").forEach(b=>b.addEventListener("click",()=>{playing=true;setQ(b.dataset.q)}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{playing=true;restart();syncPlay();syncUI()};
+ const el=cv.el;
+ el.addEventListener("pointerdown",e=>{const sc=SC[st.q];if(!sc.hit)return;const p=cpos(e),h=sc.hit(p);if(h==null)return;drag={h};try{el.setPointerCapture(e.pointerId)}catch(_){}sc.drag(h,p);syncUI();e.preventDefault()});
+ el.addEventListener("pointermove",e=>{const sc=SC[st.q];if(drag){sc.drag(drag.h,cpos(e));syncUI()}else if(sc.hit)el.style.cursor=sc.hit(cpos(e))!=null?"grab":"";else el.style.cursor=""});
+ const up=()=>{if(drag){drag=null;playing=true;syncPlay()}};el.addEventListener("pointerup",up);el.addEventListener("pointercancel",up);
+ el.addEventListener("touchstart",e=>{const sc=SC[st.q];if(!sc.hit||!e.touches.length)return;if(sc.hit(cpos(e.touches[0]))!=null)e.preventDefault()},{passive:false});
+ if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+ const h=location.hash.slice(1);st.q=SC[h]?h:"roll";begin();setQ(st.q);
+ let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing&&!drag){tick(dt);acc+=dt;if(acc>.12){acc=0;syncUI()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+init();
+</script>
+<script src="../online.js?v=1"></script>
+</body>
+</html>
