@@ -819,15 +819,20 @@ function examsPage(arg, subject) {
 }
 
 // ---------- アニメーション集 ----------
+// アニメーション集の「数学」：数学は「その他」の教科なので、シートの分野が「数学」で種類に「アニメ」がある行をここにも出す
+const ANIME_EXTRA_SUBJECTS = ["数学"];
 function animeCategories() {
   const animes = data.items.filter((i) => i.isAnime);
   const cats = [...CONFIG.categories];
   for (const i of animes) if (i.category && !cats.includes(i.category)) cats.push(i.category);
+  for (const s of ANIME_EXTRA_SUBJECTS) if (!cats.includes(s)) cats.push(s);
   return cats.map((name, n) => ({
     name,
     color: COLORS[name] || EXTRA_COLORS[n % EXTRA_COLORS.length],
     icon: ICONS[name] || ICONS.other,
-    items: animes.filter((i) => i.category === name),
+    items: ANIME_EXTRA_SUBJECTS.includes(name)
+      ? data.items.filter((i) => i.category === name && (i.isAnime || /アニメ/.test(i.type)))
+      : animes.filter((i) => i.category === name),
   }));
 }
 
@@ -844,7 +849,7 @@ function animePage() {
   return pageHead("Animations", L(...NAV_TEXT.anime)) + `
   <section class="section"><div class="wrap">
     ${data.error ? errorHtml() : ""}
-    <div class="cats">${animeCategories().map((c) => catTile(c)).join("")}</div>
+    ${((cs) => `<div class="cats${cs.length === 6 ? " six" : ""}">${cs.map((c) => catTile(c)).join("")}</div>`)(animeCategories())}
   </div></section>`;
 }
 
