@@ -1302,8 +1302,11 @@ function allClearOf(item) {
 const ACL_CROWN = '<svg viewBox="0 0 64 56" aria-hidden="true"><path d="M6 46 2 14l16 13L32 4l14 23 16-13-4 32z" fill="#ffd23f" stroke="#8a5a00" stroke-width="3" stroke-linejoin="round"/><rect x="6" y="45" width="52" height="8" rx="2" fill="#ffd23f" stroke="#8a5a00" stroke-width="3"/><circle cx="32" cy="34" r="5" fill="#e0457b"/></svg>';
 
 // 「その他」の英語・大学の物理は、カードにも詳細画面にも小さい説明文を出さない（光さん 2026-12-11, 2026-12-16）
+// 2026-12-21：すべてのカードと詳細画面で説明文を出さない（光さん「非表示にするだけでデータは残しておいて」）。
+// シートの「説明」「説明_en」は消していない。また出したくなったら HIDE_ALL_DESC を false にする
 function noDescOf(item) {
-  return item.isOther && ["英語", "大学の物理"].some((c) => item.category === c || item.tagList.includes(c));
+  const HIDE_ALL_DESC = true;
+  return HIDE_ALL_DESC || (item.isOther && ["英語", "大学の物理"].some((c) => item.category === c || item.tagList.includes(c)));
 }
 function card(item, hideUni) {
   // 大学の物理の英語・日本語のある行は大学の物理の切りかえで、それ以外は今の表示の言語で（大学の物理のページの中でも Ex 1 はサイトの言語）
