@@ -175,6 +175,10 @@ function applyLang() {
   showVisitors();
 }
 
+// アニメーション集の「数学」：数学は「その他」の教科なので、シートの分野が「数学」で種類に「アニメ」がある行をここにも出す
+// （下の最初の route() より前に置く。後ろに置くと、アニメーション集を直接開いたときに真っ白になる）
+const ANIME_EXTRA_SUBJECTS = ["数学"];
+
 // ---------- 起動 ----------
 $("lang-btn").addEventListener("click", () => setLang(en() ? "ja" : "en"));
 applyLang();
@@ -819,8 +823,6 @@ function examsPage(arg, subject) {
 }
 
 // ---------- アニメーション集 ----------
-// アニメーション集の「数学」：数学は「その他」の教科なので、シートの分野が「数学」で種類に「アニメ」がある行をここにも出す
-const ANIME_EXTRA_SUBJECTS = ["数学"];
 function animeCategories() {
   const animes = data.items.filter((i) => i.isAnime);
   const cats = [...CONFIG.categories];
