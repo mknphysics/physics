@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>電池の内部抵抗と消費電力</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E9%9B%BB%E7%A3%81%E6%B0%97%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>電池の内部抵抗と消費電力（お茶の水女子大学 2002年 第4問）</h1>
+<p class="lead">測定値から電池の起電力と内部抵抗を求め、取り出せる電力が最大になる条件を調べます。</p>
+
+<style>#eqlive{min-height:194px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:340px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="電池とすべり抵抗器と電流計・電圧計の回路。横に電圧と電流、電力と電流のグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">(1)</button>
+<button class="qb" data-q="b">(2)(3)</button>
+<button class="qb" data-q="c">(4)</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>電池の中にある抵抗（内部抵抗）を測り、電池から取り出せる電力を調べる問題です。</p>
+<p>電池は「起電力 \(E\) の電源」と「内部抵抗 \(r\)」が直列につながったものと考えます。電流を流すと、内部抵抗の分だけ外に出る電圧が下がります。この考え方を、測定、電力、電池のつなぎ方の順に使います。</p></div>
+<p class="qlead">起電力 \(E\)〔V〕，内部抵抗 \(r\)〔Ω〕の蓄電池がある。この電池の起電力と内部抵抗の値を求める実験を考えよう。図1のように，電池，すべり抵抗器，電圧計，電流計で構成される回路をつくった。このすべり抵抗器の抵抗値を変えることにより，回路に流れる電流を変化させて，電圧計と電流計の目盛りの変化を測定したところ，以下の測定値を得た。ただし，電圧計に流れる電流と，電流計による電圧降下は無視できるものとする。</p>
+
+<table class="tb"><tr><th>電圧計の目盛り〔V〕</th><td>1.95</td><td>1.90</td><td>1.80</td><td>1.60</td><td>1.50</td><td>1.20</td></tr><tr><th>電流計の目盛り〔mA〕</th><td>50.0</td><td>100</td><td>200</td><td>400</td><td>500</td><td>800</td></tr></table>
+<p class="qlead">また，問題を解く際に，図2の方眼マス目は自由に使ってよい。</p>
+
+<details id="d-a"><summary><span class="qn">(1)</span><span class="qt">この測定結果から，電池の起電力 \(E\)〔V〕と内部抵抗 \(r\)〔Ω〕の値を求めよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(E=2.0\,\mathrm V\)，\(r=1.0\,\Omega\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>電流が大きいほど、電圧計の値が小さくなっています。電圧計が示す電圧と電流の関係を式にして、方眼紙にかいたグラフと見比べればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>回路の電流を \(I\)、電圧計の値を \(V\) とする。電圧計には電流が流れないので、電池にもすべり抵抗器にも同じ電流 \(I\) が流れる。</p>
+<p class="law">キルヒホッフ則（電池と電圧計を通る閉回路）</p>
+$$E-rI-V=0\qquad\therefore\ V=E-rI$$
+<p>横軸に \(I\)、縦軸に \(V\) をとると、傾き \(-r\)、縦軸の切片 \(E\) の直線になる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="電圧計の値を縦軸、電流計の値を横軸にとった右下がりの直線" style="width:340px;height:236px"><svg width="340" height="236" viewBox="0 0 340 236"><polyline points="50,200 50,23.6" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="75,200 75,23.6" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="100,200 100,23.6" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="125,200 125,23.6" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="150,200 150,23.6" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="175,200 175,23.6" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="200,200 200,23.6" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="225,200 225,23.6" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="250,200 250,23.6" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="275,200 275,23.6" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="300,200 300,23.6" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="50,200 305,200" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="50,183.2 305,183.2" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="50,166.4 305,166.4" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="50,149.6 305,149.6" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="50,132.8 305,132.8" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="50,116 305,116" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="50,99.2 305,99.2" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="50,82.4 305,82.4" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="50,65.6 305,65.6" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="50,48.8 305,48.8" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><polyline points="50,32 305,32" style="fill:none;stroke:var(--mute);stroke-width:0.35"/><line x1="50" y1="200" x2="324" y2="200" style="stroke:var(--ink);stroke-width:1.3"/><path d="M330,200 L322,204 L322,196 Z" style="fill:var(--ink)"/><line x1="50" y1="200" x2="50" y2="16" style="stroke:var(--ink);stroke-width:1.3"/><path d="M50,10 L54,18 L46,18 Z" style="fill:var(--ink)"/><polyline points="50,32 300,116" style="fill:none;stroke:var(--acc);stroke-width:2.2"/><circle cx="62.5" cy="36.2" r="4" style="fill:var(--frc);stroke:var(--ink);stroke-width:1"/><circle cx="75" cy="40.4" r="4" style="fill:var(--frc);stroke:var(--ink);stroke-width:1"/><circle cx="100" cy="48.8" r="4" style="fill:var(--frc);stroke:var(--ink);stroke-width:1"/><circle cx="150" cy="65.6" r="4" style="fill:var(--frc);stroke:var(--ink);stroke-width:1"/><circle cx="175" cy="74" r="4" style="fill:var(--frc);stroke:var(--ink);stroke-width:1"/><circle cx="250" cy="99.2" r="4" style="fill:var(--frc);stroke:var(--ink);stroke-width:1"/></svg><span class="lab" style="left:44px;top:32px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">2.0</span><span class="lab" style="left:44px;top:116px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">1.0</span><span class="lab" style="left:44px;top:210px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">0</span><span class="lab" style="left:175px;top:214px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">0.5</span><span class="lab" style="left:300px;top:214px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">1.0</span><span class="lab" style="left:328px;top:188px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(I\)〔A〕</span><span class="lab" style="left:58px;top:12px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(V\)〔V〕</span><span class="lab" style="left:190px;top:55.5px;transform:translate(0,-50%);font-size:13px;color:var(--acc)">\(V=E-rI\)</span></div><figcaption>測定値を点で表したグラフ。1 本の直線にのる</figcaption></figure>
+<p>測定値をかきこむと、1 本の直線にのる。グラフから、切片は \(2.0\,\mathrm V\) である。傾きは</p>
+$$-r=\frac{1.20-1.95}{0.800-0.0500}\nobreak=-1.0$$
+$$\therefore\ E=\cfrc{2.0\,\mathrm V},\quad r=\cfic{1.0\,\Omega}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>求めたい \(E\) と \(r\) は、直接測れません。そこで、測れる量 \(V\) と \(I\) の関係を式にして、直線の切片と傾きから読み取ります。</p>
+<p>電圧計が示すのは、起電力 \(E\) そのものではなく、内部抵抗での電圧降下 \(rI\) を引いた「端子電圧」です。同じ電圧が、すべり抵抗器にもかかっています。</p></div>
+<div class="box"><b>別解</b>
+<p>2 組の測定値を代入して連立方程式を解いてもよい。</p>
+$$1.95=E-0.0500\,r$$
+$$1.20=E-0.800\,r$$
+<p>ただし、測定値には誤差があるので、すべての点を使って直線をひくグラフの方法の方が信頼できる。離れた 2 点を選ぶのも、誤差を小さくする工夫である。</p></div>
+<div class="box"><b>補足</b>
+<b>電流を流さなければ起電力が測れる</b>
+<p>\(I=0\) のとき \(V=E\) になります。しかし、ふつうの電圧計にはわずかに電流が流れるので、正確には \(E\) より少し小さい値を示します。そのため、この実験のようにグラフを \(I=0\) まで延長して求めます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>6 つの測定値が順に記録されます。右下の帯は、起電力が「電池の中で下がる分」と「外に出る分」に分かれるようすです。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-b"><summary><span class="qn">(2)</span><span class="qt">この回路を流れる電流を \(I\)〔A〕としたとき，すべり抵抗器で消費される電力 \(P\)〔W〕を，起電力 \(E\)〔V〕，内部抵抗 \(r\)〔Ω〕，電流 \(I\)〔A〕を用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(P=I(E-rI)\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>すべり抵抗器にかかる電圧は、(1) で調べた電圧と同じです。電力は、電圧と電流からどのように表せたかを思い出してみましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>すべり抵抗器にかかる電圧は \(V=E-rI\)、流れる電流は \(I\) である。</p>
+<p class="law">消費電力（電圧×電流）</p>
+$$P=VI=\cgrav{I(E-rI)}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>電力の式には \(VI\)、\(RI^2\)、\(\dfrac{V^2}{R}\) の 3 つの形があります。答えに抵抗値 \(R\) を使わないので、\(VI\) の形を選びます。</p></div>
+<div class="box"><b>補足</b>
+<b>エネルギーの収支として読む</b>
+<p>かっこをはずすと \(P=EI-rI^2\) です。\(EI\) は電池が 1 秒間に出すエネルギー、\(rI^2\) は電池の中で熱になる分です。残りが、すべり抵抗器で使われます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右下の帯が、電池の出す電力 \(EI\) です。紫が電池の中の熱 \(rI^2\)、緑がすべり抵抗器の \(P\) です。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-b2"><summary><span class="qn">(3)</span><span class="qt">すべり抵抗器で消費される電力が最大になるときの電流の値〔A〕，そのときのすべり抵抗器の抵抗値〔Ω〕，消費される最大電力の値〔W〕を求めよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　電流 \(1.0\,\mathrm A\)，抵抗値 \(1.0\,\Omega\)，最大電力 \(1.0\,\mathrm W\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>(2) の式は、電流 \(I\) についてどんな関数でしょうか。グラフの形を思いうかべて、最大になる所を探せばよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>(2) の式を \(I\) について平方完成する。</p>
+$$P=-r\left(I-\frac{E}{2r}\right)^2+\frac{E^2}{4r}$$
+<p>\(P\) は \(I=\dfrac{E}{2r}\) のとき最大値 \(\dfrac{E^2}{4r}\) をとる。(1) の値を代入する。</p>
+$$I=\frac{E}{2r}=\frac{2.0}{2\times1.0}\nobreak=\cfr{1.0\,\mathrm A}$$
+<p>このときの抵抗値 \(R\) は、</p>
+<p class="law">オームの法則（すべり抵抗器）</p>
+$$R=\frac VI=\frac{E-rI}{I}\nobreak=r=\cgrav{1.0\,\Omega}$$
+$$P=\frac{E^2}{4r}=\frac{2.0^2}{4\times1.0}\nobreak=\cgrav{1.0\,\mathrm W}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>電流を大きくすると、すべり抵抗器にかかる電圧は小さくなります。電流と電圧の積が最大になる所が、ちょうど中間にあります。2 次関数なので、平方完成で求まります。</p></div>
+<div class="box"><b>別解</b>
+<p>抵抗値 \(R\) を変数にしてもよい。\(I=\dfrac{E}{R+r}\) なので、</p>
+$$P=\frac{RE^2}{(R+r)^2}\nobreak=\frac{E^2}{\left(\sqrt R+\dfrac{r}{\sqrt R}\right)^2}$$
+<p>分母のかっこの中は、相加平均と相乗平均の関係から \(R=r\) のとき最小になる。よって \(P\) は \(R=r\) のとき最大になる。</p></div>
+<div class="box"><b>補足</b>
+<b>外の抵抗と内部抵抗が等しいとき最大</b>
+<p>電池から取り出せる電力が最大になるのは、つなぐ抵抗が内部抵抗と等しいときです。最大値 \(\dfrac{E^2}{4r}\) は、内部抵抗が小さい電池ほど大きくなります。</p>
+<br><b>効率は半分</b>
+<p>最大のとき、電池の中でも同じ電力が熱になっています。電池が出したエネルギーのうち、外で使えるのは半分だけです。むだを少なくしたいときは、内部抵抗よりずっと大きい抵抗をつなぎます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>放物線の頂点に来たとき、右下の帯の紫と緑の長さが等しくなり、\(R=r\) になっています。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-c"><summary><span class="qn">(4)</span><span class="qt">この電池と全く同じ2個の電池を，(a)並列につないだ場合と，(b)直列につないだ場合を考えよう。(a)と(b)のそれぞれに，抵抗が \(0.5\,\Omega\) の電球をつないだ。どちらの場合がより明るく点灯するだろうか。理由を付けて答えよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　(a) 並列の方が明るい（消費電力は並列 \(2.0\,\mathrm W\)，直列 \(1.28\,\mathrm W\)）</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>電球の明るさは、電球の消費電力で決まります。それぞれの回路で、電球を流れる電流を求めて比べればよいでしょう。電池の内部抵抗を忘れないようにしましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="左は並列、右は直列につないだ2個の電池と電球の回路" style="width:340px;height:190px"><svg width="340" height="190" viewBox="0 0 340 190"><polyline points="30,24 140,24 140,166 30,166 30,24" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="80,24 80,166" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><rect x="27" y="70" width="6" height="9" rx="0" style="fill:var(--bg)"/><polyline points="18,70 42,70" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="24,79 36,79" style="fill:none;stroke:var(--ink);stroke-width:4.5"/><rect x="23" y="91" width="14" height="30" rx="0" style="fill:var(--bg)"/><polyline points="23,91 37,91 37,121 23,121 23,91" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><rect x="77" y="70" width="6" height="9" rx="0" style="fill:var(--bg)"/><polyline points="68,70 92,70" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="74,79 86,79" style="fill:none;stroke:var(--ink);stroke-width:4.5"/><rect x="73" y="91" width="14" height="30" rx="0" style="fill:var(--bg)"/><polyline points="73,91 87,91 87,121 73,121 73,91" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><circle cx="140" cy="95" r="14" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.8"/><polyline points="130,85 150,105" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="130,105 150,85" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="210,24 292,24 292,166 210,166 210,24" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><rect x="207" y="35" width="6" height="9" rx="0" style="fill:var(--bg)"/><polyline points="198,35 222,35" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="204,44 216,44" style="fill:none;stroke:var(--ink);stroke-width:4.5"/><rect x="203" y="56" width="14" height="30" rx="0" style="fill:var(--bg)"/><polyline points="203,56 217,56 217,86 203,86 203,56" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><rect x="207" y="103" width="6" height="9" rx="0" style="fill:var(--bg)"/><polyline points="198,103 222,103" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="204,112 216,112" style="fill:none;stroke:var(--ink);stroke-width:4.5"/><rect x="203" y="124" width="14" height="30" rx="0" style="fill:var(--bg)"/><polyline points="203,124 217,124 217,154 203,154 203,124" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><circle cx="292" cy="95" r="14" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.8"/><polyline points="282,85 302,105" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="282,105 302,85" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><line x1="98" y1="24" x2="115" y2="24" style="stroke:var(--fr);stroke-width:3"/><path d="M122,24 L113,28.5 L113,19.5 Z" style="fill:var(--fr)"/><line x1="30" y1="56" x2="30" y2="42" style="stroke:var(--fr);stroke-width:2.4"/><path d="M30,36 L34,44 L26,44 Z" style="fill:var(--fr)"/><line x1="80" y1="56" x2="80" y2="42" style="stroke:var(--fr);stroke-width:2.4"/><path d="M80,36 L84,44 L76,44 Z" style="fill:var(--fr)"/><line x1="246" y1="24" x2="267" y2="24" style="stroke:var(--fr);stroke-width:3"/><path d="M274,24 L265,28.5 L265,19.5 Z" style="fill:var(--fr)"/></svg><span class="lab" style="left:110px;top:10px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(I_1\)</span><span class="lab" style="left:18px;top:48px;transform:translate(-100%,-50%);font-size:11px;color:var(--fr)">\(\dfrac{I_1}2\)</span><span class="lab" style="left:92px;top:50px;transform:translate(0,-50%);font-size:11px;color:var(--fr)">\(\dfrac{I_1}2\)</span><span class="lab" style="left:260px;top:10px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(I_2\)</span><span class="lab" style="left:85px;top:182px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">(a) 並列</span><span class="lab" style="left:258px;top:182px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">(b) 直列</span><span class="lab" style="left:48px;top:108px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(r\)</span><span class="lab" style="left:98px;top:108px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(r\)</span><span class="lab" style="left:48px;top:74px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(E\)</span><span class="lab" style="left:98px;top:74px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(E\)</span><span class="lab" style="left:228px;top:72px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(r\)</span><span class="lab" style="left:228px;top:140px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(r\)</span><span class="lab" style="left:228px;top:40px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(E\)</span><span class="lab" style="left:228px;top:108px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(E\)</span><span class="lab" style="left:160px;top:95px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(R_0\)</span><span class="lab" style="left:310px;top:95px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(R_0\)</span></div><figcaption>2 つのつなぎ方。\(R_0=0.5\ \Omega\) は電球の抵抗</figcaption></figure>
+<p>電球の抵抗を \(R_0=0.5\,\Omega\) とし、電球を流れる電流を、(a) で \(I_1\)、(b) で \(I_2\) とする。</p>
+<p><b>(a) 並列</b>：2 個の電池は同じなので、それぞれに \(\dfrac{I_1}{2}\) ずつ流れる。</p>
+<p class="law">キルヒホッフ則（電池 1 個と電球）</p>
+$$E-r\cdot\frac{I_1}{2}-R_0I_1=0$$
+$$\therefore\ I_1=\frac{E}{\frac r2+R_0}\nobreak=\frac{2.0}{1.0}=\cfr{2.0\,\mathrm A}$$
+<p><b>(b) 直列</b>：</p>
+<p class="law">キルヒホッフ則（電池 2 個と電球）</p>
+$$2E-2rI_2-R_0I_2=0$$
+$$\therefore\ I_2=\frac{2E}{2r+R_0}\nobreak=\frac{4.0}{2.5}=\cfr{1.6\,\mathrm A}$$
+<p>電球の抵抗は同じなので、消費電力 \(R_0I^2\) は電流が大きい方が大きい。</p>
+$$R_0I_1^2=2.0\,\mathrm W,\quad R_0I_2^2=1.28\,\mathrm W$$
+<p>したがって、<b>(a) の並列につないだ場合の方が明るい</b>。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>明るさは消費電力で比べます。電球の抵抗が同じなので、電流の大きさを比べれば十分です。</p>
+<p>電池のつなぎ方を変えたときは、キルヒホッフの法則を閉回路ごとに書くと確実です。並列では、同じ 2 個の電池に電流が半分ずつ流れることを使います。</p></div>
+<div class="box"><b>補足</b>
+<b>いつも並列が明るいわけではない</b>
+<p>2 つの電流を比べると、</p>
+$$I_1-I_2=\frac{2E(r-R_0)}{(r+2R_0)(2r+R_0)}$$
+<p>となります。電球の抵抗 \(R_0\) が内部抵抗 \(r\) より小さければ並列、大きければ直列の方が明るくなります。</p>
+<p>理科の実験では「直列の方が明るい」と習います。豆電球の抵抗が内部抵抗よりずっと大きいからです。この問題では電球の抵抗が \(0.5\,\Omega\) と小さいので、逆になります。</p>
+<br><b>(3) とのつながり</b>
+<p>2 個の電池をまとめて 1 個の電池と見ると、並列は「起電力 \(E\)、内部抵抗 \(\dfrac r2=0.5\,\Omega\)」です。電球の抵抗とちょうど等しいので、(3) の結果から、取り出せる最大の電力 \(2.0\,\mathrm W\) が電球で使われています。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>電球の抵抗値を \(1.0\,\Omega\) より大きくすると、直列の方が明るくなります。右下のグラフで、2 本の曲線が \(R_0=r\) の所で交わっています。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);c2.fillText(r.t,cx,yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0));cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0-14,CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared scene control (2002 kit): each page defines QS, SL, init(), adv(dt) ---- */
+const DEG=PI/180;let S=null;
+function setSl(k,v){const a=SL.find(x=>x[0]===k);st[k]=v;const el=$("#s_"+k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?` ${a[3]==="倍"?a[3]:`<span class="u">${mhtml(a[3])}</span>`}`:"")}}
+function restart(){S={t:0,T:0,hold:0,end:0,man:0};init()}
+function onParam(k){const m=S.man;restart();S.man=1;if(typeof onP==="function")onP(k,m)}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(!S.end){S.end=1;S.hold=h}}
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(S.end){S.hold-=dt;if(S.hold<=0){if(PMODE.c()&&!S.man&&!(typeof more==="function"&&more()))nextQ();else if(!(typeof again==="function"&&again())){const m=S.man;restart();S.man=m}}return}if(S.hold>0){S.hold-=dt;return}adv(dt)}
+const lg=(c,B,y,L)=>{const n=cv.narrow;let x=B.x+12;L.forEach(([col,t])=>{const w=mwid(c,t,{s:n?10:12});if(x+w+18>B.x+B.w){x=B.x+12;y+=n?15:18}line(c,[[x,y],[x+12,y]],col,3);txt(c,t,x+16,y,CL.ink,{s:n?10:12,m:1});x+=w+(n?24:32)})};
+const V0=r`\vphantom{\frac{L}{2}}`;
+
+/* お茶女2002 第4問 電池の内部抵抗. a: V-I 測定, b: 電力, c: 並列と直列 */
+const QS=["a","b","c"];
+const st={q:"a",E:2,r:1,R:4,RL:0.5,spd:1};
+const SL=[["R","R","すべり抵抗器の抵抗値","Ω",0.2,20,0.1,1,"a b"],["RL","","電球の抵抗値","Ω",0.1,4,0.05,2,"c"],["E","E","電池の起電力","V",1,3,0.1,1,"b c"],["r","r","電池の内部抵抗","Ω",0.5,2,0.1,1,"b c"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={E:"起電力 E",r:"内部抵抗による電圧降下 rI",V:"端子電圧 V",I:"電流 I",P:"すべり抵抗器の消費電力 P",Q:"内部抵抗の消費電力 rI²",p:"並列のとき",s:"直列のとき"};
+const cv=mkCv($("#cv"),n=>n?[480,850]:[1000,600]);
+const D=[[.05,1.95],[.1,1.9],[.2,1.8],[.4,1.6],[.5,1.5],[.8,1.2]];
+const EE=()=>st.q==="a"?2:st.E,rr=()=>st.q==="a"?1:st.r;
+function init(){S.off=0;S.o2=0;S.k=0;S.k1=0;S.sw=1}
+const RR=()=>{if(S.man)return st.R;if(st.q==="a"){const i=Math.min(5,Math.floor(S.k)),u=S.k-i,I=i>=5?D[5][0]:D[i][0]+(D[i+1][0]-D[i][0])*Math.max(0,(u-.45)/.55);return 2/I-1}const I=.12+(EE()/rr()*.9-.12)*cl(S.k1);return EE()/I-rr()};
+const C=()=>{const R=RR(),E=EE(),r=rr(),I=E/(R+r);return{E,r,R,I,V:R*I,P:R*I*I,Q:r*I*I}};
+function adv(dt){const q=st.q;S.t+=dt;if(q!=="c"){if(!S.man){if(q==="a"){S.k+=dt*.55;if(S.k>=5.6){S.k=5.6;fin(1.6)}}else{S.k1+=dt/8;if(S.k1>=1){S.k1=1;fin(1.6)}}}S.off+=C().I*70*dt;if(S.man&&S.t>12)fin(.1)}else{const p=PC();S.off+=p.Ip*45*dt;S.o2+=p.Is*45*dt;if(S.t>12)fin(.1)}}
+function onP(k,m){if(k==="R"){S.man=1}else if(st.q!=="c"&&!m)S.man=0}
+const PC=(RL=st.RL)=>{const E=st.E,r=st.r,Ip=E/(r/2+RL),Is=2*E/(2*r+RL);return{Ip,Is,Pp:RL*Ip*Ip,Ps:RL*Is*Is}};
+function meter(c,x,y,l,v,k,col){const n=cv.narrow,R=n?18:25;glow(c,k,col);dot(c,x,y,R,CL.bg,CL.ink,2);noglow(c);txt(c,"‹"+l+"›",x,y,CL.ink,{m:1,s:n?14:18,al:"center"})}
+function mM(c,B){const n=cv.narrow,k=C(),q=st.q,xl=B.x+B.w*.2,xm=B.x+B.w*.52,xr=B.x+B.w*.84,y1=B.y+(n?92:150),y2=B.y+(n?296:470),ym=(y1+y2)/2;
+ ttl(c,B,q==="a"?"すべり抵抗器を動かして、電圧と電流を測る":"すべり抵抗器で消費される電力","電流は時計回りに流れる。粒の速さが電流の大きさ");
+ const L=n?120:190,h=n?20:26,y3=ym,u=cl(k.R/(q==="a"&&!S.man?40:20)),u2=Math.pow(u,.5),yt=y3-L/2+L*u2,xq=xr+(n?34:44),pth=[[xl,y2],[xl,y1],[xr,y1],[xr,yt],[xq,yt],[xq,y2],[xl,y2]];line(c,pth,CL.ink,1.6);flowDots(c,pth,S.off,CL.fr,n?26:34);line(c,[[xm,y1],[xm,y2]],CL.ink,1.4);
+ /* battery box */
+ const bx=n?66:86,yT=y1+(n?46:80),yB=y2-(n?28:46);c.setLineDash([5,5]);c.strokeStyle=CL.mute;c.lineWidth=1.4;c.strokeRect(xl-bx/2,yT,bx,yB-yT);c.setLineDash([]);const ye=yT+(yB-yT)*.27,yr=yT+(yB-yT)*.68;rect(c,xl-3,ye-6,6,12,CL.bg);batt(c,xl,ye,true,true,6);resBox(c,xl,yr,n?18:24,n?44:62,"r",CL.ink);txt(c,"E",xl-(n?20:26),ye,CL.frc,{m:1,s:n?14:17,al:"center"});txt(c,"r",xl-(n?18:24),yr,CL.fic,{m:1,s:n?14:17,al:"center"});txt(c,"電池",xl-bx/2-6,yT-10,CL.mute,{s:12});
+ meter(c,(xl+xm)/2,y1,"A",0,"I",CL.fr);txt(c,nf(k.I*1000,0)+" mA",(xl+xm)/2,y1-(n?30:42),CL.fr,{m:1,s:n?14:17,b:1,al:"center"});meter(c,xm,ym,"V",0,"V",CL.acc);txt(c,nf(k.V,2)+" V",xm+(n?26:36),ym,CL.acc,{m:1,s:n?14:17,b:1});
+ /* rheostat */
+ rect(c,xr-h/2,y3-L/2,h,L,CL.bg,CL.ink,2);c.fillStyle=alpha(CL.grav,.35);glow(c,"P",CL.grav);c.fillRect(xr-h/2+1,y3-L/2+1,h-2,L*u2);noglow(c);arrow(c,xq,yt,xr+h/2+1,yt,CL.ink,2.4);
+ txt(c,"R ＝ "+nf(k.R,1)+" Ω",xr-h/2-10,y3-L/2+8,CL.grav,{m:1,s:n?13:16,b:1,al:"right"});txt(c,"すべり抵抗器",xr-h/2-8,y3+L/2+(n?12:18),CL.mute,{s:12,al:"right"})}
+function gVI(c,B){const n=cv.narrow,k=C(),q=st.q;ttl(c,B,"端子電圧 V と電流 I","電圧は V ＝ E − rI の直線になる");const g=gbox(B,n?48:54,36,n?58:62,n?32:36),mx=2.2,my=2.3,G=axes(c,g,[0,mx],[0,my],{xl:"I ‹[A]›",xt:[[.5,"0.5"],[1,"1.0"],[1.5,"1.5"],[2,"2.0"]],yt:[[.5,"0.5"],[1,"1.0"],[1.5,"1.5"],[2,"2.0"]]});txt(c,"V ‹[V]›",g.x+6,g.y-8,CL.ink,{m:1,s:13});const nn=S.man?6:Math.min(6,Math.floor(S.k+.55)+1);D.slice(0,nn).forEach(([i,v])=>{dot(c,G.X(i),G.Y(v),4.5,CL.acc,CL.ink,1)});if(nn>=6){glow(c,"V",CL.acc);line(c,[[G.X(0),G.Y(2)],[G.X(2),G.Y(0)]],CL.acc,W_("V",2));noglow(c);dot(c,G.X(0),G.Y(2),6,null,CL.frc,2.4);txt(c,"切片が E",G.X(0)+14,G.Y(2)-9,CL.frc,{m:1,s:13});txt(c,"傾きの大きさが r",G.X(1.1)+8,G.Y(1.05),CL.fic,{m:1,s:13})}dot(c,G.X(k.I),G.Y(k.V),6,null,CL.fr,2.6)}
+function gBar(c,B){const n=cv.narrow,k=C();ttl(c,B,"起電力の分かれ方","E ＝ rI ＋ V");const x=B.x+(n?90:80),w=B.w-(n?130:120),y=B.y+(n?66:84),h=n?30:36;txt(c,"起電力",x-10,y+h/2,CL.ink,{s:13,al:"right"});bar(c,x,y,w,h,[[k.E,CL.frc,"E"]],k.E);txt(c,"分かれ方",x-10,y+h*2.1,CL.ink,{s:13,al:"right"});bar(c,x,y+h*1.6,w,h,[[k.r*k.I,CL.fic,"r"],[k.V,CL.acc,"V"]],k.E);txt(c,"rI ＝ "+nf(k.r*k.I,2)+" V",x,y+h*3.2,CL.fic,{m:1,s:14,b:1});txt(c,"V ＝ "+nf(k.V,2)+"‹ V›",x+w,y+h*3.2,CL.acc,{m:1,s:14,b:1,al:"right"});txt(c,"電流が大きいほど、電池の外に出る電圧は小さくなる",B.x+B.w/2,y+h*4.3,CL.mute,{s:12,al:"center"})}
+function gP(c,B){const n=cv.narrow,k=C(),Pm=k.E**2/4/k.r,Im=k.E/k.r;ttl(c,B,"消費電力 P と電流 I","上に凸の放物線。真ん中で最大になる");const g=gbox(B,n?52:58,36,n?58:62,n?36:40),G=axes(c,g,[0,Im*1.1],[0,Pm*1.2],{xl:"I",xt:[[Im/2,"E/(2r)"],[Im,"E/r"]],yt:[[Pm,"E²/(4r)"]]});line(c,[[G.X(0),G.Y(Pm)],[G.X(Im/2),G.Y(Pm)],[G.X(Im/2),G.Y(0)]],CL.mute,1.1,[4,4]);glow(c,"P",CL.grav);plot(c,G,i=>i*(k.E-k.r*i),0,Im,CL.grav,W_("P",2.8));noglow(c);dot(c,G.X(k.I),G.Y(k.P),6,CL.grav,CL.ink,1.4)}
+function gQ(c,B){const n=cv.narrow,k=C(),T=k.E**2/k.r;ttl(c,B,"電池が出す電力の分かれ方","EI ＝ rI² ＋ P。P が最大のとき、ちょうど半分ずつ");const x=B.x+(n?30:30),w=B.w-60,y=B.y+(n?70:90),h=n?38:46;bar(c,x,y,w,h,[[k.Q,CL.fic,"Q"],[k.P,CL.grav,"P"]],T);txt(c,"電池の中で熱になる  rI² ＝ "+nf(k.Q,2)+" W",x,y+h+20,CL.fic,{m:1,s:n?13:14,b:1});txt(c,"すべり抵抗器  P ＝ "+nf(k.P,2)+" W",x,y+h+44,CL.grav,{m:1,s:n?13:14,b:1});txt(c,"R ＝ "+nf(k.R,2)+" Ω，r ＝ "+nf(k.r,1)+" Ω",x,y+h+(n?68:72),CL.ink,{m:1,s:n?13:14})}
+/* c */
+function lamp(c,x,y,P,k){const n=cv.narrow,R=n?17:23,b=cl(P/3);if(P>0.01){const G=c.createRadialGradient(x,y,2,x,y,R*(1.6+2.4*b));G.addColorStop(0,`rgba(255,196,40,${.25+.65*b})`);G.addColorStop(1,"rgba(255,196,40,0)");c.fillStyle=G;c.beginPath();c.arc(x,y,R*(1.6+2.4*b),0,7);c.fill()}dot(c,x,y,R,`rgba(255,205,70,${.15+.75*b})`,CL.ink,2);const s=R*.7;line(c,[[x-s,y-s],[x+s,y+s]],CL.ink,1.6);line(c,[[x-s,y+s],[x+s,y-s]],CL.ink,1.6)}
+function cell(c,x,y,h){const n=cv.narrow;rect(c,x-3,y-h*.32-6,6,12,CL.bg);batt(c,x,y-h*.32,true,true,6);resBox(c,x,y+h*.2,n?14:18,h*.5,"r",CL.ink)}
+function mC(c,B){const n=cv.narrow,p=PC();ttl(c,B,p.Pp>p.Ps*1.001?"電球の抵抗値が内部抵抗より小さい：並列が明るい":p.Pp<p.Ps*.999?"電球の抵抗値が内部抵抗より大きい：直列が明るい":"電球の抵抗値と内部抵抗が等しい：同じ明るさ","電球の光の広がりが、消費電力の大きさ");
+ [["(a) 並列",0],["(b) 直列",1]].forEach(([l,s])=>{const x0=B.x+B.w*(s?.5:0),w=B.w/2,xl=x0+w*.26,xl2=x0+w*.5,xr=x0+w*.8,y1=B.y+(n?96:140),y2=B.y+(n?296:480),P=s?p.Ps:p.Pp,I=s?p.Is:p.Ip,o=s?S.o2:S.off;txt(c,l,x0+w*.1,y1-(n?28:44),s?CL.acc:CL.frc,{s:n?15:18,b:1});
+  if(s){const pa=[[xl,y2],[xl,y1],[xr,y1],[xr,y2],[xl,y2]];line(c,pa,CL.ink,1.6);flowDots(c,pa,o,CL.fr,26);const h=(y2-y1)/2;cell(c,xl,y1+h*.5,h*.78);cell(c,xl,y1+h*1.5,h*.78)}
+  else{const pa=[[xl,y2],[xl,y1],[xr,y1],[xr,y2],[xl,y2]];line(c,pa,CL.ink,1.6);line(c,[[xl2,y1],[xl2,y2]],CL.ink,1.6);flowDots(c,[[xl2,y1],[xr,y1],[xr,y2],[xl2,y2]],o,CL.fr,26);flowDots(c,[[xl2,y2],[xl,y2],[xl,y1],[xl2,y1]],o/2,CL.fr,26);flowDots(c,[[xl2,y2],[xl2,y1]],o/2,CL.fr,26);const h=(y2-y1)*.44;cell(c,xl,(y1+y2)/2,h);cell(c,xl2,(y1+y2)/2,h)}
+  lamp(c,xr,(y1+y2)/2,P);[[nf(I,2)+" A",y1+(n?22:32),CL.fr],[nf(P,2)+" W",y2-(n?22:32),CL.grav]].forEach(([l,yy,col])=>{const w=n?54:66;rect(c,xr-w/2,yy-11,w,22,CL.bg);txt(c,l,xr,yy,col,{m:1,s:n?13:16,b:1,al:"center"})})});line(c,[[B.x+B.w/2,B.y+50],[B.x+B.w/2,B.y+B.h-12]],CL.line,1)}
+function gC1(c,B){const n=cv.narrow,p=PC();ttl(c,B,"電球の消費電力");const x=B.x+(n?90:80),w=B.w-(n?170:160),y=B.y+(n?62:78),h=n?36:44,T=Math.max(p.Pp,p.Ps)*1.05;[["並列",p.Pp,CL.frc,"p"],["直列",p.Ps,CL.acc,"s"]].forEach(([l,v,col,k],i)=>{const yy=y+i*(h+(n?20:26));txt(c,l,x-10,yy+h/2,col,{s:15,b:1,al:"right"});bar(c,x,yy,w,h,[[v,col,k]],T);txt(c,nf(v,2)+" W",x+w+8,yy+h/2,col,{m:1,s:14,b:1})})}
+function gC2(c,B){const n=cv.narrow,p=PC(),Pm=st.E**2/2/st.r;ttl(c,B,"電球の抵抗値と消費電力","最大値は同じ。最大になる抵抗値が違う");const g=gbox(B,n?46:54,36,n?58:62,n?34:38),G=axes(c,g,[0,4.2],[0,Pm*1.2],{xl:"抵抗値 ‹[Ω]›",xt:[[1,"1"],[2,"2"],[3,"3"],[4,"4"]]});txt(c,"電力",g.x+6,g.y-8,CL.mute,{s:12});plot(c,G,x=>PC(x).Pp,.001,4.2,CL.frc,W_("p",2.6));plot(c,G,x=>PC(x).Ps,.001,4.2,CL.acc,W_("s",2.6));line(c,[[G.X(st.r),G.Y(0)],[G.X(st.r),G.Y(PC(st.r).Pp)]],CL.mute,1.2,[4,4]);txt(c,"並列",G.X(3.3),G.Y(PC(3.3).Pp)+14,CL.frc,{s:13,b:1,al:"center"});txt(c,"直列",G.X(3.3),G.Y(PC(3.3).Ps)-12,CL.acc,{s:13,b:1,al:"center"});dot(c,G.X(st.RL),G.Y(p.Pp),5.5,CL.frc,CL.ink,1.2);dot(c,G.X(st.RL),G.Y(p.Ps),5.5,CL.acc,CL.ink,1.2)}
+function drawAll(){const c=begin(cv);if(!S)restart();const q=st.q,M=q==="a"?[mM,gVI,gBar]:q==="b"?[mM,gP,gQ]:[mC,gC1,gC2];panels(c,[[[0,0,560,600],[0,0,480,360],M[0]],[[560,0,440,300],[0,360,480,245],M[1]],[[560,300,440,300],[0,605,480,245],M[2]]])}
+function eqs(){const q=st.q;if(q==="c"){const p=PC();return narrowEq({title:"キルヒホッフの法則から求めた、電球を流れる電流",list:[{t:V0+TK("p","frc",r`I_{\text{並列}}`)+r`=\frac{E}{\frac r2+R}`,n:`${NS(nf(p.Ip,2),"frc")} A`},{t:V0+TK("s","acc",r`I_{\text{直列}}`)+r`=\frac{2E}{2r+R}`,n:`${NS(nf(p.Is,2),"acc")} A`}]})}
+ const k=C();if(q==="a")return narrowEq({title:"キルヒホッフの法則（電池と電圧計を通る閉回路）",list:[{t:V0+TK("V","acc",r`V`)+"="+TK("E","frc",r`E`)+"-"+TK("r","fic",r`rI`),n:`${NS(nf(k.V,2),"acc")} ＝ ${NS(nf(k.E,2),"frc")} − ${NS(nf(k.r*k.I,2),"fic")}（V）`}]});
+ return narrowEq({title:"すべり抵抗器で消費される電力",list:[{t:V0+TK("P","grav",r`P`)+r`=I(E-rI)=-r\left(I-\frac{E}{2r}\right)^2+\frac{E^2}{4r}`,n:`${NS(nf(k.P,3),"grav")} W（I ＝ ${nf(k.I,2)} A）`}]})}
+function note(){return st.q==="a"?"問題の測定値（E ＝ 2.0 V、r ＝ 1.0 Ω にあたる）を順にとっていきます。":st.q==="c"?"2 個の電池は、起電力も内部抵抗も同じです。":""}
+function readout(){$("#rnote").textContent="";if(!S)return[];if(st.q==="c"){const p=PC();return[["並列：電流",nf(p.Ip,2)+" A"],["並列：消費電力",nf(p.Pp,2)+" W"],["直列：電流",nf(p.Is,2)+" A"],["直列：消費電力",nf(p.Ps,2)+" W"]]}const k=C();return[["抵抗値 R",nf(k.R,2)+" Ω"],["電流 I",nf(k.I,2)+" A"],["端子電圧 V",nf(k.V,2)+"‹ V›"],["消費電力 P",nf(k.P,2)+" W"]]}
+PMODE.onChange(()=>syncUI());
+initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>
