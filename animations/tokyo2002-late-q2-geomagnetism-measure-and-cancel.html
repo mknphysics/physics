@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>地磁気の測定と打ち消し</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E9%9B%BB%E7%A3%81%E6%B0%97%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>地磁気の測定と打ち消し（東京大学 2002年 後期 第2問）</h1>
+<p class="lead">円電流と方位磁針、回転するコイルで地磁気を測る方法と、4 本の直線電流で地磁気を打ち消す方法を考えます。</p>
+
+<style>#eqlive{min-height:194px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:340px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="円形の電線と方位磁針、回転するコイル、円周上に並んだ直線電流とその磁界の矢印"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">‹I›</button>
+<button class="qb" data-q="b">‹II›</button>
+<button class="qb" data-q="c">‹III›(1)(2)</button>
+<button class="qb" data-q="d">‹III›(3)</button>
+<button class="qb" data-q="e">‹III›(4)</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>地磁気の大きさを測る方法を自分で考え、次に、4 本の直線電流で地磁気を打ち消します。</p>
+<p>I・II のような「方法を提案せよ」という問題では、<b>\(B_0\) を、測れる量だけで表す式</b>が 1 本書ければ答えの骨組みができます。どの物理法則に磁束密度が入っているかを思い出し、そこから装置を決めるのが早道です。</p>
+<p>III は、直線電流がつくる磁界の重ね合わせです。どの電線の磁界も、電線と調べる点を結ぶ線に垂直な向きになります。</p></div>
+<p class="qlead">ある地点の地磁気の磁界の向きは水平面内にあり，正確に南北方向を向いていると仮定する。この地磁気の磁束密度の大きさを測る装置を組み立てたい。</p>
+<p class="qlead">I　まず，電線を円状にして電流を流し，その円の中央にできる磁界を利用して地磁気を測る装置を，表1に示されているような実験器具を適当に使って組み立てる。</p>
+<p class="qlead">表1：永久磁石，すべり(可変)抵抗，交流電源，コンデンサー，スイッチ，ストップウォッチ，鉄の円板，鉄の棒，電圧計，電子線源，電子線検出器，電線，電池，天びん，電流計，はく検電器，ばねはかり，分度器，方位磁針，豆電球，モーター</p>
+
+<details id="d-a"><summary><span class="qn">I (1)</span><span class="qt">円電流の作る磁界を利用して地磁気の磁束密度の大きさを測定する方法を提案せよ。その際，それに必要な実験装置を，電気回路を含めて図に描いて示せ。特に，円状の電線をどの方向に向けて置くのかわかるように説明せよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　円の面を南北を含む鉛直面に置き、中央に水平に置いた方位磁針の振れ角 \(\theta\) を測る。\(B_0=\dfrac{\mu_0I}{2r\tan\theta}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>円電流の磁界の大きさは、電流と半径から計算できます。大きさが分かっている磁界と地磁気を比べるには、2 つの磁界をどんな角度で重ねればよいでしょうか。表1の中で、磁界の「向き」を教えてくれる器具に目をつけるとよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="南北を含む鉛直な面に置いた円形の電線、中央の方位磁針、電池と電流計と可変抵抗とスイッチの回路の図" style="width:360px;height:250px"><svg width="360" height="250" viewBox="0 0 360 250"><polyline points="112,196 115.6,193.3 119.2,190.2 122.7,186.7 126.2,182.8 129.6,178.5 132.8,173.8 136,168.9 139,163.6 141.8,158.1 144.4,152.3 146.9,146.4 149.1,140.4 151.1,134.2 152.9,127.9 154.4,121.6 155.6,115.3 156.6,109.1 157.3,102.9 157.7,96.8 157.9,90.9 157.7,85.2 157.3,79.7 156.6,74.5 155.6,69.6 154.4,65 152.9,60.7 151.1,56.8 149.1,53.4 146.9,50.3 144.4,47.7 141.8,45.5 139,43.9 136,42.7 132.8,42 129.6,41.7 126.2,42 122.7,42.8 119.2,44 115.6,45.8 112,48" style="fill:none;stroke:var(--fr);stroke-width:2.6"/><polyline points="19.5,122 204.5,122" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><polyline points="45.5,167.1 178.5,76.9" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><polygon points="131.3,108.9 137.3,109.2 142.2,110.1 145.9,111.4 148.0,113.3 148.6,115.5 147.5,118.0 144.9,120.6 140.9,123.4 135.6,126.0 129.3,128.5 122.2,130.7 114.7,132.6 107.0,133.9 99.6,134.8 92.7,135.1 86.7,134.8 81.8,133.9 78.1,132.6 76.0,130.7 75.4,128.5 76.5,126.0 79.1,123.4 83.1,120.6 88.4,118.0 94.7,115.5 101.8,113.3 109.3,111.4 117.0,110.1 124.4,109.2" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.4"/><polygon points="144.2,113.6 113.4,123.5 110.6,120.5" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><polygon points="79.8,130.4 113.4,123.5 110.6,120.5" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><polyline points="112,48 108.4,50.7 104.8,53.8 101.3,57.3 97.8,61.2 94.4,65.5 91.2,70.2 88,75.1 85,80.4 82.2,85.9 79.6,91.7 77.1,97.6 74.9,103.6 72.9,109.8 71.1,116.1 69.6,122.4 68.4,128.7 67.4,134.9 66.7,141.1 66.3,147.2 66.1,153.1 66.3,158.8 66.7,164.3 67.4,169.5 68.4,174.4 69.6,179 71.1,183.3 72.9,187.2 74.9,190.6 77.1,193.7 79.6,196.3 82.2,198.5 85,200.1 88,201.3 91.2,202 94.4,202.3 97.8,202 101.3,201.2 104.8,200 108.4,198.2 112,196" style="fill:none;stroke:var(--fr);stroke-width:2.6"/><line x1="74.9" y1="190.6" x2="76" y2="191.9" style="stroke:var(--fr);stroke-width:2.6"/><path d="M80.6,197.2 L71.3,193.4 L78.1,187.5 Z" style="fill:var(--fr)"/><line x1="139" y1="43.9" x2="138.3" y2="43.7" style="stroke:var(--fr);stroke-width:2.6"/><path d="M131.5,41.8 L141.4,39.9 L139,48.5 Z" style="fill:var(--fr)"/><polyline points="152,137 124,126" style="fill:none;stroke:var(--mute);stroke-width:1"/><rect x="104.7" y="188.1" width="14.7" height="13.9" style="fill:var(--bg)"/><polyline points="119.3,190.1 127.3,196 236,196 236,146 264,146" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="104.7,200 104.7,232 338,232 338,146 310,146" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="282,133 282,159" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="292,139 292,153" style="fill:none;stroke:var(--ink);stroke-width:4"/><polyline points="264,146 282,146" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="292,146 310,146" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><circle cx="338" cy="172" r="11" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.5"/><rect x="262" y="225" width="44" height="14" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.5"/><line x1="268" y1="246" x2="297.5" y2="220" style="stroke:var(--ink);stroke-width:1.5"/><path d="M302,216 L298.6,224.3 L293.4,218.3 Z" style="fill:var(--ink)"/><rect x="230" y="162" width="12" height="18" style="fill:var(--bg)"/><circle cx="236" cy="180" r="2.4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="236" cy="162" r="2.4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><polyline points="236,180 247,163" style="fill:none;stroke:var(--ink);stroke-width:1.5"/></svg><span class="lab" style="left:213.5px;top:122px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">東</span><span class="lab" style="left:10.5px;top:122px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">西</span><span class="lab" style="left:186.5px;top:69.9px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">北</span><span class="lab" style="left:36.5px;top:173.1px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">南</span><span class="lab" style="left:287px;top:122px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">電池</span><span class="lab" style="left:338px;top:172px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">A</span><span class="lab" style="left:322px;top:172px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">電流計</span><span class="lab" style="left:284px;top:256px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)"></span><span class="lab" style="left:286px;top:206px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">可変抵抗</span><span class="lab" style="left:226px;top:171px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">スイッチ</span><span class="lab" style="left:112px;top:26px;transform:translate(-50%,-50%);font-size:12px;color:var(--fr)">円状の電線（南北を含む鉛直面）</span><span class="lab" style="left:150px;top:142px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">方位磁針</span></div><figcaption>円の中央に、方位磁針を水平に置く</figcaption></figure>
+<p><b>装置</b>　半径 \(r\) の円状にした電線を、円の面が<b>南北の方向を含む鉛直面</b>になるように置く。円の中央に方位磁針を水平に置く。電線には、電池、可変抵抗、電流計、スイッチを直列につなぐ。</p>
+<p><b>方法</b>　スイッチを開いた状態で、方位磁針が北を指し、円の面と平行であることを確かめる。スイッチを閉じて電流 \(I\) を流し、北からの振れ角 \(\theta\) を分度器で測る。可変抵抗で \(I\) を変えて、くり返し測る。</p>
+<p class="law">円電流が中心につくる磁界</p>
+<p>円の面に垂直で水平な向き（東西方向）に、次の大きさの磁束密度ができる。</p>
+$$B=\mu_0\frac{I}{2r}$$
+<p class="law">磁界の重ね合わせ</p>
+<p>方位磁針は、北向きの \(B_0\) と、東西方向の \(B\) を合わせた磁界の向きを指す。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="北向きの地磁気と東向きの円電流の磁界と、その合成の向きの図" style="width:300px;height:170px"><svg width="300" height="170" viewBox="0 0 300 170"><polyline points="100,142 100,16" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><polyline points="80,142 230,142" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><line x1="100" y1="142" x2="100" y2="49" style="stroke:var(--grav);stroke-width:2.8"/><path d="M100,42 L104.5,51 L95.5,51 Z" style="fill:var(--grav)"/><line x1="100" y1="142" x2="155.5" y2="142" style="stroke:var(--acc);stroke-width:2.8"/><path d="M162.5,142 L153.5,146.5 L153.5,137.5 Z" style="fill:var(--acc)"/><polyline points="100,42 162.5,42 162.5,142" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><line x1="100" y1="142" x2="158.8" y2="47.9" style="stroke:var(--frc);stroke-width:3"/><path d="M162.5,42 L161.5,52 L153.9,47.2 Z" style="fill:var(--frc)"/><path d="M100,106 A36,36 0 0 1 119.1,111.5" style="fill:none;stroke:var(--ink);stroke-width:1.2"/></svg><span class="lab" style="left:100px;top:8px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">北</span><span class="lab" style="left:240px;top:142px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">東</span><span class="lab" style="left:92px;top:86px;transform:translate(-100%,-50%);font-size:13px;color:var(--grav)">\(B_0\)</span><span class="lab" style="left:132px;top:157px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(B\)</span><span class="lab" style="left:113px;top:92px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\theta\)</span><span class="lab" style="left:172px;top:46px;transform:translate(0,-50%);font-size:12px;color:var(--frc)">方位磁針の N 極が向く向き</span></div><figcaption>真上から見た図。地磁気と円電流の磁界は垂直</figcaption></figure>
+$$\tan\theta=\frac{B}{B_0}\qquad\therefore\ B_0=\cgrav{\frac{\mu_0I}{2r\tan\theta}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>電流計で \(I\)、ものさしで \(r\) が測れるので、円電流の磁界の大きさは計算できます。<b>大きさの分かっている磁界</b>を用意し、それと地磁気の比を角度で読み取るのが、この方法の考え方です。</p>
+<p>円の面を南北に向ける理由は、円電流の磁界を地磁気と<b>垂直</b>にするためです。円の面を東西に向けると、円電流の磁界が南北方向になり、地磁気と同じ向きか逆の向きに重なります。すると方位磁針は北か南を向いたままで、角度から大きさを読み取れません。</p>
+<p>方位磁針は水平面内でだけ回ります。円の面を鉛直にするのは、中心の磁界を水平にして、方位磁針の動く面に合わせるためです。</p></div>
+<div class="box"><b>別解</b>
+<p>円の面を<b>東西</b>を含む鉛直面に置き、円電流の磁界が南向きになるように電流を流す方法もある。電流を増やしていくと、磁界が打ち消しあい、さらに増やすと方位磁針の向きが急に逆になる。その境目の電流 \(I\) を読み取る。</p>
+$$B_0=\frac{\mu_0I}{2r}$$
+<p>分度器は要らないが、境目の近くでは磁界が弱く、方位磁針が止まりにくいので、垂直にする方法のほうが測りやすい。</p></div>
+<div class="box"><b>補足</b>
+<b>正確に測るための工夫</b>
+<p>方位磁針の近くに鉄や永久磁石を置くと、磁界が乱れます。電池や可変抵抗、導線は、円から離して置き、行きと帰りの導線をより合わせておきます。</p>
+<p>電流の向きを逆にして、反対側への振れ角も測って平均すると、円の面が南北からずれていた影響を小さくできます。</p>
+<p>横軸を \(I\)、縦軸を \(\tan\theta\) にしてグラフを描くと、原点を通る直線になります。傾きが \(\dfrac{\mu_0}{2rB_0}\) なので、多くの測定からまとめて \(B_0\) を求められます。</p>
+<br><b>45° のあたりで測る</b>
+<p>角度を読む誤差が結果に与える影響は、\(\theta=45^\circ\) のときに最も小さくなります。0° や 90° に近いと、わずかな読み違いで \(\tan\theta\) の割合が大きく変わるからです。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>電流を増やすと、方位磁針が東へ振れていきます。円の半径 \(r\) や地磁気 \(B_0\) を変えて、同じ電流での振れ角の違いを見てください。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-a2"><summary><span class="qn">I (2)</span><span class="qt">その地点での地磁気の磁束密度は約 \(3\times10^{-5}\ \mathrm{N/Am}\) であると予測されている。提案した方法を用いてこの磁束密度の大きさを計測する場合，実験装置として実現可能な電流値および円の半径の組合せの一例を示せ。ただし，空気の透磁率を \(4\pi\times10^{-7}\ \mathrm{N/A^2}\) として，有効数字は1桁でよい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　（例）半径 \(0.1\ \mathrm m\)、電流 \(5\ \mathrm A\)（振れ角が約 45°）</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>測りやすい振れ角を自分で 1 つ決めてみましょう。そうすると、電流と半径の比が決まります。机の上に置ける大きさで、電池と電線で流せる電流になるように選べばよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>振れ角が \(\theta=45^\circ\) になるようにする。\(\tan\theta=1\) なので、(1) の式から次のようになる。</p>
+$$\frac Ir=\frac{2B_0}{\mu_0}=\frac{2\times3\times10^{-5}}{4\pi\times10^{-7}}\fallingdotseq48\ \mathrm{A/m}$$
+<p>半径を \(r=0.1\ \mathrm m\) とすると、電流は次のようになる。</p>
+$$I=48\times0.1=4.8\fallingdotseq5\ \mathrm A$$
+$$\therefore\ \text{半径 }\cfr{0.1\ \mathrm m}\text{、電流 }\cfr{5\ \mathrm A}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>答えは 1 つに決まりません。「実現可能」という条件に合っているかを、自分で確かめて書く問題です。</p>
+<p>\(\dfrac Ir\) が決まるので、半径を大きくすると電流も大きくなります。\(r=1\ \mathrm m\) なら約 50 A で、電池では流せません。\(r=0.01\ \mathrm m\) なら約 0.5 A で済みますが、方位磁針より小さくなり、中心の磁界の式が使えません。</p></div>
+<div class="box"><b>補足</b>
+<b>巻数を増やす</b>
+<p>電線を同じ所に \(N\) 回巻くと、磁界は \(N\) 倍になります。10 回巻きなら、\(r=0.1\ \mathrm m\) で電流は約 0.5 A で済み、電池や電線の発熱も小さくなります。実際の実験では、この形がよく使われます。</p>
+<br><b>単位の確かめ</b>
+<p>\(\dfrac{\mathrm{N/(A\cdot m)}}{\mathrm{N/A^2}}=\mathrm{A/m}\) で、磁界の強さの単位になっています。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>半径と電流のつまみを動かして、45° になる組合せをいろいろ探してみてください。「いまの値」に、45° になる電流を示しています。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-b"><summary><span class="qn">II</span><span class="qt">設問Iとはできるだけ異なる測定原理に基づいて地磁気を測る方法を提案し，その装置図を示し，測定方法を説明せよ。その際，実際に測定する量と磁束密度との関係式を明示せよ。必要ならば表1に無い器具を用いてもよい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　（例）コイルを一定の回転数 \(f\) で回し、生じる交流電圧の実効値 \(V\) を測る。\(B_0=\dfrac{V}{\sqrt2\pi fNS}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>I では、磁界が磁石に力を及ぼすことを使いました。磁束密度が入っている法則は、ほかにもあります。表1の器具から、どの法則を使わせようとしているのかを想像してみるとよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>電磁誘導を利用する。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="地磁気の中でモーターに回されるコイルと、交流電圧計の図" style="width:340px;height:236px"><svg width="340" height="236" viewBox="0 0 340 236"><line x1="34.4" y1="171.4" x2="135" y2="103.3" style="stroke:var(--grav);stroke-width:1.8"/><path d="M140.8,99.4 L135.9,108.1 L130.8,100.7 Z" style="fill:var(--grav)"/><line x1="96.8" y1="171.4" x2="197.4" y2="103.3" style="stroke:var(--grav);stroke-width:1.8"/><path d="M203.2,99.4 L198.3,108.1 L193.2,100.7 Z" style="fill:var(--grav)"/><line x1="159.2" y1="171.4" x2="259.8" y2="103.3" style="stroke:var(--grav);stroke-width:1.8"/><path d="M265.6,99.4 L260.7,108.1 L255.6,100.7 Z" style="fill:var(--grav)"/><polygon points="191.5,140.7 108.5,180 108.5,83.3 191.5,44" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.16"/><polyline points="150,160.4 150,191.6" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="150,63.6 150,41.8" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="191.5,140.7 108.5,180 108.5,83.3 191.5,44 191.5,140.7" style="fill:none;stroke:var(--fr);stroke-width:3.4"/><rect x="118.0" y="191.56" width="64" height="24" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.5"/><ellipse cx="150.0" cy="183.56" rx="9" ry="3.6" style="fill:var(--bg);stroke:var(--fr);stroke-width:2"/><polyline points="159,183.6 282,183.6" style="fill:none;stroke:var(--ink);stroke-width:1.3"/><ellipse cx="150.0" cy="171.56" rx="9" ry="3.6" style="fill:var(--bg);stroke:var(--fr);stroke-width:2"/><polyline points="159,171.6 282,171.6" style="fill:none;stroke:var(--ink);stroke-width:1.3"/><polyline points="282,171.6 282,149.6" style="fill:none;stroke:var(--ink);stroke-width:1.3"/><polyline points="282,183.6 306,183.6 306,127.6 282,127.6" style="fill:none;stroke:var(--ink);stroke-width:1.3"/><circle cx="282" cy="138.6" r="12" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.5"/></svg><span class="lab" style="left:150px;top:203.6px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">モーター</span><span class="lab" style="left:282px;top:138.6px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">V</span><span class="lab" style="left:282px;top:117.6px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">交流電圧計</span><span class="lab" style="left:150px;top:31.8px;transform:translate(-50%,-50%);font-size:12px;color:var(--fr)">コイル（面積 \(S\)、\(N\) 回巻き）</span><span class="lab" style="left:271.6px;top:91.4px;transform:translate(-50%,-50%);font-size:12px;color:var(--grav)">北向きの地磁気 \(B_0\)</span></div><figcaption>コイルを、鉛直な軸の周りに一定の回転数で回す</figcaption></figure>
+<p><b>装置</b>　面積 \(S\)、巻数 \(N\) のコイルを、鉛直な軸の周りに回るようにし、モーターで一定の回転数 \(f\) で回す。コイルの両端を、すべり接点を通して交流電圧計につなぐ。</p>
+<p><b>方法</b>　回転数 \(f\) をストップウォッチなどで測り、電圧の実効値 \(V\) を読み取る。</p>
+<p>コイルの面に垂直な向きが地磁気の向きと一致した時刻を \(t=0\) とすると、コイルを貫く磁束は \(\Phi=B_0S\cos2\pi ft\) である。</p>
+<p class="law">ファラデーの電磁誘導の法則</p>
+$$-N\frac{d\Phi}{dt}=2\pi fNSB_0\sin2\pi ft$$
+<p>電圧の最大値は \(2\pi fNSB_0\) で、実効値はその \(\dfrac1{\sqrt2}\) 倍である。</p>
+$$V=\sqrt2\pi fNSB_0\qquad\therefore\ B_0=\cgrav{\frac{V}{\sqrt2\pi fNS}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>地磁気は時間によって変わらないので、置いたままのコイルには電圧が生じません。コイルのほうを回して、貫く磁束を変化させます。回転軸を鉛直（地磁気に垂直）にするのは、磁束の変化を最も大きくするためです。軸を南北に向けると、貫く磁束がいつも 0 で、測れません。</p>
+<p>「実際に測定する量と磁束密度との関係式」が求められているので、右辺が測定できる量だけになっているかを確かめます。\(V\) は電圧計、\(f\) はストップウォッチ、\(N\) と \(S\) はコイルを作るときに分かります。</p></div>
+<div class="box"><b>別解</b>
+<b>電子線を使う方法</b>
+<p>加速電圧 \(V_0\) で加速した電子を、真空中で地磁気に垂直に打ち出す。電子の質量を \(m\)、電気量の大きさを \(e\) とする。電子は速さ \(v\) のまま半径 \(R\) の円を描く。</p>
+$$\frac12mv^2=eV_0,\qquad m\frac{v^2}{R}=evB_0\qquad\therefore\ B_0=\frac1R\sqrt{\frac{2mV_0}{e}}$$
+<p>検出器で電子の曲がり方を調べて \(R\) を求める。\(V_0=100\ \mathrm V\) なら \(R\fallingdotseq1\ \mathrm m\) で、20 cm 進む間に約 2 cm 曲がるので、十分に測れる。</p>
+<br><b>電流が受ける力を使う方法</b>
+<p>長さ \(l\) の導線を東西に向けて水平に置き、電流 \(I\) を流すと、鉛直方向に \(F=IB_0l\) の力がはたらく。これを天びんで測る。ただし 5 A、10 cm で約 \(1.5\times10^{-5}\ \mathrm N\) と小さく、ふつうの天びんで測るのは難しい。</p></div>
+<div class="box"><b>補足</b>
+<b>電圧の大きさの見積もり</b>
+<p>\(N=1000\)、\(S=1.0\times10^{-2}\ \mathrm{m^2}\)（1 辺 10 cm）、\(f=50\ \mathrm{Hz}\)、\(B_0=3\times10^{-5}\ \mathrm T\) とすると、\(V\fallingdotseq0.07\ \mathrm V\) です。小さい電圧ですが、電圧計で測れます。</p>
+<br><b>鉄を入れれば電圧は大きくなるか</b>
+<p>コイルの中に鉄を入れると、磁束が集まって電圧が大きくなりそうに見えます。しかし、薄い鉄の円板を磁界に垂直に置いても、円板の中の磁束密度は外とほとんど変わりません。磁束密度の、面に垂直な成分は、境目でつながっているからです。</p>
+<p>細長い鉄の棒なら磁束が集まりますが、何倍になるかは棒の形によって決まり、透磁率の比 \(\dfrac{\mu}{\mu_0}\) そのものにはなりません。関係式をはっきり書くには、鉄を入れずに巻数を増やすほうが確実です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>コイルの面が地磁気に平行になり、磁束が 0 になった瞬間に、電圧が最大になります。回転数を 2 倍にすると、電圧計の値も 2 倍になります。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<p class="qlead">次に，地磁気の影響が少ない場所で行いたい実験があるので，直線電流の作る磁界を使って地磁気をほぼ打ち消した実験領域を作りたい。その実験領域は1辺 \(2L\) の正方形とする。</p>
+<p class="qlead">III　図3に示すように，6本の十分に長い直線電線を実験領域の中心点Aを中心とする半径 \(4L\) の円周上で60°間隔に，かつ紙面（水平面）と垂直に配置する。そのうちの4本に電流を流すことによって，実験領域にできるだけ一様な磁界を作って地磁気を打ち消したい。この4本の電線に流す電流の大きさはすべて同じで \(I\) とする。</p>
+
+<details id="d-c"><summary><span class="qn">III (1)</span><span class="qt">どの電線にどちら向きの電流を流せばよいか。紙面の表から裏に向かう電流を⊗，裏から表に向かう電流を⊙，電流を流さない電線を○とし，図示せよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　北東・南東は ⊙、北西・南西は ⊗、北と南は ○</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>地磁気は北を向いています。打ち消すには、どちら向きの磁界が必要でしょうか。1 本の電線が点Aにつくる磁界の向きを調べ、必要な向きの成分をもつ電線を選べばよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>地磁気は北向きなので、点Aに<b>南向き</b>の磁界をつくればよい。</p>
+<p class="law">直線電流がつくる磁界（右ねじの法則）</p>
+<p>電線がつくる磁界は、電線と点Aを結ぶ線に垂直である。北と南の電線は、点Aに東西方向の磁界しかつくれないので、電流を流さない。</p>
+<p>残りの 4 本は、点Aの磁界が南向きの成分をもつように電流の向きを決める。東側の 2 本は ⊙、西側の 2 本は ⊗ である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="6本の電線のうち、北東と南東が裏から表、北西と南西が表から裏の電流であることを示す図" style="width:300px;height:246px"><svg width="300" height="246" viewBox="0 0 300 246"><circle cx="150" cy="123" r="96" style="fill:none;stroke:var(--mute);stroke-width:1.2"/><polyline points="46.8,123 253.2,123" style="fill:none;stroke:var(--mute);stroke-width:0.8"/><polyline points="150,226.2 150,19.8" style="fill:none;stroke:var(--mute);stroke-width:0.8"/><rect x="126" y="99" width="48" height="48" rx="0" style="fill:var(--mute);opacity:0.2"/><polyline points="126,99 174,99 174,147 126,147 126,99" style="fill:none;stroke:var(--mute);stroke-width:1"/><circle cx="233.1" cy="75.0" r="9" style="fill:var(--bg);stroke:var(--fr);stroke-width:1.8"/><circle cx="233.1" cy="75" r="2.88" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="233.1" cy="171.0" r="9" style="fill:var(--bg);stroke:var(--fr);stroke-width:1.8"/><circle cx="233.1" cy="171" r="2.88" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="66.9" cy="171.0" r="9" style="fill:var(--bg);stroke:var(--fr);stroke-width:1.8"/><polyline points="60.9,165.1 72.8,176.9" style="fill:none;stroke:var(--fr);stroke-width:1.8"/><polyline points="60.9,176.9 72.8,165.1" style="fill:none;stroke:var(--fr);stroke-width:1.8"/><circle cx="66.9" cy="75.0" r="9" style="fill:var(--bg);stroke:var(--fr);stroke-width:1.8"/><polyline points="60.9,69.1 72.8,80.9" style="fill:none;stroke:var(--fr);stroke-width:1.8"/><polyline points="60.9,80.9 72.8,69.1" style="fill:none;stroke:var(--fr);stroke-width:1.8"/><circle cx="150.0" cy="27.0" r="9" style="fill:var(--bg);stroke:var(--mute);stroke-width:1.8"/><circle cx="150.0" cy="219.0" r="9" style="fill:var(--bg);stroke:var(--mute);stroke-width:1.8"/><line x1="150" y1="123" x2="150" y2="178.4" style="stroke:var(--frc);stroke-width:3.2"/><path d="M150,185.4 L145.5,176.4 L154.5,176.4 Z" style="fill:var(--frc)"/><line x1="136.8" y1="142.2" x2="136.8" y2="96.4" style="stroke:var(--grav);stroke-width:2.6"/><path d="M136.8,89.4 L141.3,98.4 L132.3,98.4 Z" style="fill:var(--grav)"/></svg><span class="lab" style="left:150px;top:8px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">北</span><span class="lab" style="left:150px;top:239px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">南</span><span class="lab" style="left:260px;top:123px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">東</span><span class="lab" style="left:40px;top:123px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">西</span><span class="lab" style="left:156px;top:168.6px;transform:translate(0,-50%);font-size:12px;color:var(--frc)">電流の磁界</span><span class="lab" style="left:132px;top:89.4px;transform:translate(-100%,-50%);font-size:12px;color:var(--grav)">地磁気</span><span class="lab" style="left:158.4px;top:113.4px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">A</span></div><figcaption>東側の 2 本は ⊙、西側の 2 本は ⊗、北と南は電流を流さない（○）</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>右ねじの法則で、電流の向きにねじが進むとき、ねじを回す向きが磁界の向きです。⊙（手前向き）の電流の周りの磁界は、反時計回りになります。東側に ⊙ があると、その西側にある点Aでは、反時計回りの磁界が下向き（南向き）になります。</p>
+<p>磁界を一様にするには、点Aについて配置が対称であることも大切です。南北についても東西についても対称なので、点Aでは東西方向の成分が打ち消しあい、南向きの成分だけが残ります。</p></div>
+<div class="box"><b>補足</b>
+<b>大きなコイルと見る</b>
+<p>⊙ と ⊗ の電線は、はるか遠くでつながった長いコイルの両側と見ることができます。東側と西側の間を、磁界が南へ通り抜けます。2 組の長方形コイルを南北に並べた形で、一様な磁界をつくるヘルムホルツコイルと同じ考え方です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>4 本の電線の磁界を 1 本ずつ加えていきます。途中では斜めを向きますが、4 本そろうと、ちょうど南を向きます。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-c2"><summary><span class="qn">III (2)</span><span class="qt">設問III(1)で求めた4本の電流が点Aに作る磁界の強さ \(H_{\mathrm A}\) はいくらか。\(I\) と \(L\) を用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(H_{\mathrm A}=\dfrac{\sqrt3I}{4\pi L}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>4 本の電線は、どれも点Aから同じ距離にあります。1 本ずつの磁界の向きを図に描いて、どの成分が残るかを見ればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="点Aでの、電線1本ずつの磁界の向きと合成の図" style="width:300px;height:246px"><svg width="300" height="246" viewBox="0 0 300 246"><circle cx="150" cy="123" r="96" style="fill:none;stroke:var(--mute);stroke-width:1.2"/><polyline points="46.8,123 253.2,123" style="fill:none;stroke:var(--mute);stroke-width:0.8"/><polyline points="150,226.2 150,19.8" style="fill:none;stroke:var(--mute);stroke-width:0.8"/><rect x="126" y="99" width="48" height="48" rx="0" style="fill:var(--mute);opacity:0.2"/><polyline points="126,99 174,99 174,147 126,147 126,99" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="233.1,75 150,123" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="233.1,171 150,123" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="66.9,171 150,123" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="66.9,75 150,123" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><line x1="150" y1="123" x2="171.5" y2="160.2" style="stroke:var(--acc);stroke-width:2.8"/><path d="M175,166.3 L166.6,160.8 L174.4,156.3 Z" style="fill:var(--acc)"/><line x1="150" y1="123" x2="128.5" y2="160.2" style="stroke:var(--acc);stroke-width:2.8"/><path d="M125,166.3 L125.6,156.3 L133.4,160.8 Z" style="fill:var(--acc)"/><line x1="150" y1="123" x2="150" y2="202.6" style="stroke:var(--frc);stroke-width:2.8"/><path d="M150,209.6 L145.5,200.6 L154.5,200.6 Z" style="fill:var(--frc)"/><path d="M150,153 A30,30 0 0 0 165.0,149.0" style="fill:none;stroke:var(--ink);stroke-width:1.1"/><polyline points="157.8,118.5 162.3,126.3 154.5,130.8" style="fill:none;stroke:var(--ink);stroke-width:1"/><circle cx="233.1" cy="75.0" r="9" style="fill:var(--bg);stroke:var(--fr);stroke-width:1.8"/><circle cx="233.1" cy="75" r="2.88" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="233.1" cy="171.0" r="9" style="fill:var(--bg);stroke:var(--fr);stroke-width:1.8"/><circle cx="233.1" cy="171" r="2.88" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="66.9" cy="171.0" r="9" style="fill:var(--bg);stroke:var(--fr);stroke-width:1.8"/><polyline points="60.9,165.1 72.8,176.9" style="fill:none;stroke:var(--fr);stroke-width:1.8"/><polyline points="60.9,176.9 72.8,165.1" style="fill:none;stroke:var(--fr);stroke-width:1.8"/><circle cx="66.9" cy="75.0" r="9" style="fill:var(--bg);stroke:var(--fr);stroke-width:1.8"/><polyline points="60.9,69.1 72.8,80.9" style="fill:none;stroke:var(--fr);stroke-width:1.8"/><polyline points="60.9,80.9 72.8,69.1" style="fill:none;stroke:var(--fr);stroke-width:1.8"/></svg><span class="lab" style="left:196px;top:85.4px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(4L\)</span><span class="lab" style="left:155px;top:185px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">\(30^\circ\)</span><span class="lab" style="left:180px;top:165px;transform:translate(0,-50%);font-size:13px;color:var(--acc)">\(H_1\)</span><span class="lab" style="left:142px;top:205px;transform:translate(-100%,-50%);font-size:12px;color:var(--frc)">合成は南向き</span><span class="lab" style="left:150px;top:112px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">A</span><span class="lab" style="left:247.1px;top:75px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">北東</span><span class="lab" style="left:52.9px;top:75px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">北西</span><span class="lab" style="left:247.1px;top:171px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">南東</span><span class="lab" style="left:52.9px;top:171px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">南西</span></div><figcaption>北東（南西）の電線の磁界は右下へ、北西（南東）の電線の磁界は左下へ</figcaption></figure>
+<p class="law">直線電流がつくる磁界</p>
+<p>どの電線も点Aから \(4L\) の距離にあるので、1 本がつくる磁界の強さはどれも等しい。</p>
+$$H_1=\frac{I}{2\pi\cdot4L}=\frac{I}{8\pi L}$$
+<p class="law">磁界の重ね合わせ</p>
+<p>磁界の向きは、南から東または西へ 30° 傾いている。東西方向の成分は打ち消しあい、南向きの成分が残る。</p>
+$$H_{\mathrm A}=4H_1\cos30^\circ=4\cdot\frac{I}{8\pi L}\cdot\frac{\sqrt3}{2}\qquad\therefore\ H_{\mathrm A}=\cfrc{\frac{\sqrt3I}{4\pi L}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>磁界はベクトルなので、強さをそのまま足すことはできません。1 本ずつの向きを図に描き、成分に分けて足します。対称性から東西方向が消えることが分かっていれば、南向きの成分だけを計算すれば済みます。</p>
+<p>30° は、図3の 60° から決まります。北から 60° の方向にある電線の磁界は、その方向に垂直なので、南から 30° の向きになります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>左の図の赤い矢印が合計の磁界です。右下の棒グラフで、東西方向の成分が最後に 0 へ戻ることを確かめてください。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-d"><summary><span class="qn">III (3)</span><span class="qt">設問III(1)で求めた4本の電流が図3の点Bに作る磁界の強さ \(H_{\mathrm B}\) はいくらか。\(I\) と \(L\) を用いて表せ。また \(H_{\mathrm A}\) と \(H_{\mathrm B}\) の差は \(H_{\mathrm A}\) の何%か。有効数字1桁で求めよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(H_{\mathrm B}=\dfrac{68\sqrt3I}{273\pi L}\)、差は \(0.4\ \%\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>点Bは南北の線の上にあるので、東西方向の成分がどうなるかは、点Aと同じように考えられます。変わるのは、電線までの距離と、磁界の向きです。近い 2 本と遠い 2 本に分けて考えればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="点Bから北東の電線まで√13L、南東の電線まで√21Lの距離を示す図" style="width:350px;height:214px"><svg width="350" height="214" viewBox="0 0 350 214"><polyline points="88,205.6 88,22" style="fill:none;stroke:var(--mute);stroke-width:0.9"/><polyline points="88,124 219.4,124" style="fill:none;stroke:var(--mute);stroke-width:0.9"/><polyline points="88,90 205.8,56" style="fill:none;stroke:var(--acc);stroke-width:1.6"/><polyline points="88,90 205.8,192" style="fill:none;stroke:var(--fic);stroke-width:1.6"/><polyline points="88,56 205.8,56 205.8,192 88,192" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><circle cx="88" cy="124" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="88" cy="90" r="3.4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="205.8" cy="56.0" r="9" style="fill:var(--bg);stroke:var(--fr);stroke-width:1.8"/><circle cx="205.8" cy="56" r="2.88" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="205.8" cy="192.0" r="9" style="fill:var(--bg);stroke:var(--fr);stroke-width:1.8"/><circle cx="205.8" cy="192" r="2.88" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><line x1="38" y1="73" x2="38" y2="60" style="stroke:var(--ink);stroke-width:1.2"/><path d="M38,56 L41,62 L35,62 Z" style="fill:var(--ink)"/><line x1="38" y1="73" x2="38" y2="86" style="stroke:var(--ink);stroke-width:1.2"/><path d="M38,90 L35,84 L41,84 Z" style="fill:var(--ink)"/><line x1="38" y1="107" x2="38" y2="94" style="stroke:var(--ink);stroke-width:1.2"/><path d="M38,90 L41,96 L35,96 Z" style="fill:var(--ink)"/><line x1="38" y1="107" x2="38" y2="120" style="stroke:var(--ink);stroke-width:1.2"/><path d="M38,124 L35,118 L41,118 Z" style="fill:var(--ink)"/><line x1="38" y1="158" x2="38" y2="128" style="stroke:var(--ink);stroke-width:1.2"/><path d="M38,124 L41,130 L35,130 Z" style="fill:var(--ink)"/><line x1="38" y1="158" x2="38" y2="188" style="stroke:var(--ink);stroke-width:1.2"/><path d="M38,192 L35,186 L41,186 Z" style="fill:var(--ink)"/><polyline points="32,56 88,56" style="fill:none;stroke:var(--mute);stroke-width:0.8;stroke-dasharray:2 3"/><polyline points="32,90 88,90" style="fill:none;stroke:var(--mute);stroke-width:0.8;stroke-dasharray:2 3"/><polyline points="32,124 88,124" style="fill:none;stroke:var(--mute);stroke-width:0.8;stroke-dasharray:2 3"/><polyline points="32,192 88,192" style="fill:none;stroke:var(--mute);stroke-width:0.8;stroke-dasharray:2 3"/><line x1="88" y1="90" x2="104.5" y2="147.2" style="stroke:var(--acc);stroke-width:2.6"/><path d="M106.5,154 L99.6,146.6 L108.3,144.1 Z" style="fill:var(--acc)"/><line x1="88" y1="90" x2="58.3" y2="124.3" style="stroke:var(--fic);stroke-width:2.6"/><path d="M53.7,129.6 L56.2,119.8 L63,125.7 Z" style="fill:var(--fic)"/></svg><span class="lab" style="left:79px;top:133px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">A</span><span class="lab" style="left:79px;top:82px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">B</span><span class="lab" style="left:32px;top:107px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(L\)</span><span class="lab" style="left:32px;top:73px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(L\)</span><span class="lab" style="left:32px;top:158px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(2L\)</span><span class="lab" style="left:149.2px;top:45px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(2\sqrt3L\)</span><span class="lab" style="left:164.5px;top:78.1px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">\(\sqrt{13}L\)</span><span class="lab" style="left:159.4px;top:164.8px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">\(\sqrt{21}L\)</span><span class="lab" style="left:219.8px;top:56px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">北東</span><span class="lab" style="left:219.8px;top:192px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">南東</span></div><figcaption>東側の 2 本と点Bの位置関係（西側の 2 本は左右対称）</figcaption></figure>
+<p>点Aを原点とすると、電線の位置は東西に \(2\sqrt3L\)、南北に \(2L\) だけ離れている。点Bから北側の 2 本までの距離を \(d_1\)、南側の 2 本までの距離を \(d_2\) とする。</p>
+$${d_1}^2=(2\sqrt3L)^2+L^2=13L^2$$
+$${d_2}^2=(2\sqrt3L)^2+(3L)^2=21L^2$$
+<p class="law">直線電流がつくる磁界</p>
+<p>電線から距離 \(d\) の点の磁界の強さは \(\dfrac{I}{2\pi d}\) で、その南向きの成分は \(\dfrac{2\sqrt3L}{d}\) 倍である。</p>
+<p class="law">磁界の重ね合わせ</p>
+$$H_{\mathrm B}=2\cdot\frac{I}{2\pi d_1}\cdot\frac{2\sqrt3L}{d_1}\nobreak{}+2\cdot\frac{I}{2\pi d_2}\cdot\frac{2\sqrt3L}{d_2}$$
+$$=\frac{2\sqrt3I}{\pi L}\left(\frac1{13}+\frac1{21}\right)\qquad\therefore\ H_{\mathrm B}=\cfrc{\frac{68\sqrt3I}{273\pi L}}$$
+<p>(2) の \(H_{\mathrm A}\) との比をとる。</p>
+$$\frac{H_{\mathrm B}}{H_{\mathrm A}}=\frac{68}{273}\times4=\frac{272}{273}$$
+$$\therefore\ \frac{H_{\mathrm A}-H_{\mathrm B}}{H_{\mathrm A}}=\frac1{273}\fallingdotseq0.0037\quad(\cfrc{0.4\ \%})$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>磁界は電線と点Bを結ぶ線に垂直です。結ぶ線の東西方向の長さは \(2\sqrt3L\) なので、磁界の南向きの成分の割合は \(\dfrac{2\sqrt3L}{d}\) になります。角度を求める必要はありません。直角三角形の辺の比で書くと、\(d\) が 2 乗になって根号が消えます。</p>
+<p>差が小さいので、途中で小数にすると有効数字が失われます。分数のまま比をとるのが安全です。</p></div>
+<div class="box"><b>補足</b>
+<b>なぜこれほど一様なのか</b>
+<p>点Aから北へ \(yL\) 進むと、北側の 2 本の磁界は増え、南側の 2 本の磁界は減ります。\(\varepsilon=\dfrac y4\) とおいて計算すると、次のようになります。</p>
+$$\frac{H}{H_{\mathrm A}}=\frac{1+\varepsilon^2}{1+\varepsilon^2+\varepsilon^4}\fallingdotseq1-\varepsilon^4$$
+<p>\(\varepsilon^2\) に比例するずれがちょうど消えて、\(\varepsilon^4\) から始まります。点Bでは \(\varepsilon=\dfrac14\) なので、ずれは約 \(\dfrac1{256}\) です。</p>
+<p>これは、電線を 60° 間隔の位置に置いたからです。ほかの角度に置くと、\(\varepsilon^2\) に比例するずれが残り、一様さが悪くなります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右上のグラフは、縦の目盛りを大きく拡大しています。初めはほとんど変わらず、点Bの近くで少しだけ小さくなります。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+<details id="d-e"><summary><span class="qn">III (4)</span><span class="qt">点Aで地磁気を打ち消すのに必要な \(I\) はいくらか。\(L\) は \(0.10\ \mathrm m\)，地磁気の磁束密度は \(3.0\times10^{-5}\ \mathrm{N/Am}\)，空気の透磁率は \(4\pi\times10^{-7}\ \mathrm{N/A^2}\) とし，有効数字2桁で求めよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(17\ \mathrm A\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>「打ち消す」とは、向きが逆で大きさが等しいということです。(2) で求めたのは磁界の強さで、与えられているのは磁束密度であることに気をつければよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p class="law">磁界の重ね合わせ（点Aで 0 になる条件）</p>
+$$\mu_0H_{\mathrm A}=B_0$$
+$$\mu_0\frac{\sqrt3I}{4\pi L}=B_0\qquad\therefore\ I=\frac{4\pi LB_0}{\sqrt3\mu_0}$$
+$$I=\frac{4\pi\times0.10\times3.0\times10^{-5}}{\sqrt3\times4\pi\times10^{-7}}\nobreak=\frac{30}{\sqrt3}=17.3\ \mathrm A$$
+$$\therefore\ I\fallingdotseq\cfr{17\ \mathrm A}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>磁界の強さ \(H\) と磁束密度 \(B\) は、空気中では \(B=\mu_0H\) で結びつきます。単位をそろえてから、大きさが等しいという式を書きます。\(4\pi\) は約分できるので、先に数値を計算しないほうが楽です。</p></div>
+<div class="box"><b>補足</b>
+<b>実験領域に残る磁界</b>
+<p>点Aで完全に打ち消しても、点Bには \(3.0\times10^{-5}\times\dfrac1{273}\fallingdotseq1\times10^{-7}\ \mathrm T\) の磁界が残ります。もとの地磁気の約 0.4 % で、実験領域全体で地磁気をほぼ打ち消せたことになります。</p>
+<p>正方形の角のほうでも、残る磁界は約 1.5 % です。</p>
+<br><b>電流を小さくするには</b>
+<p>17 A は大きな電流です。1 か所に 10 本の電線を束ねれば、1 本あたり 1.7 A で同じ磁界がつくれます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>電流を増やすと、実験領域の矢印（残った磁界）が短くなっていきます。\(I\) が 17 A を超えると、今度は南向きの矢印が現れます。</p></div></div>
+<button class="goto" data-q="e">▶ Play</button>
+</div></details>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);c2.fillText(r.t,cx,yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0));cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0-14,CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared scene control (2002 kit): each page defines QS, SL, init(), adv(dt) ---- */
+const DEG=PI/180;let S=null;
+function setSl(k,v){const a=SL.find(x=>x[0]===k);st[k]=v;const el=$("#s_"+k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?` ${a[3]==="倍"?a[3]:`<span class="u">${mhtml(a[3])}</span>`}`:"")}}
+function restart(){S={t:0,T:0,hold:0,end:0,man:0};init()}
+function onParam(k){const m=S.man;restart();S.man=1;if(typeof onP==="function")onP(k,m)}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(!S.end){S.end=1;S.hold=h}}
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(S.end){S.hold-=dt;if(S.hold<=0){if(PMODE.c()&&!S.man&&!(typeof more==="function"&&more()))nextQ();else if(!(typeof again==="function"&&again())){const m=S.man;restart();S.man=m}}return}if(S.hold>0){S.hold-=dt;return}adv(dt)}
+const lg=(c,B,y,L)=>{const n=cv.narrow;let x=B.x+12;L.forEach(([col,t])=>{const w=mwid(c,t,{s:n?10:12});if(x+w+18>B.x+B.w){x=B.x+12;y+=n?15:18}line(c,[[x,y],[x+12,y]],col,3);txt(c,t,x+16,y,CL.ink,{s:n?10:12,m:1});x+=w+(n?24:32)})};
+const V0=r`\vphantom{\frac{L}{2}}`;
+
+/* 東大2002 後期 第2問 地磁気の測定と打ち消し. a = I, b = II, c = III(1)(2), d = III(3), e = III(4). B in 1e-5 T, I in A, r in cm */
+const QS=["a","b","c","d","e"];
+const st={q:"a",B0:3,I:0,r:10,f:50,N:1000,y:0,J:0,L:0.1,spd:1};
+const SL=[["I","","円電流 I（動かすと自動の動きが止まる）","A",0,10,0.1,1,"a"],["r","","円の半径 r","cm",5,20,1,0,"a"],["f","","コイルの回転数 f","Hz",10,60,1,0,"b"],["N","","コイルの巻数 N","回",200,2000,100,0,"b"],["y","","点 ‹A› からの距離 ÷ L（動かすと自動の動きが止まる）","",0,1,0.01,2,"d"],["J","","電線の電流 I（動かすと自動の動きが止まる）","A",0,35,0.1,1,"e"],["L","","実験領域の 1 辺の半分 L","m",0.05,0.15,0.01,2,"e"],["B0","","地磁気の磁束密度 B₀","×10⁻⁵ T",1,5,0.1,1,"a b e"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={B0:"地磁気 B₀",Bc:"電流がつくる磁界",B:"合わせた磁界",I:"電流 I",r:"半径 r",V:"コイルに生じる電圧",F:"コイルを貫く磁束",H1:"北側の 2 本がつくる磁界",H2:"南側の 2 本がつくる磁界",H:"4 本がつくる磁界の合計",th:"方位磁針の振れ角 θ"};
+const cv=mkCv($("#cv"),n=>n?[480,800]:[1000,580]);
+let XK=0;{const o=()=>{XK=1;setTimeout(()=>XK=0,0)};addEventListener("input",e=>{if(["s_I","s_y","s_J"].includes(e.target.id))o()},true)}
+const Bc=()=>4*PI*1e-7*st.I/(2*st.r*0.01)/1e-5, I45=()=>2*st.r*0.01*st.B0*1e-5/(4*PI*1e-7), J0=()=>4*PI*st.L*st.B0*1e-5/(Math.sqrt(3)*4*PI*1e-7);
+/* wires: unit L, out = +1 */
+const q3=2*Math.sqrt(3),WR=[["北東",q3,2,1],["南東",q3,-2,1],["南西",-q3,-2,-1],["北西",-q3,2,-1]],OFF=[[0,4],[0,-4]];
+const hw=(w,x,y)=>{const dx=x-w[1],dy=y-w[2],d2=dx*dx+dy*dy;return[-dy/d2*w[3]*4,dx/d2*w[3]*4]};/* unit I/(2π·4L) */
+const hs=(x,y)=>WR.reduce((a,w)=>{const h=hw(w,x,y);return[a[0]+h[0],a[1]+h[1]]},[0,0]);
+function init(){const q=st.q;S.k=0;S.u=0;S.ph=0;if(!XK){if(q==="a")setSl("I",0);if(q==="d")setSl("y",0);if(q==="e")setSl("J",0)}}
+const Imax=()=>Math.min(10,I45());
+function adv(dt){const q=st.q;S.t+=dt;if(q==="b"){S.ph+=dt*2*PI*st.f/100;if(S.t>14)fin(0.1);return}
+ if(q==="c"){if(S.T<0.8)return;S.u=Math.min(1,S.u+dt/0.8);if(S.u>=1){if(S.k<3){S.k++;S.u=0;S.hold=PMODE.h(0.7)}else fin(3.5)}return}
+ if(S.man||S.T<0.8)return;
+ if(q==="a"){const m=Imax();setSl("I",Math.min(m,st.I+dt*m/5));if(st.I>=m-1e-6)fin(3)}
+ if(q==="d"){setSl("y",Math.min(1,st.y+dt/5));if(st.y>=1-1e-6)fin(3)}
+ if(q==="e"){const m=Math.min(35,J0());setSl("J",Math.min(m,st.J+dt*m/5));if(st.J>=m-1e-6)fin(3.5)}}
+function sMain(c,B){({a:mA,b:mB,c:mC,d:mC,e:mE})[st.q](c,B,cv.narrow)}
+/* oblique view: e = east, u = north, z = up */
+function proj(cx,cy,s){return(e,u,z)=>[cx+s*(e+0.62*u),cy-s*(z+0.42*u)]}
+function nsew(c,P,L,n){const a=P(-L,0,0),b=P(L,0,0),d=P(0,-L,0),e=P(0,L,0);line(c,[a,b],CL.mute,1,[4,4]);line(c,[d,e],CL.mute,1,[4,4]);[["西",a,-10,0],["東",b,10,0],["南",d,-8,9],["北",e,8,-9]].forEach(([t,p,x,y])=>txt(c,t,p[0]+x,p[1]+y,CL.mute,{s:n?12:14,b:1,al:"center"}))}
+function mA(c,B,n){const s=n?88:150,rr=st.r/20*0.55+0.72,P=proj(B.x+B.w*0.47,B.y+B.h*(n?0.57:0.56),s),b=Bc(),th=Math.atan2(b,st.B0),R=rr;
+ ttl(c,B,S.end?"45° 振れた：円電流の磁界と地磁気が同じ大きさ":st.I<0.05?"電流が 0 のとき、方位磁針は北を向く":"電流を増やすと、方位磁針が東へ振れていく","円の面を南北に向けて鉛直に立て、中央に方位磁針を水平に置く");
+ const pt=a=>P(0,R*Math.cos(a),R*Math.sin(a)),half=(a0,a1)=>{const p=[];for(let i=0;i<=40;i++)p.push(pt(a0+(a1-a0)*i/40));return p};
+ /* far half (north), then compass, then near half */
+ glow(c,"I",CL.fr);line(c,half(-PI/2,PI/2),CL.fr,W_("I",3.4));noglow(c);nsew(c,P,n?1.42:1.5,n);
+ const d=0.4,e1=[],nd=(a,l)=>P(l*Math.sin(a),l*Math.cos(a),0);for(let i=0;i<=40;i++){const a=2*PI*i/40;e1.push(nd(a,d))}c.fillStyle=CL.panel;c.beginPath();e1.forEach(p=>c.lineTo(p[0],p[1]));c.fill();line(c,e1,CL.ink,1.6);
+ const k=0.62/3,ar=(vx,vy,col,key,lb,dx,dy,w)=>{const a=P(0,0,0),b2=P(vx*k,vy*k,0);if(Math.hypot(vx,vy)*k*s<6)return;karrow(c,key,a[0],a[1],b2[0],b2[1],col,w);txt(c,lb,b2[0]+dx,b2[1]+dy,col,{m:1,s:n?14:16,b:1,al:"center"})};
+ const q=[nd(th,d*0.88),nd(th+PI/2,d*0.16),nd(th+PI,d*0.88),nd(th-PI/2,d*0.16)];c.fillStyle=CL.frc;c.beginPath();[q[0],q[1],q[3]].forEach(p=>c.lineTo(p[0],p[1]));c.fill();c.fillStyle=CL.mute;c.beginPath();[q[2],q[1],q[3]].forEach(p=>c.lineTo(p[0],p[1]));c.fill();
+ ar(0,st.B0,CL.grav,"B0","B₀",-14,-6,3);ar(b,0,CL.acc,"Bc","B",10,14,3);ar(b,st.B0,CL.frc,"B","",0,0,3.6);
+ glow(c,"I",CL.fr);line(c,half(PI/2,PI*1.5),CL.fr,W_("I",3.4));noglow(c);
+ if(st.I>0.05){const m=12,o=(S.t*0.03*(1+st.I))%1;for(let i=0;i<m;i++){const p=pt(2*PI*(i+o)/m);dot(c,p[0],p[1],n?3:4,CL.fr,CL.ink,1)}[0.35*PI,1.25*PI].forEach(a=>{const p=pt(a),p2=pt(a+0.16);arrow(c,p[0],p[1],p2[0],p2[1],CL.fr,3.4)})}
+ const p=pt(PI/2);txt(c,"I ＝ "+nf(st.I,1)+" A",p[0],p[1]-(n?18:26),CL.fr,{m:1,s:n?13:16,b:1,al:"right"});const p0=P(0,0,0),pr=pt(PI*0.78);glow(c,"r",CL.ink);line(c,[p0,pr],CL.ink,W_("r",1.2),[4,3]);noglow(c);txt(c,"r",(p0[0]+pr[0])/2-10,(p0[1]+pr[1])/2-6,CL.ink,{m:1,s:15});
+ lg(c,B,B.y+B.h-(n?12:18),[[CL.grav,"地磁気 B₀"],[CL.acc,"円電流の磁界 B"],[CL.frc,"合わせた磁界"]])}
+function mB(c,B,n){const s=n?86:150,P=proj(B.x+B.w*0.47,B.y+B.h*(n?0.53:0.52),s),ph=S.ph,w=0.62,h=0.62;ttl(c,B,"地磁気の中でコイルを一定の速さで回す","鉛直な軸の周りに回転。実際の 100 分の 1 の速さで見せています");
+ const ga=(e,z)=>{const a=P(e,-1.15,z),b=P(e,1.15,z);glow(c,"B0",CL.grav);arrow(c,a[0],a[1],b[0],b[1],alpha(CL.grav,HL("B0")?1:0.55),W_("B0",2));noglow(c)};[-0.75,0,0.75].forEach(e=>ga(e,-0.35));nsew(c,P,n?1.5:1.5,n);
+ const cr=(u,z)=>P(u*w*Math.cos(ph),-u*w*Math.sin(ph),z*h),Q=[cr(-1,-1),cr(1,-1),cr(1,1),cr(-1,1)];const nrm=[Math.sin(ph),Math.cos(ph)],fl=nrm[1];c.fillStyle=alpha(CL.acc,HL("F")?0.6:0.12+0.3*Math.abs(fl));c.beginPath();Q.forEach(p=>c.lineTo(p[0],p[1]));c.fill();line(c,[...Q,Q[0]],CL.fr,n?3.4:4.6);
+ const a0=P(0,0,-1.25),a1=P(0,0,-h),a2=P(0,0,h),a3=P(0,0,0.95);line(c,[a0,a1],CL.ink,2.4);line(c,[a2,a3],CL.ink,2.4);const bw=n?22:34;rect(c,a0[0]-bw,a0[1]-(n?6:8),2*bw,n?20:28,CL.panel,CL.ink,1.6);txt(c,"モーター",a0[0],a0[1]+(n?4:6),CL.ink,{s:n?10:13,al:"center"});
+ const o=P(0,0,0),nv=P(nrm[0]*0.8,nrm[1]*0.8,0);arrow(c,o[0],o[1],nv[0],nv[1],CL.ink,2.4);txt(c,"面に垂直な向き",nv[0]+(nrm[0]>=0?8:-8),nv[1]-(n?10:13),CL.ink,{s:n?10:12,al:nrm[0]>=0?"left":"right"});
+ const cx=a3[0],cy=a3[1]+(n?4:6),ra=n?20:32,rb=ra*0.42,el=[];for(let i=0;i<=30;i++){const a=PI*(0.08+0.84*i/30);el.push([cx+ra*Math.cos(a),cy+rb*Math.sin(a)])}line(c,el,CL.mute,2.4);{const a=el[28],b=el[30];arrow(c,a[0],a[1],b[0]-2,b[1]-5,CL.mute,2.4)}
+ lg(c,B,B.y+B.h-(n?12:18),[[CL.grav,"地磁気 B₀"],[CL.fr,"コイル"]])}
+function comp(c,X,Y,n){[["北",0,4.75],["南",0,-4.75],["東",4.75,0],["西",-4.75,0]].forEach(([t,x,y])=>txt(c,t,X(x),Y(y),CL.mute,{s:n?13:15,b:1,al:"center"}))}
+function wire(c,x,y,o,col,r=9){dot(c,x,y,r,CL.bg,col,2);if(o>0)dot(c,x,y,r*0.32,col);else if(o<0){const d=r*0.66;line(c,[[x-d,y-d],[x+d,y+d]],col,2);line(c,[[x-d,y+d],[x+d,y-d]],col,2)}}
+function map(c,B,n){const s=(B.h-(n?70:96))/10,cx=B.x+B.w/2,cy=B.y+(n?42:58)+s*5,X=x=>cx+s*x,Y=y=>cy-s*y;return{s,X,Y}}
+function mC(c,B,n){const q=st.q,{s,X,Y}=map(c,B,n),y0=q==="d"?st.y:0,on=q==="d"?4:S.k+(S.T<0.8?0:1),pr=i=>q==="d"?1:i<S.k||S.end?1:i===S.k&&S.T>=0.8?S.u:0;
+ ttl(c,B,q==="d"?(S.end?"点 ‹B› に着いた：磁界は 0.4 % しか変わらない":"点 ‹A› から点 ‹B› へ、磁界を調べながら進む"):S.end?"4 本の磁界を合わせると、ちょうど南を向く":S.T<0.8?"東側と西側の 4 本に電流を流す":WR[S.k][0]+"の電線が点 ‹A› につくる磁界",q==="d"?"北側の 2 本に近づき、南側の 2 本から遠ざかる":"磁界は、電線と点 ‹A› を結ぶ線に垂直");
+ arc(c,X(0),Y(0),4*s,0,2*PI,alpha(CL.mute,0.8),1.2);line(c,[[X(-4.4),Y(0)],[X(4.4),Y(0)]],CL.line,1);line(c,[[X(0),Y(-4.4)],[X(0),Y(4.4)]],CL.line,1);rect(c,X(-1),Y(1),2*s,2*s,alpha(CL.mute,0.16),alpha(CL.mute,0.6),1.2);comp(c,X,Y,n);
+ const U=q==="d"?s*1.05:s*1.05,px=X(0),py=Y(y0),wr=n?7:10;let tx=px,ty=py;
+ WR.forEach((w,i)=>{const act=i<on,u=pr(i),kk=w[2]>0?"H1":"H2",col=w[2]>0?CL.acc:CL.fic;if(act)line(c,[[X(w[1]),Y(w[2])],[px,py]],alpha(col,0.45),1.2,[4,4]);const h=hw(w,0,y0);if(u>0){glow(c,kk,col);arrow(c,px,py,px+h[0]*U*u,py-h[1]*U*u,col,W_(kk,2.8));noglow(c)}});
+ WR.forEach((w,i)=>{wire(c,X(w[1]),Y(w[2]),w[3],CL.fr,wr)});OFF.forEach(o=>wire(c,X(o[0]),Y(o[1]),0,CL.mute,wr));
+ const H=hs(0,y0);if(S.end||q==="d")karrow(c,"H",px,py,px+H[0]*U,py-H[1]*U,CL.frc,4.4);dot(c,px,py,4.5,CL.ink);txt(c,q==="d"?(st.y<0.02?"‹A›":st.y>0.98?"‹B›":"‹P›"):"‹A›",px+(n?12:16),py-(n?9:12),CL.ink,{m:1,s:n?14:17,b:1,al:"center"});if(q==="d"){dot(c,X(0),Y(1),3,CL.bg,CL.ink,1.4);dot(c,X(0),Y(0),3,CL.bg,CL.ink,1.4)}
+ lg(c,B,B.y+B.h-(n?10:14),[[CL.acc,"北側の 2 本"],[CL.fic,"南側の 2 本"],[CL.frc,"合計"]])}
+function mE(c,B,n){const {s,X,Y}=map(c,B,n),S2=s*4.0/1.25,cx=B.x+B.w/2,cy=B.y+(n?186:304),HH=n?116:206,XX=x=>cx+x*HH/1.0,YY=y=>cy-y*HH,g=st.J/J0(),HA=2*Math.sqrt(3);
+ const res=(x,y)=>{const h=hs(x,y);return[h[0]/HA*g,1+h[1]/HA*g]};const a=res(0,0),ra=Math.hypot(a[0],a[1]),mg=ra<0.04?20:1;
+ ttl(c,B,S.end?"点 ‹A› の磁界が 0 になった。まわりにもほとんど残らない":"電流を増やすと、残りの磁界が小さくなっていく",mg>1?"矢印は 20 倍に拡大（残りの磁界が小さいため）":"実験領域を真上から見た図。緑の濃さと矢印が、残っている磁界の大きさ");
+ const N=10,d=2*HH/N;for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x=-1+(i+0.5)*2/N,y=-1+(j+0.5)*2/N,b=res(x,y);c.fillStyle=alpha(CL.grav,Math.min(0.55,0.55*Math.hypot(b[0],b[1])));const xa=Math.round(XX(x)-d/2),ya=Math.round(YY(y)-d/2);c.fillRect(xa,ya,Math.round(XX(x)+d/2)-xa,Math.round(YY(y)+d/2)-ya)}rect(c,XX(-1),YY(1),2*HH,2*HH,null,CL.ink,1.6);
+ const M=7,L=2*HH/M*0.85;for(let i=0;i<M;i++)for(let j=0;j<M;j++){const x=-1+(i+0.5)*2/M,y=-1+(j+0.5)*2/M,b=res(x,y);let vx=b[0]*mg*L,vy=b[1]*mg*L;const l=Math.hypot(vx,vy);if(l>L*1.3){vx*=L*1.3/l;vy*=L*1.3/l}if(l>3)karrow(c,"B",XX(x)-vx/2,YY(y)+vy/2,XX(x)+vx/2,YY(y)-vy/2,CL.frc,2.2);else dot(c,XX(x),YY(y),1.8,CL.frc)}
+ dot(c,XX(0),YY(0),4,CL.ink);txt(c,"‹A›",XX(0)+10,YY(0)-11,CL.ink,{m:1,s:15,b:1});dot(c,XX(0),YY(1),4,CL.ink);txt(c,"‹B›",XX(0)+10,YY(1)+12,CL.ink,{m:1,s:15,b:1});txt(c,"北",cx-20,YY(1)-10,CL.mute,{s:13,b:1,al:"center"});txt(c,"南",cx,YY(-1)+11,CL.mute,{s:13,b:1,al:"center"});if(!n){txt(c,"西",XX(-1)-16,cy,CL.mute,{s:13,b:1,al:"center"});txt(c,"東",XX(1)+16,cy,CL.mute,{s:13,b:1,al:"center"});dim2(c,XX(-1),XX(1),YY(-1)+30,"2L")}}
+function dim2(c,x0,x1,y,t){const m=(x0+x1)/2;arrow(c,m,y,x0,y,CL.ink,1.3);arrow(c,m,y,x1,y,CL.ink,1.3);c.fillStyle=CL.bg;c.fillRect(m-16,y-9,32,18);txt(c,t,m,y,CL.ink,{m:1,s:15,al:"center"})}
+/* side */
+function gTop(c,B){const q=st.q,n=cv.narrow;
+ if(q==="a"){const b=Bc(),th=Math.atan2(b,st.B0),m=Math.max(6.2,b*1.12),h=B.h-(n?74:92),k=Math.min(h/5.2,(B.w*0.62)/m),x0=B.x+B.w*(n?0.3:0.26),y0=B.y+B.h-(n?20:26);ttl(c,B,"真上から見た磁界（単位 10⁻⁵ T）","上が北、右が東");line(c,[[x0,y0+8],[x0,y0-5.2*k]],CL.line,1.2);line(c,[[x0-20,y0],[x0+m*k,y0]],CL.line,1.2);txt(c,"北",x0,y0-5.2*k-8,CL.mute,{s:12,b:1,al:"center"});txt(c,"東",x0+m*k+10,y0,CL.mute,{s:12,b:1,al:"center"});
+  karrow(c,"B0",x0,y0,x0,y0-st.B0*k,CL.grav,3.4);txt(c,"B₀ ＝ "+nf(st.B0,1),x0-8,y0-st.B0*k/2,CL.grav,{m:1,s:14,b:1,al:"right"});if(b*k>6){line(c,[[x0,y0-st.B0*k],[x0+b*k,y0-st.B0*k]],alpha(CL.acc,0.6),1.4,[4,3]);line(c,[[x0+b*k,y0],[x0+b*k,y0-st.B0*k]],alpha(CL.grav,0.6),1.4,[4,3]);karrow(c,"Bc",x0,y0,x0+b*k,y0,CL.acc,3.4);txt(c,"B ＝ "+nf(b,2),x0+b*k/2+14,y0+(n?11:14),CL.acc,{m:1,s:14,b:1,al:"center"});karrow(c,"B",x0,y0,x0+b*k,y0-st.B0*k,CL.frc,4);glow(c,"th",CL.ink);arc(c,x0,y0,24,-PI/2,-PI/2+th,CL.ink,W_("th",1.6));noglow(c);txt(c,"θ",x0+34*Math.sin(th/2),y0-34*Math.cos(th/2),CL.ink,{m:1,s:15,al:"center"})}return}
+ if(q==="b"){ttl(c,B,"コイルを貫く磁束と、生じる電圧","電圧は磁束の変化の速さなので、磁束が 0 のとき最大");const g=gbox(B,n?34:40,24,n?68:76,n?20:24),T=2*PI*2.2,p0=S.ph<T*0.8?0:S.ph-T*0.8,G=axes(c,g,[p0,p0+T],[-1.15,1.15],{y0:0});lg(c,B,B.y+(n?50:56),[[CL.acc,"磁束 Φ"],[CL.frc,"電圧 V"]]);txt(c,"時間",g.x+g.w,G.Y(0)+12,CL.mute,{s:11,al:"right"});const a=[],b=[];for(let i=0;i<=160;i++){const x=p0+(S.ph-p0)*i/160;a.push([G.X(x),G.Y(Math.cos(x))]);b.push([G.X(x),G.Y(Math.sin(x)*Math.min(1,st.f/60)*Math.min(1,0.4+0.6*st.N/2000))])}glow(c,"F",CL.acc);line(c,a,CL.acc,W_("F",2.2));noglow(c);glow(c,"V",CL.frc);line(c,b,CL.frc,W_("V",2.8));noglow(c);dot(c,...a[160],4.5,CL.acc,CL.ink,1);dot(c,...b[160],5,CL.frc,CL.ink,1);return}
+ if(q==="c"){ttl(c,B,"点 ‹A› での磁界を、つなげて足し合わせる","東西の成分は打ち消しあい、南向きの成分だけが残る");const k=(B.h-(n?66:84))/3.7,x0=B.x+B.w*0.44;let x=x0,y=B.y+(n?48:60);const y00=y;WR.forEach((w,i)=>{const u=i<S.k||S.end?1:i===S.k&&S.T>=0.8?S.u:0;if(!u)return;const h=hw(w,0,0),col=w[2]>0?CL.acc:CL.fic,kk=w[2]>0?"H1":"H2",x2=x+h[0]*k*u,y2=y-h[1]*k*u;karrow(c,kk,x,y,x2,y2,col,3.2);txt(c,w[0],(x+x2)/2+(h[0]>0?12:12),(y+y2)/2-2,col,{s:n?11:12});x=x2;y=y2});if(S.end){karrow(c,"H",x0-26,y00,x0-26,y00+hs(0,0)[1]*-k,CL.frc,4.4);txt(c,"H_‹A›",x0-34,(y00+y)/2,CL.frc,{m:1,s:16,b:1,al:"right"})}return}
+ if(q==="d"){ttl(c,B,"磁界の強さ（‹H›_‹A› を 1 とする）".replace("‹H›","H"),"縦の目盛りを大きく拡大しています");const HA=2*Math.sqrt(3),f=y=>-hs(0,y)[1]/HA,g=gbox(B,n?56:66,30,n?56:62,n?26:30),G=axes(c,g,[0,1],[0.994,1.002],{xt:[[0,"‹A›"],[1,"‹B›"]],yt:[[1,"1"],[272/273,"0.996"]]});line(c,[[g.x,G.Y(1)],[g.x+g.w,G.Y(1)]],CL.mute,1.2,[4,4]);plot(c,G,f,0,1,alpha(CL.frc,0.35),2);glow(c,"H",CL.frc);plot(c,G,f,0,Math.max(0.005,st.y),CL.frc,W_("H",3));noglow(c);dot(c,G.X(st.y),G.Y(f(st.y)),5.5,CL.frc,CL.ink,1.2);return}
+ ttl(c,B,"点 ‹A› に残る磁界と電流 I","0 になる電流が、求める I");const j=J0(),xm=Math.min(35,j*1.9),g=gbox(B,n?44:52,30,n?56:62,n?26:32),G=axes(c,g,[0,xm],[0,st.B0*1.15],{xl:"I [A]",xt:[[j,nf(j,1)]].filter(a=>a[0]<=xm),yt:[[st.B0,"B₀"]]});plot(c,G,x=>st.B0*Math.abs(1-x/j),0,xm,CL.frc,2.6);dot(c,G.X(Math.min(xm,st.J)),G.Y(st.B0*Math.abs(1-Math.min(xm,st.J)/j)),5.5,CL.frc,CL.ink,1.2)}
+function gBot(c,B){const q=st.q,n=cv.narrow;
+ if(q==="a"){ttl(c,B,"電流 I と ‹tan›θ の関係","直線の傾きから B₀ が求められる");const i4=I45(),xm=10,ym=Math.max(1.3,Math.min(3,xm/i4*1.05)),g=gbox(B,n?40:48,34,n?56:62,n?26:32),G=axes(c,g,[0,xm],[0,ym],{xl:"I [A]",xt:[[5,"5"],[10,"10"]],yt:[[1,"1"]]});txt(c,"‹tan›θ",g.x+8,g.y-2,CL.ink,{m:1,s:13});clipG(c,g,()=>plot(c,G,x=>x/i4,0,xm,alpha(CL.acc,0.45),2));if(1<=ym&&i4<=xm){line(c,[[G.X(0),G.Y(1)],[G.X(i4),G.Y(1)],[G.X(i4),G.Y(0)]],CL.mute,1.1,[3,3])}clipG(c,g,()=>{plot(c,G,x=>x/i4,0,Math.max(0.01,st.I),CL.acc,3);dot(c,G.X(st.I),G.Y(st.I/i4),5.5,CL.frc,CL.ink,1.2)});return}
+ if(q==="b"){ttl(c,B,"電圧計の値（実効値）と回転数 f","傾きが NS と B₀ に比例する");const v=f=>Math.SQRT2*PI*f*st.N*0.01*st.B0*1e-5*1000,vm=Math.max(20,v(60)*1.1),g=gbox(B,n?48:56,34,n?56:62,n?26:32),G=axes(c,g,[0,62],[0,vm],{xl:"f [Hz]",xt:[[20,"20"],[40,"40"],[60,"60"]].slice(0,2),yt:[[v(st.f),nf(v(st.f),0)]]});txt(c,"[mV]",g.x+8,g.y-2,CL.ink,{m:1,s:12});plot(c,G,v,0,60,CL.frc,2.6);line(c,[[G.X(0),G.Y(v(st.f))],[G.X(st.f),G.Y(v(st.f))],[G.X(st.f),G.Y(0)]],CL.mute,1.1,[3,3]);dot(c,G.X(st.f),G.Y(v(st.f)),5.5,CL.frc,CL.ink,1.2);return}
+ if(q==="c"){ttl(c,B,"成分の合計（1 本分の磁界の強さを 1 とする）","東西の成分は 0 に戻る");let hx=0,hy=0;WR.forEach((w,i)=>{const u=i<S.k||S.end?1:i===S.k&&S.T>=0.8?S.u:0,h=hw(w,0,0);hx+=h[0]*u;hy-=h[1]*u});const x0=B.x+(n?78:92),w=B.w-(n?140:156),y=B.y+(n?76:98),d=n?56:72,h=n?24:30;[["南向き",hy,0,CL.frc],["東向き",hx,0.18*w,CL.acc]].forEach(([t,v,z,col],i)=>{const yy=y+i*d,k=w/3.7;txt(c,t,x0-10,yy+h/2,CL.ink,{s:13,b:1,al:"right"});line(c,[[x0+z,yy-8],[x0+z,yy+h+8]],CL.mute,1.3);glow(c,"H",CL.frc);rect(c,x0+z+Math.min(0,v*k),yy,Math.abs(v)*k,h,alpha(col,0.7));noglow(c);txt(c,nf(v,2),B.x+B.w-14,yy+h/2,CL.ink,{m:1,s:14,al:"right"})});return}
+ if(q==="d"){ttl(c,B,"北側の 2 本と南側の 2 本の、南向きの磁界","片方が増えた分を、もう片方の減少が打ち消す");const HA=2*Math.sqrt(3),f1=y=>-(hw(WR[0],0,y)[1]+hw(WR[3],0,y)[1])/HA,f2=y=>-(hw(WR[1],0,y)[1]+hw(WR[2],0,y)[1])/HA,g=gbox(B,n?46:56,30,n?66:76,n?24:28),G=axes(c,g,[0,1],[0,1.15],{xt:[[0,"‹A›"],[1,"‹B›"]],yt:[[0.5,"0.5"],[1,"1"]]});lg(c,B,B.y+(n?50:56),[[CL.acc,"北側"],[CL.fic,"南側"],[CL.frc,"合計"]]);[[f1,CL.acc,"H1"],[f2,CL.fic,"H2"],[y=>f1(y)+f2(y),CL.frc,"H"]].forEach(([f,col,k])=>{plot(c,G,f,0,1,alpha(col,0.35),1.8);glow(c,k,col);plot(c,G,f,0,Math.max(0.005,st.y),col,W_(k,2.8));noglow(c);dot(c,G.X(st.y),G.Y(f(st.y)),4.5,col,CL.ink,1)});return}
+ ttl(c,B,"南北の線の上に残る磁界（B₀ と比べた大きさ）","点 ‹A› で 0 にすると、点 ‹B› でも 1 % 以下になる");const HA=2*Math.sqrt(3),g0=st.J/J0(),f=y=>st.B0*Math.abs(1+hs(0,y)[1]/HA*g0),v=f(0),z=v<0.05*st.B0,ym=z?st.B0*0.06:st.B0*1.15,g=gbox(B,n?54:64,30,n?56:62,n?24:30),G=axes(c,g,[-1,1],[0,ym],{xt:[[-1,"南の端"],[0,"‹A›"],[1,"‹B›"]],yt:z?[[st.B0*0.01,"1 %"],[st.B0*0.05,"5 %"]]:[[st.B0,"B₀"]]});if(z)line(c,[[g.x,G.Y(st.B0*0.01)],[g.x+g.w,G.Y(st.B0*0.01)]],CL.mute,1.1,[4,4]);plot(c,G,f,-1,1,CL.frc,2.8);dot(c,G.X(0),G.Y(f(0)),5,CL.frc,CL.ink,1.2)}
+function drawAll(){const c=begin(cv);if(!S)restart();panels(c,[[[0,0,580,580],[0,0,480,330],sMain],[[580,0,420,290],[0,330,480,235],gTop],[[580,290,420,290],[0,565,480,235],gBot]])}
+function eqs(){const q=st.q;
+ if(q==="a"){const b=Bc();return narrowEq({title:"方位磁針は、合わせた磁界の向きを向く",list:[{t:V0+TK("th","ink",r`\tan\theta`)+r`=\frac{`+TK("Bc","acc",r`B`)+"}{"+TK("B0","grav",r`B_0`)+r`},\quad `+TK("Bc","acc",r`B`)+r`=\frac{\mu_0`+TK("I","fr",r`I`)+"}{2"+TK("r","ink",r`r`)+"}",n:`‹tan›θ ＝ ${NS(nf(b,2),"acc")} ÷ ${NS(nf(st.B0,1),"grav")} ＝ ${nf(b/st.B0,2)}（θ ＝ ${nf(Math.atan2(b,st.B0)/DEG,0)}°）`}]})}
+ if(q==="b"){const v=Math.SQRT2*PI*st.f*st.N*0.01*st.B0*1e-5;return narrowEq({title:"回転するコイルの電圧（電磁誘導の法則）",list:[{t:V0+TK("V","frc",r`V`)+r`=2\pi fNS`+TK("B0","grav",r`B_0`)+r`\sin2\pi ft,\quad V_{\mathrm e}=\sqrt2\pi fNS`+TK("B0","grav",r`B_0`),n:`電圧の実効値：${NS(nf(v*1000,1)+" mV","frc")}（コイルの面積 S ＝ 0.010 m²）`}]})}
+ if(q==="c")return narrowEq({title:"点 ‹A› での磁界（4 本とも距離は 4L）",list:[{t:V0+TK("H","frc",r`H_{\mathrm A}`)+r`=\frac{I}{2\pi\cdot4L}\cos30^\circ\times4=\frac{\sqrt3I}{4\pi L}`,n:"1 本の磁界の強さはどれも同じで、南から 30° 傾いている"}]});
+ if(q==="d"){const y=st.y;return narrowEq({title:"点 ‹A› から北へ yL 進んだ点での磁界",list:[{t:V0+TK("H","frc",r`H`)+"="+TK("H1","acc",r`\frac{2\sqrt3I}{\pi L\{12+(2-y)^2\}}`)+(cv.narrow?r`\\+`:"+")+TK("H2","fic",r`\frac{2\sqrt3I}{\pi L\{12+(2+y)^2\}}`),n:`H/H_‹A›：${NS(nf(4*2/(12+(2-y)**2),4),"acc")} ＋ ${NS(nf(8/(12+(2+y)**2),4),"fic")} ＝ ${NS(nf(8/(12+(2-y)**2)+8/(12+(2+y)**2),4),"frc")}`}]})}
+ const j=J0();return narrowEq({title:"点 ‹A› で地磁気を打ち消す条件",list:[{t:V0+r`\mu_0H_{\mathrm A}=`+TK("Bc","acc",r`\frac{\sqrt3\mu_0I}{4\pi L}`)+"="+TK("B0","grav",r`B_0`),n:`電流の磁界：${NS(nf(st.B0*st.J/j,2),"acc")}，地磁気：${NS(nf(st.B0,2),"grav")}（単位 10⁻⁵ T）`}]})}
+function note(){const q=st.q;return q==="a"?"方位磁針の大きさは、円の半径に比べて十分小さいとしています。":q==="b"?"コイルは 1 辺 10 cm の正方形（面積 0.010 m²）としています。":q==="c"||q==="d"?"⊙ は紙面の裏から表へ、⊗ は表から裏への電流です。":"L を大きくすると、同じ割合で大きな電流が必要になります。"}
+function readout(){$("#rnote").textContent="";const q=st.q;
+ if(q==="a")return[["円電流の磁束密度 B",nf(Bc(),2)+" ×10⁻⁵ T"],["振れ角 θ",nf(Math.atan2(Bc(),st.B0)/DEG,1)+"°"],["45° になる電流",nf(I45(),1)+" A"],["μ₀I/(2r‹tan›θ)",st.I>0.05?nf(Bc()/(Bc()/st.B0),2)+" ×10⁻⁵ T":"—"]];
+ if(q==="b"){const v=Math.SQRT2*PI*st.f*st.N*0.01*st.B0*1e-5;return[["電圧の最大値",nf(v*Math.SQRT2*1000,1)+" mV"],["電圧の実効値",nf(v*1000,1)+" mV"],["V_‹e›/(√2πfNS)",nf(v/(Math.SQRT2*PI*st.f*st.N*0.01)/1e-5,2)+" ×10⁻⁵ T"]]}
+ if(q==="c")return[["電線と点 ‹A› の距離","4L"],["1 本の磁界の強さ","I/(8πL)"],["H_‹A›","√3I/(4πL) ＝ 0.138 I/L"]];
+ if(q==="d"){const y=st.y,h=8/(12+(2-y)**2)+8/(12+(2+y)**2);return[["点 ‹A› からの距離",nf(y,2)+" L"],["H/H_‹A›",nf(h,4)],["H_‹A› との差",nf((1-h)*100,2)+" %"]]}
+ const j=J0();return[["いまの電流",nf(st.J,1)+" A"],["打ち消す電流 4πLB₀/(√3μ₀)",nf(j,1)+" A"],["点 ‹A› に残る磁界",nf(100*Math.abs(1-st.J/j),1)+" %"],["点 ‹B› に残る磁界",nf(100*Math.abs(1-st.J/j*272/273),1)+" %"]]}
+PMODE.onChange(()=>syncUI());
+initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>

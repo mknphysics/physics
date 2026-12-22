@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>ドップラー効果で調べる海底の地形</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E6%B3%A2%E5%8B%95">← 物理のHPに戻る</a></div>
+<h1>ドップラー効果で調べる海底の地形（東京大学 2002年 後期 第3問）</h1>
+<p class="lead">船や探査用ロボットが受け取る音の振動数の変化から、船の速度と海底の地形を読み取ります。</p>
+
+<style>#eqlive{min-height:194px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:340px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="海面の船、海底、探査用ロボットと音の波面。横に振動数の時間変化とうなりのグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">‹I›(1)</button>
+<button class="qb" data-q="b">‹I›(2)(3)</button>
+<button class="qb" data-q="c">‹II›</button>
+<button class="qb" data-q="d">‹III›(1)</button>
+<button class="qb" data-q="e">‹III›(2)〜(4)</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>船やロボットが受け取る音の振動数から、船の速度と海底の地形を調べます。</p>
+<p>どの設問でも、効いてくるのは<b>音が進む方向の速度成分だけ</b>です。その方向に近づけば高く、遠ざかれば低く、垂直に動いているだけなら元のままの高さに聞こえます。</p>
+<p>I と II は、動く船（ロボット）が音を出し、止まった海底ではね返った音を自分で受けるので、ドップラー効果が 2 回起こります。III は、ロボットが出した音を止まった船が受けるので、1 回だけです。</p></div>
+<p class="qlead">ある地点付近の海底の地形を調べるため，船でその地点まで向かい，船から海底に探査用ロボットを沈める。海中の音速 \(c\) は一定であるとして，以下の設問に答えよ。</p>
+<p class="qlead">I　船が探査地点に向けて海面上を航行しているとき，図4に示すように鉛直下向きから船の前方および後方に角度 \(\theta\) 傾けた方向へ，細いビーム状の音波（発信音1，発信音2）を発信する。そのとき，海底で乱反射されて船に戻ってきた音（反射音1，反射音2）の振動数を計測して，船の速度を見積もることにする。船の速さは海中の音速に比べて十分小さく，反射音を受信する角度は発信した方向と同じ \(\theta\) であると仮定する。</p>
+
+<details id="d-a"><summary><span class="qn">I (1)</span><span class="qt">海面が穏やかで波の影響が無視できる場合には，船は水平方向の速度成分 \(u\)（船の進む向きを正とする）のみを持つとしてよい。この場合には，反射音1のみを用いて，船の速度 \(u\) を決定することができる。発信音1の振動数を \(f_0\)，船の受信する反射音1の振動数を \(f_1\) とする。\(u\) を \(f_0\)，\(f_1\)，\(c\)，\(\theta\) を用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(u=\dfrac{f_1-f_0}{f_1+f_0}\cdot\dfrac{c}{\sin\theta}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>音は斜めに進みますが、船は水平に動いています。ドップラー効果に関係するのは、船の速度のうちどの向きの成分でしょうか。音が船を出てから戻ってくるまでに、「だれが音を出し、だれが受けるか」を 2 段階に分けて考えるとよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="船の前方と後方に角度θで発信した音と、海底からの反射音の図" style="width:350px;height:236px"><svg width="350" height="236" viewBox="0 0 350 236"><rect x="8" y="62" width="334" height="152" rx="0" style="fill:var(--acc);opacity:0.08"/><polyline points="8,62 342,62" style="fill:none;stroke:var(--acc);stroke-width:1.6"/><rect x="8" y="214" width="334" height="10" rx="0" style="fill:var(--mute);opacity:0.4"/><polyline points="8,214 342,214" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="175,62 175,214" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><line x1="193.1" y1="79.3" x2="261.3" y2="197.5" style="stroke:var(--acc);stroke-width:2.4"/><path d="M264.8,203.6 L256.4,198 L264.2,193.5 Z" style="fill:var(--acc)"/><line x1="252.7" y1="210.6" x2="190.4" y2="102.7" style="stroke:var(--frc);stroke-width:2.4"/><path d="M186.9,96.7 L195.3,102.2 L187.5,106.7 Z" style="fill:var(--frc)"/><line x1="156.9" y1="79.3" x2="88.7" y2="197.5" style="stroke:var(--acc);stroke-width:2.4"/><path d="M85.2,203.6 L85.8,193.5 L93.6,198 Z" style="fill:var(--acc)"/><line x1="97.3" y1="210.6" x2="159.6" y2="102.7" style="stroke:var(--fic);stroke-width:2.4"/><path d="M163.1,96.7 L162.5,106.7 L154.7,102.2 Z" style="fill:var(--fic)"/><polygon points="153,54 201,54 192,69 158,69" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.6"/><polygon points="163,44 181,44 181,54 163,54" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.6"/><line x1="175" y1="30" x2="230" y2="30" style="stroke:var(--grav);stroke-width:2.6"/><path d="M237,30 L228,34.5 L228,25.5 Z" style="fill:var(--grav)"/><line x1="175" y1="62" x2="175" y2="101" style="stroke:var(--fr);stroke-width:2.4"/><path d="M175,108 L170.5,99 L179.5,99 Z" style="fill:var(--fr)"/><path d="M145.0,114.0 A60,60 0 0 0 205.0,114.0" style="fill:none;stroke:var(--ink);stroke-width:1.1"/></svg><span class="lab" style="left:247px;top:30px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(u\)</span><span class="lab" style="left:181px;top:83px;transform:translate(0,-50%);font-size:13px;color:var(--fr)">\(v\)</span><span class="lab" style="left:192px;top:134px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\theta\)</span><span class="lab" style="left:158px;top:134px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\theta\)</span><span class="lab" style="left:251px;top:144px;transform:translate(0,-50%);font-size:12px;color:var(--acc)">発信音 1</span><span class="lab" style="left:99px;top:144px;transform:translate(-100%,-50%);font-size:12px;color:var(--acc)">発信音 2</span><span class="lab" style="left:213px;top:200px;transform:translate(-50%,-50%);font-size:12px;color:var(--frc)">反射音 1</span><span class="lab" style="left:137px;top:200px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">反射音 2</span><span class="lab" style="left:16px;top:52px;transform:translate(0,-50%);font-size:12px;color:var(--acc)">海面</span><span class="lab" style="left:16px;top:203px;transform:translate(0,-50%);font-size:12px;color:var(--mute)">海底</span></div><figcaption>\(u\) は船の進む向き、\(v\) は鉛直下向きを正とする</figcaption></figure>
+<p>船の速度の、発信音1が進む方向の成分は \(u\sin\theta\) である。</p>
+<p class="law">ドップラー効果（動く船が出し、止まった海底が受ける）</p>
+<p>海底が受ける音の振動数を \(f_1{}^{\prime}\) とする。</p>
+$$f_1{}^{\prime}=\frac{c}{c-u\sin\theta}f_0$$
+<p class="law">ドップラー効果（止まった海底が出し、動く船が受ける）</p>
+<p>海底は、受けたのと同じ振動数 \(f_1{}^{\prime}\) の音を出す。船はその音に向かって \(u\sin\theta\) で近づく。</p>
+$$f_1=\frac{c+u\sin\theta}{c}f_1{}^{\prime}=\frac{c+u\sin\theta}{c-u\sin\theta}f_0$$
+<p>分母を払って \(u\) について解く。</p>
+$$f_1(c-u\sin\theta)=f_0(c+u\sin\theta)$$
+$$\therefore\ u=\cfrc{\frac{(f_1-f_0)c}{(f_1+f_0)\sin\theta}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>ドップラー効果の式に入れるのは、<b>音源と観測者を結ぶ方向の速度成分</b>です。結ぶ方向に垂直に動いても、短い時間では距離が変わらず、波面の届く間隔も変わらないからです。角度 \(\theta\) は鉛直から測っているので、水平な速度 \(u\) の成分は \(u\sin\theta\) になります。</p>
+<p>海底は止まっているので、海底に 1 秒間に届いた波の数だけ、1 秒間に波が出ていきます。そのため、海底を「止まった観測者」、次に「止まった音源」と見なして、式を 2 回使います。</p>
+<p>1 回目は音源が動くので分母に、2 回目は観測者が動くので分子に、同じ \(u\sin\theta\) が入ります。どちらも近づく動きなので、\(f_1\gt f_0\) になる符号を選びます。</p></div>
+<div class="box"><b>別解</b>
+<b>海底にうつった船を考える方法</b>
+<p>平らな壁での反射音は、壁の向こう側の、壁について対称な位置から出た音と同じように聞こえる。ビームの方向で考えると、音源（うつった船）も観測者（本物の船）も、たがいに \(u\sin\theta\) で近づく。</p>
+$$f_1=\frac{c+u\sin\theta}{c-u\sin\theta}f_0$$
+<p>式を 1 回使うだけで、同じ結果になる。</p></div>
+<div class="box"><b>補足</b>
+<b>船が遅いときの近似</b>
+<p>\(u\) が \(c\) に比べて十分小さいとき、\(f_1-f_0\fallingdotseq\dfrac{2u\sin\theta}{c}f_0\) となり、振動数のずれは船の速さに比例します。係数の 2 は、行きと帰りで 2 回ずれることを表しています。</p>
+<p>たとえば \(u=5\ \mathrm{m/s}\)、\(\theta=30^\circ\)、\(c=1500\ \mathrm{m/s}\) なら、ずれは \(f_0\) の約 0.3 % です。</p>
+<br><b>θ = 0 では測れない</b>
+<p>真下に音を出すと \(\sin\theta=0\) になり、\(f_1=f_0\) で船の速さは分かりません。ビームを傾けるのは、水平な速度の成分を取り出すためです。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右上は、ビームの方向だけを取り出した図です。船が進みながら出すので青い波面の間隔がつまり、さらに赤い波面を迎えにいくので、受け取る波の数が増えます。\(u\) と \(\theta\) を変えて、赤い波の振動数を見てください。船の速さは、実際よりずっと大きくしてあります。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-b"><summary><span class="qn">I (2)</span><span class="qt">波が高い日などは，船は鉛直方向の動きをともなう。この場合には，図4の反射音1と反射音2をあわせて用いることにより，船の速度の水平成分 \(u\) および鉛直成分 \(v\)（下向きを正とする）を決定することができる。船の受信する反射音1の振動数 \(f_1\) および反射音2の振動数 \(f_2\) を \(u\)，\(v\)，\(f_0\)，\(c\)，\(\theta\) を用いて表せ。ただし，発信音2の振動数も \(f_0\) とする。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(f_1=\dfrac{c+u\sin\theta+v\cos\theta}{c-u\sin\theta-v\cos\theta}f_0\)、\(f_2=\dfrac{c-u\sin\theta+v\cos\theta}{c+u\sin\theta-v\cos\theta}f_0\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>(1) の式で、船が海底へ近づく速さにあたる部分だけが変わります。水平の動きと鉛直の動きが、前のビームと後ろのビームのそれぞれで、近づく向きなのか遠ざかる向きなのかを、図をかいて確かめるとよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="水平成分uと鉛直成分vを、前方と後方のビームの方向に射影した図" style="width:350px;height:196px"><svg width="350" height="196" viewBox="0 0 350 196"><polyline points="250,40 250,160" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><polyline points="250,40 319,159.5" style="fill:none;stroke:var(--frc);stroke-width:1.2;stroke-dasharray:5 3"/><polyline points="312,40 265.5,66.8" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:2 2"/><polyline points="250,84 269.1,73" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:2 2"/><line x1="250" y1="40" x2="305" y2="40" style="stroke:var(--grav);stroke-width:2.4"/><path d="M312,40 L303,44.5 L303,35.5 Z" style="fill:var(--grav)"/><line x1="250" y1="40" x2="250" y2="77" style="stroke:var(--fr);stroke-width:2.4"/><path d="M250,84 L245.5,75 L254.5,75 Z" style="fill:var(--fr)"/><line x1="254.3" y1="37.5" x2="266.8" y2="59.2" style="stroke:var(--grav);stroke-width:3.2"/><path d="M269.8,64.3 L262.4,59.4 L269.3,55.4 Z" style="fill:var(--grav)"/><line x1="245.7" y1="42.5" x2="261.7" y2="70.3" style="stroke:var(--fr);stroke-width:3.2"/><path d="M264.7,75.5 L257.3,70.6 L264.2,66.6 Z" style="fill:var(--fr)"/><circle cx="250" cy="40" r="3.5" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><path d="M250,116 A76,76 0 0 0 288.0,105.8" style="fill:none;stroke:var(--ink);stroke-width:1.1"/><polyline points="100,40 100,160" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><polyline points="100,40 31,159.5" style="fill:none;stroke:var(--fic);stroke-width:1.2;stroke-dasharray:5 3"/><polyline points="120,5.4 100,40" style="fill:none;stroke:var(--fic);stroke-width:1.2;stroke-dasharray:5 3"/><polyline points="162,40 115.5,13.2" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:2 2"/><polyline points="100,84 80.9,73" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:2 2"/><line x1="100" y1="40" x2="155" y2="40" style="stroke:var(--grav);stroke-width:2.4"/><path d="M162,40 L153,44.5 L153,35.5 Z" style="fill:var(--grav)"/><line x1="100" y1="40" x2="100" y2="77" style="stroke:var(--fr);stroke-width:2.4"/><path d="M100,84 L95.5,75 L104.5,75 Z" style="fill:var(--fr)"/><line x1="95.7" y1="37.5" x2="108.2" y2="15.8" style="stroke:var(--grav);stroke-width:3.2"/><path d="M111.2,10.7 L110.6,19.6 L103.7,15.6 Z" style="fill:var(--grav)"/><line x1="104.3" y1="42.5" x2="88.3" y2="70.3" style="stroke:var(--fr);stroke-width:3.2"/><path d="M85.3,75.5 L85.8,66.6 L92.7,70.6 Z" style="fill:var(--fr)"/><circle cx="100" cy="40" r="3.5" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><path d="M100,116 A76,76 0 0 1 62.0,105.8" style="fill:none;stroke:var(--ink);stroke-width:1.1"/></svg><span class="lab" style="left:321px;top:40px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(u\)</span><span class="lab" style="left:272px;top:126px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\theta\)</span><span class="lab" style="left:241px;top:88px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(v\)</span><span class="lab" style="left:319px;top:171.5px;transform:translate(-50%,-50%);font-size:12px;color:var(--frc)">ビーム 1</span><span class="lab" style="left:171px;top:40px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(u\)</span><span class="lab" style="left:78px;top:126px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\theta\)</span><span class="lab" style="left:109px;top:88px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(v\)</span><span class="lab" style="left:31px;top:171.5px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">ビーム 2</span><span class="lab" style="left:298px;top:74px;transform:translate(0,-50%);font-size:12px;color:var(--grav)">\(u\sin\theta\)</span><span class="lab" style="left:126px;top:14px;transform:translate(0,-50%);font-size:12px;color:var(--grav)">\(-u\sin\theta\)</span></div><figcaption>太い矢印が、ビームの方向の成分。鉛直の成分はどちらも \(v\cos\theta\)</figcaption></figure>
+<p>船の速度の、音が進む方向の成分を求める。</p>
+$$\begin{aligned}\text{発信音1}&:\ u\sin\theta+v\cos\theta\\\text{発信音2}&:\ -u\sin\theta+v\cos\theta\end{aligned}$$
+<p class="law">ドップラー効果</p>
+<p>(1) の式の \(u\sin\theta\) を、それぞれの成分に置き換える。</p>
+$$f_1=\frac{c+u\sin\theta+v\cos\theta}{c-u\sin\theta-v\cos\theta}f_0$$
+$$f_2=\frac{c-u\sin\theta+v\cos\theta}{c+u\sin\theta-v\cos\theta}f_0$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>船が前へ進むと、前方の海底には近づき、後方の海底からは遠ざかります。そのため \(u\) の項は、反射音1と反射音2で符号が逆になります。船が下がるときは、前後どちらの海底にも同じように近づくので、\(v\) の項は同じ符号です。</p>
+<p>(1) の式は、音の方向の成分が \(u\sin\theta\) であることしか使っていません。成分の値を入れ替えるだけで、もう一度計算しなおす必要はありません。</p></div>
+<div class="box"><b>補足</b>
+<b>答えの確かめ</b>
+<p>\(v=0\) とすると、\(f_1\) は (1) の式に戻り、\(f_1f_2=f_0^2\) になります。</p>
+<p>\(u=0\) とすると、\(f_1=f_2\) になります。前後が対称なので、当然の結果です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右上の棒は、ビームの方向の速度成分の内訳です。\(u\) を動かすと 2 本のビームで逆向きに、\(v\) を動かすと同じ向きに変わります。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-b2"><summary><span class="qn">I (3)</span><span class="qt">設問I(2)の場合に，\(u\) および \(v\) を \(f_0\)，\(f_1\)，\(f_2\)，\(c\)，\(\theta\) を用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(u=\dfrac{f_0(f_1-f_2)c}{(f_1+f_0)(f_2+f_0)\sin\theta}\)、\(v=\dfrac{(f_1f_2-f_0^2)c}{(f_1+f_0)(f_2+f_0)\cos\theta}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>(1) で行った計算は、ここでもそのまま使えます。まず、それぞれのビームの方向の速度成分をひとかたまりとして求めてみましょう。その後で、水平と鉛直に分ければよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>(1) と同じ計算で、音が進む方向の速度成分が、それぞれ次のように求められる。</p>
+$$\begin{aligned}u\sin\theta+v\cos\theta&=\frac{f_1-f_0}{f_1+f_0}c\\-u\sin\theta+v\cos\theta&=\frac{f_2-f_0}{f_2+f_0}c\end{aligned}$$
+<p>2 式の差をとって 2 で割ると、</p>
+$$u\sin\theta=\frac c2\left(\frac{f_1-f_0}{f_1+f_0}-\frac{f_2-f_0}{f_2+f_0}\right)$$
+$$\therefore\ u=\cgrav{\frac{f_0(f_1-f_2)c}{(f_1+f_0)(f_2+f_0)\sin\theta}}$$
+<p>2 式の和をとって 2 で割ると、</p>
+$$v\cos\theta=\frac c2\left(\frac{f_1-f_0}{f_1+f_0}+\frac{f_2-f_0}{f_2+f_0}\right)$$
+$$\therefore\ v=\cfr{\frac{(f_1f_2-f_0^2)c}{(f_1+f_0)(f_2+f_0)\cos\theta}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>\(f_1\) と \(f_2\) の式をそのまま連立させると、分母に \(u\) と \(v\) が残って計算が重くなります。測定で直接分かるのは「ビームの方向の速度成分」なので、これを 1 つの未知数と見ると、\(u\) と \(v\) の 1 次の連立方程式になります。</p>
+<p>通分すると、差のほうの分子は \(2f_0(f_1-f_2)\)、和のほうの分子は \(2(f_1f_2-f_0^2)\) になります。</p></div>
+<div class="box"><b>補足</b>
+<b>答えの確かめ</b>
+<p>\(f_1=f_2\) なら \(u=0\)、\(f_1f_2=f_0^2\) なら \(v=0\) です。後ろのビームの \(f_2\) を \(f_0\) と比べることで、船の上下の動きを取りのぞけます。</p>
+<p>船が遅いときは、\(u\fallingdotseq\dfrac{(f_1-f_2)c}{4f_0\sin\theta}\)、\(v\fallingdotseq\dfrac{(f_1+f_2-2f_0)c}{4f_0\cos\theta}\) と近似できます。</p>
+<br><b>実際の船でも使われている</b>
+<p>船の速さを海底からの反射音で測る装置は、ドップラーログと呼ばれています。前後 2 方向に音を出すのは、この問題と同じく、上下の揺れの影響を打ち消すためです。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>式の下に、2 つの振動数から計算した \(u\) と \(v\) を出しています。つまみで決めた値と一致することを確かめてください。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<p class="qlead">II　海面が穏やかな日に海面上で止まっている船から，深さ \(H\) の海底に向かって探査用ロボットを沈める。ロボットは時刻 \(t=0\) から初速度 0，一定の加速度 \(a\) で降下し，途中で減速装置のスイッチを入れ，それ以降一定の加速度 \(-b\) で減速し，ちょうど速度 0 で海底に着地するものとする。降下中のロボットは，海底に向かって一定の振動数 \(f_{\mathrm A}\) の音を発信し，海底で反射された音を受信する。このときの受信音の振動数の変化について考える。ただし，ロボットの降下速度は音速より十分小さいとし，さらに音を発信してから受信するまでの時間遅れは無視できるものとする。</p>
+
+<details id="d-c"><summary><span class="qn">II (1)</span><span class="qt">ロボットが受信する音の振動数が最大となる時刻 \(t_{\mathrm m}\) とそのときの振動数 \(f_{\mathrm m}\) を求めよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(t_{\mathrm m}=\sqrt{\dfrac{2bH}{a(a+b)}}\)、\(f_{\mathrm m}=\dfrac{c\sqrt{a+b}+\sqrt{2abH}}{c\sqrt{a+b}-\sqrt{2abH}}f_{\mathrm A}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>自分で出した音の反射音を自分で受ける点は、Iの船と同じです。受ける音が最も高いのは、ロボットがどんな動きをしている瞬間でしょうか。「ちょうど速度 0 で海底に着地する」という条件は、速さと時刻のグラフにすると使いやすくなるでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p class="law">ドップラー効果</p>
+<p>ロボットの降下の速さが \(V^{\prime}\) のとき、受ける音の振動数は I(1) と同様に \(\dfrac{c+V^{\prime}}{c-V^{\prime}}f_{\mathrm A}\) である。これは \(V^{\prime}\) が大きいほど大きい。したがって、振動数が最大になるのは、速さが最大になる<b>減速を始める瞬間</b>である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="降下の速さと時刻のグラフ。時刻tmで最大値Vをとる三角形" style="width:330px;height:196px"><svg width="330" height="196" viewBox="0 0 330 196"><polygon points="52,160 192,60 272,160" style="fill:var(--grav);stroke:none;stroke-width:1.5;opacity:0.16"/><line x1="52" y1="160" x2="308" y2="160" style="stroke:var(--ink);stroke-width:1.4"/><path d="M314,160 L306,164 L306,156 Z" style="fill:var(--ink)"/><line x1="52" y1="160" x2="52" y2="28" style="stroke:var(--ink);stroke-width:1.4"/><path d="M52,22 L56,30 L48,30 Z" style="fill:var(--ink)"/><polyline points="52,160 192,60 272,160" style="fill:none;stroke:var(--grav);stroke-width:2.8"/><polyline points="52,60 192,60 192,160" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/></svg><span class="lab" style="left:322px;top:162px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t\)</span><span class="lab" style="left:52px;top:12px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">降下の速さ</span><span class="lab" style="left:44px;top:60px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(V\)</span><span class="lab" style="left:192px;top:174px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_{\mathrm m}\)</span><span class="lab" style="left:272px;top:174px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">着地</span><span class="lab" style="left:44px;top:168px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">0</span><span class="lab" style="left:96px;top:102px;transform:translate(-100%,-50%);font-size:12px;color:var(--grav)">傾き \(a\)</span><span class="lab" style="left:244px;top:98px;transform:translate(0,-50%);font-size:12px;color:var(--grav)">傾き \(-b\)</span><span class="lab" style="left:148px;top:134px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">面積 \(H\)</span></div><figcaption>グラフと横軸の間の面積が、降りた距離 \(H\) になる</figcaption></figure>
+<p>最大の速さを \(V\) とする。加速中に降りる距離と減速中に降りる距離の和が \(H\) である。</p>
+$$\frac{V^2}{2a}+\frac{V^2}{2b}=H\qquad\therefore\ V=\sqrt{\frac{2abH}{a+b}}$$
+<p>\(V=at_{\mathrm m}\) から、</p>
+$$t_{\mathrm m}=\frac Va=\cgrav{\sqrt{\frac{2bH}{a(a+b)}}}$$
+$$f_{\mathrm m}=\frac{c+V}{c-V}f_{\mathrm A}=\cfrc{\frac{c\sqrt{a+b}+\sqrt{2abH}}{c\sqrt{a+b}-\sqrt{2abH}}f_{\mathrm A}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>「時間遅れは無視できる」とあるので、出したときと受けたときのロボットの速さは同じと見なせます。そのため、I(1) の式に、その瞬間の速さを入れるだけで済みます。</p>
+<p>\(\dfrac{c+V^{\prime}}{c-V^{\prime}}\) は、\(V^{\prime}\) が大きくなると分子が増えて分母が減るので、増える一方です。振動数の最大を調べる問題が、速さの最大を調べる問題に変わります。</p>
+<p>等加速度運動の \(v^2-v_0^2=2ax\) を、加速の区間と減速の区間に使っています。どちらの区間も、\(V\) と 0 の間を変化します。</p></div>
+<div class="box"><b>別解</b>
+<b>グラフの面積を使う方法</b>
+<p>加速の時間は \(t_{\mathrm m}\)、減速の時間は \(\dfrac{V}{b}=\dfrac ab t_{\mathrm m}\) である。三角形の面積が \(H\) に等しい。</p>
+$$\frac12\left(t_{\mathrm m}+\frac abt_{\mathrm m}\right)at_{\mathrm m}=H$$
+$$\therefore\ t_{\mathrm m}=\sqrt{\frac{2bH}{a(a+b)}}$$</div>
+<div class="box"><b>補足</b>
+<b>答えの確かめ</b>
+<p>\(b\) がとても大きい（一瞬で止まれる）とき、\(t_{\mathrm m}\) は \(\sqrt{\dfrac{2H}{a}}\) に近づきます。最後まで加速し続けて深さ \(H\) を降りる時間です。</p>
+<p>\(a=b\) のとき、\(t_{\mathrm m}=\sqrt{\dfrac Ha}\) で、ちょうど半分の深さで減速を始めます。</p>
+<p>減速を始める深さは \(\dfrac{b}{a+b}H\) です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>ロボットが海底に近づきながら音を出すので、反射音（赤）の波面の間隔がつまります。\(b\div a\) を大きくすると、減速を始める位置が海底に近づき、\(t_{\mathrm m}\) が遅くなります。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-c2"><summary><span class="qn">II (2)</span><span class="qt">降下中の時刻 \(t\) にロボットが受信する音の振動数 \(f(t)\) を求めよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(0\leqq t\leqq t_{\mathrm m}\)：\(\dfrac{c+at}{c-at}f_{\mathrm A}\)、\(t_{\mathrm m}\leqq t\leqq\dfrac{a+b}{b}t_{\mathrm m}\)：\(\dfrac{c+(a+b)t_{\mathrm m}-bt}{c-(a+b)t_{\mathrm m}+bt}f_{\mathrm A}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>ロボットの加速度は、途中で変わります。受ける音の振動数は、その瞬間の速さだけで決まるので、まず速さを時刻の式で表しましょう。2 つの場合に分け、着地の時刻も忘れずに書くとよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>時刻 \(t\) での降下の速さ \(V^{\prime}\) を求める。</p>
+$$\begin{aligned}0\leqq t\leqq t_{\mathrm m}&:\ V^{\prime}=at\\t_{\mathrm m}\leqq t&:\ V^{\prime}=at_{\mathrm m}-b(t-t_{\mathrm m})\end{aligned}$$
+<p>着地するのは \(V^{\prime}=0\) となる時刻 \(\dfrac{a+b}{b}t_{\mathrm m}\) である。</p>
+<p class="law">ドップラー効果</p>
+<p>\(f(t)=\dfrac{c+V^{\prime}}{c-V^{\prime}}f_{\mathrm A}\) に代入する。</p>
+<p>\(0\leqq t\leqq t_{\mathrm m}\) のとき、</p>
+$$f(t)=\cfrc{\frac{c+at}{c-at}f_{\mathrm A}}$$
+<p>\(t_{\mathrm m}\leqq t\leqq\dfrac{a+b}{b}t_{\mathrm m}\) のとき、</p>
+$$f(t)=\cfrc{\frac{c+(a+b)t_{\mathrm m}-bt}{c-(a+b)t_{\mathrm m}+bt}f_{\mathrm A}}$$
+<p>ただし、\(t_{\mathrm m}\) は (1) で求めた値である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="受信音の振動数が時刻tmで最大になり、着地でfAに戻るグラフ" style="width:330px;height:190px"><svg width="330" height="190" viewBox="0 0 330 190"><line x1="56" y1="156" x2="312" y2="156" style="stroke:var(--ink);stroke-width:1.4"/><path d="M318,156 L310,160 L310,152 Z" style="fill:var(--ink)"/><line x1="56" y1="156" x2="56" y2="26" style="stroke:var(--ink);stroke-width:1.4"/><path d="M56,20 L60,28 L52,28 Z" style="fill:var(--ink)"/><polyline points="56,134 276,134" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="56,44 196,44 196,156" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="276,134 276,156" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="56,134 63,130.6 70,127.1 77,123.5 84,119.8 91,116 98,112.1 105,108.1 112,104 119,99.8 126,95.4 133,91 140,86.4 147,81.6 154,76.7 161,71.7 168,66.5 175,61.1 182,55.6 189,49.9 196,44 200,49.9 204,55.6 208,61.1 212,66.5 216,71.7 220,76.7 224,81.6 228,86.4 232,91 236,95.4 240,99.8 244,104 248,108.1 252,112.1 256,116 260,119.8 264,123.5 268,127.1 272,130.6 276,134" style="fill:none;stroke:var(--frc);stroke-width:2.8"/></svg><span class="lab" style="left:326px;top:158px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t\)</span><span class="lab" style="left:56px;top:10px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(f(t)\)</span><span class="lab" style="left:48px;top:134px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(f_{\mathrm A}\)</span><span class="lab" style="left:48px;top:44px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(f_{\mathrm m}\)</span><span class="lab" style="left:196px;top:170px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_{\mathrm m}\)</span><span class="lab" style="left:276px;top:170px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">着地</span></div><figcaption>受ける音の振動数の変化（変化の大きさは誇張してある）</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>振動数は速さだけの関数なので、場合分けの境目は、加速度が変わる \(t_{\mathrm m}\) です。境目の \(t=t_{\mathrm m}\) では、どちらの式も \(\dfrac{c+at_{\mathrm m}}{c-at_{\mathrm m}}f_{\mathrm A}\) になり、つながっています。</p></div>
+<div class="box"><b>補足</b>
+<b>グラフの形</b>
+<p>\(V^{\prime}\) が \(c\) に比べて十分小さいので、\(f(t)\fallingdotseq\left(1+\dfrac{2V^{\prime}}{c}\right)f_{\mathrm A}\) と近似できます。つまり \(f(t)\) のグラフは、速さのグラフとほとんど同じ形の折れ線になります。</p>
+<p>着地の瞬間は \(V^{\prime}=0\) なので、振動数は \(f_{\mathrm A}\) に戻ります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右の 2 つのグラフは、上が速さ、下が振動数です。同じ時刻に折れ曲がることを確かめてください。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<p class="qlead">III　深さ \(H\) の海底に着地したロボットは，ある方角の海底の地形を探査するため，時刻 \(t=0\) より船の真下からその方角に向かって海底面に沿って速さ \(w\) で移動する。ロボットは，振動数 \(f_{\mathrm A}\) の音を船に向かって発信し，船は海面上に止まっている状態でその音を受信する。受信した音の振動数 \(f_{\mathrm R}\) が，図5のように変化したとする。ただし，\(t_1=\dfrac{\pi}{6}\dfrac Hw\)，\(t_2=t_1+\dfrac12\dfrac Hw\)，\(t_3=t_2+\dfrac{\pi}{4}\dfrac Hw\)，\(t_4=t_3+\dfrac12\dfrac Hw\) とし，ロボットが音を発信してから船が受信するまでの時間遅れは無視できるものとする。</p>
+
+<figure class="fig"><div class="fg" role="img" aria-label="受信した音の振動数fRが、fAとc/(c+w)fAを交互にとるグラフ" style="width:350px;height:206px"><svg width="350" height="206" viewBox="0 0 350 206"><line x1="74" y1="146" x2="330" y2="146" style="stroke:var(--ink);stroke-width:1.4"/><path d="M336,146 L328,150 L328,142 Z" style="fill:var(--ink)"/><line x1="74" y1="146" x2="74" y2="24" style="stroke:var(--ink);stroke-width:1.4"/><path d="M74,18 L78,26 L70,26 Z" style="fill:var(--ink)"/><polyline points="74,88 314.1,88" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/><polyline points="74,46 128.5,46 128.5,88 180.5,88 180.5,46 262.1,46 262.1,88 314.1,88" style="fill:none;stroke:var(--frc);stroke-width:2.6"/><polyline points="128.5,146 128.5,46" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/><polyline points="180.5,146 180.5,46" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/><polyline points="262.1,146 262.1,46" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/><polyline points="314.1,146 314.1,46" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/><line x1="101.2" y1="170" x2="78" y2="170" style="stroke:var(--ink);stroke-width:1.1"/><path d="M74,170 L80,167 L80,173 Z" style="fill:var(--ink)"/><line x1="101.2" y1="170" x2="124.5" y2="170" style="stroke:var(--ink);stroke-width:1.1"/><path d="M128.5,170 L122.5,173 L122.5,167 Z" style="fill:var(--ink)"/><line x1="154.5" y1="170" x2="132.5" y2="170" style="stroke:var(--ink);stroke-width:1.1"/><path d="M128.5,170 L134.5,167 L134.5,173 Z" style="fill:var(--ink)"/><line x1="154.5" y1="170" x2="176.5" y2="170" style="stroke:var(--ink);stroke-width:1.1"/><path d="M180.5,170 L174.5,173 L174.5,167 Z" style="fill:var(--ink)"/><line x1="221.3" y1="170" x2="184.5" y2="170" style="stroke:var(--ink);stroke-width:1.1"/><path d="M180.5,170 L186.5,167 L186.5,173 Z" style="fill:var(--ink)"/><line x1="221.3" y1="170" x2="258.1" y2="170" style="stroke:var(--ink);stroke-width:1.1"/><path d="M262.1,170 L256.1,173 L256.1,167 Z" style="fill:var(--ink)"/><line x1="288.1" y1="170" x2="266.1" y2="170" style="stroke:var(--ink);stroke-width:1.1"/><path d="M262.1,170 L268.1,167 L268.1,173 Z" style="fill:var(--ink)"/><line x1="288.1" y1="170" x2="310.1" y2="170" style="stroke:var(--ink);stroke-width:1.1"/><path d="M314.1,170 L308.1,173 L308.1,167 Z" style="fill:var(--ink)"/></svg><span class="lab" style="left:128.5px;top:159px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_1\)</span><span class="lab" style="left:180.5px;top:159px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_2\)</span><span class="lab" style="left:262.1px;top:159px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_3\)</span><span class="lab" style="left:314.1px;top:159px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_4\)</span><span class="lab" style="left:101.2px;top:189px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\frac{\pi}{6}\frac Hw\)</span><span class="lab" style="left:154.5px;top:189px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\frac12\frac Hw\)</span><span class="lab" style="left:221.3px;top:189px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\frac{\pi}{4}\frac Hw\)</span><span class="lab" style="left:288.1px;top:189px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\frac12\frac Hw\)</span><span class="lab" style="left:344px;top:148px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t\)</span><span class="lab" style="left:74px;top:9px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(f_{\mathrm R}\)</span><span class="lab" style="left:66px;top:46px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(f_{\mathrm A}\)</span><span class="lab" style="left:68px;top:88px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(\dfrac{c}{c+w}f_{\mathrm A}\)</span><span class="lab" style="left:66px;top:154px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">0</span></div><figcaption>図5　船が受ける音の振動数</figcaption></figure>
+<details id="d-d"><summary><span class="qn">III (1)</span><span class="qt">ロボットの進行方向の海底の地形をグラフで示せ。また，ロボットが通過した最高地点の高さを求めよ。ただし，\(t=0\) でのロボットの位置を基準として高さを表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　船を中心とする円弧と、船から遠ざかる直線をつないだ形。最高地点の高さは \(\dfrac14H\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>図5には、2 通りの振動数しか出てきません。それぞれのとき、ロボットは船から見てどの向きに動いているでしょうか。ロボットの速さがいつも同じであることとあわせると、道すじの形が 1 つに決まります。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p class="law">ドップラー効果（動くロボットが出し、止まった船が受ける）</p>
+<p>ロボットの速度の、船から遠ざかる向きの成分を \(w_{\mathrm r}\) とする。</p>
+$$f_{\mathrm R}=\frac{c}{c+w_{\mathrm r}}f_{\mathrm A}$$
+<p><b>\(f_{\mathrm R}=f_{\mathrm A}\) の区間</b>　\(w_{\mathrm r}=0\) なので、船との距離が一定である。ロボットは、船を中心とする円弧の上を進む。</p>
+<p><b>\(f_{\mathrm R}=\dfrac{c}{c+w}f_{\mathrm A}\) の区間</b>　\(w_{\mathrm r}=w\) で、速さと等しい。ロボットは、船からまっすぐ遠ざかる直線の上を進む。</p>
+<p>各区間で進む距離は、速さ \(w\) と時間の積である。</p>
+$$\begin{aligned}0\sim t_1&:\ \text{半径 }H\text{ の円弧、長さ }\tfrac{\pi}{6}H\\t_1\sim t_2&:\ \text{直線、長さ }\tfrac12H\\t_2\sim t_3&:\ \text{半径 }\tfrac32H\text{ の円弧、長さ }\tfrac{\pi}{4}H\\t_3\sim t_4&:\ \text{直線、長さ }\tfrac12H\end{aligned}$$
+<p>円弧の中心角は、どちらも \(\dfrac{\pi}{6}\) である。ロボットは進行方向へ進み続けるので、地形は次の図のようになる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="海底の地形。半径Hの円弧、船から遠ざかる線分、半径3H/2の円弧、線分の順につながる。最高地点の高さはH/4" style="width:360px;height:296px"><svg width="360" height="296" viewBox="0 0 360 296"><polyline points="8,56 352,56" style="fill:none;stroke:var(--acc);stroke-width:1.6"/><rect x="8" y="56" width="344" height="234" rx="0" style="fill:var(--acc);opacity:0.06"/><polygon points="44,212 47.4,212 50.8,211.9 54.2,211.7 57.6,211.4 61,211.1 64.4,210.7 67.7,210.2 71.1,209.6 74.4,209 77.8,208.3 81.1,207.5 84.4,206.7 87.7,205.8 90.9,204.8 94.1,203.7 97.4,202.6 100.5,201.4 103.7,200.1 106.8,198.8 109.9,197.4 113,195.9 116,194.4 119,192.8 122,191.1 161,258.6 165.4,256 169.7,253.4 174,250.6 178.2,247.7 182.4,244.7 186.5,241.6 190.5,238.5 194.4,235.3 198.3,231.9 202.1,228.5 205.8,225 209.5,221.5 213,217.8 216.5,214.1 219.9,210.3 223.3,206.4 226.5,202.5 229.6,198.5 232.7,194.4 235.7,190.2 238.6,186 241.4,181.7 244,177.4 246.6,173 314.2,212 314.2,290 44,290" style="fill:var(--mute);stroke:none;stroke-width:1.5;opacity:0.28"/><polyline points="44,56 44,212" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><polyline points="44,56 161,258.6" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><polyline points="44,56 314.2,212" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><polyline points="44,212 334.2,212" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="44,212 47.4,212 50.8,211.9 54.2,211.7 57.6,211.4 61,211.1 64.4,210.7 67.7,210.2 71.1,209.6 74.4,209 77.8,208.3 81.1,207.5 84.4,206.7 87.7,205.8 90.9,204.8 94.1,203.7 97.4,202.6 100.5,201.4 103.7,200.1 106.8,198.8 109.9,197.4 113,195.9 116,194.4 119,192.8 122,191.1 161,258.6 165.4,256 169.7,253.4 174,250.6 178.2,247.7 182.4,244.7 186.5,241.6 190.5,238.5 194.4,235.3 198.3,231.9 202.1,228.5 205.8,225 209.5,221.5 213,217.8 216.5,214.1 219.9,210.3 223.3,206.4 226.5,202.5 229.6,198.5 232.7,194.4 235.7,190.2 238.6,186 241.4,181.7 244,177.4 246.6,173 314.2,212" style="fill:none;stroke:var(--ink);stroke-width:3"/><polyline points="246.6,212 246.6,173" style="fill:none;stroke:var(--fr);stroke-width:2"/><polygon points="24.2,48.8 67.4,48.8 59.3,62.3 28.7,62.3" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.6"/><polygon points="33.2,39.8 49.4,39.8 49.4,48.8 33.2,48.8" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.6"/><polyline points="44,96.6 44.9,96.6 45.8,96.5 46.7,96.5 47.5,96.4 48.4,96.3 49.3,96.2 50.2,96.1 51,95.9 51.9,95.8 52.8,95.6 53.6,95.4 54.5,95.2 55.3,94.9 56.2,94.7 57,94.4 57.9,94.1 58.7,93.8 59.5,93.5 60.3,93.1 61.1,92.8 61.9,92.4 62.7,92 63.5,91.6 64.3,91.1" style="fill:none;stroke:var(--ink);stroke-width:1.1"/><polyline points="69,99.2 69.9,98.7 70.8,98.1 71.7,97.5 72.6,96.9 73.5,96.3 74.4,95.6 75.2,94.9 76.1,94.2 76.9,93.5 77.7,92.8 78.5,92.1 79.3,91.3 80.1,90.5 80.8,89.7 81.5,88.9 82.2,88.1 82.9,87.2 83.6,86.4 84.3,85.5 84.9,84.6 85.5,83.7 86.1,82.8 86.7,81.9 87.2,81" style="fill:none;stroke:var(--ink);stroke-width:1.1"/><circle cx="44" cy="212" r="3.4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="122" cy="191.1" r="3.4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="161" cy="258.6" r="3.4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="246.6" cy="173" r="3.4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="314.2" cy="212" r="3.4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:59.6px;top:110.6px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\frac{\pi}{6}\)</span><span class="lab" style="left:93.9px;top:105.9px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\frac{\pi}{6}\)</span><span class="lab" style="left:37.8px;top:141.8px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(H\)</span><span class="lab" style="left:161px;top:99.7px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\frac32H\)</span><span class="lab" style="left:296.7px;top:185.5px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\frac12H\)</span><span class="lab" style="left:151.6px;top:226px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(\frac12H\)</span><span class="lab" style="left:252.6px;top:198.7px;transform:translate(0,-50%);font-size:13px;color:var(--fr)">\(\frac14H\)</span><span class="lab" style="left:36px;top:223px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(t=0\)</span><span class="lab" style="left:109.5px;top:180.8px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(t_1\)</span><span class="lab" style="left:161px;top:274.4px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(t_2\)</span><span class="lab" style="left:242.1px;top:155.8px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(t_3\)</span><span class="lab" style="left:321.7px;top:225px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(t_4\)</span><span class="lab" style="left:344px;top:46px;transform:translate(-100%,-50%);font-size:12px;color:var(--acc)">海面</span></div><figcaption>太い線が海底の地形。船を中心とする円弧と、船から遠ざかる直線をつないだ形</figcaption></figure>
+<p>高さは、極大になる \(t_1\) と \(t_3\) の地点を比べる。</p>
+$$\begin{aligned}t_1&:\ H-H\cos\frac{\pi}{6}\fallingdotseq0.13H\\t_3&:\ H-\frac32H\cos\frac{\pi}{3}=\frac14H\end{aligned}$$
+$$\therefore\ \text{最高地点の高さは }\cfr{\frac14H}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>船は止まっているので、ドップラー効果はロボットが動くことによる 1 回だけです。式に入るのは、船とロボットを結ぶ方向の速度成分だけです。</p>
+<p>ロボットの速さは \(w\) で一定なので、船から遠ざかる成分 \(w_{\mathrm r}\) が 0 なら速度は船への方向に垂直、\(w_{\mathrm r}=w\) なら垂直な成分がなく、まっすぐ遠ざかる向きです。間の値にならないので、道すじは円弧と直線だけでできています。</p>
+<p>円弧の長さは「半径 × 中心角」なので、半径 \(H\) では \(\dfrac{\pi}{6}H\div H=\dfrac{\pi}{6}\)、半径 \(\dfrac32H\) では \(\dfrac{\pi}{4}H\div\dfrac32H=\dfrac{\pi}{6}\) です。</p></div>
+<div class="box"><b>補足</b>
+<b>主な地点の位置</b>
+<p>船の真下を原点とし、進行方向の距離を \(x\)、高さを \(y\) とします。</p>
+$$\begin{aligned}t_1&:\ (0.50H,\ 0.13H)\\t_2&:\ (0.75H,\ -0.30H)\\t_3&:\ (1.30H,\ 0.25H)\\t_4&:\ (1.73H,\ 0)\end{aligned}$$
+<p>\(t_4\) の地点は、ちょうど最初と同じ高さです。</p>
+<br><b>一定の速さで直進すると</b>
+<p>海底が平らなら、ロボットが進むにつれて船から遠ざかる成分が少しずつ増え、\(f_{\mathrm R}\) はなめらかに下がっていきます。図5のように階段状に変わるのは、地形が特別な形をしているからです。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>\(f_{\mathrm R}=f_{\mathrm A}\) を「ロボットが止まっている」と読み違えないようにしましょう。船との距離が変わらないだけで、ロボットは速さ \(w\) で動き続けています。</p>
+<p>振動数だけからは、円弧の上をどちら向きに進むかは分かりません。「その方角に向かって」とあるので、進行方向へ進み続けるとして決めています。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>ロボットの緑の矢印が、赤い区間では船と逆の向きに、青い区間では船への線と垂直になります。右の 2 つのグラフで、振動数が低い間だけ距離が増えることを確かめてください。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+<details id="d-e"><summary><span class="qn">III (2)</span><span class="qt">船は振動数 \(f_{\mathrm B}\) の音源をもっており，この音源と受信した音とを重ね合わせてうなりを測定するものとする。図5のように受信した音の振動数 \(f_{\mathrm R}\) が変化するとき，うなりの振動数の時間変化をグラフで示せ。ただし，\(f_{\mathrm A}=2.0000\times10^4\ \mathrm{Hz}\)，\(f_{\mathrm B}=1.9900\times10^4\ \mathrm{Hz}\)，\(c=1.5000\times10^3\ \mathrm{m/s}\)，\(w=1.5\ \mathrm{m/s}\)，\(H=1.5\times10^2\ \mathrm m\) とし，縦軸には主要な数値を有効数字2桁で書き入れよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(1.0\times10^2\ \mathrm{Hz}\)（距離が一定の区間）と \(80\ \mathrm{Hz}\)（遠ざかる区間）を交互にとる</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>うなりの振動数は、重ねる 2 つの音の振動数から決まります。まず、図5の低いほうの振動数を数値にしてみましょう。20000 Hz に対する小さな差が大切なので、桁を落とさずに計算するとよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\(\dfrac wc=1.0\times10^{-3}\) なので、船から遠ざかる区間の振動数は次のようになる。</p>
+$$\frac{c}{c+w}f_{\mathrm A}=\frac{2.0000\times10^4}{1.0010}\fallingdotseq1.9980\times10^4\ \mathrm{Hz}$$
+<p class="law">うなり</p>
+<p>うなりの振動数は、2 つの音の振動数の差 \(|f_{\mathrm R}-f_{\mathrm B}|\) である。</p>
+$$\begin{aligned}\text{距離が一定}&:\ 20000-19900=1.0\times10^2\ \mathrm{Hz}\\\text{遠ざかる}&:\ 19980-19900=80\ \mathrm{Hz}\end{aligned}$$
+<figure class="fig"><div class="fg" role="img" aria-label="うなりの振動数が100Hzと80Hzを交互にとるグラフ" style="width:340px;height:176px"><svg width="340" height="176" viewBox="0 0 340 176"><line x1="62" y1="142" x2="318" y2="142" style="stroke:var(--ink);stroke-width:1.4"/><path d="M324,142 L316,146 L316,138 Z" style="fill:var(--ink)"/><line x1="62" y1="142" x2="62" y2="26" style="stroke:var(--ink);stroke-width:1.4"/><path d="M62,20 L66,28 L58,28 Z" style="fill:var(--ink)"/><polyline points="62,64 302.1,64" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/><polyline points="62,46 116.5,46 116.5,64 168.5,64 168.5,46 250.1,46 250.1,64 302.1,64" style="fill:none;stroke:var(--grav);stroke-width:2.6"/><polyline points="116.5,142 116.5,46" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/><polyline points="168.5,142 168.5,46" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/><polyline points="250.1,142 250.1,46" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/><polyline points="302.1,142 302.1,46" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/></svg><span class="lab" style="left:116.5px;top:155px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_1\)</span><span class="lab" style="left:168.5px;top:155px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_2\)</span><span class="lab" style="left:250.1px;top:155px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_3\)</span><span class="lab" style="left:302.1px;top:155px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_4\)</span><span class="lab" style="left:332px;top:144px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t\)</span><span class="lab" style="left:70px;top:13px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">うなりの振動数 [Hz]</span><span class="lab" style="left:54px;top:46px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(1.0\times10^2\)</span><span class="lab" style="left:54px;top:64px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">80</span><span class="lab" style="left:54px;top:142px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">0</span></div><figcaption>\(f_{\mathrm B}=1.9900\times10^4\ \mathrm{Hz}\)</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>振動数がわずかに違う 2 つの音を重ねると、強めあう時刻と弱めあう時刻が交互にやってきます。1 秒間に 2 つの音の波の数が \(|f_{\mathrm R}-f_{\mathrm B}|\) 個ずれるので、音の強弱もその回数だけくり返します。</p>
+<p>受ける音の変化は 20000 Hz のうち 20 Hz、つまり 0.1 % だけで、そのままでは見分けにくい大きさです。うなりにすると、100 Hz と 80 Hz の差になり、20 % の変化として読み取れます。</p></div>
+<div class="box"><b>補足</b>
+<b>近似式で計算する</b>
+<p>\(\dfrac{1}{1+x}\fallingdotseq1-x\) を使うと、\(\dfrac{c}{c+w}f_{\mathrm A}\fallingdotseq\left(1-\dfrac wc\right)f_{\mathrm A}=20000-20=19980\ \mathrm{Hz}\) です。近似による誤差は 0.02 Hz しかありません。</p>
+<br><b>横軸の数値</b>
+<p>\(\dfrac Hw=1.0\times10^2\ \mathrm s\) なので、\(t_1\fallingdotseq52\ \mathrm s\)、\(t_2\fallingdotseq1.0\times10^2\ \mathrm s\)、\(t_3\fallingdotseq1.8\times10^2\ \mathrm s\)、\(t_4\fallingdotseq2.3\times10^2\ \mathrm s\) です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>左上の 2 段が、2 つの区間で聞こえる音の強弱です。左下のグラフは、受ける音の振動数とうなりの振動数の関係で、2 つの点の高さがうなりの振動数になります。</p></div></div>
+<button class="goto" data-q="e">▶ Play</button>
+</div></details>
+
+<details id="d-e2"><summary><span class="qn">III (3)</span><span class="qt">設問III(2)において (a) \(f_{\mathrm B}=1.9990\times10^4\ \mathrm{Hz}\) (b) \(f_{\mathrm B}=1.9980\times10^4\ \mathrm{Hz}\) とした場合のうなりの振動数の時間変化をそれぞれグラフで示せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　(a) つねに \(10\ \mathrm{Hz}\) で一定　(b) \(20\ \mathrm{Hz}\) と \(0\) を交互にとる</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>計算の仕方は (2) と同じです。うなりの振動数が、2 つの振動数の「差の大きさ」であることに気をつけましょう。どちらが高いかは、うなりには表れません。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\(|f_{\mathrm R}-f_{\mathrm B}|\) を、2 つの区間でそれぞれ計算する。</p>
+<p><b>(a)</b>　\(f_{\mathrm B}=19990\ \mathrm{Hz}\)</p>
+$$\begin{aligned}\text{距離が一定}&:\ |20000-19990|=10\ \mathrm{Hz}\\\text{遠ざかる}&:\ |19980-19990|=10\ \mathrm{Hz}\end{aligned}$$
+<figure class="fig"><div class="fg" role="img" aria-label="うなりの振動数が10Hzで一定のグラフ" style="width:340px;height:176px"><svg width="340" height="176" viewBox="0 0 340 176"><line x1="62" y1="142" x2="318" y2="142" style="stroke:var(--ink);stroke-width:1.4"/><path d="M324,142 L316,146 L316,138 Z" style="fill:var(--ink)"/><line x1="62" y1="142" x2="62" y2="26" style="stroke:var(--ink);stroke-width:1.4"/><path d="M62,20 L66,28 L58,28 Z" style="fill:var(--ink)"/><polyline points="62,90 116.5,90 116.5,90 168.5,90 168.5,90 250.1,90 250.1,90 302.1,90" style="fill:none;stroke:var(--grav);stroke-width:2.6"/><polyline points="116.5,142 116.5,90" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/><polyline points="168.5,142 168.5,90" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/><polyline points="250.1,142 250.1,90" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/><polyline points="302.1,142 302.1,90" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/></svg><span class="lab" style="left:116.5px;top:155px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_1\)</span><span class="lab" style="left:168.5px;top:155px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_2\)</span><span class="lab" style="left:250.1px;top:155px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_3\)</span><span class="lab" style="left:302.1px;top:155px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_4\)</span><span class="lab" style="left:332px;top:144px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t\)</span><span class="lab" style="left:70px;top:13px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">うなりの振動数 [Hz]</span><span class="lab" style="left:54px;top:90px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">10</span><span class="lab" style="left:54px;top:142px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">0</span></div><figcaption>(a)　\(f_{\mathrm B}=1.9990\times10^4\ \mathrm{Hz}\)</figcaption></figure>
+<p><b>(b)</b>　\(f_{\mathrm B}=19980\ \mathrm{Hz}\)</p>
+$$\begin{aligned}\text{距離が一定}&:\ |20000-19980|=20\ \mathrm{Hz}\\\text{遠ざかる}&:\ |19980-19980|=0\end{aligned}$$
+<figure class="fig"><div class="fg" role="img" aria-label="うなりの振動数が20Hzと0を交互にとるグラフ" style="width:340px;height:176px"><svg width="340" height="176" viewBox="0 0 340 176"><line x1="62" y1="142" x2="318" y2="142" style="stroke:var(--ink);stroke-width:1.4"/><path d="M324,142 L316,146 L316,138 Z" style="fill:var(--ink)"/><line x1="62" y1="142" x2="62" y2="26" style="stroke:var(--ink);stroke-width:1.4"/><path d="M62,20 L66,28 L58,28 Z" style="fill:var(--ink)"/><polyline points="62,142 302.1,142" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/><polyline points="62,50 116.5,50 116.5,142 168.5,142 168.5,50 250.1,50 250.1,142 302.1,142" style="fill:none;stroke:var(--grav);stroke-width:2.6"/><polyline points="116.5,142 116.5,50" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/><polyline points="168.5,142 168.5,50" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/><polyline points="250.1,142 250.1,50" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/><polyline points="302.1,142 302.1,50" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/></svg><span class="lab" style="left:116.5px;top:155px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_1\)</span><span class="lab" style="left:168.5px;top:155px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_2\)</span><span class="lab" style="left:250.1px;top:155px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_3\)</span><span class="lab" style="left:302.1px;top:155px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_4\)</span><span class="lab" style="left:332px;top:144px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t\)</span><span class="lab" style="left:70px;top:13px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">うなりの振動数 [Hz]</span><span class="lab" style="left:54px;top:50px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">20</span><span class="lab" style="left:54px;top:142px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">0</span></div><figcaption>(b)　\(f_{\mathrm B}=1.9980\times10^4\ \mathrm{Hz}\)</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>(a) では、\(f_{\mathrm B}\) が 2 つの振動数のちょうど真ん中にあります。一方は 10 Hz 高く、もう一方は 10 Hz 低いのですが、うなりの振動数は同じです。</p>
+<p>(b) では、\(f_{\mathrm B}\) が低いほうの振動数と一致しているので、その区間ではうなりが起こりません。</p></div>
+<div class="box"><b>補足</b>
+<b>「0」の意味</b>
+<p>もっと正確に計算すると \(\dfrac{c}{c+w}f_{\mathrm A}=19980.02\ \mathrm{Hz}\) です。(b) の遠ざかる区間では、50 秒に 1 回くらいのごくゆっくりしたうなりになり、有効数字の範囲では 0 と見なせます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>通し再生にすると、\(f_{\mathrm B}\) が 19900、19990、19980、19975 Hz と順に変わります。(a) では上の 2 段の強弱がまったく同じになり、区切りの時刻が分からなくなります。</p></div></div>
+<button class="goto" data-q="e">▶ Play</button>
+</div></details>
+
+<details id="d-e3"><summary><span class="qn">III (4)</span><span class="qt">以上の結果より，うなりを用いて地形を正確に測定するためには，\(f_{\mathrm B}\) をどのように選べばよいかを説明せよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(f_{\mathrm R}\) がとりうる範囲の外側で、その範囲に近い振動数を選ぶ</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>(2) と (3) の 3 つの場合を比べてみましょう。(a) では何が分からなくなったのでしょうか。また、分かる場合同士では、変化の見やすさにどんな違いがあるでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>(3)(a) のように、\(f_{\mathrm B}\) が \(f_{\mathrm R}\) のとりうる範囲の中にあると、異なる \(f_{\mathrm R}\) に対してうなりの振動数が同じになることがあり、ロボットの動きを区別できない。したがって、\(f_{\mathrm B}\) は \(f_{\mathrm R}\) のとりうる範囲の<b>外側</b>に選ぶ。</p>
+<p>また、(2) と (3)(b) を比べると、\(f_{\mathrm B}\) が \(f_{\mathrm R}\) に近いほど、うなりの振動数の変化の割合が大きく、変化を読み取りやすい。したがって、範囲の外側で、できるだけ<b>範囲に近い</b>振動数にする。</p>
+<p>ロボットの速さは \(w\) なので、\(f_{\mathrm R}\) は次の範囲にある。</p>
+$$\frac{c}{c+w}f_{\mathrm A}\leqq f_{\mathrm R}\leqq\frac{c}{c-w}f_{\mathrm A}$$
+<p>\(f_{\mathrm A}=2.0000\times10^4\ \mathrm{Hz}\) なら、\(1.9980\times10^4\ \mathrm{Hz}\) より少し低いか、\(2.0020\times10^4\ \mathrm{Hz}\) より少し高い振動数にすればよい。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="受信音の振動数とうなりの振動数の関係。fBが範囲の中だとV字の折れ目が範囲に入り、外なら一方的に増える" style="width:340px;height:200px"><svg width="340" height="200" viewBox="0 0 340 200"><rect x="112" y="30" width="144" height="132" rx="0" style="fill:var(--grav);opacity:0.13"/><line x1="40" y1="162" x2="314" y2="162" style="stroke:var(--ink);stroke-width:1.4"/><path d="M320,162 L312,166 L312,158 Z" style="fill:var(--ink)"/><line x1="40" y1="162" x2="40" y2="28" style="stroke:var(--ink);stroke-width:1.4"/><path d="M40,22 L44,30 L36,30 Z" style="fill:var(--ink)"/><polyline points="47.2,108.8 148,162 284.8,89.8" style="fill:none;stroke:var(--fic);stroke-width:2.4;stroke-dasharray:5 3"/><polyline points="47.2,137.3 94,162 274,67" style="fill:none;stroke:var(--fr);stroke-width:2.4"/><circle cx="112" cy="143" r="4" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="112" cy="152.5" r="4" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><polyline points="112,162 112,152.5" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/><circle cx="184" cy="143" r="4" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><circle cx="184" cy="114.5" r="4" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><polyline points="184,162 184,114.5" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:3 3"/></svg><span class="lab" style="left:328px;top:150px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(f_{\mathrm R}\)</span><span class="lab" style="left:48px;top:12px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">うなりの振動数</span><span class="lab" style="left:112px;top:176px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">19980</span><span class="lab" style="left:184px;top:176px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">20000</span><span class="lab" style="left:256px;top:176px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">20020</span><span class="lab" style="left:230.8px;top:72.7px;transform:translate(-100%,-50%);font-size:12px;color:var(--fr)">\(f_{\mathrm B}=19975\)</span><span class="lab" style="left:212.8px;top:146.8px;transform:translate(0,-50%);font-size:12px;color:var(--fic)">\(f_{\mathrm B}=19990\)</span></div><figcaption>緑の帯が \(f_{\mathrm R}\) のとりうる範囲。帯の中に折れ目があると、2 つの \(f_{\mathrm R}\) が同じ値になりうる</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>地形を知るには、うなりの振動数から \(f_{\mathrm R}\) を<b>1 つに決められる</b>ことが必要です。\(|f_{\mathrm R}-f_{\mathrm B}|\) のグラフは \(f_{\mathrm B}\) で折れ曲がるので、折れ目が範囲の中に入らないようにします。</p>
+<p>図5では近づく動きがないので、低いほうの振動数と \(f_{\mathrm A}\) の間だけを考えても、この地形には足ります。しかし、測る前は地形が分かりません。近づく動きもありうるので、高いほうの限界は \(\dfrac{c}{c-w}f_{\mathrm A}\) まで考えておきます。</p></div>
+<div class="box"><b>補足</b>
+<b>変化の割合の比べ方</b>
+<p>2 つの区間のうなりは、\(f_{\mathrm B}=19900\ \mathrm{Hz}\) では 100 Hz と 80 Hz で 1.25 倍、\(f_{\mathrm B}=19975\ \mathrm{Hz}\) では 25 Hz と 5 Hz で 5 倍の違いになります。</p>
+<p>ただし、範囲の端に近すぎると、うなりがゆっくりになりすぎます。うなりが 0.02 Hz なら、1 回数えるのに 50 秒もかかり、その間にロボットの動きが変わってしまいます。</p>
+<br><b>符号を知る方法</b>
+<p>振動数の違う音源を 2 つ使い、2 種類のうなりを比べれば、\(f_{\mathrm R}\) がどちらより高いかも分かります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>\(f_{\mathrm B}\) のつまみを動かして、左下の折れ線の折れ目が緑の帯の中に入ると、2 つの点の高さが同じになることがあるのを確かめてください。</p></div></div>
+<button class="goto" data-q="e">▶ Play</button>
+</div></details>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);c2.fillText(r.t,cx,yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0));cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0-14,CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared scene control (2002 kit): each page defines QS, SL, init(), adv(dt) ---- */
+const DEG=PI/180;let S=null;
+function setSl(k,v){const a=SL.find(x=>x[0]===k);st[k]=v;const el=$("#s_"+k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?` ${a[3]==="倍"?a[3]:`<span class="u">${mhtml(a[3])}</span>`}`:"")}}
+function restart(){S={t:0,T:0,hold:0,end:0,man:0};init()}
+function onParam(k){const m=S.man;restart();S.man=1;if(typeof onP==="function")onP(k,m)}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(!S.end){S.end=1;S.hold=h}}
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(S.end){S.hold-=dt;if(S.hold<=0){if(PMODE.c()&&!S.man&&!(typeof more==="function"&&more()))nextQ();else if(!(typeof again==="function"&&again())){const m=S.man;restart();S.man=m}}return}if(S.hold>0){S.hold-=dt;return}adv(dt)}
+const lg=(c,B,y,L)=>{const n=cv.narrow;let x=B.x+12;L.forEach(([col,t])=>{const w=mwid(c,t,{s:n?10:12});if(x+w+18>B.x+B.w){x=B.x+12;y+=n?15:18}line(c,[[x,y],[x+12,y]],col,3);txt(c,t,x+16,y,CL.ink,{s:n?10:12,m:1});x+=w+(n?24:32)})};
+const V0=r`\vphantom{\frac{L}{2}}`;
+
+/* 東大2002 後期 第3問 ドップラー効果で調べる海底の地形. a = I(1), b = I(2)(3), c = II, d = III(1), e = III(2)-(4). Units: c = 1, f0 = 1, H = 1 */
+const QS=["a","b","c","d","e"];
+const st={q:"a",u:0.2,v:0.05,th:30,ba:2,bm:0.1,fB:19900,spd:1};
+const SL=[["u","","船の水平方向の速度 u ÷ c","",0,0.3,0.01,2,"a b"],["v","","船の鉛直方向の速度 v ÷ c（下向き正）","",-0.2,0.2,0.01,2,"b"],["th","","ビームの角度 θ","°",20,45,1,0,"a b"],["ba","","減速の大きさ b ÷ a","",0.5,4,0.1,1,"c"],["bm","","最も速いときの速さ ÷ c","",0.02,0.2,0.01,2,"c"],["fB","","船の音源の振動数 f_‹B›","Hz",19900,20060,1,0,"e"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={f0:"出した音の振動数",f1:"反射音 1 の振動数 f₁",f2:"反射音 2 の振動数 f₂",s1:"ビーム 1 の向きの速度成分",s2:"ビーム 2 の向きの速度成分",us:"水平成分 u からの分",vc:"鉛直成分 v からの分",vel:"ロボットの速さ",fr:"船が受ける音の振動数 f_‹R›",fB:"船の音源の振動数 f_‹B›",bt:"うなりの振動数"};
+const cv=mkCv($("#cv"),n=>n?[480,800]:[1000,580]);
+const S1=()=>st.u*Math.sin(st.th*DEG)+(st.q==="b"?st.v*Math.cos(st.th*DEG):0),S2=()=>-st.u*Math.sin(st.th*DEG)+st.v*Math.cos(st.th*DEG),dop=s=>(1+s)/(1-s);
+const PRE=[19900,19990,19980,19975];
+function init(){S.p0=0;S.p1=0;S.p2=0;S.sc=0;S.tt=0}
+/* II: a = 1, H = 1 */
+const TM=()=>Math.sqrt(2*st.ba/(1+st.ba)),TE=()=>TM()*(1+1/st.ba);
+function fall(t){const m=TM(),b=st.ba;if(t<=m)return[t*t/2,t];const s=Math.min(t,TE())-m;return[m*m/2+m*s-b*s*s/2,m-b*s]}
+/* III: w = 1, H = 1; ship at (0,1) */
+const t1=PI/6,t2=t1+0.5,t3=t2+PI/4,t4=t3+0.5;
+function rob(t){let r,a;if(t<t1){r=1;a=t}else if(t<t2){r=1+t-t1;a=PI/6}else if(t<t3){r=1.5;a=PI/6+(t-t2)/1.5}else{r=1.5+Math.min(t,t4)-t3;a=PI/3}return{r,a,x:r*Math.sin(a),y:1-r*Math.cos(a),out:(t>=t1&&t<t2)||t>=t3}}
+const FA=20000,FL=20000*1500/1501.5,FH=20000*1500/1498.5;
+function adv(dt){const q=st.q;S.t+=dt;
+ if(q==="a"||q==="b"){S.p0+=dt*1.6;S.p1+=dt*1.6*dop(S1());S.p2+=dt*1.6*dop(q==="b"?S2():0);S.sc+=dt*st.u;if(S.t>=13)fin(0.1);return}
+ if(q==="c"){if(S.T<0.8)return;S.tt=Math.min(TE(),S.tt+dt*TE()/7);const b=st.bm*fall(S.tt)[1]/TM();S.p0+=dt*2.2;S.p1+=dt*2.2*dop(b);if(S.tt>=TE())fin(2.5);return}
+ if(S.T<0.6)return;S.tt=Math.min(t4,S.tt+dt*t4/(q==="d"?9:7));if(S.tt>=t4)fin(3)}
+function cyc(){if(st.q!=="e"||S.man)return false;let i=PRE.indexOf(st.fB);i=(i+1)%PRE.length;if(i===0&&PMODE.c()){return false}setSl("fB",PRE[i]);restart();syncUI();return true}
+function more(){return st.q==="e"&&PRE.indexOf(st.fB)<PRE.length-1?cyc():(st.q==="e"&&setSl("fB",19900),false)}
+function again(){return cyc()}
+function sMain(c,B){({a:mA,b:mA,c:mC,d:mD,e:mE})[st.q](c,B,cv.narrow)}
+function ship(c,x,y,k){c.fillStyle=CL.panel;c.strokeStyle=CL.ink;c.lineWidth=2;c.beginPath();c.moveTo(x-26*k,y-9*k);c.lineTo(x+30*k,y-9*k);c.lineTo(x+20*k,y+8*k);c.lineTo(x-20*k,y+8*k);c.closePath();c.fill();c.stroke();c.beginPath();c.rect(x-14*k,y-20*k,20*k,11*k);c.fill();c.stroke()}
+function sea(c,B,ys,yb,sc){c.fillStyle=alpha(CL.acc,0.08);c.fillRect(B.x,ys,B.w,yb-ys);line(c,[[B.x,ys],[B.x+B.w,ys]],CL.acc,1.8);if(yb!=null&&sc!=null){c.fillStyle=alpha(CL.mute,0.3);c.fillRect(B.x,yb,B.w,B.y+B.h-yb);line(c,[[B.x,yb],[B.x+B.w,yb]],CL.ink,2.4);for(let i=-1;i<B.w/40+1;i++){const x=B.x+i*40+(((-sc)%40)+40)%40;line(c,[[x,yb+2],[x-8,yb+12]],CL.mute,1.4)}}}
+function packet(c,x,y,dx,dy,col,w,sp){for(let i=-1;i<=1;i++){const px=x+dx*i*sp,py=y+dy*i*sp;line(c,[[px-dy*w,py+dx*w],[px+dy*w,py-dx*w]],col,2.8)}}
+function mA(c,B,n){const q=st.q,b=q==="b",th=st.th*DEG,x=B.x+B.w*(b?0.5:0.36),ys=B.y+(n?98:140),yb=B.y+B.h-(n?34:56),D=(yb-ys)/Math.cos(th),k=n?0.8:1.2,heave=b?Math.sin(S.t*0.9)*0:0,y=ys+heave;
+ ttl(c,B,b?"前と後ろの 2 本のビームで、水平と鉛直の速度を両方知る":"船が近づいていくので、反射音は高くなる","船から見た図。船の速さは、実際よりずっと大きくしてあります");
+ sea(c,B,ys,yb,S.sc*(n?150:260));const V=n?210:330;
+ line(c,[[x,y],[x,yb]],CL.mute,1.1,[5,4]);
+ const L=[[1,"f1",S1(),CL.frc,"s1"]].concat(b?[[-1,"f2",S2(),CL.fic,"s2"]]:[]);
+ L.forEach(([s,key,sp,col,ks])=>{const dx=s*Math.sin(th),dy=Math.cos(th),x0=x+dx*22*k,y0=y+dy*22*k,DD=D-22*k;c.fillStyle=alpha(col,0.1);const w=n?9:14;c.beginPath();c.moveTo(x0-dy*w*0.4,y0+dx*w*0.4);c.lineTo(x0+dy*w*0.4,y0-dx*w*0.4);c.lineTo(x+dx*D+dy*w,y+dy*D-dx*w);c.lineTo(x+dx*D-dy*w,y+dy*D+dx*w);c.fill();
+  arc(c,x,y,n?40:62,PI/2-(s>0?th:0),PI/2+(s>0?0:th),CL.ink,1.2);txt(c,"θ",x+s*(n?50:76)*Math.sin(th/2),y+(n?50:76)*Math.cos(th/2),CL.ink,{m:1,s:n?14:17,al:"center"});
+  const T=4,u=(S.t%T)/T,c1=1-sp,c2=1+sp,a=0.44*(1/c1)/((1/c1+1/c2)/2),lam=(n?9:13)*(1-sp)*1.5;const hx=x+dx*D,hy=y+dy*D;
+  if(u<a){const d=DD*u/a;packet(c,x0+dx*d,y0+dy*d,dx,dy,CL.acc,n?6:9,lam)}else if(u<a+0.88-a){const d=DD*(1-(u-a)/(0.88-a));packet(c,x0+dx*d,y0+dy*d,dx,dy,col,n?6:9,lam);const g=(u-a)/0.22;if(g<1)for(let j=1;j<=3;j++)arc(c,hx,hy,g*(n?26:44)*j/2,PI,2*PI,alpha(CL.mute,(1-g)*0.9),1.6)}
+  /* along-beam velocity */
+  if(Math.abs(sp)>0.004){const o=n?16:26,ox=x+dx*D*0.34+s*dy*o,oy=y+dy*D*0.34-s*dx*o;karrow(c,ks,ox,oy,ox+dx*sp*V,oy+dy*sp*V,col,4);txt(c,sp>0?"近づく":"遠ざかる",ox+s*(n?8:14)+dx*sp*V/2,oy+dy*sp*V/2-(n?2:4),col,{s:n?12:14,b:1,al:s>0?"left":"right"})}
+  txt(c,"反射音 "+(s>0?"1":"2"),x+dx*D*0.8+s*(n?16:26),y+dy*D*0.8-(n?4:6),col,{m:1,s:n?12:15,b:1,al:s>0?"left":"right"})});
+ ship(c,x,y,k);if(st.u>0.004){const o=y-(n?26:40);karrow(c,"us",x,o,x+st.u*V,o,CL.grav,3.6);txt(c,"u",x+st.u*V+(n?9:12),o,CL.grav,{m:1,s:n?16:20,b:1})}if(b&&Math.abs(st.v)>0.004){karrow(c,"vc",x,y,x,y+st.v*V,CL.fr,3.6);txt(c,"v",x-(n?10:14),y+st.v*V+(st.v>0?-4:4),CL.fr,{m:1,s:n?16:20,b:1,al:"right"})}
+ txt(c,"海面",B.x+12,ys-12,CL.acc,{s:n?11:13});txt(c,"海底",B.x+12,yb-12,CL.mute,{s:n?11:13})}
+function mC(c,B,n){const [h,v]=fall(S.tt),m=TM(),be=st.bm*v/m,ys=B.y+(n?78:106),yb=B.y+B.h-(n?28:46),H=yb-ys-(n?30:44),x=B.x+B.w*0.42,y=ys+(n?14:22)+H*h,k=n?0.8:1.2;ttl(c,B,S.end?"ちょうど速度 0 で着地":S.T<0.8?"静かに降下を始める":S.tt<m?"一定の加速度 a で速くなる：受ける音が高くなっていく":"加速度 −b で減速：受ける音が元の高さへ戻っていく","ロボットの速さは、実際よりずっと大きくしてあります");
+ sea(c,B,ys,yb,0);ship(c,x,ys,k);line(c,[[x,ys+10],[x,y]],CL.mute,1,[4,4]);
+ const lam=(n?22:34)*(1-be),d=yb-y-(n?13:20),y0=y+(n?13:20),w=n?20:32;[[-1,S.p0,1,CL.acc],[1,S.p1,-1,CL.frc]].forEach(([s,p,g,col])=>{const fr=p%1;for(let i=0;i<60;i++){const z=g>0?(i+fr)*lam:(i+1-fr)*lam;if(z>d)break;line(c,[[x+s*4,y0+z],[x+s*(4+w),y0+z]],col,2.6)}if(d>(n?30:50)){const ax=x+s*(w+(n?16:26));arrow(c,ax,y0+d*(g>0?0.3:0.7),ax,y0+d*(g>0?0.7:0.3),col,2.4);txt(c,s<0?"出す音":"反射音",ax+s*(n?8:12),y0+d/2,col,{s:n?12:14,b:1,al:s<0?"right":"left"})}});
+ rect(c,x-(n?12:18),y-(n?10:15),n?24:36,n?20:30,CL.panel,CL.ink,2);dot(c,x,y,n?4:6,CL.fr,CL.ink,1.2);if(v>0.02)karrow(c,"vel",x+(n?24:38),y-(n?14:20),x+(n?24:38),y-(n?14:20)+v/m*(n?46:80),CL.grav,3.8);txt(c,"速さ",x+(n?32:50),y-(n?10:14),CL.grav,{s:n?12:14,b:1});
+ const xl=B.x+B.w-(n?46:70),ym=ys+(n?14:22)+H*m*m/2;line(c,[[xl-20,ym],[xl+20,ym]],CL.fr,1.6,[5,4]);txt(c,"減速開始",xl,ym-(n?9:12),CL.fr,{s:n?11:13,b:1,al:"center"});txt(c,"海底",B.x+12,yb-12,CL.mute,{s:n?11:13})}
+function terr(c,X,Y,t,col,w){const p=[];for(let i=0;i<=120;i++){const s=t*i/120,r=rob(s);p.push([X(r.x),Y(r.y)])}line(c,p,col,w);return p}
+function mD(c,B,n){const p=rob(S.tt),s=Math.min((B.w-(n?60:84))/1.9,(B.h-(n?92:140))/1.42),ox=B.x+(n?34:52),oy=B.y+B.h-(n?26:48)-0.34*s,X=x=>ox+s*x,Y=y=>oy-s*y,k=n?0.8:1.2;
+ ttl(c,B,S.end?"地形が分かった：最高地点の高さは H/4":p.out?"船からまっすぐ遠ざかる：受ける音が低い":"船との距離が一定：受ける音は f_‹A› のまま","振動数の変化から、ロボットの道すじを組み立てる");
+ sea(c,B,Y(1),null);if(1){c.save();c.fillStyle=alpha(CL.mute,0.28);const q=[];for(let i=0;i<=120;i++){const r=rob(t4*i/120);q.push([X(r.x),Y(r.y)])}const vis=Math.max(0.002,S.tt)/t4;const m=Math.floor(120*vis);c.beginPath();c.moveTo(X(0),B.y+B.h);for(let i=0;i<=m;i++)c.lineTo(q[i][0],q[i][1]);c.lineTo(X(p.x),Y(p.y));c.lineTo(X(p.x),B.y+B.h);c.fill();c.restore()}
+ [[1,0,PI/6+0.12],[1.5,PI/6-0.1,PI/3+0.1],[2,PI/3-0.1,PI/3+0.06]].forEach(([r,a,b])=>arc(c,X(0),Y(1),r*s,PI/2-b,PI/2-a,alpha(CL.mute,0.7),1.2,false,[4,4]));[PI/6,PI/3].forEach(a=>line(c,[[X(0),Y(1)],[X(2.02*Math.sin(a)),Y(1-2.02*Math.cos(a))]],alpha(CL.mute,0.6),1.1,[4,4]));line(c,[[X(-0.02),Y(0)],[X(1.8),Y(0)]],CL.mute,1);line(c,[[X(0),Y(1)],[X(0),Y(0)]],alpha(CL.mute,0.6),1.1,[4,4]);
+ terr(c,X,Y,Math.max(0.001,S.tt),CL.ink,3.4);line(c,[[X(0),Y(1)],[X(p.x),Y(p.y)]],p.out?CL.frc:CL.acc,2.2);const m=(p.r/2);txt(c,nf(p.r,2)+" H",X(m*Math.sin(p.a))+(n?8:12),Y(1-m*Math.cos(p.a))-(n?6:8),p.out?CL.frc:CL.acc,{m:1,s:n?13:16,b:1});
+ ship(c,X(0),Y(1),k);rect(c,X(p.x)-(n?7:10),Y(p.y)-(n?12:17),n?14:20,n?11:16,CL.panel,CL.ink,1.8);if(!S.end&&S.T>0.6){const a=p.a,d=p.out?[Math.sin(a),Math.cos(a)]:[Math.cos(a),-Math.sin(a)],V=n?34:56;karrow(c,"vel",X(p.x),Y(p.y)-(n?18:26),X(p.x)+d[0]*V,Y(p.y)-(n?18:26)+d[1]*V,CL.grav,3.6)}
+ if(S.tt>=t3){const r=rob(t3);line(c,[[X(r.x),Y(0)],[X(r.x),Y(r.y)]],CL.fr,2);txt(c,"H/4",X(r.x)+7,Y(r.y*0.32),CL.fr,{m:1,s:n?13:16,b:1})}txt(c,"30°",X(0.14),Y(0.62),CL.mute,{m:1,s:n?11:13,al:"center"});txt(c,"30°",X(0.33),Y(0.7),CL.mute,{m:1,s:n?11:13,al:"center"})}
+const fR=t=>rob(t).out?FL:FA,beat=()=>Math.abs(st.fB-fR(S.tt));
+function mE(c,B,n){const f=st.fB,o=rob(S.tt).out,d=[Math.abs(f-FA),Math.abs(f-FL)],lb={19900:"問題の (2)",19990:"問題の (3)(a)",19980:"問題の (3)(b)"}[f],amb=f>FL+0.5&&f<FA-0.5,same=Math.abs(d[0]-d[1])<1;ttl(c,B,(lb?lb+"：":"")+(same?"2 つの区間でうなりが同じになり、見分けられない":Math.min(...d)<0.5?"遠ざかる区間で、うなりが聞こえない":amb?"f_‹B› が、受ける音の範囲の中にある":"2 つの区間で、うなりの振動数がちがう"),"上の 2 段は、0.2 秒間の音の大きさの変化");
+ const x0=B.x+(n?16:26),w=B.w-(n?32:52),h=n?40:66,y0=B.y+(n?58:84),gp=n?66:104;[["船との距離が一定（f_‹R› ＝ f_‹A›）",d[0],CL.acc,!o],["船から遠ざかる",d[1],CL.frc,o]].forEach(([t,df,col,on],i)=>{const y=y0+i*gp;txt(c,t,x0,y,on?col:CL.mute,{m:1,s:n?12:14,b:1});txt(c,"うなり "+nf(df,0)+" Hz",x0+w,y,on?col:CL.mute,{m:1,s:n?12:14,b:1,al:"right"});const yc=y+(n?10:14)+h/2;c.fillStyle=alpha(col,on?0.7:0.25);c.beginPath();const N=400,ph=S.t*0.02;for(let j=0;j<=N;j++)c.lineTo(x0+w*j/N,yc-h/2*Math.abs(Math.cos(PI*df*(0.2*j/N+ph))));for(let j=N;j>=0;j--)c.lineTo(x0+w*j/N,yc+h/2*Math.abs(Math.cos(PI*df*(0.2*j/N+ph))));c.fill();if(on)rect(c,x0-4,y-(n?9:12),w+8,h+(n?24:32),null,col,1.6)});
+ const g={x:B.x+(n?48:66),y:y0+2*gp+(n?20:32),w:B.w-(n?80:112),h:B.h-(y0-B.y)-2*gp-(n?46:76)},lo=19890,hi=20070,G=axes(c,g,[lo,hi],[0,115],{xt:[[FL,"19980"],[FA,"20000"]],yt:[[100,"100"],[50,"50"]]});txt(c,"うなり [Hz]",g.x+8,g.y-(n?2:4),CL.ink,{m:1,s:n?11:13});txt(c,"受ける音 f_‹R› [Hz]",g.x+g.w+6,g.y+g.h+(n?12:17),CL.ink,{m:1,s:n?11:13,al:"right"});c.fillStyle=alpha(CL.grav,0.16);c.fillRect(G.X(FL),g.y,G.X(FH)-G.X(FL),g.h);if(!n)txt(c,"受ける音の範囲",G.X(FA)+0,g.y+8,CL.grav,{s:11,al:"center"});clipG(c,g,()=>plot(c,G,x=>Math.abs(x-f),lo,hi,CL.ink,2.2,360));line(c,[[G.X(f),G.Y(0)],[G.X(f),G.Y(12)]],CL.fr,2);txt(c,"f_‹B›",G.X(f),G.Y(12)-8,CL.fr,{m:1,s:n?13:15,b:1,al:"center"});[[FA,d[0],CL.acc,!o],[FL,d[1],CL.frc,o]].forEach(([x,y,col,on])=>{line(c,[[G.X(x),G.Y(0)],[G.X(x),G.Y(y)]],col,1.3,[3,3]);dot(c,G.X(x),G.Y(y),on?7:5,col,CL.ink,1.3)})}
+/* side */
+function gTop(c,B){const q=st.q,n=cv.narrow;
+ if(q==="a"){const s=S1(),lam=1/9,D=1,T0=2.35;ttl(c,B,"ビームの方向だけを取り出して見る","船が海底に近づきながら音を出し、反射音を迎えにいく");const x0=B.x+(n?20:26),w=B.w-(n?54:66),y=B.y+(n?88:112),tau=(S.t*0.32)%T0,xs=s*tau,X=v=>x0+w*v,h=n?20:28;rect(c,X(1),y-h*1.6,14,h*4.6,alpha(CL.mute,0.4),CL.ink,1.6);txt(c,"海底",X(1)+7,y-h*1.6-10,CL.mute,{s:11,al:"center"});line(c,[[X(0),y+h*0.7],[X(1),y+h*0.7]],CL.line,1);
+  const ss=s;for(let k=0;k<60;k++){const tk=k*lam;if(tk>tau)break;const xk=ss*tk,d=tau-tk;let x=xk+d;if(x<=1)line(c,[[X(x),y-h*0.6],[X(x),y+h*0.5]],CL.acc,2.6);else{x=2-x;if(x>=xs)line(c,[[X(x),y+h*0.9],[X(x),y+h*2]],CL.frc,2.6)}}
+  dot(c,X(xs),y+h*0.7,n?8:11,CL.panel,CL.ink,2);txt(c,"船",X(xs),y+h*0.7,CL.ink,{s:n?10:13,b:1,al:"center"});if(s>0.004)karrow(c,"s1",X(xs),y+h*2.6,X(xs)+s*(n?210:330),y+h*2.6,CL.frc,3.4);lg(c,B,B.y+B.h-(n?12:18),[[CL.acc,"出した音の波面"],[CL.frc,"反射音の波面"]]);return}
+ if(q==="b"){const th=st.th*DEG,us=st.u*Math.sin(th),vc=st.v*Math.cos(th);ttl(c,B,"ビームの向きの速度成分（単位 c）","水平成分は前後で逆の符号、鉛直成分は同じ符号");const xm=B.x+B.w*0.55,k=B.w*0.36/0.42,y=B.y+(n?64:80),d=n?48:62,h=n?17:22;line(c,[[xm,y-8],[xm,y+d*2+h+12]],CL.mute,1.3);[["ビーム 1（前）",us,vc,CL.frc,"s1"],["ビーム 2（後ろ）",-us,vc,CL.fic,"s2"]].forEach(([t,a,b,col,ks],i)=>{const yy=y+i*d*1.15;txt(c,t,B.x+12,yy+h/2,col,{m:1,s:n?12:13,b:1});const R=(x0,x1,y,cc,key,o)=>{glow(c,key,cc);rect(c,xm+k*Math.min(x0,x1),y,k*Math.abs(x1-x0),o,alpha(cc,0.75));noglow(c)};R(0,a,yy,CL.grav,"us",h*0.7);R(a,a+b,yy+h*0.75,CL.fr,"vc",h*0.7);karrow(c,ks,xm,yy+h*1.85,xm+k*(a+b),yy+h*1.85,col,3.6);txt(c,nf(a+b,3),B.x+B.w-10,yy+h/2+4,col,{m:1,s:13,b:1,al:"right"})});lg(c,B,B.y+B.h-(n?12:18),[[CL.grav,"u ‹sin›θ"],[CL.fr,"v ‹cos›θ"]]);return}
+ if(q==="c"){const m=TM(),e=TE();ttl(c,B,"ロボットの速さと時刻","グラフと横軸の間の面積が、深さ H");const g=gbox(B,n?40:50,26,n?56:62,n?26:32),G=axes(c,g,[0,e*1.04],[0,m*1.2],{xl:"t",xt:[[m,"t_‹m›"],[e,"着地"]],yt:[[m,"V"]]}),t=S.tt;c.fillStyle=alpha(CL.grav,0.2);c.beginPath();c.moveTo(G.X(0),G.Y(0));if(t>m)c.lineTo(G.X(m),G.Y(m));c.lineTo(G.X(t),G.Y(fall(t)[1]));c.lineTo(G.X(t),G.Y(0));c.fill();line(c,[[G.X(0),G.Y(0)],[G.X(m),G.Y(m)],[G.X(e),G.Y(0)]],alpha(CL.grav,0.4),2);line(c,(t>m?[[0,0],[m,m]]:[[0,0]]).concat([[t,fall(t)[1]]]).map(p=>[G.X(p[0]),G.Y(p[1])]),CL.grav,3);line(c,[[G.X(m),G.Y(0)],[G.X(m),G.Y(m)]],CL.mute,1.1,[3,3]);dot(c,G.X(t),G.Y(fall(t)[1]),5.5,CL.grav,CL.ink,1.2);return}
+ const g=gbox(B,n?46:58,n?26:30,n?56:62,n?26:32),t=S.tt,lo=19880,hi=20030;
+ if(q==="d"||q==="e"){const rg=q==="d"?[19970,20008]:[Math.min(19965,st.fB-12),Math.max(20012,st.fB+12)];ttl(c,B,"船が受ける音の振動数 f_‹R›（図5）",q==="d"?"低くなるのは、船から遠ざかっている間だけ":"橙の線が、船の音源の振動数 f_‹B›");const G=axes(c,g,[0,t4*1.03],rg,{xt:[[t1,"t₁"],[t2,"t₂"],[t3,"t₃"],[t4,"t₄"]],yt:[[FA,"20000"],[FL,"19980"]]});const P=(e)=>{const p=[];[[0,t1,FA],[t1,t2,FL],[t2,t3,FA],[t3,t4,FL]].forEach(([a,b,f])=>{if(e<=a)return;p.push([G.X(a),G.Y(f)],[G.X(Math.min(b,e)),G.Y(f)])});return p};line(c,P(t4),alpha(CL.frc,0.35),2);glow(c,"fr",CL.frc);line(c,P(Math.max(0.002,t)),CL.frc,W_("fr",3));noglow(c);dot(c,G.X(t),G.Y(t>=t4?FL:fR(t)),5.5,CL.frc,CL.ink,1.2);if(q==="e"){glow(c,"fB",CL.fr);line(c,[[g.x,G.Y(st.fB)],[g.x+g.w,G.Y(st.fB)]],CL.fr,W_("fB",2.2));noglow(c)}}}
+function gBot(c,B){const q=st.q,n=cv.narrow;
+ if(q==="a"||q==="b"){const L=[["出した音",S.p0,1,CL.acc,"f0"],["反射音 1",S.p1,dop(S1()),CL.frc,"f1"]].concat(q==="b"?[["反射音 2",S.p2,dop(S2()),CL.fic,"f2"]]:[]);ttl(c,B,"船で聞く音の波形","同じ時間に入る波の数を比べる");const x0=B.x+(n?86:98),w=B.w-(n?150:166),y0=B.y+(n?68:80),d=q==="b"?(n?58:68):(n?76:90),A=q==="b"?(n?17:21):(n?24:30);L.forEach(([t,p,f,col,key],i)=>{const y=y0+A*0.5+i*d;txt(c,t,x0-8,y,col,{m:1,s:n?11:13,b:1,al:"right"});line(c,[[x0,y],[x0+w,y]],CL.line,1);const P=[];for(let j=0;j<=240;j++)P.push([x0+w*j/240,y-A*Math.sin(2*PI*(p-(1-j/240)*5*f))]);glow(c,key,col);line(c,P,col,W_(key,2.4));noglow(c);txt(c,nf(f,2)+" f₀",x0+w+8,y,col,{m:1,s:n?12:14,b:1})});return}
+ if(q==="c"){const m=TM(),e=TE(),f=t=>dop(st.bm*fall(t)[1]/m),fm=dop(st.bm);ttl(c,B,"ロボットが受ける音の振動数 f(t)","速さが最大になる時刻 t_‹m› で、最も高くなる");const g=gbox(B,n?46:56,26,n?56:62,n?26:32),G=axes(c,g,[0,e*1.04],[1-(fm-1)*0.15,1+(fm-1)*1.2],{xl:"t",xt:[[m,"t_‹m›"],[e,"着地"]],yt:[[1,"f_‹A›"],[fm,"f_‹m›"]]});line(c,[[g.x,G.Y(1)],[g.x+g.w,G.Y(1)]],CL.line,1.2,[4,4]);plot(c,G,f,0,e,alpha(CL.frc,0.35),2);glow(c,"f1",CL.frc);plot(c,G,f,0,Math.max(0.003,S.tt),CL.frc,W_("f1",3));noglow(c);dot(c,G.X(S.tt),G.Y(f(S.tt)),5.5,CL.frc,CL.ink,1.2);return}
+ const t=S.tt,g=gbox(B,n?46:58,n?26:30,n?56:62,n?26:32);
+ if(q==="d"){ttl(c,B,"船とロボットの距離","振動数が低い間は、速さ w で遠ざかる");const G=axes(c,g,[0,t4*1.03],[0.8,2.1],{xt:[[t1,"t₁"],[t2,"t₂"],[t3,"t₃"],[t4,"t₄"]],yt:[[1,"H"],[1.5,"1.5 H"],[2,"2 H"]]});const P=e=>{const p=[];for(const s of [0,t1,t2,t3,t4])if(s<e)p.push([G.X(s),G.Y(rob(s).r)]);p.push([G.X(e),G.Y(rob(e).r)]);return p};line(c,P(t4),alpha(CL.acc,0.35),2);line(c,P(Math.max(0.002,t)),CL.acc,3);dot(c,G.X(t),G.Y(rob(t).r),5.5,CL.acc,CL.ink,1.2);return}
+ const b1=Math.abs(st.fB-FA),b2=Math.abs(st.fB-FL),ym=Math.max(24,Math.max(b1,b2)*1.2);ttl(c,B,"うなりの振動数の時間変化","f_‹B› と f_‹R› の差の大きさ");const G=axes(c,g,[0,t4*1.03],[0,ym],{xt:[[t1,"t₁"],[t2,"t₂"],[t3,"t₃"],[t4,"t₄"]],yt:[[b1,nf(b1,0)],[b2,nf(b2,0)]].filter((a,i)=>i===0||Math.abs(b1-b2)>1)});const P=e=>{const p=[];[[0,t1,b1],[t1,t2,b2],[t2,t3,b1],[t3,t4,b2]].forEach(([a,b,f])=>{if(e<=a)return;p.push([G.X(a),G.Y(f)],[G.X(Math.min(b,e)),G.Y(f)])});return p};line(c,P(t4),alpha(CL.grav,0.35),2);glow(c,"bt",CL.grav);line(c,P(Math.max(0.002,t)),CL.grav,W_("bt",3));noglow(c);dot(c,G.X(t),G.Y(t>=t4?b2:beat()),5.5,CL.grav,CL.ink,1.2)}
+function drawAll(){const c=begin(cv);if(!S)restart();panels(c,[[[0,0,580,580],[0,0,480,330],sMain],[[580,0,420,290],[0,330,480,235],gTop],[[580,290,420,290],[0,565,480,235],gBot]])}
+function eqs(){const q=st.q;
+ if(q==="a"){const s=S1();return narrowEq({title:"海底で受けて反射し、船で受けるまで（ドップラー効果 2 回）",list:[{t:V0+TK("f1","frc",r`f_1`)+r`=\frac{c+`+TK("s1","frc",r`u\sin\theta`)+r`}{c-`+TK("s1","frc",r`u\sin\theta`)+"}"+TK("f0","acc",r`f_0`),n:`u ‹sin›θ ＝ ${nf(s,3)} c なので，f₁ ＝ ${nf(1+s,3)} ÷ ${nf(1-s,3)} × f₀ ＝ ${NS(nf(dop(s),3),"frc")} f₀`}]})}
+ if(q==="b"){const f1=dop(S1()),f2=dop(S2()),D=(f1+1)*(f2+1),th=st.th*DEG;return narrowEq({title:"2 つの反射音から、水平成分と鉛直成分を求める",list:[{t:V0+TK("us","grav",r`u`)+r`=\frac{f_0(`+TK("f1","frc",r`f_1`)+"-"+TK("f2","fic",r`f_2`)+r`)c}{(f_1+f_0)(f_2+f_0)\sin\theta},\quad `+TK("vc","fr",r`v`)+r`=\frac{(`+TK("f1","frc",r`f_1`)+TK("f2","fic",r`f_2`)+r`-f_0^2)c}{(f_1+f_0)(f_2+f_0)\cos\theta}`,n:`f₁ ＝ ${NS(nf(f1,3),"frc")} f₀，f₂ ＝ ${NS(nf(f2,3),"fic")} f₀ から，u ＝ ${NS(nf((f1-f2)/D/Math.sin(th),3),"grav")} c，v ＝ ${NS(nf((f1*f2-1)/D/Math.cos(th),3),"fr")} c`}]})}
+ if(q==="c"){const m=TM(),b=st.bm*fall(S.tt)[1]/m;return narrowEq({title:"降下する速さを V′ とすると",list:[{t:V0+TK("f1","frc",r`f(t)`)+r`=\frac{c+`+TK("vel","grav",r`V'`)+r`}{c-`+TK("vel","grav",r`V'`)+r`}f_{\mathrm A}`,n:`速さ：${NS(nf(b,3),"grav")} c，受ける音：${NS(nf(dop(b),3),"frc")} f_‹A›`}]})}
+ if(q==="d"){const o=rob(S.tt).out;return narrowEq({title:"動く音源のドップラー効果（船は止まっている）",list:[{t:V0+TK("fr","frc",r`f_{\mathrm R}`)+r`=\frac{c}{c+`+TK("vel","grav",r`w_{\mathrm r}`)+r`}f_{\mathrm A}`,n:`船から遠ざかる向きの速度成分 w_‹r›：${NS(o?"w":"0","grav")}`}]})}
+ return narrowEq({title:"うなりの振動数",list:[{t:V0+TK("bt","grav",r`n`)+r`=|`+TK("fB","fr",r`f_{\mathrm B}`)+"-"+TK("fr","frc",r`f_{\mathrm R}`)+r`|`,n:`|${NS(nf(st.fB,0),"fr")} − ${NS(nf(S.tt>=t4?FL:fR(S.tt),0),"frc")}| ＝ ${NS(nf(S.tt>=t4?Math.abs(st.fB-FL):beat(),0)+" Hz","grav")}`}]})}
+function note(){const q=st.q;return q==="a"||q==="b"?"実際の船の速さは音速の 100 分の 1 以下です。違いが見えるように、ずっと大きくしてあります。":q==="c"?"波面の間隔は、図で見やすい大きさにしてあります。":q==="d"?"ロボットは、進行方向（右）へ進み続けるとしています。":"f_‹A› ＝ 20000 Hz、c ＝ 1500 m/s、w ＝ 1.5 m/s です。"}
+function readout(){$("#rnote").textContent="";const q=st.q;
+ if(q==="a"){const f=dop(S1());return[["f₁",nf(f,3)+" f₀"],["(f₁−f₀)c/{(f₁＋f₀)‹sin›θ}",nf((f-1)/(f+1)/Math.sin(st.th*DEG),3)+" c"],["設定した u",nf(st.u,3)+" c"]]}
+ if(q==="b")return[["ビーム 1 の向きの速度成分",nf(S1(),3)+" c"],["ビーム 2 の向きの速度成分",nf(S2(),3)+" c"],["f₁",nf(dop(S1()),3)+" f₀"],["f₂",nf(dop(S2()),3)+" f₀"]];
+ if(q==="c")return[["t_‹m›",nf(TM(),3)+" √(H/a)"],["着地の時刻",nf(TE(),3)+" √(H/a)"],["最大の速さ V",nf(TM(),3)+" √(aH)"],["f_‹m›",nf(dop(st.bm),3)+" f_‹A›"]];
+ if(q==="d"){const p=rob(S.tt);return[["船との距離",nf(p.r,3)+" H"],["水平方向の位置",nf(p.x,3)+" H"],["高さ",nf(p.y,3)+" H"]]}
+ return[["f_‹B›",nf(st.fB,0)+" Hz"],["距離が一定のときのうなり",nf(Math.abs(st.fB-FA),0)+" Hz"],["遠ざかるときのうなり",nf(Math.abs(st.fB-FL),0)+" Hz"]]}
+PMODE.onChange(()=>syncUI());
+initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>
