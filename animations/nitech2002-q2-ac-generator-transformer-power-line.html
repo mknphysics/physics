@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>交流発電と送電</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.fac{color:var(--mute);margin:0 0 6px;font-size:12.5px;line-height:1.5}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E9%9B%BB%E7%A3%81%E6%B0%97%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>交流発電と送電（名古屋工業大学 2002年 第2問）</h1>
+
+<p class="lead">磁場の中で回るコイルの起電力と、変圧器で電圧を上げて送電する理由を調べます。</p>
+
+<style>#eqlive{min-height:178px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:340px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="左は磁場の中で回転するコイル、または変圧器と送電線の回路。右は磁束と起電力、電力のグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">問1(1)〜(4)</button>
+<button class="qb" data-q="b">問1(5)〜(7)</button>
+<button class="qb" data-q="c">問1(8)</button>
+<button class="qb" data-q="2">問2</button>
+<button class="qb" data-q="3">問3</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>磁場の中で回るコイルに生じる起電力（交流発電機）、電圧を変える変圧器、そして高い電圧で送電する理由を順に調べます。</p>
+<p>磁束の変化から起電力を求める電磁誘導と、「電圧を上げれば同じ電力を小さな電流で送れる」というエネルギー保存の考え方が柱です。</p></div>
+
+<p class="qlead">私たちは家庭など様々な場所で発電所から電力の供給を受け，テレビなどの電化製品を利用している。例えば水力発電所の場合，貯水池から落下する水が水車を回し，水車の軸が発電機の軸に接続されていて電気を発生させる。すなわち発電機は力学的エネルギーを電力に変換する装置である。<br>図 1 は交流発電機の原理図である。巻き数 \(N\) のコイルが磁束密度 \(B\,[\mathrm{Wb/m^2}]\) の一様な磁界中で，磁界の方向と垂直な軸の回りに，一定の角速度 \(\omega\,[\mathrm{rad/s}]\) で矢印の方向に回転している。磁界中のコイルの面積を \(A\,[\mathrm{m^2}]\)，コイルの面に垂直な方向と磁界の向きとの角を \(\theta\,[\mathrm{rad}]\) とする。</p>
+
+<details id="d-1a"><summary><span class="qn">問1(1)〜(4)</span><span class="qt">次の文の <span class="bl">　　</span> の中に適当な語句と式を入れて文章を完成させよ。(8) については 2 つの選択肢から選べ。ただし解答には記号 \(\theta\) を用いてはならない。<br>角度 \(\theta\) が \(0\,[\mathrm{rad}]\) の瞬間，巻き数 \(N\) のコイルを通る磁束は <span class="bl">(1)</span>\(\,[\mathrm{Wb}]\) となる。この後 \(t\) 秒後には \(\theta\) は <span class="bl">(2)</span>\(\,[\mathrm{rad}]\) となり，コイルを通る磁束は <span class="bl">(3)</span>\(\,[\mathrm{Wb}]\) となる。微小な時間 \(\varDelta t\,[\mathrm s]\) におけるコイルを通る磁束の微小な変化量を \(\varDelta\varPhi\,[\mathrm{Wb}]\) と書くと，コイルを通る磁束の変化する速さは \(\varDelta\varPhi/\varDelta t\,[\mathrm{Wb/s}]\) と書ける。これより <span class="bl">(3)</span> からコイルを通る磁束の変化する速さは <span class="bl">(4)</span>\(\,[\mathrm{Wb/s}]\) と表される。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　(1) \(BA\)　(2) \(\omega t\)　(3) \(BA\cos\omega t\)　(4) \(-BA\omega\sin\omega t\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>磁束は「磁束密度」と「磁界に垂直な面積」で決まります。コイルが回ったとき、磁界の方から見てコイルの面積がどう変わって見えるかを考えればよいでしょう。(4) は、(3) の時間変化の割合です。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="手前から見たコイルの断面。磁界は右向き、コイルの面に垂直な方向が磁界と角 θ をなす" style="width:330px;height:158px"><svg width="330" height="158" viewBox="0 0 330 158"><line x1="14" y1="26" x2="287" y2="26" style="stroke:color-mix(in srgb,var(--grav) 45%,transparent);stroke-width:1.4"/><path d="M292,26 L285,29.5 L285,22.5 Z" style="fill:color-mix(in srgb,var(--grav) 45%,transparent)"/><line x1="14" y1="55" x2="287" y2="55" style="stroke:color-mix(in srgb,var(--grav) 45%,transparent);stroke-width:1.4"/><path d="M292,55 L285,58.5 L285,51.5 Z" style="fill:color-mix(in srgb,var(--grav) 45%,transparent)"/><line x1="14" y1="84" x2="287" y2="84" style="stroke:color-mix(in srgb,var(--grav) 45%,transparent);stroke-width:1.4"/><path d="M292,84 L285,87.5 L285,80.5 Z" style="fill:color-mix(in srgb,var(--grav) 45%,transparent)"/><line x1="14" y1="113" x2="287" y2="113" style="stroke:color-mix(in srgb,var(--grav) 45%,transparent);stroke-width:1.4"/><path d="M292,113 L285,116.5 L285,109.5 Z" style="fill:color-mix(in srgb,var(--grav) 45%,transparent)"/><line x1="14" y1="142" x2="287" y2="142" style="stroke:color-mix(in srgb,var(--grav) 45%,transparent);stroke-width:1.4"/><path d="M292,142 L285,145.5 L285,138.5 Z" style="fill:color-mix(in srgb,var(--grav) 45%,transparent)"/><polyline points="146.7,34.8 214,34.8" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="85.3,133.2 214,133.2" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="214,34.8 214,133.2" style="fill:none;stroke:var(--grav);stroke-width:5"/><polyline points="146.7,34.8 85.3,133.2" style="fill:none;stroke:var(--ink);stroke-width:4"/><circle cx="146.7" cy="34.8" r="6.5" style="fill:var(--acc);stroke:var(--ink);stroke-width:1"/><circle cx="85.3" cy="133.2" r="6.5" style="fill:var(--mute);stroke:var(--ink);stroke-width:1"/><line x1="116" y1="84" x2="162.6" y2="113.1" style="stroke:var(--ink);stroke-width:2.2"/><path d="M168.6,116.9 L158.6,115.9 L163.3,108.3 Z" style="fill:var(--ink)"/><polyline points="143,84 142.9,85.9 142.7,87.8 142.4,89.6 142,91.4 141.4,93.2 140.7,95 139.8,96.7 138.9,98.3" style="fill:none;stroke:var(--fr);stroke-width:1.6"/></svg><span class="lab" style="left:150.7px;top:19.8px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">辺 ab</span><span class="lab" style="left:156px;top:94px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(\theta\)</span><span class="lab" style="left:174px;top:132px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">面に垂直</span><span class="lab" style="left:224px;top:71px;transform:translate(0,-50%);font-size:12px;color:var(--grav)">\(A\cos\theta\) に比例</span><span class="lab" style="left:304px;top:26px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(B\)</span></div><figcaption>手前から見たコイル。磁界に垂直な面積は \(A\cos\theta\)</figcaption></figure>
+<p><b>(1)</b>　\(\theta=0\) のとき，コイルの面は磁界に垂直なので，磁束は \(\cgrav{BA}\) である。</p>
+<p><b>(2)</b>　角速度が一定なので，\(\theta=\cfr{\omega t}\) である。</p>
+<p><b>(3)</b>　磁界に垂直な面への射影の面積は \(A\cos\theta\) なので，</p>
+<p class="law">磁束の式</p>
+$$\varPhi=BA\cos\theta=\cgrav{BA\cos\omega t}$$
+<p><b>(4)</b>　\(\varPhi\) の時間変化の割合を求める。\(\cos\omega t\) の時間変化の割合は \(-\omega\sin\omega t\) なので，</p>
+$$\frac{\varDelta\varPhi}{\varDelta t}=\cfrc{-BA\omega\sin\omega t}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p><b>【θ がどこの角か】</b>\(\theta\) は「コイルの面に垂直な方向」と磁界のなす角です。コイルの面と磁界のなす角ではないので、\(\theta=0\) で磁束が最大になります。問題文の定義を図に書き込んでから式を立てます。</p>
+<p><b>【N をかけない理由】</b>巻き数 \(N\) のコイルでも、磁束 \(\varPhi\) は 1 巻きの面を貫く量です。\(N\) は、起電力を求めるとき（(6)）に初めてかけます。(6) で「巻き数 × 1 巻きの起電力」とするので、ここでかけると二重になります。</p></div>
+<div class="box"><b>別解</b><br><b>三角関数の公式で (4) を求める</b>　\(\cos\omega(t+\varDelta t)-\cos\omega t=-2\sin\left(\omega t+\dfrac{\omega\varDelta t}2\right)\sin\dfrac{\omega\varDelta t}2\) です。\(\varDelta t\) が小さいとき \(\sin\dfrac{\omega\varDelta t}2\fallingdotseq\dfrac{\omega\varDelta t}2\) なので、\(\varDelta t\) で割ると \(-\omega\sin\omega t\) になります。</div>
+<div class="box"><b>補足</b><br><b>グラフの傾きで見る</b>　(4) は、\(\varPhi\)–\(t\) グラフの接線の傾きです。\(\varPhi\) が最大の瞬間（\(\omega t=0\)）は傾きが 0、\(\varPhi=0\) の瞬間（\(\omega t=\dfrac\pi2\)）に傾きの大きさが最大になります。<br><b>円運動との関係</b>　半径 \(1\)、角速度 \(\omega\) の等速円運動の \(x\) 座標が \(\cos\omega t\)、速度の \(x\) 成分が \(-\omega\sin\omega t\) です。(4) はこれとまったく同じ計算です。</div>
+<div class="box"><b>アニメーションについて</b>：コイルを手前から見た図の緑の線が、磁界に垂直な面で見たコイルの幅です。磁束のグラフと同じ割合で伸び縮みします。</div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-1b"><summary><span class="qn">問1(5)〜(7)</span><span class="qt">従って，ファラデーの <span class="bl">(5)</span> の法則よりコイルに発生する誘導起電力は <span class="bl">(6)</span>\(\,[\mathrm V]\) となり，誘導起電力の最大値は <span class="bl">(7)</span>\(\,[\mathrm V]\) である。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　(5) 電磁誘導　(6) \(NBA\omega\sin\omega t\)　(7) \(NBA\omega\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>起電力を決めるのは、磁束そのものではなく、磁束の「変化する速さ」です。(4) で求めた量に、コイルの巻き数がどう関わるかを考えればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p><b>(5)</b>　<b>電磁誘導</b></p>
+<p><b>(6)</b>　1 巻きごとに起電力 \(-\dfrac{\varDelta\varPhi}{\varDelta t}\) が生じ，\(N\) 巻きではそれが直列につながる。</p>
+<p class="law">ファラデーの電磁誘導の法則</p>
+$$V=-N\frac{\varDelta\varPhi}{\varDelta t}=\cfic{NBA\omega\sin\omega t}$$
+<figure class="fig"><div class="fg" role="img" aria-label="上は磁束の cos のグラフ、下は起電力の sin のグラフ" style="width:310px;height:194px"><svg width="310" height="194" viewBox="0 0 310 194"><line x1="58" y1="52" x2="261" y2="52" style="stroke:var(--ink);stroke-width:1.3"/><path d="M266,52 L259,55.5 L259,48.5 Z" style="fill:var(--ink)"/><line x1="58" y1="88" x2="58" y2="17" style="stroke:var(--ink);stroke-width:1.3"/><path d="M58,12 L61.5,19 L54.5,19 Z" style="fill:var(--ink)"/><line x1="58" y1="150" x2="261" y2="150" style="stroke:var(--ink);stroke-width:1.3"/><path d="M266,150 L259,153.5 L259,146.5 Z" style="fill:var(--ink)"/><line x1="58" y1="186" x2="58" y2="115" style="stroke:var(--ink);stroke-width:1.3"/><path d="M58,110 L61.5,117 L54.5,117 Z" style="fill:var(--ink)"/><polyline points="105.5,22 105.5,186" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="200.5,22 200.5,186" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="58,120 105.5,120" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="58,22 61.2,22.2 64.3,22.7 67.5,23.5 70.7,24.6 73.8,26 77,27.7 80.2,29.7 83.3,31.9 86.5,34.4 89.7,37 92.8,39.8 96,42.7 99.2,45.8 102.3,48.9 105.5,52 108.7,55.1 111.8,58.2 115,61.3 118.2,64.2 121.3,67 124.5,69.6 127.7,72.1 130.8,74.3 134,76.3 137.2,78 140.3,79.4 143.5,80.5 146.7,81.3 149.8,81.8 153,82 156.2,81.8 159.3,81.3 162.5,80.5 165.7,79.4 168.8,78 172,76.3 175.2,74.3 178.3,72.1 181.5,69.6 184.7,67 187.8,64.2 191,61.3 194.2,58.2 197.3,55.1 200.5,52 203.7,48.9 206.8,45.8 210,42.7 213.2,39.8 216.3,37 219.5,34.4 222.7,31.9 225.8,29.7 229,27.7 232.2,26 235.3,24.6 238.5,23.5 241.7,22.7 244.8,22.2 248,22" style="fill:none;stroke:var(--grav);stroke-width:2.4"/><polyline points="58,150 61.2,146.9 64.3,143.8 67.5,140.7 70.7,137.8 73.8,135 77,132.4 80.2,129.9 83.3,127.7 86.5,125.7 89.7,124 92.8,122.6 96,121.5 99.2,120.7 102.3,120.2 105.5,120 108.7,120.2 111.8,120.7 115,121.5 118.2,122.6 121.3,124 124.5,125.7 127.7,127.7 130.8,129.9 134,132.4 137.2,135 140.3,137.8 143.5,140.7 146.7,143.8 149.8,146.9 153,150 156.2,153.1 159.3,156.2 162.5,159.3 165.7,162.2 168.8,165 172,167.6 175.2,170.1 178.3,172.3 181.5,174.3 184.7,176 187.8,177.4 191,178.5 194.2,179.3 197.3,179.8 200.5,180 203.7,179.8 206.8,179.3 210,178.5 213.2,177.4 216.3,176 219.5,174.3 222.7,172.3 225.8,170.1 229,167.6 232.2,165 235.3,162.2 238.5,159.3 241.7,156.2 244.8,153.1 248,150" style="fill:none;stroke:var(--fic);stroke-width:2.4"/></svg><span class="lab" style="left:275px;top:53px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t\)</span><span class="lab" style="left:275px;top:151px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t\)</span><span class="lab" style="left:70px;top:6px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(\varPhi\)</span><span class="lab" style="left:70px;top:104px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">\(V\)</span><span class="lab" style="left:52px;top:22px;transform:translate(-100%,-50%);font-size:12px;color:var(--grav)">\(BA\)</span><span class="lab" style="left:52px;top:120px;transform:translate(-100%,-50%);font-size:12px;color:var(--fic)">\(NBA\omega\)</span><span class="lab" style="left:111.5px;top:30px;transform:translate(0,-50%);font-size:11px;color:var(--mute)">減り方が最も速い</span><span class="lab" style="left:138px;top:164px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(\pi/\omega\)</span></div><figcaption>磁束 \(\varPhi\) の減り方が最も速い瞬間に、起電力 \(V\) が最大になる</figcaption></figure>
+<p><b>(7)</b>　\(\sin\omega t\) の最大値は 1 なので，最大値は \(\cfic{NBA\omega}\) である。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p><b>【なぜ電磁誘導の法則か】</b>コイルが動いて、貫く磁束が変わっています。磁束の変化する速さがすでに (4) で分かっているので、ファラデーの法則に入れるだけです。</p>
+<p><b>【負号の意味】</b>\(V=-N\dfrac{\varDelta\varPhi}{\varDelta t}\) の負号は、磁束の変化をさまたげる向きに起電力が生じること（レンツの法則）を表します。(4) にも負号があるので、合わせると正になります。</p></div>
+<div class="box"><b>別解</b><br><b>導線が磁束を横切る速さから求める</b>　回転軸に平行な辺の長さを \(l_1\)、もう一方の辺の長さを \(l_2\) とすると、\(A=l_1l_2\) です。軸に平行な 2 辺は速さ \(\dfrac{l_2}2\omega\) で動き、磁界に垂直な成分は \(\dfrac{l_2}2\omega\sin\omega t\) です。1 辺の起電力 \(vBl\) を 2 辺、\(N\) 巻き分足すと、\(2N\cdot\dfrac{l_2}2\omega\sin\omega t\cdot Bl_1=NBA\omega\sin\omega t\) となり、一致します。</div>
+<div class="box"><b>補足</b><br><b>磁束と起電力のずれ</b>　\(\varPhi\) が最大のとき \(V=0\)、\(\varPhi=0\) のとき \(V\) が最大です。起電力は、磁束より 4 分の 1 周期遅れて最大になります。<br><b>回転を速くすると</b>　\(\omega\) を 2 倍にすると、周期が半分になるだけでなく、最大値も 2 倍になります。</div>
+<div class="box"><b>アニメーションについて</b>：磁束のグラフに接線（赤）を引いています。接線の傾きが急な瞬間に、起電力が大きくなることを見てください。</div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-1c"><summary><span class="qn">問1(8)</span><span class="qt">また図 1 の破線で示すように抵抗 \(R\) をコイルに接続した場合に，コイルの辺 ab に流れる電流の向きは，\(\theta\) の範囲が \(0\lt \theta\lt \pi\) の時 <span class="bl">(8)　a→b，b→a</span> の向きである。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　(8) b→a</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>\(\theta\) が 0 から \(\pi\) まで変わる間、コイルを通る磁束は増えていますか、減っていますか。その変化をさまたげるには、コイルがどちら向きの磁界をつくればよいかを考えましょう。図 1 で、a と b のどちらが手前にあるかも確かめてください。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="コイルが水平になった瞬間の斜めから見た図。右側の辺 ab を奥の b から手前の a へ電流が流れる" style="width:318px;height:152px"><svg width="318" height="152" viewBox="0 0 318 152"><line x1="12" y1="74" x2="38" y2="74" style="stroke:var(--grav);stroke-width:2"/><path d="M44,74 L36,78 L36,70 Z" style="fill:var(--grav)"/><line x1="274" y1="74" x2="300" y2="74" style="stroke:var(--grav);stroke-width:2"/><path d="M306,74 L298,78 L298,70 Z" style="fill:var(--grav)"/><polygon points="208,104 260,44 92,44 40,104" style="fill:color-mix(in srgb,var(--fic) 14%,transparent);stroke:none;stroke-width:1.5"/><polyline points="208,104 260,44 92,44 40,104 208,104" style="fill:none;stroke:var(--ink);stroke-width:2.6"/><polyline points="208,104 260,44" style="fill:none;stroke:var(--acc);stroke-width:4"/><line x1="273" y1="50" x2="226.1" y2="93.3" style="stroke:var(--fr);stroke-width:2.8"/><path d="M221,98 L224.6,88.6 L230.7,95.2 Z" style="fill:var(--fr)"/><line x1="27" y1="98" x2="73.9" y2="54.7" style="stroke:var(--fr);stroke-width:2.8"/><path d="M79,50 L75.4,59.4 L69.3,52.8 Z" style="fill:var(--fr)"/><line x1="150" y1="74" x2="150" y2="131" style="stroke:var(--ink);stroke-width:2.4"/><path d="M150,138 L145.5,129 L154.5,129 Z" style="fill:var(--ink)"/></svg><span class="lab" style="left:28px;top:58px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(B\)</span><span class="lab" style="left:206px;top:118px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">a</span><span class="lab" style="left:266px;top:32px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">b</span><span class="lab" style="left:262px;top:92px;transform:translate(-50%,-50%);font-size:12px;color:var(--fr)">電流</span><span class="lab" style="left:158px;top:136px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">面に垂直な方向</span></div><figcaption>\(\theta=\dfrac\pi2\) の瞬間（上のほうが奥）。矢印の向きの磁界をつくる電流</figcaption></figure>
+<p>\(0\lt \theta\lt \pi\) では，\(\varPhi=BA\cos\theta\) は \(BA\) から \(-BA\) まで減り続ける。</p>
+<p class="law">レンツの法則</p>
+<p>磁束の減少をさまたげるように，コイルは「面に垂直な方向」（\(\theta\) を測る矢印の向き）の磁界をつくる。右ねじの法則より，この矢印の向きに右ねじが進む向きに電流が流れる。\(\theta=\dfrac\pi2\) の瞬間で見ると，辺 ab は右側（S 極の側）にあり，矢印は下向きなので，上から見て時計回りに電流が流れる。右側の辺では奥から手前に向かうので，<b>b→a</b> の向きである。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p><b>【なぜレンツの法則か】</b>向きだけを聞かれているので、起電力の大きさの式は要りません。「磁束が増えるか減るか」と「どちら向きの磁界をつくればさまたげられるか」の 2 段で決まります。</p>
+<p><b>【代表の瞬間を選ぶ】</b>\(0\lt \theta\lt \pi\) の間、電流の向きは変わりません（\(\sin\theta>0\) のままなので）。図にしやすい \(\theta=\dfrac\pi2\) の瞬間で調べれば十分です。</p>
+<p><b>【外積を使う場合】</b>辺 ab の速度を \(\vec v\) とすると、導線の中の正の電荷が受ける力の向きは \(\vec v\times\vec B\) の向きです。\(\theta=\dfrac\pi2\) では \(\vec v\) が下向き、\(\vec B\) が右向きなので、右手で下から右へねじを回すと、ねじは手前へ進みます。手前は a の側なので、b→a と決まります。</p></div>
+<div class="box"><b>補足</b><br><b>反対側の辺</b>　向かい側の辺は、ab と逆の向きに動くので、起電力は a→b と逆に、手前から奥へ向かいます。2 つの辺の起電力は、コイルを一回りする向きにそろって足し合わされます。<br><b>半周ごとに逆になる</b>　\(\pi\lt \theta\lt 2\pi\) では磁束が増えるので、電流は a→b になります。これが交流です。</div>
+<div class="box"><b>アニメーションについて</b>：橙色の点が電流の流れです。\(\theta\) が \(\pi\) を超えると、向きが逆になることを見てください。</div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-21"><summary><span class="qn">問2(1)</span><span class="qt">発電機によって作られた電気は送電線により変電所に送られ，さらに家庭近くの変圧器を経由し，配電線により家庭内に送られる。変圧器は鉄心に 1 次コイルと 2 次コイルとを巻きつけ，相互誘導を利用して電圧を変換する装置である。<br><b>問 2</b>　交流変圧器の原理図を図 2 に示す。交流電圧の実効値が \(E_1\,[\mathrm V]\) の交流発電機（交流源）を，巻き数 \(N_1\) の 1 次コイルに接続する。巻き数 \(N_2\) の 2 次コイルには負荷抵抗 \(R\,[\Omega]\) を接続する。交流源から 1 次コイルに交流電流が流れ，コイルには電流の大きさに依存する磁界が生じる。磁束が鉄心の外に漏れないとすると，微小な時間 \(\varDelta t\,[\mathrm s]\) に \(\varDelta\varPhi\,[\mathrm{Wb}]\) の磁束を 1 次コイルで変化させると，2 次コイルには相互誘導によって \(\varDelta\varPhi/\varDelta t\,[\mathrm{Wb/s}]\) に比例する誘導起電力が生じる。いま，図 2 の変圧器を \(E_1\) が \(12\,[\mathrm{kV}]\)（キロボルト）の時，\(E_2\) が \(480\,[\mathrm{kV}]\) となるようにしたい。抵抗 \(R=100\,[\Omega]\) のとき，次の値をそれぞれ求めよ。ただし，コイルの電気抵抗は無視できるとし，磁束は鉄心の外に漏れないとする。<br>(1)　1 次コイルと 2 次コイルの巻き数の比 \(N_1:N_2\) を求めよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(N_1:N_2=1:40\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>「磁束が鉄心の外に漏れない」という条件に注目しましょう。1 次コイルの 1 巻きと 2 次コイルの 1 巻きで、磁束の変化に違いはあるでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="口の字形の鉄心の左に巻き数の少ない 1 次コイル、右に巻き数の多い 2 次コイルを巻いた変圧器" style="width:320px;height:134px"><svg width="320" height="134" viewBox="0 0 320 134"><polygon points="104,26 214,26 214,126 104,126 104,26 122,44 122,108 196,108 196,44 122,44" style="fill:color-mix(in srgb,var(--mute) 30%,transparent);stroke:none;stroke-width:1.5"/><polyline points="104,26 214,26 214,126 104,126 104,26" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polyline points="122,44 196,44 196,108 122,108 122,44" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polyline points="99,58 127,53" style="fill:none;stroke:var(--fr);stroke-width:2.2"/><polyline points="99,70 127,65" style="fill:none;stroke:var(--fr);stroke-width:2.2"/><polyline points="99,82 127,77" style="fill:none;stroke:var(--fr);stroke-width:2.2"/><polyline points="99,94 127,89" style="fill:none;stroke:var(--fr);stroke-width:2.2"/><polyline points="191,52 219,49" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="191,57.4 219,54.4" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="191,62.8 219,59.8" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="191,68.2 219,65.2" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="191,73.6 219,70.6" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="191,79 219,76" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="191,84.4 219,81.4" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="191,89.8 219,86.8" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="191,95.2 219,92.2" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="191,100.6 219,97.6" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="99,58 46,58" style="fill:none;stroke:var(--fr);stroke-width:1.8"/><polyline points="99,94 46,94" style="fill:none;stroke:var(--fr);stroke-width:1.8"/><polyline points="219,49 270,49" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="219,98 270,98" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><line x1="136" y1="35" x2="178" y2="35" style="stroke:var(--grav);stroke-width:2.2"/><path d="M184,35 L176,39 L176,31 Z" style="fill:var(--grav)"/><line x1="184" y1="117" x2="142" y2="117" style="stroke:var(--grav);stroke-width:2.2"/><path d="M136,117 L144,113 L144,121 Z" style="fill:var(--grav)"/></svg><span class="lab" style="left:38px;top:76px;transform:translate(-100%,-50%);font-size:13px;color:var(--fr)">\(E_1\)</span><span class="lab" style="left:276px;top:76px;transform:translate(0,-50%);font-size:13px;color:var(--acc)">\(E_2\)</span><span class="lab" style="left:74px;top:112px;transform:translate(-50%,-50%);font-size:12px;color:var(--fr)">\(N_1\) 回</span><span class="lab" style="left:246px;top:114px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">\(N_2\) 回</span><span class="lab" style="left:159px;top:60px;transform:translate(-50%,-50%);font-size:12px;color:var(--grav)">同じ</span><span class="lab" style="left:159px;top:84px;transform:translate(-50%,-50%);font-size:11px;color:var(--grav)">\(\dfrac{\varDelta\varPhi}{\varDelta t}\)</span></div><figcaption>鉄心の磁束は、1 次コイルも 2 次コイルも同じように貫く</figcaption></figure>
+<p>磁束が漏れないので，どちらのコイルも 1 巻きあたり同じ \(\dfrac{\varDelta\varPhi}{\varDelta t}\) の磁束の変化を受ける。</p>
+<p class="law">ファラデーの電磁誘導の法則</p>
+$$\cfr{E_1}:\cacc{E_2}=N_1\frac{\varDelta\varPhi}{\varDelta t}:N_2\frac{\varDelta\varPhi}{\varDelta t}=N_1:N_2$$
+$$\therefore\ N_1:N_2=12:480=\cgrav{1:40}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p><b>【比だけで決まる理由】</b>\(\dfrac{\varDelta\varPhi}{\varDelta t}\) の値は分かりませんが、両方のコイルで共通なので、比をとると消えます。</p>
+<p><b>【1 次コイルにも電磁誘導の式を使う】</b>1 次コイルには、交流源の電圧とつり合う大きさの誘導起電力が生じます。コイルの抵抗が無視できるので、その大きさは \(E_1\) に等しくなります（キルヒホッフの第 2 法則）。</p></div>
+<div class="box"><b>補足</b><br><b>実効値でも最大値でも同じ</b>　電圧の比は、瞬間の値、最大値、実効値のどれで考えても同じ巻き数の比になります。<br><b>直流では使えない</b>　直流では磁束が変化しないので、2 次コイルに起電力は生じません。送電に交流が使われてきた大きな理由の 1 つです。</div>
+<div class="box"><b>アニメーションについて</b>：巻き数の比を変えると、\(E_2\) が比例して変わります。鉄心の中の緑の矢印が、両方のコイルに共通の磁束です。</div></div>
+<button class="goto" data-q="2">▶ Play</button>
+</div></details>
+
+<details id="d-22"><summary><span class="qn">問2(2)</span><span class="qt">負荷抵抗 \(R\,[\Omega]\) に流れる電流 \([\mathrm A]\) を求めよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(4800\,\mathrm A\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>負荷抵抗の両端にかかっている電圧はどれでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>負荷抵抗には 2 次側の電圧 \(E_2=480\,\mathrm{kV}=4.80\times10^5\,\mathrm V\) がかかる。</p>
+<p class="law">オームの法則</p>
+$$I_2=\frac{E_2}{R}=\frac{4.80\times10^5}{100}=\cacc{4.80\times10^3\,\mathrm A}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p><b>【なぜオームの法則か】</b>抵抗だけの負荷では、交流でも電圧と電流の実効値の間にオームの法則がそのまま成り立ちます。</p>
+<p><b>【単位】</b>\(\mathrm{kV}\) を \(\mathrm V\) に直してから割ります。\(480\div100=4.8\) の単位は \(\mathrm{kA}\) です。</p></div>
+<div class="box"><b>補足</b><br><b>1 次側の電圧ではない</b>　負荷抵抗は 1 次側の回路とは導線でつながっていません。2 次側だけの回路として見ます。</div>
+<div class="box"><b>アニメーションについて</b>：\(R\) のつまみを動かすと、2 次側の電流 \(I_2\) が反比例して変わります。</div></div>
+<button class="goto" data-q="2">▶ Play</button>
+</div></details>
+
+<details id="d-23"><summary><span class="qn">問2(3)</span><span class="qt">負荷抵抗 \(R\,[\Omega]\) で消費される電力 \([\mathrm{kW}]\) を求めよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(2.3\times10^6\,\mathrm{kW}\)（\(2.304\times10^6\,\mathrm{kW}\)）</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>実効値を使うと、交流の平均の電力も直流と同じ形で書けます。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p class="law">抵抗で消費される電力</p>
+$$P_2=E_2I_2=4.80\times10^5\times4.80\times10^3\nobreak=2.304\times10^9\,\mathrm W$$
+$$\therefore\ P_2\fallingdotseq\cgrav{2.3\times10^6\,\mathrm{kW}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p><b>【実効値の役割】</b>実効値は、「抵抗で消費される平均の電力が、同じ値の直流と等しくなる」ように決めた値です。だから、電圧も電流も実効値なら、そのままかけ算できます。</p>
+<p><b>【単位】</b>\(1\,\mathrm{kW}=10^3\,\mathrm W\) なので、\(10^9\,\mathrm W=10^6\,\mathrm{kW}\) です。\(\mathrm{kV}\times\mathrm{kA}=10^6\,\mathrm W=\mathrm{MW}\) として計算してもかまいません。</p></div>
+<div class="box"><b>補足</b><br><b>大きさの目安</b>　\(2.3\times10^6\,\mathrm{kW}\) は、大型の発電所 1 か所から 2 か所分の出力です。</div>
+<div class="box"><b>アニメーションについて</b>：電力の棒は、1 次側と 2 次側でいつも同じ長さです。</div></div>
+<button class="goto" data-q="2">▶ Play</button>
+</div></details>
+
+<details id="d-24"><summary><span class="qn">問2(4)</span><span class="qt">磁束の漏れや鉄心の発熱などのエネルギーの損失が無い場合の変圧器の大切な特徴は，1 次コイルと 2 次コイルとで相互誘導が生じるとき，「エネルギー保存則」から 1 次コイルに入る電力は 2 次コイルから取り出せる電力に等しいことである。これより 1 次コイルに流れる電流 \([\mathrm{kA}]\) を求めよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(192\,\mathrm{kA}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>問題文にある「1 次コイルに入る電力は 2 次コイルから取り出せる電力に等しい」を、そのまま式にすればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p class="law">エネルギー保存則（1 次側の電力 ＝ 2 次側の電力）</p>
+$$\cfr{E_1I_1}=\cacc{E_2I_2}$$
+$$I_1=\frac{E_2}{E_1}I_2=\frac{480}{12}\times4.80\,\mathrm{kA}=\cfr{192\,\mathrm{kA}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p><b>【なぜエネルギー保存則か】</b>1 次側の回路には、分かっている抵抗がないので、オームの法則では \(I_1\) を求められません。2 つの回路をつないでいるのは磁束だけなので、エネルギーのやりとりで結びつけます。</p>
+<p><b>【電流の比】</b>\(\dfrac{I_1}{I_2}=\dfrac{E_2}{E_1}=\dfrac{N_2}{N_1}\) です。電圧を 40 倍にすると、電流は 40 分の 1 になります。</p></div>
+<div class="box"><b>補足</b><br><b>交流源から見た負荷</b>　交流源には \(12\,\mathrm{kV}\) で \(192\,\mathrm{kA}\) が流れるので、\(\dfrac{12}{192}=0.0625\,\Omega\) の抵抗をつないだのと同じに見えます。これは \(R\times\left(\dfrac{N_1}{N_2}\right)^2\) です。</div>
+<div class="box"><b>アニメーションについて</b>：電圧の棒と電流の棒の長さが、1 次側と 2 次側でちょうど逆の関係になっています。</div></div>
+<button class="goto" data-q="2">▶ Play</button>
+</div></details>
+
+<details id="d-31"><summary><span class="qn">問3(1)</span><span class="qt">長距離にわたり送電する場合，送電線が持つ抵抗により消費される電力が大きくなる。発電所では変圧器で最初に電圧を上げ，変電所を経由するたびに電圧を下げて，最後に電柱上の変圧器で \(100\,[\mathrm V]\) にして家庭に電気を送り込む。図 3 及び図 4 は送電経路のモデル図である。変圧器を用いない場合を図 3 に，変圧器を用いる場合を図 4 にそれぞれ示す。図中 \(r\) は送電線全体の抵抗 \(r\,[\Omega]\) を表す。図中 \(E\) は交流源の電圧の実効値，\(I\) は送電線を流れる電流の実効値とする。次の問いに答えよ。<br>(1)　図 3 において負荷抵抗 \(R\,[\Omega]\) にかかる電圧 \([\mathrm V]\) と \(R\,[\Omega]\) で消費する電力 \([\mathrm W]\) を式で示せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　電圧 \(IR\)，電力 \(I^2R\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>送電線の抵抗 \(r\) と負荷抵抗 \(R\) は、どのようにつながっているでしょうか。\(R\) に流れる電流が分かれば、電圧も電力も書けます。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="交流電源に、送電線の抵抗 r と負荷 R が直列につながった回路" style="width:330px;height:122px"><svg width="330" height="122" viewBox="0 0 330 122"><polyline points="52,56 52,30 118,30" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="162,30 256,30 256,52" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="256,92 256,112 52,112 52,86" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><circle cx="52" cy="71" r="15" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="44,71 44.8,69.5 45.6,68.1 46.4,67 47.2,66.2 48,66 48.8,66.2 49.6,67 50.4,68.1 51.2,69.5 52,71 52.8,72.5 53.6,73.9 54.4,75 55.2,75.8 56,76 56.8,75.8 57.6,75 58.4,73.9 59.2,72.5 60,71" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polygon points="118,22 162,22 162,38 118,38" style="fill:color-mix(in srgb,var(--frc) 22%,transparent);stroke:var(--ink);stroke-width:1.6"/><polygon points="248,52 264,52 264,92 248,92" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.6"/><line x1="80" y1="21" x2="100" y2="21" style="stroke:var(--fr);stroke-width:2"/><path d="M106,21 L98,25 L98,17 Z" style="fill:var(--fr)"/><line x1="286" y1="92" x2="286" y2="57" style="stroke:var(--acc);stroke-width:1.6"/><path d="M286,52 L289.5,59 L282.5,59 Z" style="fill:var(--acc)"/></svg><span class="lab" style="left:92px;top:8px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(I\)</span><span class="lab" style="left:140px;top:11px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(r\)</span><span class="lab" style="left:236px;top:72px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(R\)</span><span class="lab" style="left:26px;top:71px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(E\)</span><span class="lab" style="left:294px;top:72px;transform:translate(0,-50%);font-size:13px;color:var(--acc)">\(IR\)</span><span class="lab" style="left:140px;top:52px;transform:translate(-50%,-50%);font-size:12px;color:var(--frc)">熱になる電力 \(I^2r\)</span></div><figcaption>変圧器を使わない送電：\(r\) と \(R\) には同じ電流 \(I\) が流れる</figcaption></figure>
+<p>\(r\) と \(R\) は直列なので，\(R\) にも電流 \(I\) が流れる。</p>
+<p class="law">オームの法則</p>
+$$V_R=\cfr{IR}\ [\mathrm V]\qquad P_R=V_RI=\cfr{I^2R}\ [\mathrm W]$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p><b>【どの文字で書くか】</b>\(E\) は交流源の電圧で、\(R\) にかかる電圧ではありません。\(r\) での電圧降下 \(rI\) を引いた \(E-rI\) が \(R\) にかかります。与えられた \(I\) と \(R\) を使えば、\(IR\) とすぐに書けます。</p></div>
+<div class="box"><b>補足</b><br><b>E を使って書くと</b>　キルヒホッフの第 2 法則より \(E=rI+RI\) なので、\(V_R=E-rI\)、\(P_R=(E-rI)I\) とも書けます。交流源の電力 \(EI\) のうち、\(rI^2\) が送電線で失われます。</div>
+<div class="box"><b>アニメーションについて</b>：上段が図 3 の回路です。送電線の抵抗 \(r\) が赤く光る強さで、発熱の大きさを表しています。</div></div>
+<button class="goto" data-q="3">▶ Play</button>
+</div></details>
+
+<details id="d-32"><summary><span class="qn">問3(2)</span><span class="qt">図 4 においてコイルの巻き数比 \(N_1:N_2=1:70\) の時，送電線の抵抗 \(r\,[\Omega]\) で消費される電力が，変圧器を用いない図 3 の場合に比べて何倍になるかを求めよ。ただし変圧器における消費電力は無視できるものとする。<br>以上のように変圧器を用いて高い電圧で送電することにより，送電線による消費電力は小さくなることがわかる。これが，電力を遠距離へ送るとき，より高い電圧で送電する理由である。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac1{4900}\) 倍</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>図 4 で、送電線があるのは変圧器の 2 次側です。交流源が図 3 と同じ電流 \(I\) を送り出しているとき、送電線の電流はいくらになるでしょうか。問 2(4) の関係が使えます。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>図 3 と図 4 で，交流源の電圧 \(E\) と，交流源から流れ出る電流 \(I\) は同じとする。図 4 の送電線に流れる電流を \(I'\) とすると，変圧器の 2 次側の電圧は \(70E\) なので，</p>
+<p class="law">エネルギー保存則（変圧器の両側の電力）</p>
+$$EI=70E\cdot I'\qquad\therefore\ I'=\frac I{70}$$
+<p>送電線の抵抗で消費される電力の比は，</p>
+$$\frac{r{I'}^2}{rI^2}=\left(\frac1{70}\right)^2=\cfrc{\frac1{4900}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p><b>【なぜ \(rI^2\) の形で比べるか】</b>送電線の消費電力は、\(\dfrac{(\text{電圧})^2}{r}\) とも書けますが、そこに入る電圧は「送電線の両端の電位差」で、送電電圧 \(70E\) ではありません。間違いを防ぐには、送電線を流れる電流で書くのが確実です。</p>
+<p><b>【電流が減る理由】</b>同じ電力を送るとき、電圧を 70 倍にすれば、電流は \(\dfrac1{70}\) で済みます。消費電力は電流の 2 乗に比例するので、\(\dfrac1{70^2}\) になります。</p></div>
+<div class="box"><b>補足</b><br><b>図 3 と図 4 で \(E\) と \(R\) を同じにした場合</b>　変圧器を入れると送電線での電圧降下が小さくなるので、交流源の電流 \(I\) は図 3 より少し増えます。くわしく計算すると、比は \(\dfrac1{4900}\left(\dfrac{r+R}{R+\frac r{4900}}\right)^2\) です。送電線の抵抗 \(r\) が負荷 \(R\) よりずっと小さければ、\(\dfrac1{4900}\) としてよいことが分かります。<br><b>送電線の抵抗の見え方</b>　2 つの変圧器にはさまれた抵抗 \(r\) は、交流源の側から見ると \(\dfrac r{70^2}\) の抵抗と同じはたらきをします。送電線を 4900 倍太くしたのと同じ効果です。</div>
+<div class="box chui"><b>注意点</b>　送電線の電圧 \(70E\) を使って \(\dfrac{(70E)^2}{r}\) とするのは誤りです。\(70E\) は送電線 2 本の間の電圧で、抵抗 \(r\) の両端の電位差ではありません。</div>
+<div class="box"><b>アニメーションについて</b>：巻き数の比を 1 から 70 まで大きくしていきます。下段の送電線の電流が減り、赤い光が消えていくことを見てください。</div></div>
+<button class="goto" data-q="3">▶ Play</button>
+</div></details>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/([\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s|単位 |単位 [A-Za-z/·²³⁻¹]+、)$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);c2.fillText(r.t,cx,yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0));cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0-14,CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l,d])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+(d||15),CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  E.list.forEach((e,i)=>{const d=$("#el_"+i),k=d.querySelector(".katex-html")||d;d.style.fontSize="";const w=[...d.querySelectorAll(".katex-html .base")].reduce((m,b)=>Math.max(m,b.getBoundingClientRect().right),0)-[...d.querySelectorAll(".katex-html .base")].reduce((m,b)=>Math.min(m,b.getBoundingClientRect().left),1e9),a=d.clientWidth-4;if(a>50&&w>a)d.style.fontSize=(parseFloat(getComputedStyle(d).fontSize)*Math.max(.6,a/w)).toFixed(1)+"px"});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared helpers (筑波2023・2024 kit) ---- */
+const DEG=PI/180;
+function rows(c,B,t1,t2,R,tot,foot,d=3){const n=cv.narrow;ttl(c,B,t1,t2);const x=B.x+(n?20:28),w=B.w-(n?40:56),h=n?15:18,y0=B.y+(n?60:68),dy=(B.h-(n?72:82)-(foot?22:0))/R.length;
+ R.forEach(([lab,segs],i)=>{const y=y0+i*dy;txt(c,lab,x,y-2,CL.ink,{s:n?11:12,m:1});bar(c,x,y+(n?8:10),w,h,segs,tot);let xx=x;segs.forEach(([v,col])=>{const ww=w*Math.max(0,v)/tot;if(ww>40)txt(c,nf(v,d),xx+ww/2,y+(n?8:10)+h/2,CL.ink,{s:11,m:1,al:"center"});xx+=ww})});
+ if(foot)txt(c,foot[0],B.x+B.w/2,B.y+B.h-(n?13:16),foot[1]||CL.ink,{m:1,s:n?11:13,b:1,al:"center"})}
+function legend(c,B,items,yo){const n=cv.narrow;let lx=B.x+12;const ly=B.y+(yo||(n?52:60));items.forEach(([col,t])=>{line(c,[[lx,ly],[lx+12,ly]],col,3);txt(c,t,lx+16,ly,CL.ink,{s:n?10:11,m:1});lx+=(n?24:28)+mwid(c,t,{s:n?10:11})})}
+function setSl(k,v){st[k]=v;const el=$("#s_"+k),a=SL.find(x=>x[0]===k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?' <span class="u">'+a[3]+"</span>":"")}}
+function mkView(B,xr,yr,top){const n=cv.narrow,t=top||(n?46:58);return view({x:B.x+12,y:B.y+t,w:B.w-24,h:B.h-t-10},xr,yr)}
+/* world arrow: from p (world) direction d (world, y up), pixel length len */
+const WA=(c,V,k,p,d,len,col,w=3)=>{if(len<2)return;karrow(c,k,V.X(p[0]),V.Y(p[1]),V.X(p[0])+d[0]*len,V.Y(p[1])-d[1]*len,col,w)};
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(S.end)return;S.end=1;S.hold=h}
+/* call first in step(): returns true while the scene is holding its last picture */
+function held(dt){if(!S.end)return false;S.hold-=dt;if(S.hold<=0){if(PMODE.c())nextQ();else restart()}return true}
+
+/* 名工大2002 第2問: 交流発電機・変圧器・送電。
+   向き: x 右（N → S, 磁界の向き）, z 上, y 奥。θ = 0 で辺 ‹ab› が真上、手前（‹a› の側）から見て時計回り。ab の位置 = (sinθ, cosθ), 面の法線 = (cosθ, −sinθ).
+   Scenes a = 問1(1)〜(4), b = (5)〜(7), c = (8), 2 = 問2, 3 = 問3. 単位: Φ は B₀A, 時間は 1/ω₀. */
+const QS=["a","b","c","2","3"];
+const st={q:"a",B:1,w:1,k:40,R:100,K:70,r:2,I:10,spd:1};
+const SL=[["B","B","磁束密度（基準の値 B₀ に対する比）","倍",0.5,1.5,0.05,2,"a b c"],["w","ω","角速度（基準の値 ω₀ に対する比）","倍",0.5,2,0.05,2,"a b c"],
+ ["k","","巻き数の比 N₂/N₁","",5,60,1,0,"2"],["R","R","負荷抵抗","Ω",50,200,5,0,"2"],["K","","巻き数の比 N₂/N₁","",1,70,1,0,"3"],["r","r","送電線の抵抗","Ω",0.5,5,0.1,1,"3"],["I","I","交流源が送り出す電流の実効値","A",2,15,0.5,1,"3"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={P:"コイル 1 巻きを貫く磁束 Φ",dP:"磁束の変化する速さ ΔΦ/Δt",e:"誘導起電力",em:"誘導起電力の最大値 NBAω",th:"回転角 θ ＝ ωt",i:"抵抗に流れる電流",E1:"1 次側の電圧 E₁",E2:"2 次側の電圧 E₂",I1:"1 次側の電流 I₁",I2:"2 次側の電流 I₂",PW:"電力",ls:"送電線で消費される電力",ls0:"変圧器を使わないときの、送電線の消費電力",I:"交流源の電流 I",I2l:"送電線を流れる電流",ab:"辺 ‹ab›"};
+const cv=mkCv($("#cv"),n=>n?[480,910]:[1000,600]);
+let S=null;
+const gen=()=>"abc".includes(st.q);
+function restart(){S={T:0,end:0,hold:0,t:0,man:0};if(st.q==="3")setSl("K",1)}
+function onParam(k){if(k==="K"){S.man=1;S.end=0}}
+const Th=()=>st.w*S.t,Tm=9;
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(gen()){if(held(dt))return;S.t+=dt*0.85;if(S.t>=Tm){S.t=Tm;fin(0.6)}return}
+ S.t+=dt*3;if(held(dt))return;if(st.q==="2"){if(S.T>7)fin(PMODE.h(0.4));return}
+ if(S.man){if(PMODE.c()&&S.T>9)fin(0.3);return}if(S.T>1.2){const v=st.K+dt*13;if(v>=70){setSl("K",70);fin(PMODE.h(2.2))}else setSl("K",v)}}
+/* ---- 発電機 ---- */
+const Wr=0.56,Ly=0.72;
+function s3D(c,B){const q=st.q,n=cv.narrow,s=Math.min(B.w/5.15,(B.h-(n?60:90))/3.05),cx=B.x+B.w*0.455,cy=B.y+(n?46:60)+(B.h-(n?56:80))*0.44,P=(x,y,z)=>[cx+s*(x+0.42*y),cy-s*(z+0.33*y)],th=Th(),sa=Math.sin(th),ca=Math.cos(th),i=Math.sin(th);
+ ttl(c,B,{a:"コイルが回ると、コイルを貫く磁束が変わる",b:"磁束の変化が速いときほど、大きな起電力が生じる",c:"0 ＜ θ ＜ π の間、辺 ‹ab› には ‹b› → ‹a› の向きに電流が流れる"}[q],"磁界の向きは ‹N› 極から ‹S› 極へ。コイルは手前から見て時計回りに回る");
+ const box=(x0,x1,col,l)=>{const y0=-0.8,y1=0.8,z0=-0.6,z1=0.6,f=(p,a)=>{c.beginPath();p.forEach((v,j)=>j?c.lineTo(...P(...v)):c.moveTo(...P(...v)));c.closePath();c.fillStyle=CL.bg;c.fill();c.fillStyle=alpha(col,a);c.fill();c.strokeStyle=col;c.lineWidth=1.4;c.stroke()};
+  f([[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]],.16);f([[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]],.34);f([[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]],.24);const m=P((x0+x1)/2,y0,0);txt(c,l,m[0],m[1],col,{m:1,s:n?14:17,b:1,al:"center"})};
+ box(-1.95,-1.02,CL.frc,"‹N› 極");
+ [[0.55,0.3],[0.55,-0.3],[-0.55,0.3],[-0.55,-0.3]].forEach(([y,z])=>arrow(c,...P(-0.96,y,z),...P(0.96,y,z),alpha(CL.grav,HL("P")?.95:.5),HL("P")?2.6:1.6));txt(c,"B",P(-0.62,0.55,0.42)[0],P(-0.62,0.55,0.42)[1],CL.grav,{m:1,s:15,b:1});
+ const a=[Wr*sa,-Ly,Wr*ca],b=[Wr*sa,Ly,Wr*ca],d=[-Wr*sa,-Ly,-Wr*ca],e=[-Wr*sa,Ly,-Wr*ca],g1=[0.07*sa,-Ly,0.07*ca],g2=[-0.07*sa,-Ly,-0.07*ca],yl=-Ly-0.42,L1=[0.07*sa,yl,0.07*ca],L2=[-0.07*sa,yl,-0.07*ca];
+ line(c,[P(0,Ly,0),P(0,Ly+0.5,0)],CL.mute,1.2,[5,4]);
+ c.beginPath();[a,b,e,d].forEach((v,j)=>j?c.lineTo(...P(...v)):c.moveTo(...P(...v)));c.closePath();c.fillStyle=alpha(CL.fic,0.12+0.26*Math.abs(ca));c.fill();
+ line(c,[P(...L1),P(...g1),P(...a)],CL.ink,3);line(c,[P(...b),P(...e),P(...d),P(...g2),P(...L2)],CL.ink,3);glow(c,"ab",CL.acc);line(c,[P(...a),P(...b)],CL.acc,W_("ab",5));noglow(c);
+ /* 抵抗 */
+ const p1=P(...L1),p2=P(...L2),ry=P(0,yl,-0.86)[1],rx=P(0,yl,0)[0];dot(c,...p1,3,CL.ink);dot(c,...p2,3,CL.ink);const xl=rx-(n?28:36),xr=rx+(n?28:36),Y0=Math.max(p1[1],p2[1]);line(c,[p1,[xl,p1[1]],[xl,ry],[rx-(n?17:22),ry]],CL.ink,1.8);line(c,[p2,[xr,p2[1]],[xr,ry],[rx+(n?17:22),ry]],CL.ink,1.8);resBox(c,rx,ry,n?34:44,n?12:15,"i");txt(c,"R",rx,ry+(n?17:21),CL.ink,{m:1,s:14,b:1,al:"center"});
+ if(q!=="a"){/* 電流の点: ab で b→a を正 */const path=[[xl,ry],[xl,p1[1]],p1,P(...g1),P(...a),P(...b),P(...e),P(...d),P(...g2),p2,[xr,p2[1]],[xr,ry]];flowDots(c,path,HL("i")||1?-(1-Math.cos(th))*110*1:0,CL.fr,n?22:28);
+  if(Math.abs(i)>0.12){const m=0.5*Math.sign(i),y0=0.32*Math.sign(i),A=P(a[0],y0,a[2]),Bb=P(a[0],-y0,a[2]),o=[0,(a[2]>=0?-1:1)*(n?13:16)];karrow(c,"i",A[0]+o[0],A[1]+o[1],Bb[0]+o[0],Bb[1]+o[1],CL.fr,3.2)}}
+ [[a,"a",-1],[b,"b",1]].forEach(([v,l,sg])=>{const p=P(v[0]*1.16,v[1]+sg*0.1,v[2]*1.16);txt(c,"‹"+l+"›",p[0]+(sg<0?-7:5),p[1]-3,CL.acc,{m:1,s:15,b:1,al:"center"})});
+ const nv=0.62,O=P(0,0,0),N=P(nv*ca,0,-nv*sa);if(q==="a"||q==="b"){arrow(c,...O,...N,CL.ink,2.2);}
+ box(1.02,1.95,CL.acc,"‹S› 極");
+ const dg=((th/DEG)%360);txt(c,"θ ＝ ωt ＝ "+nf(dg,0)+"°",B.x+14,B.y+B.h-14,CL.ink,{m:1,s:13,b:1});if(q==="c")txt(c,Math.abs(i)<0.06?"電流 0":i>0?"辺 ‹ab› の電流：‹b› → ‹a›":"辺 ‹ab› の電流：‹a› → ‹b›",B.x+B.w-14,B.y+B.h-14,CL.fr,{m:1,s:14,b:1,al:"right"})}
+function sFr(c,B){const q=st.q,n=cv.narrow,R=Math.min(B.h*0.27,B.w*0.2),cx=B.x+B.w*0.42,cy=B.y+B.h*0.59,th=Th(),sa=Math.sin(th),ca=Math.cos(th);ttl(c,B,"手前（‹a› の側）から見たコイル",q==="c"?"辺 ‹ab› が磁束を横切る速さが大きいほど、起電力が大きい":"緑の太線：磁界に垂直な向きに見たコイルの幅");
+ [-1,-0.5,0,0.5,1].forEach(k=>arrow(c,B.x+18,cy+k*R,B.x+B.w-22,cy+k*R,alpha(CL.grav,.3),1.4));arc(c,cx,cy,R,0,2*PI,alpha(CL.mute,.6),1,false,[3,4]);
+ const A=[cx+R*sa,cy-R*ca],D=[cx-R*sa,cy+R*ca];if(q!=="c"){const xs=cx+R*1.45;glow(c,"P",CL.grav);line(c,[[xs,A[1]],[xs,D[1]]],CL.grav,W_("P",6));noglow(c);line(c,[A,[xs,A[1]]],CL.mute,1,[3,3]);line(c,[D,[xs,D[1]]],CL.mute,1,[3,3]);txt(c,"∝ cos θ",xs+10,cy,CL.grav,{m:1,s:13,b:1})}
+ line(c,[A,D],CL.ink,4);const s=Math.sin(th),sg=(p,o)=>{if(q==="a")return;c.strokeStyle=CL.ink;if(o)dot(c,p[0],p[1],2.6,CL.bg);else{line(c,[[p[0]-4,p[1]-4],[p[0]+4,p[1]+4]],CL.bg,2);line(c,[[p[0]-4,p[1]+4],[p[0]+4,p[1]-4]],CL.bg,2)}};dot(c,...A,8,CL.acc,CL.ink,1.2);dot(c,...D,8,CL.mute,CL.ink,1.2);if(Math.abs(s)>0.06){sg(A,s>0);sg(D,s<0)}txt(c,"‹ab›",A[0]+17*sa+(Math.abs(sa)<0.4?0:4*Math.sign(sa)),A[1]-17*ca,CL.acc,{m:1,s:13,b:1,al:"center"});
+ if(q==="c"){const k=R*0.8;arrow(c,...A,A[0]+k*ca,A[1]+k*sa,CL.mute,2);karrow(c,"e",A[0],A[1],A[0],A[1]+k*sa,CL.fic,3.2);txt(c,"磁束を横切る成分",B.x+B.w-14,B.y+B.h-12,CL.fic,{s:12,b:1,al:"right"});txt(c,"⊙ 手前へ　⊗ 奥へ",B.x+14,B.y+B.h-12,CL.mute,{s:12})}
+ else{const k=R*0.92;arrow(c,cx,cy,cx+k*ca,cy+k*sa,CL.ink,2.2);txt(c,"黒い矢印：コイルの面に垂直な方向",B.x+B.w-12,B.y+B.h-11,CL.ink,{s:11,al:"right"});const t=th%(2*PI);if(t>0.06){glow(c,"th",CL.fr);arc(c,cx,cy,R*0.36,0,t,CL.fr,W_("th",1.8));noglow(c);txt(c,"θ",cx+R*0.55*Math.cos(t/2),cy+R*0.55*Math.sin(t/2)+1,CL.fr,{m:1,s:14,b:1,al:"center"})}}}
+function gW(c,B,k){const n=cv.narrow,f=k==="P"?t=>st.B*Math.cos(st.w*t):k==="d"?t=>-st.B*st.w*Math.sin(st.w*t):t=>st.B*st.w*Math.sin(st.w*t),m=k==="P"?1.5:Math.max(1.5,st.B*st.w),g=gbox(B,n?60:68,n?36:42,n?62:70,n?16:18),pk=k==="P"?st.B:st.B*st.w,col=k==="P"?CL.grav:k==="d"?CL.frc:CL.fic,ky=k==="P"?"P":k==="d"?"dP":"e";
+ ttl(c,B,{P:"コイルを貫く磁束 Φ（単位 B₀A）",d:"磁束の変化する速さ ΔΦ/Δt（単位 B₀Aω₀）",e:"誘導起電力（単位 NB₀Aω₀）"}[k],{P:"Φ ＝ BA cos ωt",d:"Φ のグラフの接線の傾き",e:"−N × ΔΦ/Δt ＝ NBAω sin ωt"}[k]);
+ const A=axes(c,g,[0,Tm],[-m*1.1,m*1.1],{y0:0,xl:"t",yt:k==="P"?[[pk,"BA"],[-pk,"−BA"]]:k==="d"?[[pk,"BAω"],[-pk,"−BAω"]]:[[pk,"NBAω"],[-pk,"−NBAω"]]});plot(c,A,f,0,Tm,alpha(col,.28),1.6,200);glow(c,ky,col);plot(c,A,f,0,S.t,col,W_(ky,2.8),200);noglow(c);
+ if(k==="P"&&st.q==="b"){const d=-st.B*st.w*Math.sin(st.w*S.t),h=0.9;line(c,[[A.X(S.t-h),A.Y(f(S.t)-d*h)],[A.X(S.t+h),A.Y(f(S.t)+d*h)]],CL.frc,2.2)}if(k==="e"&&HL("em"))line(c,[[g.x,A.Y(pk)],[g.x+g.w,A.Y(pk)]],CL.fic,2.4,[5,4]);
+ if(k==="e"&&st.q==="c"){const T=PI/st.w;for(let j=0;j*T<Tm;j++){const x0=A.X(j*T),x1=A.X(Math.min(Tm,(j+1)*T));c.fillStyle=alpha(j%2?CL.mute:CL.fr,.14);c.fillRect(x0,g.y,x1-x0,g.h);if(x1-x0>40)txt(c,j%2?"‹a› → ‹b›":"‹b› → ‹a›",(x0+x1)/2,j%2?A.Y(-m)+4:A.Y(m)-2,j%2?CL.mute:CL.fr,{m:1,s:12,b:1,al:"center"})}}
+ dot(c,A.X(S.t),A.Y(f(S.t)),5,col,CL.ink,1.2)}
+/* ---- 変圧器 ---- */
+function coilL(c,x,y0,y1,m,w,col,left){for(let i=0;i<m;i++){const y=y0+(y1-y0)*(i+0.5)/m;line(c,[[x-w/2-4,y+3],[x+w/2+4,y-3]],col,2.4)}}
+function trafo(c,x,y,w,h,m1,m2,ph,c1,c2){const b=w*0.2;c.fillStyle=alpha(CL.mute,.3);c.beginPath();c.rect(x,y,w,h);c.rect(x+b,y+b,w-2*b,h-2*b);c.fill("evenodd");c.strokeStyle=CL.mute;c.lineWidth=1.4;c.strokeRect(x,y,w,h);c.strokeRect(x+b,y+b,w-2*b,h-2*b);
+ const a=ph*w*0.24;if(Math.abs(a)>3){[[x+w/2,y+b/2,1],[x+w/2,y+h-b/2,-1]].forEach(([X,Y,s])=>arrow(c,X-a*s,Y,X+a*s,Y,CL.grav,2.4))}coilL(c,x+b/2,y+b*1.2,y+h-b*1.2,m1,b,c1);coilL(c,x+w-b/2,y+b*1.2,y+h-b*1.2,m2,b,c2)}
+function acS(c,x,y,r){dot(c,x,y,r,CL.bg,CL.ink,2);const p=[];for(let i=0;i<=20;i++)p.push([x-r*.6+r*1.2*i/20,y-r*.34*Math.sin(2*PI*i/20)]);line(c,p,CL.ink,1.8)}
+const TR=()=>{const E1=12,E2=12*st.k,I2=E2*1000/st.R,P=E2*I2,I1=P/E1;return{E1,E2,I2,P,I1}};
+function sTr(c,B){const n=cv.narrow,v=TR(),ph=Math.sin(S.t),cy=B.y+B.h*0.5,h=n?170:220,w=n?150:190,x=B.x+B.w*0.5-w/2,y=cy-h/2,xs=B.x+(n?46:62),xr=B.x+B.w-(n?46:62),yt=y+h*0.2,yb=y+h*0.8,b=w*0.2;ttl(c,B,"変圧器：同じ磁束が 1 次コイルと 2 次コイルを貫く","巻き数は、比の違いが分かる程度に減らして描いている");
+ const L=[[xs,cy],[xs,yt],[x-4,yt]],L2=[[x-4,yb],[xs,yb],[xs,cy]],R1=[[x+w+4,yt],[xr,yt],[xr,yb],[x+w+4,yb]];line(c,L,CL.ink,2);line(c,L2,CL.ink,2);line(c,R1,CL.ink,2);trafo(c,x,y,w,h,4,Math.round(cl(4+st.k*0.28,6,20)),ph,CL.fr,CL.acc);acS(c,xs,cy,n?17:21);resBox(c,xr,cy,n?17:20,n?50:62,"PW");txt(c,"R",xr-(n?20:25),cy,CL.ink,{m:1,s:15,b:1,al:"center"});
+ flowDots(c,[...L],Math.cos(S.t)*34,CL.fr,20);flowDots(c,[...L2],Math.cos(S.t)*34,CL.fr,20);flowDots(c,R1,Math.cos(S.t)*14,CL.acc,20);
+ txt(c,"1 次コイル",x+b/2,y+h+(n?16:22),CL.fr,{s:n?11:13,b:1,al:"center"});txt(c,"N₁",x+b/2,y+h+(n?33:41),CL.fr,{m:1,s:14,b:1,al:"center"});txt(c,"2 次コイル",x+w-b/2,y+h+(n?16:22),CL.acc,{s:n?11:13,b:1,al:"center"});txt(c,"N₂ ＝ "+st.k+" N₁",x+w-b/2,y+h+(n?33:41),CL.acc,{m:1,s:14,b:1,al:"center"});
+ ktag(c,"E1","E₁ ＝ 12 kV",B.x+14,yt-(n?18:24),CL.fr,{m:1,s:13,b:1});ktag(c,"E2","E₂ ＝ "+nf(v.E2,0)+" kV",B.x+B.w-14,yt-(n?18:24),CL.acc,{m:1,s:13,b:1,al:"right"});ktag(c,"I1","I₁ ＝ "+nf(v.I1/1000,0)+" ‹kA›",B.x+14,yb+(n?18:24),CL.fr,{m:1,s:13,b:1});ktag(c,"I2","I₂ ＝ "+nf(v.I2,0)+" A",B.x+B.w-14,yb+(n?18:24),CL.acc,{m:1,s:13,b:1,al:"right"});txt(c,"鉄心の磁束",x+w/2,y-(n?12:14),CL.grav,{s:12,b:1,al:"center"})}
+function gTrB(c,B){const v=TR(),n=cv.narrow,R=[["電圧",v.E1/v.E2,1,"12 kV",nf(v.E2,0)+" kV",["E1","E2"]],["電流",1,v.I2/v.I1,nf(v.I1/1000,0)+" ‹kA›",nf(v.I2/1000,1)+" ‹kA›",["I1","I2"]],["電力",1,1,nf(v.P/1e6*1000,0)+" ‹MW›",nf(v.P/1e6*1000,0)+" ‹MW›",["PW","PW"]]],x0=B.x+(n?64:72),w=B.w-(n?170:190),h=n?14:17;ttl(c,B,"1 次側と 2 次側の比べ方","電圧が上がった分だけ電流が減り、電力は等しい");
+ R.forEach(([l,a,b,ta,tb,k],i)=>{const y=B.y+(n?56:66)+i*(B.h-(n?62:76))/3;txt(c,l,B.x+(n?16:20),y+h+2,CL.ink,{s:13,b:1});[[a,CL.fr,ta,k[0]],[b,CL.acc,tb,k[1]]].forEach(([v2,col,t,ky],j)=>{const yy=y+j*(h+4);glow(c,ky,col);c.fillStyle=alpha(col,.65);c.fillRect(x0,yy,Math.max(1.5,w*v2),h);noglow(c);txt(c,t,x0+Math.max(1.5,w*v2)+7,yy+h/2,col,{m:1,s:12,b:1})})})}
+function gTrE(c,B){const n=cv.narrow,g=gbox(B,n?56:66,n?46:56,n?60:66,n?34:36),A=axes(c,g,[0,62],[0,760],{xl:"N₂/N₁",xt:[[20,"20"],[40,"40"],[60,"60"]],yt:[[240,"240"],[480,"480"],[720,"720"]]});ttl(c,B,"2 次側の電圧 E₂ と巻き数の比（単位 kV、E₁ ＝ 12 kV）","1 巻きあたりの起電力が等しいので、巻き数に比例する");glow(c,"E2",CL.acc);plot(c,A,k=>12*k,0,62,CL.acc,W_("E2",2.6),2);noglow(c);const v=12*st.k;line(c,[[A.X(0),A.Y(v)],[A.X(st.k),A.Y(v)],[A.X(st.k),A.Y(0)]],CL.mute,1,[3,3]);dot(c,A.X(st.k),A.Y(v),5.5,CL.acc,CL.ink,1.2)}
+/* ---- 送電 ---- */
+function sLn(c,B){const n=cv.narrow,mid=B.y+(n?46:56)+(B.h-(n?50:62))*0.42,H=n?92:124,K=Math.max(1,Math.round(st.K)),i2=st.I/K,ph=Math.cos(S.t);ttl(c,B,"同じ電流 I を送り出すとき、送電線の電流を比べる","点の動く幅は電流の大きさ、赤い光は送電線の発熱を表す");
+ const row=(yc,tr)=>{const yt=yc-H*0.3,yb=yc+H*0.3,xs=B.x+(n?32:44),xr=B.x+B.w-(n?28:40),tw=n?62:84,th_=H*0.92,x1=xs+(n?46:60),x2=xr-(n?40:52)-tw,xm=(xs+xr)/2;const I=tr?i2:st.I,q=I/15,rx=xm+(tr?0:0),rw=n?46:60;
+  const heat=cl(st.r*I*I/300,0,1);const seg=tr?[[x1+tw,yt],[x2,yt]]:[[xs,yt],[xr,yt]],seg2=tr?[[x1+tw,yb],[x2,yb]]:[[xs,yb],[xr,yb]];line(c,seg,CL.ink,2);line(c,seg2,CL.ink,2);
+  if(tr){line(c,[[xs,yc],[xs,yt],[x1,yt]],CL.ink,2);line(c,[[xs,yc],[xs,yb],[x1,yb]],CL.ink,2);line(c,[[x2+tw,yt],[xr,yt],[xr,yb],[x2+tw,yb]],CL.ink,2);const g1=3,g2=Math.round(cl(3+K*0.12,3,11));trafo(c,x1,yc-th_/2,tw,th_,g1,g2,Math.sin(S.t)*0.8,CL.ink,CL.frc);trafo(c,x2,yc-th_/2,tw,th_,g2,g1,Math.sin(S.t)*0.8,CL.frc,CL.ink)}else line(c,[[xs,yt],[xs,yb]],CL.ink,2),line(c,[[xr,yt],[xr,yb]],CL.ink,2);
+  if(heat>0.01){c.save();c.shadowColor=CL.frc;c.shadowBlur=26*Math.sqrt(heat);c.fillStyle=alpha(CL.frc,.25+.6*heat);c.fillRect(rx-rw/2,yt-8,rw,16);c.restore()}rect(c,rx-rw/2,yt-8,rw,16,heat>0.01?alpha(CL.frc,.15+.7*heat):CL.bg,CL.ink,2);txt(c,"r",rx,yt-19,CL.ink,{m:1,s:14,b:1,al:"center"});acS(c,xs,yc,n?14:17);resBox(c,xr,yc,n?14:17,n?34:44);txt(c,"R",xr-(n?16:20),yc,CL.ink,{m:1,s:13,b:1,al:"center"});
+  flowDots(c,seg,ph*44*q,tr?CL.frc:CL.fr,18);flowDots(c,seg2,-ph*44*q,tr?CL.frc:CL.fr,18);if(tr){flowDots(c,[[xs,yt],[x1,yt]],ph*44*st.I/15,CL.fr,18);flowDots(c,[[xs,yb],[x1,yb]],-ph*44*st.I/15,CL.fr,18)}
+  txt(c,(tr?"図 4：変圧器あり":"図 3：変圧器なし"),B.x+14,yc-H*0.5-(n?12:16),CL.ink,{m:1,s:13,b:1});ktag(c,tr?"I2l":"I","送電線の電流 "+nf(I,I<1?3:1)+" A",rx,yb+(n?14:18),tr?CL.frc:CL.fr,{m:1,s:12,b:1,al:"center"});ktag(c,tr?"ls":"ls0","消費電力 "+nf(st.r*I*I,st.r*I*I<1?4:st.r*I*I<10?2:0)+" W",rx,yb+(n?31:38),CL.frc,{m:1,s:12,b:1,al:"center"})};
+ row(B.y+B.h*(n?0.36:0.33),0);row(B.y+B.h*(n?0.76:0.74),1)}
+function gLs(c,B){const K=Math.max(1,Math.round(st.K)),p=st.r*st.I**2;rows(c,B,"送電線で消費される電力 rI²（単位 W）","電流が 1/70 なら、消費電力は 1/70² ＝ 1/4900",[["変圧器なし",[[p,CL.fr,"ls0"]]],["変圧器あり（N₂/N₁ ＝ "+nf(K,0)+"）",[[p/K/K,CL.frc,"ls"]]]],p*1.02,["比 ＝ 1/"+nf(K*K,0)+"，変圧器ありは "+nf(p/K/K,p/K/K<1?4:1)+" W"],1)}
+function gKk(c,B){const n=cv.narrow,g=gbox(B,n?56:66,n?46:56,n?60:66,n?34:36),A=axes(c,g,[0,80],[-4.2,0.4],{xl:"",xt:[[20,"20"],[40,"40"],[70,"70"]],yt:[[0,"1"],[-2,"1/100"],[-Math.log10(4900),"1/4900"]]});ttl(c,B,"消費電力の比と、巻き数の比（たて軸は 10 倍ごとの目盛り）","巻き数の比を 10 倍にすると、消費電力は 1/100 になる");glow(c,"ls",CL.frc);plot(c,A,k=>-2*Math.log10(k),1,72,CL.frc,W_("ls",2.6),160);noglow(c);txt(c,"N₂/N₁",A.X(80)+4,A.Y(-4.2)-14,CL.ink,{m:1,s:14,al:"center"});const k=Math.max(1,Math.round(st.K)),v=-2*Math.log10(k);dot(c,A.X(k),A.Y(v),5.5,CL.frc,CL.ink,1.2)}
+function drawAll(){const c=begin(cv);if(!S)restart();const w=k=>(c,B)=>gW(c,B,k),[f,a,b]={a:[s3D,sFr,w("P")],b:[s3D,w("P"),w("e")],c:[s3D,sFr,w("e")],2:[sTr,gTrB,gTrE],3:[sLn,gLs,gKk]}[st.q];panels(c,[[[0,0,560,600],[0,0,480,400],f],[[560,0,440,300],[0,400,480,260],a],[[560,300,440,300],[0,660,480,250],b]])}
+function eqs(){const q=st.q,P=r`\vphantom{\left(\frac12\right)^2}`,K=TK,th=gen()?Th():0;
+ if(q==="a")return narrowEq({title:"コイルを貫く磁束と、その変化する速さ",list:[{t:P+K("P","grav",r`\varPhi`)+"=BA"+r`\cos`+K("th","fr",r`\omega t`)+r`\qquad `+K("dP","frc",r`\frac{\varDelta\varPhi}{\varDelta t}`)+r`=-BA\omega\sin\omega t`,n:`Φ ＝ ${NS(nf(st.B*Math.cos(th),2),"grav")} B₀A，ΔΦ/Δt ＝ ${NS(nf(-st.B*st.w*Math.sin(th),2),"frc")} B₀Aω₀`}]});
+ if(q==="b")return narrowEq({title:"ファラデーの電磁誘導の法則",list:[{t:P+K("e","fic",r`V`)+"=-N"+K("dP","frc",r`\frac{\varDelta\varPhi}{\varDelta t}`)+"="+K("em","fic",r`NBA\omega`)+r`\sin\omega t`,n:`V ＝ ${NS(nf(st.B*st.w*Math.sin(th),2),"fic")}，最大値 ${NS(nf(st.B*st.w,2),"fic")}（× NB₀Aω₀）`}]});
+ if(q==="c")return narrowEq({title:"電流の向き（辺 ‹ab› で ‹b› → ‹a› を正とする）",list:[{t:P+K("i","fr","I")+r`=\frac{NBA\omega}{R}\sin\omega t\qquad 0<\theta<\pi\ \text{では}\ I>0`,n:`いま：${Math.abs(Math.sin(th))<0.06?"電流は 0":Math.sin(th)>0?"‹b› → ‹a› の向き":"‹a› → ‹b› の向き"}`}]});
+ if(q==="2"){const v=TR();return narrowEq({title:"変圧器の 2 つの関係",list:[{t:P+r`\frac{`+K("E1","fr","E_1")+"}{"+K("E2","acc","E_2")+r`}=\frac{N_1}{N_2}\qquad `+K("E1","fr","E_1")+K("I1","fr","I_1")+"="+K("E2","acc","E_2")+K("I2","acc","I_2"),n:`12 kV × ${NS(nf(v.I1/1000,0),"fr")} ‹kA› ＝ ${NS(nf(v.E2,0),"acc")} kV × ${NS(nf(v.I2/1000,1),"acc")} ‹kA›`}]})}
+ const k=Math.max(1,Math.round(st.K));return narrowEq({title:"送電線で消費される電力",list:[{t:P+K("ls","frc",r`r\left(\frac{N_1}{N_2}I\right)^2`)+r`=\left(\frac{N_1}{N_2}\right)^2\times`+K("ls0","fr","rI^2"),n:`${NS(fx(st.r*(st.I/k)**2,3),"frc")} W ＝ (1/${nf(k,0)})² × ${NS(nf(st.r*st.I**2,0),"fr")} W`}]})}
+function note(){return{a:"ω を大きくすると、磁束の変化が速くなります。",b:"磁束が 0 になる瞬間に、起電力が最大になります。",c:"θ が π を超えると、電流の向きが逆になります。",2:"問題の値は N₂/N₁ ＝ 40、R ＝ 100 Ω です。",3:"交流源の電圧と電流が同じ場合を比べています。"}[st.q]}
+function readout(){const q=st.q;if(gen()){const th=S?Th():0;return[["回転角 θ",nf((th/DEG)%360,0)+"°"],["Φ",nf(st.B*Math.cos(th),2)+" B₀A"],["起電力",nf(st.B*st.w*Math.sin(th),2)+" NB₀Aω₀"]]}
+ if(q==="2"){const v=TR();return[["E₂",nf(v.E2,0)+" kV"],["I₂",nf(v.I2,0)+" A"],["電力",nf(v.P/1000,2)+" × 10⁶ kW"],["I₁",nf(v.I1/1000,1)+" ‹kA›"]]}const k=Math.max(1,Math.round(st.K));return[["送電線の電流",nf(st.I/k,3)+" A"],["消費電力の比","1/"+nf(k*k,0)]]}
+PMODE.onChange(()=>syncUI());initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>
