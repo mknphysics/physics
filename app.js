@@ -770,6 +770,7 @@ function examsPage(arg, subject) {
     </select>
     ${year || !uni ? L("<span>年</span>", "") : ""}
     <span class="count">${L(`${list.length} 問`, `${list.length} problem${list.length === 1 ? "" : "s"}`)}</span>
+    ${uni && !subject && (CONFIG.examNotes || {})[uni] ? `<span class="xt-note">${esc(L(CONFIG.examNotes[uni].ja, CONFIG.examNotes[uni].en))}</span>` : ""}
     ${ovSrc ? `<button class="subtab ov-btn" aria-pressed="${ovOn}" data-href="${ovOn ? href(uni) : href(uni, "概要")}">${L("概要", "Trends")}</button>` : ""}
     ${uni && !subject ? ((CONFIG.examLinks || {})[uni] || []).map((x) => `<a class="subtab ov-btn ext-btn" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(L(x.label, x.labelEn || x.label))}</a>`).join("") : ""}
   </div>` : "";

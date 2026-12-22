@@ -78,6 +78,11 @@ const CONFIG = {
     "東京科学大学（旧 東京工業大学）": "overview/tokyotech.md",
   },
 
+  // 一覧表の問題数の右に出す小さい注意書き（大学ごと）
+  examNotes: {
+    "千葉大学": { ja: "※学部でどの大問を解くのかは各自できちんと調べてください。", en: "* Please check for yourself which problems your faculty has to answer." },
+  },
+
   // ↓↓↓ 大学ごとの外部リンク（一覧表の画面に小さいボタン、新しいタブで開く）↓↓↓
   // 大学名: [{ label: "ボタンの名前", labelEn: "英語の名前", url: "https://..." }, ...]
   examLinks: {
