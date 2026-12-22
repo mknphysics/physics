@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>ニュートンリング</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E6%B3%A2%E5%8B%95">← 物理のHPに戻る</a></div>
+<h1>ニュートンリング（千葉大学 2021年 第6問）</h1>
+<p class="gakubu">解答する学部：理（物理）、国際教養、工（建築学・機械工学・電気電子工学・情報工学）、医、薬</p>
+<p class="lead">平凸レンズと平面ガラスのすき間でできる円形の干渉縞を、レンズを離したり液体で満たしたりして調べます。</p>
+
+<style>.gakubu{font-size:12.5px;line-height:1.5;color:var(--mute);margin:0 0 6px}#eqlive{min-height:194px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:340px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="平凸レンズと平面ガラスの断面で反射する2つの光の波と、上から見た円形の干渉縞。横に位置と明るさのグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">問1・2</button>
+<button class="qb" data-q="b">問3・4</button>
+<button class="qb" data-q="c">問5・6</button>
+<button class="qb" data-q="d">問7</button>
+<button class="qb" data-q="e">問8・9</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>平らなガラスの上に、下側が少しだけふくらんだレンズを置くと、すき間の厚さが場所によって変わります。レンズの下の面で反射した光と、ガラスの上の面で反射した光が干渉して、同心円の縞模様（<b>ニュートンリング</b>）が見えます。</p>
+<p>厚さを式で表す、明るくなる条件を書く、レンズを離したり液体を入れたりしたときの変化を考える、という順に進みます。どの設問でも、<b>道のりの差</b>と<b>反射による位相の反転</b>の 2 つをはっきりさせることが鍵です。</p></div>
+<p class="qlead">図のように半径 \(R\) の球面と平面からなる平凸レンズを平面ガラスの上に乗せ，上から平面に垂直に波長 \(\lambda\) の単色光を照射した。平凸レンズの真上から観察すると，平凸レンズと平面ガラスの接点 \(\mathrm{O}\) を中心とする同心円状の明暗の縞模様が見られた。この明るい円を明環，暗い円を暗環と呼ぶ。点 \(\mathrm{O}\) からの距離が \(r\) の平面ガラス上の点を点 \(\mathrm{P}\) とする。また，点 \(\mathrm{P}\) を通り，平面ガラスに垂直な直線と平凸レンズの球面との交点を点 \(\mathrm{Q}\) とし，線分 \(\mathrm{PQ}\) の長さを \(d\) とする。平面ガラス，および平凸レンズの屈折率は \(n_0\,(n_0\gt1)\) であり，平面ガラスと凸レンズの平面は平行である。また，平凸レンズと平面ガラスの間は空気で満たされており，空気の屈折率は1としてよい。平凸レンズの球面の半径 \(R\) が \(r\) に比べて十分に大きく，反射光は真上に，透過光は真下に進むとして，以下の問いに答えなさい。</p>
+
+<details id="d-1"><summary><span class="qn">問1</span><span class="qt">線分 \(\mathrm{PQ}\) の長さ \(d\) を求めなさい。近似を用いずに求めること。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(d=R-\sqrt{R^2-r^2}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>点 \(\mathrm{Q}\) は球面の上にあります。球面の中心からの距離が分かっていることを使って、直角三角形を探してみましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>球面の中心を <span style="white-space:nowrap">\(\mathrm{C}\)、</span>\(\mathrm{Q}\) から直線 \(\mathrm{CO}\) に下ろした垂線の足を \(\mathrm{H}\) とする。<span style="white-space:nowrap">\(\mathrm{CQ}=R\)、</span><span style="white-space:nowrap">\(\mathrm{HQ}=r\)、</span>\(\mathrm{CH}=R-d\) である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="球面の中心C、垂線の足H、点Qを結ぶ直角三角形の図" style="width:270px;height:222px"><svg width="270" height="222" viewBox="0 0 270 222"><rect x="26" y="196" width="206" height="18" rx="0" style="fill:var(--acc);opacity:0.13"/><polyline points="26,196 232,196" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polygon points="26,136 26,183.2 29.4,184.5 32.9,185.8 36.3,187 39.7,188.1 43.2,189.1 46.6,190 50,190.9 53.5,191.7 56.9,192.5 60.3,193.1 63.8,193.7 67.2,194.2 70.6,194.7 74.1,195.1 77.5,195.4 80.9,195.7 84.4,195.8 87.8,195.9 91.2,196 94.7,196 98.1,195.9 101.5,195.7 105,195.5 108.4,195.2 111.8,194.9 115.3,194.5 118.7,194 122.1,193.4 125.6,192.8 129,192.1 132.4,191.3 135.9,190.4 139.3,189.5 142.7,188.5 146.2,187.5 149.6,186.3 153,185.1 156.5,183.8 159.9,182.4 163.3,180.9 166.8,179.3 170.2,177.7 173.6,175.9 177.1,174.1 180.5,172.1 183.9,170.1 187.4,167.9 190.8,165.7 194.2,163.3 197.7,160.7 201.1,158.1 204.5,155.3 208,152.4 211.4,149.3 214.8,146 218.3,142.6 221.7,139 225.1,136 228.6,136 232,136 232,136" style="fill:var(--acc);stroke:none;stroke-width:0;opacity:0.13"/><polyline points="26,136 26,183.2 29.4,184.5 32.9,185.8 36.3,187 39.7,188.1 43.2,189.1 46.6,190 50,190.9 53.5,191.7 56.9,192.5 60.3,193.1 63.8,193.7 67.2,194.2 70.6,194.7 74.1,195.1 77.5,195.4 80.9,195.7 84.4,195.8 87.8,195.9 91.2,196 94.7,196 98.1,195.9 101.5,195.7 105,195.5 108.4,195.2 111.8,194.9 115.3,194.5 118.7,194 122.1,193.4 125.6,192.8 129,192.1 132.4,191.3 135.9,190.4 139.3,189.5 142.7,188.5 146.2,187.5 149.6,186.3 153,185.1 156.5,183.8 159.9,182.4 163.3,180.9 166.8,179.3 170.2,177.7 173.6,175.9 177.1,174.1 180.5,172.1 183.9,170.1 187.4,167.9 190.8,165.7 194.2,163.3 197.7,160.7 201.1,158.1 204.5,155.3 208,152.4 211.4,149.3 214.8,146 218.3,142.6 221.7,139 225.1,136 228.6,136 232,136 232,136 26,136" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polygon points="92,20 92,163.4 194.1,163.4" style="fill:var(--fr);stroke:none;stroke-width:0;opacity:0.2"/><polyline points="92,20 92,196" style="fill:none;stroke:var(--ink);stroke-width:1.4;stroke-dasharray:4 3"/><polyline points="92,20 194.1,163.4" style="fill:none;stroke:var(--fr);stroke-width:2.2"/><polyline points="92,163.4 194.1,163.4" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="194.1,163.4 194.1,196" style="fill:none;stroke:var(--grav);stroke-width:2.8"/><polyline points="100,163.4 100,155.4 92,155.4" style="fill:none;stroke:var(--ink);stroke-width:1"/><circle cx="92" cy="20" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="194.1" cy="163.4" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="92" cy="163.4" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="194.1" cy="196" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="92" cy="196" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:83px;top:22px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">球面の中心 \(\mathrm{C}\)</span><span class="lab" style="left:155px;top:85.7px;transform:translate(0,-50%);font-size:14px;color:var(--fr)">\(R\)</span><span class="lab" style="left:85px;top:91.7px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(R-d\)</span><span class="lab" style="left:143px;top:173.4px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(r\)</span><span class="lab" style="left:201.1px;top:184.7px;transform:translate(0,-50%);font-size:13px;color:var(--grav)">\(d\)</span><span class="lab" style="left:197.1px;top:150.4px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(\mathrm{Q}\)</span><span class="lab" style="left:194.1px;top:207px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm{P}\)</span><span class="lab" style="left:92px;top:207px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm{O}\)</span><span class="lab" style="left:84px;top:163.4px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(\mathrm{H}\)</span></div><figcaption>直角三角形 \(\mathrm{CHQ}\) に三平方の定理を使う</figcaption></figure>
+<p class="law">三平方の定理（三角形 \(\mathrm{CHQ}\)）</p>
+$$R^2=(R-d)^2+r^2$$
+<p>\(R-d\gt0\) なので、\(R-d=\sqrt{R^2-r^2}\) である。</p>
+$$\therefore\ d=\cfr{R-\sqrt{R^2-r^2}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>「球面」と書いてあれば、中心からの距離が半径 \(R\) に等しいことを使います。中心と \(\mathrm{Q}\) を結び、縦と横に分けると直角三角形ができます。</p></div>
+<div class="box"><b>補足</b>
+<b>2 次方程式のもう 1 つの解</b>
+<p>\(d\) について解くと \(d=R\pm\sqrt{R^2-r^2}\) となります。＋の方は、同じ縦の直線が球面の<b>上側</b>と交わる点までの高さです。レンズの面は下側なので、−の方を選びます。</p>
+<br><b>特別な場合</b>
+<p>\(r=0\) とすると \(d=0\) で、レンズとガラスが接している点 \(\mathrm{O}\) に対応します。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>オレンジの三角形が、三平方の定理を使う直角三角形です。\(\mathrm{P}\) を外側へ動かすと、\(d\) が急に大きくなっていきます。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-2"><summary><span class="qn">問2</span><span class="qt">\(r\) が \(R\) に比べて十分に小さいとき，\(d=Ar^2\) と表すことができる。\(A\) に入る適切な式を答えなさい。\(x\) の絶対値が十分小さいときに成り立つ近似式 \(\sqrt{1+x}\fallingdotseq1+\dfrac x2\) を用いること。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(A=\dfrac{1}{2R}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>近似式の \(x\) は、1 に比べて小さい、単位のない量です。問1 の答えのルートの中を、「1 ＋ 小さい量」の形に直すことから始めましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>問1 の答えのルートから \(R\) をくくり出す。</p>
+$$d=R-R\sqrt{1-\left(\frac rR\right)^2}$$
+<p>\(\left(\dfrac rR\right)^2\) は 1 より十分小さいので、\(x=-\left(\dfrac rR\right)^2\) として近似式を使う。</p>
+$$d\fallingdotseq R-R\left\{1-\frac12\left(\frac rR\right)^2\right\}=\frac{r^2}{2R}$$
+$$\therefore\ A=\cfr{\frac{1}{2R}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>近似では、<b>何が何に比べて小さいのか</b>を先に決めます。ここでは \(r\) が \(R\) に比べて小さいので、\(\dfrac rR\) の形をつくります。</p>
+<p>\(\sqrt{1+x}\fallingdotseq1\) としてしまうと \(d=0\) になり、何も残りません。1 が打ち消し合うときは、次に大きい項まで残します。</p></div>
+<div class="box"><b>別解</b>
+<b>三平方の定理の式から直接近似する</b>
+<p>\(R^2=(R-d)^2+r^2\) を展開すると \(2Rd-d^2=r^2\) となる。\(d\) は \(R\) に比べてとても小さいので、\(d^2\) を \(2Rd\) に対して無視できる。</p>
+$$2Rd\fallingdotseq r^2\qquad\therefore\ d\fallingdotseq\frac{r^2}{2R}$$
+<p>この問題は近似式を使うように指定しているので、検算に使うとよい。</p></div>
+<div class="box"><b>補足</b>
+<b>実際の大きさ</b>
+<p>たとえば <span style="white-space:nowrap">\(R=10\,\mathrm{m}\)、</span>\(r=2\,\mathrm{mm}\) とすると、\(d=2\times10^{-7}\,\mathrm{m}\) で、光の波長より短いくらいです。球面の半径をとても大きくするのは、すき間をこれほど薄くするためです。\(\dfrac rR\) は \(2\times10^{-4}\) なので、近似のずれは 1 億分の 1 くらいしかありません。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>緑が正しい厚さ、オレンジの破線が近似です。見やすいように \(r\) を大きくしていますが、それでも \(r=0.2R\) までは、ずれが約 1 % におさまります。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<p class="qlead">これ以降は，問2の近似で得られた \(d\) の式を用いて解答しなさい。</p>
+
+<details id="d-3"><summary><span class="qn">問3</span><span class="qt">上から観察したときに，点 \(\mathrm{P}\) の位置が中心から数えて \(m\) 番目の明環となるための \(d\) に関する条件は，\(d=Bm+C\ (m=1,\ 2,\ 3,\ \cdots)\) と表すことができる。\(B\) と \(C\) に入る適切な式を答えなさい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　<span style="white-space:nowrap">\(B=\dfrac{\lambda}{2}\)、</span>\(C=-\dfrac{\lambda}{4}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>干渉する 2 つの光は、どこで反射した光でしょうか。道のりの差だけでなく、それぞれの反射で位相がどうなるかも調べてください。\(m\) が 1 から始まることにも注意しましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>干渉するのは、レンズの球面の \(\mathrm{Q}\) で反射した光①と、平面ガラスの \(\mathrm{P}\) で反射した光②である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="レンズの下面で反射する光1と、ガラスの上面で反射する光2の図" style="width:340px;height:178px"><svg width="340" height="178" viewBox="0 0 340 178"><rect x="20" y="26" width="300" height="48" rx="0" style="fill:var(--acc);opacity:0.14"/><rect x="20" y="132" width="300" height="36" rx="0" style="fill:var(--acc);opacity:0.14"/><polyline points="20,74 320,74" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="20,132 320,132" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><line x1="92" y1="14" x2="92" y2="46" style="stroke:var(--mute);stroke-width:2"/><path d="M92,52 L88,44 L96,44 Z" style="fill:var(--mute)"/><polyline points="92,48 92,74" style="fill:none;stroke:var(--mute);stroke-width:2"/><line x1="108" y1="74" x2="108" y2="20" style="stroke:var(--acc);stroke-width:2.4"/><path d="M108,14 L112,22 L104,22 Z" style="fill:var(--acc)"/><polyline points="92,74 108,74" style="fill:none;stroke:var(--acc);stroke-width:2.4"/><line x1="196" y1="14" x2="196" y2="46" style="stroke:var(--mute);stroke-width:2"/><path d="M196,52 L192,44 L200,44 Z" style="fill:var(--mute)"/><polyline points="196,48 196,132" style="fill:none;stroke:var(--mute);stroke-width:2"/><line x1="212" y1="132" x2="212" y2="20" style="stroke:var(--frc);stroke-width:2.4"/><path d="M212,14 L216,22 L208,22 Z" style="fill:var(--frc)"/><polyline points="196,132 212,132" style="fill:none;stroke:var(--frc);stroke-width:2.4"/><circle cx="100" cy="74" r="4" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.5"/><circle cx="204" cy="132" r="4.5" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><line x1="276" y1="103" x2="276" y2="80" style="stroke:var(--grav);stroke-width:1.6"/><path d="M276,75 L279.5,82 L272.5,82 Z" style="fill:var(--grav)"/><line x1="276" y1="103" x2="276" y2="126" style="stroke:var(--grav);stroke-width:1.6"/><path d="M276,131 L272.5,124 L279.5,124 Z" style="fill:var(--grav)"/></svg><span class="lab" style="left:114px;top:18px;transform:translate(0,-50%);font-size:14px;color:var(--acc)">①</span><span class="lab" style="left:218px;top:18px;transform:translate(0,-50%);font-size:14px;color:var(--frc)">②</span><span class="lab" style="left:26px;top:42px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">レンズ \(n_0\)</span><span class="lab" style="left:26px;top:104px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">空気 1</span><span class="lab" style="left:26px;top:150px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">ガラス \(n_0\)</span><span class="lab" style="left:100px;top:88px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">位相は変わらない</span><span class="lab" style="left:204px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--fic)">位相が \(\pi\) ずれる</span><span class="lab" style="left:283px;top:103px;transform:translate(0,-50%);font-size:14px;color:var(--grav)">\(d\)</span><span class="lab" style="left:84px;top:65px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(\mathrm{Q}\)</span><span class="lab" style="left:188px;top:123px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(\mathrm{P}\)</span></div><figcaption>②は①より \(2d\) だけ長い道のりを進む（見やすいように横にずらしてかいた）</figcaption></figure>
+<ul><li>道のりの差は、すき間を往復する分で \(2d\) である。</li><li>①はガラスから空気へ向かう光の反射なので、位相は変わらない。</li><li>②は空気からガラスへ向かう光の反射なので、位相が \(\pi\) ずれる。</li></ul>
+<p class="law">光の干渉（強め合う条件）</p>
+<p>2 つの光の位相差が \(2\pi\) の整数倍のとき、強め合って明るくなる。</p>
+$$\frac{2\pi}{\lambda}\times2d+\pi=2\pi m$$
+$$2d=\left(m-\frac12\right)\lambda$$
+<p>\(m=1\) のとき \(d=\dfrac\lambda4\) で、正の値のうち最も小さい。したがって、この \(m\) が中心から数えた番号になっている。</p>
+$$\therefore\ d=\frac\lambda2m-\frac\lambda4$$
+$$B=\cfr{\frac\lambda2},\quad C=\cfr{-\frac\lambda4}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>薄いすき間の干渉では、次の 2 つを順に調べます。<b>①道のりの差はいくらか</b>。<b>②反射で位相が反転するのは何回か</b>。両方を位相差にして足せば、1 つの式で書けます。</p>
+<p>位相が反転するのは、屈折率が<b>小さい側から大きい側</b>へ向かう光が、その境界で反射するときです。逆向きの反射や、通り抜けるときには変わりません。</p>
+<p>反転が 1 回だけあるので、道のりの差が波長の整数倍のときは弱め合い、半波長だけずれているときに強め合います。</p></div>
+<div class="box"><b>補足</b>
+<b>中心が暗い理由</b>
+<p>点 \(\mathrm{O}\) では \(d=0\) で、道のりの差はありません。反射の位相のずれ \(\pi\) だけが残るので、2 つの光は打ち消し合い、中心は暗くなります。</p>
+<br><b>ほかの面での反射光は考えないのか</b>
+<p>レンズの上の平面や、ガラスの下の面で反射する光もあります。しかし、ガラスの厚さは光の波長に比べてとても大きいので、それらの光は見える干渉縞をつくりません。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>「\(2d=\left(m+\dfrac12\right)\lambda\)」と覚えている人は、\(m\) が 0 から始まる形であることに注意しましょう。この問題では \(m=1\) から始まるので、\(m-\dfrac12\) になります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>①と②の波が、同じ形にそろったところで明るくなります。\(\mathrm{P}\) が動くと、②の波だけがずれていきます。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-4"><summary><span class="qn">問4</span><span class="qt">中心から数えて \(m\) 番目の明環の半径を求めなさい。解答には \(A\) を用いて答えてもよい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\sqrt{\dfrac{(2m-1)\lambda}{4A}}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>問2 と問3 で、\(d\) を 2 通りに表しました。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\(m\) 番目の明環の半径を \(r_m\) とする。問2 と問3 の \(d\) を等しいとおく。</p>
+$$Ar_m^2=\frac\lambda2m-\frac\lambda4=\frac{(2m-1)\lambda}{4}$$
+$$\therefore\ r_m=\cfr{\sqrt{\frac{(2m-1)\lambda}{4A}}}$$
+<figure class="fig"><div class="fg" role="img" aria-label="厚さdと半径rの放物線のグラフに、4つの明環の位置をかいた図" style="width:336px;height:172px"><svg width="336" height="172" viewBox="0 0 336 172"><line x1="32" y1="150" x2="317" y2="150" style="stroke:var(--ink);stroke-width:1.2"/><path d="M322,150 L315,153.5 L315,146.5 Z" style="fill:var(--ink)"/><line x1="40" y1="158" x2="40" y2="19" style="stroke:var(--ink);stroke-width:1.2"/><path d="M40,14 L43.5,21 L36.5,21 Z" style="fill:var(--ink)"/><polyline points="40,150 45,149.9 50,149.8 55,149.5 60,149.1 65,148.7 70,148.1 75,147.4 80,146.6 85,145.7 90,144.7 95,143.5 100,142.3 105,141 110,139.5 115,138 120,136.3 125,134.6 130,132.7 135,130.7 140,128.6 145,126.4 150,124.1 155,121.7 160,119.2 165,116.6 170,113.9 175,111.1 180,108.1 185,105.1 190,101.9 195,98.7 200,95.3 205,91.8 210,88.2 215,84.6 220,80.8 225,76.9 230,72.9 235,68.8 240,64.5 245,60.2 250,55.8 255,51.2 260,46.6 265,41.8 270,37 275,32 280,26.9 285,21.7 290,16.5 295,11.1" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="40,137 118,137 118,150" style="fill:none;stroke:var(--fr);stroke-width:1.2;stroke-dasharray:4 3"/><circle cx="118" cy="137" r="3.6" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><polyline points="40,111 175.1,111 175.1,150" style="fill:none;stroke:var(--fr);stroke-width:1.2;stroke-dasharray:4 3"/><circle cx="175.1" cy="111" r="3.6" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><polyline points="40,85 214.4,85 214.4,150" style="fill:none;stroke:var(--fr);stroke-width:1.2;stroke-dasharray:4 3"/><circle cx="214.4" cy="85" r="3.6" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><polyline points="40,59 246.4,59 246.4,150" style="fill:none;stroke:var(--fr);stroke-width:1.2;stroke-dasharray:4 3"/><circle cx="246.4" cy="59" r="3.6" style="fill:var(--fr);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:52px;top:16px;transform:translate(-50%,-50%);font-size:14px;color:var(--ink)">\(d\)</span><span class="lab" style="left:322px;top:159px;transform:translate(-50%,-50%);font-size:14px;color:var(--ink)">\(r\)</span><span class="lab" style="left:256px;top:20px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(d=Ar^2\)</span><span class="lab" style="left:118px;top:163px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(r_1\)</span><span class="lab" style="left:33px;top:137px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">\(\frac\lambda4\)</span><span class="lab" style="left:175.1px;top:163px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(r_2\)</span><span class="lab" style="left:33px;top:111px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">\(\frac{3\lambda}4\)</span><span class="lab" style="left:214.4px;top:163px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(r_3\)</span><span class="lab" style="left:33px;top:85px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">\(\frac{5\lambda}4\)</span><span class="lab" style="left:246.4px;top:163px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(r_4\)</span><span class="lab" style="left:33px;top:59px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">\(\frac{7\lambda}4\)</span></div><figcaption>厚さが \(\frac\lambda2\) 増えるごとに明環ができる。外側ほど間隔が狭い</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>\(d\) の式には、レンズの形から決まるもの（問2）と、明るくなる条件から決まるもの（問3）があります。両方を満たす場所が明環です。</p></div>
+<div class="box"><b>補足</b>
+<b>\(R\) で表す</b>
+<p>\(A=\dfrac1{2R}\) を代入すると \(r_m=\sqrt{\left(m-\dfrac12\right)R\lambda}\) となります。<span style="white-space:nowrap">\(R=10\,\mathrm{m}\)、</span>\(\lambda=6.0\times10^{-7}\,\mathrm{m}\) なら、\(r_1\) は約 \(1.7\,\mathrm{mm}\) です。波長は目に見えないほど短いのに、環は目で見える大きさになります。</p>
+<br><b>外側ほど環が狭くなる</b>
+<p>\(r_1:r_2:r_3=1:\sqrt3:\sqrt5\) なので、間隔はだんだん狭くなります。外側ほど球面の傾きが大きく、少し進むだけで厚さが \(\dfrac\lambda2\) 増えるからです。</p>
+<br><b>レンズの半径の測定に使える</b>
+<p>\(r_{m+1}^2-r_m^2=R\lambda\) は、\(m\) によりません。環の半径を測れば、直接測りにくい大きな \(R\) が求められます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右下のグラフの山が明環の位置です。山の間隔が外側ほどせまくなっていることを確かめてください。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<p class="qlead">平凸レンズを平面ガラスからゆっくりと真上に離していったところ，明環および暗環の半径が徐々に小さくなった。</p>
+
+<details id="d-5"><summary><span class="qn">問5</span><span class="qt">点 \(\mathrm{O}\) に最も近い明環の半径が，はじめて平凸レンズを離す前の半分になったとき，平凸レンズの最下点と平面ガラスとの距離を求めなさい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac{3}{16}\lambda\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>レンズを離すと、どの場所でもすき間の厚さが同じだけ増えます。1 番目の明環ができる厚さそのものは、離す前と後で変わるでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>レンズを距離 \(h\) だけ離すと、中心から \(r\) の所のすき間の厚さは \(Ar^2+h\) になる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="レンズを離す前と離した後で、厚さが4分のラムダになる位置を比べた図" style="width:340px;height:190px"><svg width="340" height="190" viewBox="0 0 340 190"><polygon points="14,32 14,73.2 16.9,78.3 19.8,83.2 22.6,87.8 25.5,92.3 28.4,96.5 31.3,100.6 34.2,104.4 37,108 39.9,111.5 42.8,114.7 45.7,117.7 48.6,120.5 51.4,123.1 54.3,125.5 57.2,127.6 60.1,129.6 63,131.4 65.8,132.9 68.7,134.3 71.6,135.4 74.5,136.3 77.4,137.1 80.2,137.6 83.1,137.9 86,138 88.9,137.9 91.8,137.6 94.6,137.1 97.5,136.3 100.4,135.4 103.3,134.3 106.2,132.9 109,131.4 111.9,129.6 114.8,127.6 117.7,125.5 120.6,123.1 123.4,120.5 126.3,117.7 129.2,114.7 132.1,111.5 135,108 137.8,104.4 140.7,100.6 143.6,96.5 146.5,92.3 149.4,87.8 152.2,83.2 155.1,78.3 158,73.2 158,32" style="fill:var(--acc);stroke:none;stroke-width:0;opacity:0.13"/><polyline points="14,32 14,73.2 16.9,78.3 19.8,83.2 22.6,87.8 25.5,92.3 28.4,96.5 31.3,100.6 34.2,104.4 37,108 39.9,111.5 42.8,114.7 45.7,117.7 48.6,120.5 51.4,123.1 54.3,125.5 57.2,127.6 60.1,129.6 63,131.4 65.8,132.9 68.7,134.3 71.6,135.4 74.5,136.3 77.4,137.1 80.2,137.6 83.1,137.9 86,138 88.9,137.9 91.8,137.6 94.6,137.1 97.5,136.3 100.4,135.4 103.3,134.3 106.2,132.9 109,131.4 111.9,129.6 114.8,127.6 117.7,125.5 120.6,123.1 123.4,120.5 126.3,117.7 129.2,114.7 132.1,111.5 135,108 137.8,104.4 140.7,100.6 143.6,96.5 146.5,92.3 149.4,87.8 152.2,83.2 155.1,78.3 158,73.2 158,32 14,32" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><rect x="14" y="138" width="144" height="16" rx="0" style="fill:var(--acc);opacity:0.14"/><polyline points="14,138 158,138" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="148,138 148,89.9" style="fill:none;stroke:var(--grav);stroke-width:2.8"/><circle cx="86" cy="138" r="2.8" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="86" cy="138" r="2.8" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><polyline points="86,158 86,170" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="148,158 148,170" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="86,164 148,164" style="fill:none;stroke:var(--acc);stroke-width:1.6"/><polygon points="182,32 182,37.2 184.9,42.3 187.8,47.2 190.6,51.8 193.5,56.3 196.4,60.5 199.3,64.6 202.2,68.4 205,72 207.9,75.5 210.8,78.7 213.7,81.7 216.6,84.5 219.4,87.1 222.3,89.5 225.2,91.6 228.1,93.6 231,95.4 233.8,96.9 236.7,98.3 239.6,99.4 242.5,100.3 245.4,101.1 248.2,101.6 251.1,101.9 254,102 256.9,101.9 259.8,101.6 262.6,101.1 265.5,100.3 268.4,99.4 271.3,98.3 274.2,96.9 277,95.4 279.9,93.6 282.8,91.6 285.7,89.5 288.6,87.1 291.4,84.5 294.3,81.7 297.2,78.7 300.1,75.5 303,72 305.8,68.4 308.7,64.6 311.6,60.5 314.5,56.3 317.4,51.8 320.2,47.2 323.1,42.3 326,37.2 326,32" style="fill:var(--acc);stroke:none;stroke-width:0;opacity:0.13"/><polyline points="182,32 182,37.2 184.9,42.3 187.8,47.2 190.6,51.8 193.5,56.3 196.4,60.5 199.3,64.6 202.2,68.4 205,72 207.9,75.5 210.8,78.7 213.7,81.7 216.6,84.5 219.4,87.1 222.3,89.5 225.2,91.6 228.1,93.6 231,95.4 233.8,96.9 236.7,98.3 239.6,99.4 242.5,100.3 245.4,101.1 248.2,101.6 251.1,101.9 254,102 256.9,101.9 259.8,101.6 262.6,101.1 265.5,100.3 268.4,99.4 271.3,98.3 274.2,96.9 277,95.4 279.9,93.6 282.8,91.6 285.7,89.5 288.6,87.1 291.4,84.5 294.3,81.7 297.2,78.7 300.1,75.5 303,72 305.8,68.4 308.7,64.6 311.6,60.5 314.5,56.3 317.4,51.8 320.2,47.2 323.1,42.3 326,37.2 326,32 182,32" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><rect x="182" y="138" width="144" height="16" rx="0" style="fill:var(--acc);opacity:0.14"/><polyline points="182,138 326,138" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="285,138 285,89.9" style="fill:none;stroke:var(--grav);stroke-width:2.8"/><circle cx="254" cy="138" r="2.8" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="254" cy="102" r="2.8" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><polyline points="254,158 254,170" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="285,158 285,170" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="254,164 285,164" style="fill:none;stroke:var(--acc);stroke-width:1.6"/><polyline points="254,138 254,102" style="fill:none;stroke:var(--fic);stroke-width:2.6"/></svg><span class="lab" style="left:86px;top:20px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">離す前</span><span class="lab" style="left:154px;top:120px;transform:translate(0,-50%);font-size:13px;color:var(--grav)">\(\frac\lambda4\)</span><span class="lab" style="left:117px;top:180px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(r_1\)</span><span class="lab" style="left:254px;top:20px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(h\) だけ離した後</span><span class="lab" style="left:291px;top:122px;transform:translate(0,-50%);font-size:13px;color:var(--grav)">\(\frac\lambda4\)</span><span class="lab" style="left:269.5px;top:180px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(\frac{r_1}2\)</span><span class="lab" style="left:247px;top:124px;transform:translate(-100%,-50%);font-size:14px;color:var(--fic)">\(h\)</span></div><figcaption>すき間の厚さが \(\frac\lambda4\) の所（緑）が、内側へ移る</figcaption></figure>
+<p class="law">光の干渉（強め合う条件）</p>
+<p>最も内側の明環は、離す前と同じく厚さが \(\dfrac\lambda4\) の所にできる。離す前の半径を \(r_1\) とする。</p>
+$$Ar_1^2=\frac\lambda4$$
+$$A\left(\frac{r_1}2\right)^2+h=\frac\lambda4$$
+<p>第1式から \(A\left(\dfrac{r_1}{2}\right)^2=\dfrac14\cdot\dfrac\lambda4=\dfrac{\lambda}{16}\) である。</p>
+$$\therefore\ h=\frac\lambda4-\frac\lambda{16}=\cfic{\frac{3}{16}\lambda}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>明環は「すき間の厚さが決まった値になる所」です。1 つの明環に注目して、<b>厚さが \(\dfrac\lambda4\) の場所を追いかける</b>と考えましょう。レンズが上がると、その場所は、もともと厚さが小さかった内側へ移ります。</p>
+<p>厚さは半径の 2 乗で増えるので、半径が半分なら、球面のふくらみによる厚さは \(\dfrac14\) です。残りの \(\dfrac34\) を、離した距離で補います。</p></div>
+<div class="box"><b>補足</b>
+<b>「はじめて」の意味</b>
+<p>レンズをさらに離すと、\(h=\dfrac\lambda4\) で 1 番目の明環は中心に縮んで消え、次の明環が最も内側になります。これも縮んでいくので、「最も内側の明環の半径が \(\dfrac{r_1}2\)」になることは何度も起こります。問題文は、その最初の 1 回をきいています。</p>
+<br><b>中心の明るさ</b>
+<p>\(h=\dfrac\lambda4\) のとき、中心での道のりの差は \(\dfrac\lambda2\) で、中心は最も明るくなります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右下のグラフで、オレンジの曲線が 1 番目の明環の半径です。初めはゆっくり、消える直前は速く縮みます。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-6"><summary><span class="qn">問6</span><span class="qt">平凸レンズを離す前と同じ明環と暗環の縞模様がはじめて現れたとき，平凸レンズの最下点と平面ガラスとの距離を求めなさい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac{\lambda}{2}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>すべての場所で、明るさが元と同じになるには、道のりの差がどれだけ変わればよいでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>レンズを \(h\) だけ離すと、どの場所でも道のりの差は \(2h\) だけ増える。</p>
+<p class="law">光の干渉</p>
+<p>同じ縞模様になるのは、すべての場所で位相差の増加が \(2\pi\) の整数倍になるときである。初めて現れるのは、\(2\pi\) のときである。</p>
+$$\frac{2\pi}{\lambda}\times2h=2\pi$$
+$$\therefore\ h=\cfic{\frac\lambda2}$$
+<figure class="fig"><div class="fg" role="img" aria-label="離す前と2分のラムダ離した後の厚さのグラフを重ね、明環の位置が一致することを示した図" style="width:336px;height:172px"><svg width="336" height="172" viewBox="0 0 336 172"><line x1="44" y1="150" x2="311" y2="150" style="stroke:var(--ink);stroke-width:1.2"/><path d="M316,150 L309,153.5 L309,146.5 Z" style="fill:var(--ink)"/><line x1="52" y1="158" x2="52" y2="17" style="stroke:var(--ink);stroke-width:1.2"/><path d="M52,12 L55.5,19 L48.5,19 Z" style="fill:var(--ink)"/><polyline points="52,150 57,149.9 62,149.7 67,149.4 72,149 77,148.4 82,147.7 87,146.9 92,145.9 97,144.8 102,143.6 107,142.3 112,140.8 117,139.2 122,137.5 127,135.6 132,133.6 137,131.5 142,129.3 147,126.9 152,124.4 157,121.8 162,119.1 167,116.2 172,113.2 177,110.1 182,106.8 187,103.4 192,99.9 197,96.2 202,92.5 207,88.6 212,84.6 217,80.4 222,76.1 227,71.7 232,67.2 237,62.5 242,57.7 247,52.8 252,47.7 257,42.6 262,37.3 267,31.8 272,26.3 277,20.6 282,14.8 287,8.8" style="fill:none;stroke:var(--mute);stroke-width:2;stroke-dasharray:5 4"/><polyline points="52,122 57,121.9 62,121.7 67,121.4 72,121 77,120.4 82,119.7 87,118.9 92,117.9 97,116.8 102,115.6 107,114.3 112,112.8 117,111.2 122,109.5 127,107.6 132,105.6 137,103.5 142,101.3 147,98.9 152,96.4 157,93.8 162,91.1 167,88.2 172,85.2 177,82.1 182,78.8 187,75.4 192,71.9 197,68.2 202,64.5 207,60.6 212,56.6 217,52.4 222,48.1 227,43.7 232,39.2 237,34.5 242,29.7 247,24.8 252,19.7 257,14.6 262,9.3" style="fill:none;stroke:var(--fic);stroke-width:2.4"/><polyline points="52,136 126,136" style="fill:none;stroke:var(--fr);stroke-width:0.9;stroke-dasharray:3 4"/><polyline points="52,108 180.2,108" style="fill:none;stroke:var(--fr);stroke-width:0.9;stroke-dasharray:3 4"/><polyline points="52,80 217.5,80" style="fill:none;stroke:var(--fr);stroke-width:0.9;stroke-dasharray:3 4"/><polyline points="52,52 247.8,52" style="fill:none;stroke:var(--fr);stroke-width:0.9;stroke-dasharray:3 4"/><polyline points="126,150 126,108" style="fill:none;stroke:var(--fr);stroke-width:1.2;stroke-dasharray:4 3"/><circle cx="126" cy="136" r="3.4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="126" cy="108" r="3.4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><polyline points="180.2,150 180.2,80" style="fill:none;stroke:var(--fr);stroke-width:1.2;stroke-dasharray:4 3"/><circle cx="180.2" cy="108" r="3.4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="180.2" cy="80" r="3.4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><polyline points="217.5,150 217.5,52" style="fill:none;stroke:var(--fr);stroke-width:1.2;stroke-dasharray:4 3"/><circle cx="217.5" cy="80" r="3.4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="217.5" cy="52" r="3.4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:80px;top:14px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">厚さ</span><span class="lab" style="left:316px;top:159px;transform:translate(-50%,-50%);font-size:14px;color:var(--ink)">\(r\)</span><span class="lab" style="left:294px;top:13.6px;transform:translate(0,-50%);font-size:11px;color:var(--mute)">離す前</span><span class="lab" style="left:238px;top:19.8px;transform:translate(-100%,-50%);font-size:11px;color:var(--fic)">\(\frac\lambda2\) 離した後</span><span class="lab" style="left:45px;top:136px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">\(\frac\lambda4\)</span><span class="lab" style="left:45px;top:108px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">\(\frac{3\lambda}4\)</span><span class="lab" style="left:45px;top:80px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">\(\frac{5\lambda}4\)</span><span class="lab" style="left:45px;top:52px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">\(\frac{7\lambda}4\)</span><span class="lab" style="left:126px;top:163px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(r_1\)</span><span class="lab" style="left:180.2px;top:163px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(r_2\)</span><span class="lab" style="left:217.5px;top:163px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(r_3\)</span></div><figcaption>離した後は、1 つ外側だった明環が同じ位置に来ている</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>レンズを真上に離すと、道のりの差は<b>場所によらず同じだけ</b>増えます。だから、1 つの点で元の明るさに戻れば、全部の点で元に戻り、模様全体が同じになります。</p>
+<p>一番簡単な中心で考えると、「中心が初めて暗くなるのは、道のりの差が \(\lambda\) になったとき」と同じことです。</p></div>
+<div class="box"><b>別解</b>
+<b>明環の半径の式から求める</b>
+<p>離した後の明環は \(Ar^2+h=\dfrac{(2m-1)\lambda}{4}\) を満たす。\(m=2\) の環が、離す前の \(m=1\) の位置に来ればよい。</p>
+$$\frac{\lambda}{4}+h=\frac{3\lambda}{4}\qquad\therefore\ h=\frac\lambda2$$
+<p>このとき、ほかの環も 1 つ内側の環の位置に来ている。</p></div>
+<div class="box"><b>補足</b>
+<b>同じに見えて、1 つずれている</b>
+<p>元の 1 番目の明環は消えていて、いま 1 番目の位置にあるのは、元の 2 番目の環です。中心で消えた環の数を数えれば、レンズを動かした距離が \(\dfrac\lambda2\) の単位で分かります。光の波長を「ものさし」にする、とても細かい長さの測り方です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>「レンズを離す距離」を 1.00 にすると、\(\dfrac\lambda2\) ごとに同じ模様がくり返される様子が見られます。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<p class="qlead">平凸レンズをもとの位置に戻し，平凸レンズと平面ガラスの間を屈折率 \(n\) の液体で満たした。</p>
+
+<details id="d-7"><summary><span class="qn">問7</span><span class="qt">液体注入後の点 \(\mathrm{O}\) に最も近い明環の半径を求めなさい。ただし，\(1\lt n\lt n_0\) とする。解答には \(A\) を用いてもよい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac12\sqrt{\dfrac{\lambda}{nA}}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>液体の中では、光の何が変わるでしょうか。反射での位相の反転が、空気のときと同じかどうかも確かめましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\(1\lt n\lt n_0\) なので、球面での反射（屈折率の大きいガラスから小さい液体へ）では位相は変わらず、平面ガラスでの反射（液体からガラスへ）では位相が \(\pi\) ずれる。これは空気のときと同じである。</p>
+<p>液体の中では光の波長が \(\dfrac\lambda n\) になる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="空気の中と液体の中の光の波を並べ、波長を比べた図" style="width:336px;height:146px"><svg width="336" height="146" viewBox="0 0 336 146"><polyline points="84,38 324,38" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="84,38 86,35.9 88,33.9 90,31.9 92,30 94,28.3 96,26.7 98,25.3 100,24.1 102,23.2 104,22.5 106,22.1 108,22 110,22.1 112,22.5 114,23.2 116,24.1 118,25.3 120,26.7 122,28.3 124,30 126,31.9 128,33.9 130,35.9 132,38 134,40.1 136,42.1 138,44.1 140,46 142,47.7 144,49.3 146,50.7 148,51.9 150,52.8 152,53.5 154,53.9 156,54 158,53.9 160,53.5 162,52.8 164,51.9 166,50.7 168,49.3 170,47.7 172,46 174,44.1 176,42.1 178,40.1 180,38 182,35.9 184,33.9 186,31.9 188,30 190,28.3 192,26.7 194,25.3 196,24.1 198,23.2 200,22.5 202,22.1 204,22 206,22.1 208,22.5 210,23.2 212,24.1 214,25.3 216,26.7 218,28.3 220,30 222,31.9 224,33.9 226,35.9 228,38 230,40.1 232,42.1 234,44.1 236,46 238,47.7 240,49.3 242,50.7 244,51.9 246,52.8 248,53.5 250,53.9 252,54 254,53.9 256,53.5 258,52.8 260,51.9 262,50.7 264,49.3 266,47.7 268,46 270,44.1 272,42.1 274,40.1 276,38 278,35.9 280,33.9 282,31.9 284,30 286,28.3 288,26.7 290,25.3 292,24.1 294,23.2 296,22.5 298,22.1 300,22 302,22.1 304,22.5 306,23.2 308,24.1 310,25.3 312,26.7 314,28.3 316,30 318,31.9 320,33.9 322,35.9 324,38" style="fill:none;stroke:var(--ink);stroke-width:2.2"/><polyline points="84,64 180,64" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="84,59 84,69" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="180,59 180,69" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="84,108 324,108" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="84,108 86,105.1 88,102.4 90,99.8 92,97.5 94,95.5 96,93.9 98,92.8 100,92.1 102,92 104,92.4 106,93.3 108,94.6 110,96.4 112,98.6 114,101.1 116,103.7 118,106.6 120,109.4 122,112.3 124,114.9 126,117.4 128,119.6 130,121.4 132,122.7 134,123.6 136,124 138,123.9 140,123.2 142,122.1 144,120.5 146,118.5 148,116.2 150,113.6 152,110.9 154,108 156,105.1 158,102.4 160,99.8 162,97.5 164,95.5 166,93.9 168,92.8 170,92.1 172,92 174,92.4 176,93.3 178,94.6 180,96.4 182,98.6 184,101.1 186,103.7 188,106.6 190,109.4 192,112.3 194,114.9 196,117.4 198,119.6 200,121.4 202,122.7 204,123.6 206,124 208,123.9 210,123.2 212,122.1 214,120.5 216,118.5 218,116.2 220,113.6 222,110.9 224,108 226,105.1 228,102.4 230,99.8 232,97.5 234,95.5 236,93.9 238,92.8 240,92.1 242,92 244,92.4 246,93.3 248,94.6 250,96.4 252,98.6 254,101.1 256,103.7 258,106.6 260,109.4 262,112.3 264,114.9 266,117.4 268,119.6 270,121.4 272,122.7 274,123.6 276,124 278,123.9 280,123.2 282,122.1 284,120.5 286,118.5 288,116.2 290,113.6 292,110.9 294,108 296,105.1 298,102.4 300,99.8 302,97.5 304,95.5 306,93.9 308,92.8 310,92.1 312,92 314,92.4 316,93.3 318,94.6 320,96.4 322,98.6 324,101.1" style="fill:none;stroke:var(--grav);stroke-width:2.2"/><polyline points="84,134 154,134" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="84,129 84,139" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="154,129 154,139" style="fill:none;stroke:var(--ink);stroke-width:1.5"/></svg><span class="lab" style="left:74px;top:38px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">空気の中</span><span class="lab" style="left:188px;top:64px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(\lambda\)</span><span class="lab" style="left:74px;top:108px;transform:translate(-100%,-50%);font-size:12px;color:var(--grav)">液体の中</span><span class="lab" style="left:162px;top:134px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(\frac{\lambda}{n}\)</span></div><figcaption>液体の中では、波長が \(\frac1n\) 倍になる</figcaption></figure>
+<p class="law">光の干渉（強め合う条件）</p>
+<p>最も内側の明環の半径を <span style="white-space:nowrap">\(r_1'\)、</span>そこでの厚さを \(d=A{r_1'}^2\) とする。</p>
+$$\frac{2\pi}{\lambda/n}\times2A{r_1'}^2+\pi=2\pi$$
+$$2nA{r_1'}^2=\frac\lambda2$$
+$$\therefore\ r_1'=\cfr{\frac12\sqrt{\frac{\lambda}{nA}}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>屈折率 \(n\) の物質の中では、光の速さが \(\dfrac1n\) 倍になり、振動数は変わらないので、<b>波長が \(\dfrac1n\) 倍</b>になります。同じ道のりでも、位相は \(n\) 倍速く進みます。</p>
+<p>\(n\times\)（道のり）を<b>光学距離（光路長）</b>といいます。光学距離を使えば、波長を \(\lambda\) のままにして \(2nd=\left(m-\dfrac12\right)\lambda\) と書けます。</p>
+<p>屈折率の条件 \(1\lt n\lt n_0\) が書かれているのは、位相の反転を判断するためです。</p></div>
+<div class="box"><b>補足</b>
+<b>空気のときと比べる</b>
+<p>\(r_1=\dfrac12\sqrt{\dfrac\lambda A}\) なので、\(r_1^{\prime}=\dfrac{r_1}{\sqrt n}\) です。ほかの明環も、すべて同じ割合で縮みます。波長が短い光を使ったのと同じことが起きています。</p>
+<br><b>特別な場合</b>
+<p>\(n=1\) とすると、空気のときの \(r_1\) に戻ります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>液体が右から入ってきて、入った所から環が縮みます。下の 2 つの波で、波長の違いも比べてください。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+<details id="d-8"><summary><span class="qn">問8</span><span class="qt"><span style="white-space:nowrap">\(n\gt n_0\)，</span>または \(1\lt n\lt n_0\) のとき，それぞれどのような模様が観察されるか。次の(ア)～(ウ)から一つずつ選び，記号で答えなさい。<br>(ア)　中心が暗い同心円状の明暗の縞模様が見られる。<br>(イ)　中心が明るい同心円状の明暗の縞模様が見られる。<br>(ウ)　縞模様は見えない。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(n\gt n_0\)：(ア)　\(1\lt n\lt n_0\)：(ア)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>中心では、すき間の厚さが 0 です。そこでの明るさは、何で決まるでしょうか。2 つの場合について、反射での位相の反転を 1 つずつ調べましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>中心では \(d=0\) なので道のりの差はなく、明るさは反射での位相の反転だけで決まる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="液体の屈折率が小さい場合と大きい場合で、反射による位相の反転を比べた図" style="width:340px;height:144px"><svg width="340" height="144" viewBox="0 0 340 144"><rect x="13" y="30" width="150" height="40" rx="0" style="fill:var(--acc);opacity:0.14"/><rect x="13" y="70" width="150" height="36" rx="0" style="fill:var(--grav);opacity:0.13"/><rect x="13" y="106" width="150" height="32" rx="0" style="fill:var(--acc);opacity:0.14"/><polyline points="13,70 163,70" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="13,106 163,106" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="49,32 49,70 63,70 63,50" style="fill:none;stroke:var(--acc);stroke-width:2.2"/><line x1="63" y1="54" x2="63" y2="32" style="stroke:var(--acc);stroke-width:2.2"/><path d="M63,26 L67,34 L59,34 Z" style="fill:var(--acc)"/><circle cx="56" cy="70" r="4" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.5"/><polyline points="117,32 117,106 131,106 131,50" style="fill:none;stroke:var(--frc);stroke-width:2.2"/><line x1="131" y1="54" x2="131" y2="32" style="stroke:var(--frc);stroke-width:2.2"/><path d="M131,26 L135,34 L127,34 Z" style="fill:var(--frc)"/><circle cx="124" cy="106" r="4.5" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><rect x="181" y="30" width="150" height="40" rx="0" style="fill:var(--acc);opacity:0.14"/><rect x="181" y="70" width="150" height="36" rx="0" style="fill:var(--grav);opacity:0.34"/><rect x="181" y="106" width="150" height="32" rx="0" style="fill:var(--acc);opacity:0.14"/><polyline points="181,70 331,70" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="181,106 331,106" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="217,32 217,70 231,70 231,50" style="fill:none;stroke:var(--acc);stroke-width:2.2"/><line x1="231" y1="54" x2="231" y2="32" style="stroke:var(--acc);stroke-width:2.2"/><path d="M231,26 L235,34 L227,34 Z" style="fill:var(--acc)"/><circle cx="224" cy="70" r="4.5" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><polyline points="285,32 285,106 299,106 299,50" style="fill:none;stroke:var(--frc);stroke-width:2.2"/><line x1="299" y1="54" x2="299" y2="32" style="stroke:var(--frc);stroke-width:2.2"/><path d="M299,26 L303,34 L295,34 Z" style="fill:var(--frc)"/><circle cx="292" cy="106" r="4" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.5"/></svg><span class="lab" style="left:56px;top:83px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">変わらない</span><span class="lab" style="left:124px;top:119px;transform:translate(-50%,-50%);font-size:11px;color:var(--fic)">\(\pi\) ずれる</span><span class="lab" style="left:88px;top:12px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(1\lt n\lt n_0\)</span><span class="lab" style="left:17px;top:44px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">\(n_0\)</span><span class="lab" style="left:17px;top:97px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">\(n\)</span><span class="lab" style="left:17px;top:128px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">\(n_0\)</span><span class="lab" style="left:224px;top:83px;transform:translate(-50%,-50%);font-size:11px;color:var(--fic)">\(\pi\) ずれる</span><span class="lab" style="left:292px;top:119px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">変わらない</span><span class="lab" style="left:256px;top:12px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(n\gt n_0\)</span><span class="lab" style="left:185px;top:44px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">\(n_0\)</span><span class="lab" style="left:185px;top:97px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">\(n\)</span><span class="lab" style="left:185px;top:128px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">\(n_0\)</span></div><figcaption>どちらの場合も、反転するのは 2 つの反射光の片方だけ</figcaption></figure>
+
+<table class="tb"><tr><th></th><th>球面での反射</th><th>平面ガラスでの反射</th><th>位相差</th></tr><tr><td>\(1\lt n\lt n_0\)</td><td>変わらない</td><td>\(\pi\) ずれる</td><td>\(\pi\)</td></tr><tr><td>\(n\gt n_0\)</td><td>\(\pi\) ずれる</td><td>変わらない</td><td>\(\pi\)</td></tr></table>
+<p class="law">光の干渉（弱め合う条件）</p>
+<p>どちらの場合も位相差が \(\pi\) なので、中心では弱め合って暗い。外側へ行くと厚さが増え、明暗が交互に現れる。</p>
+<p>\(\therefore\) \(n\gt n_0\) のとき <span style="white-space:nowrap">\(\cfr{(ア)}\)、</span>\(1\lt n\lt n_0\) のとき \(\cfr{(ア)}\)</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>上下のガラスの屈折率が同じなので、液体の屈折率が大きくても小さくても、2 か所の反射のうち<b>必ず片方だけ</b>が反転します。どちらが反転するかは入れ替わりますが、位相差は同じです。</p></div>
+<div class="box"><b>補足</b>
+<b>縞が見えなくなるのはどんなときか</b>
+<p>\(n=n_0\) のときです。ガラスと液体の屈折率が等しいと、境界で反射が起こらず、縞模様は見えません。問題文は \(n\gt n_0\) と \(n\lt n_0\) だけをきいているので、(ウ) は当てはまりません。</p>
+<br><b>中心を明るくするには</b>
+<p>上のレンズと下のガラスの屈折率が違い、液体の屈折率がその間の値のときは、両方の反射で反転するか、両方とも反転しないかのどちらかになります。このとき、中心は明るくなります。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>「\(n\gt n_0\) になると反転の様子が変わるから、明暗も逆になる」と考えないようにしましょう。1 か所ずつ調べて、反転の回数を数えることが大切です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>紫の点が、位相が反転する反射です。上の図と下の図で、反転する場所が入れ替わっています。</p></div></div>
+<button class="goto" data-q="e">▶ Play</button>
+</div></details>
+
+<details id="d-9"><summary><span class="qn">問9</span><span class="qt">問8と同様の状況で平面ガラスの真下から観察した。<span style="white-space:nowrap">\(n\gt n_0\)，</span>または \(1\lt n\lt n_0\) のとき，それぞれどのような模様が観察されるか。次の(ア)～(ウ)から一つずつ選び，記号で答えなさい。<br>(ア)　中心が暗い同心円状の明暗の縞模様が見られる。<br>(イ)　中心が明るい同心円状の明暗の縞模様が見られる。<br>(ウ)　縞模様は見えない。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(n\gt n_0\)：(イ)　\(1\lt n\lt n_0\)：(イ)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>真下に届く光には、どんな道すじのものがあるでしょうか。そのまま通り抜ける光と、もう 1 つを見つけて、反射の回数を数えてください。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>真下で干渉するのは、そのまま通り抜ける光③と、平面ガラスで反射し、さらに球面で反射してから下へ進む光④である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="真下に届く光3と光4の道すじと、反射による位相の反転を示した図" style="width:340px;height:158px"><svg width="340" height="158" viewBox="0 0 340 158"><rect x="5" y="30" width="162" height="40" rx="0" style="fill:var(--acc);opacity:0.14"/><rect x="5" y="70" width="162" height="36" rx="0" style="fill:var(--grav);opacity:0.13"/><rect x="5" y="106" width="162" height="32" rx="0" style="fill:var(--acc);opacity:0.14"/><polyline points="5,70 167,70" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="5,106 167,106" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><line x1="24" y1="24" x2="24" y2="142" style="stroke:var(--acc);stroke-width:2.2"/><path d="M24,148 L20,140 L28,140 Z" style="fill:var(--acc)"/><polyline points="86,24 86,106 100,106 100,70 114,70 114,126" style="fill:none;stroke:var(--frc);stroke-width:2.2"/><line x1="114" y1="120" x2="114" y2="142" style="stroke:var(--frc);stroke-width:2.2"/><path d="M114,148 L110,140 L118,140 Z" style="fill:var(--frc)"/><circle cx="93" cy="106" r="4.5" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><circle cx="107" cy="70" r="4.5" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><rect x="173" y="30" width="162" height="40" rx="0" style="fill:var(--acc);opacity:0.14"/><rect x="173" y="70" width="162" height="36" rx="0" style="fill:var(--grav);opacity:0.34"/><rect x="173" y="106" width="162" height="32" rx="0" style="fill:var(--acc);opacity:0.14"/><polyline points="173,70 335,70" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="173,106 335,106" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><line x1="192" y1="24" x2="192" y2="142" style="stroke:var(--acc);stroke-width:2.2"/><path d="M192,148 L188,140 L196,140 Z" style="fill:var(--acc)"/><polyline points="254,24 254,106 268,106 268,70 282,70 282,126" style="fill:none;stroke:var(--frc);stroke-width:2.2"/><line x1="282" y1="120" x2="282" y2="142" style="stroke:var(--frc);stroke-width:2.2"/><path d="M282,148 L278,140 L286,140 Z" style="fill:var(--frc)"/><circle cx="261" cy="106" r="4" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.5"/><circle cx="275" cy="70" r="4" style="fill:var(--bg);stroke:var(--ink);stroke-width:1.5"/></svg><span class="lab" style="left:112px;top:57px;transform:translate(0,-50%);font-size:11px;color:var(--fic)">\(\pi\) ずれる</span><span class="lab" style="left:82px;top:120px;transform:translate(-100%,-50%);font-size:11px;color:var(--fic)">\(\pi\) ずれる</span><span class="lab" style="left:86px;top:12px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(1\lt n\lt n_0\)</span><span class="lab" style="left:29px;top:140px;transform:translate(0,-50%);font-size:13px;color:var(--acc)">③</span><span class="lab" style="left:120px;top:140px;transform:translate(0,-50%);font-size:13px;color:var(--frc)">④</span><span class="lab" style="left:280px;top:57px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">変わらない</span><span class="lab" style="left:250px;top:120px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">変わらない</span><span class="lab" style="left:254px;top:12px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(n\gt n_0\)</span><span class="lab" style="left:197px;top:140px;transform:translate(0,-50%);font-size:13px;color:var(--acc)">③</span><span class="lab" style="left:288px;top:140px;transform:translate(0,-50%);font-size:13px;color:var(--frc)">④</span></div><figcaption>④の 2 回の反射は、2 回とも反転するか、2 回とも反転しない</figcaption></figure>
+<p>④の 2 回の反射は、どちらも液体の中を進む光が、ガラスとの境界で反射するものである。</p>
+<ul><li>\(1\lt n\lt n_0\) のとき、2 回とも位相が \(\pi\) ずれ、合わせて \(2\pi\) になる。</li><li>\(n\gt n_0\) のとき、2 回とも位相は変わらない。</li></ul>
+<p class="law">光の干渉（強め合う条件）</p>
+<p>どちらの場合も、中心（\(d=0\)）で③と④の位相がそろい、強め合って明るい。</p>
+<p>\(\therefore\) \(n\gt n_0\) のとき <span style="white-space:nowrap">\(\cfr{(イ)}\)、</span>\(1\lt n\lt n_0\) のとき \(\cfr{(イ)}\)</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>透過光の干渉では、④の<b>2 回の反射が同じ種類の反射</b>であることに気づくのが大切です。どちらも「液体からガラスへ」なので、反転は 0 回か 2 回のどちらかになり、位相差には影響しません。</p>
+<p>したがって、明るくなる条件は \(2nd=m\lambda\ (m=0,\ 1,\ 2,\ \cdots)\) で、上から見たときと明暗が逆になります。</p></div>
+<div class="box"><b>別解</b>
+<b>エネルギーから考える</b>
+<p>光のエネルギーは、反射光と透過光に分かれる。ガラスや液体が光を吸収しなければ、反射光が弱い所では、その分だけ透過光が強い。上から見て中心が暗いので、下から見ると中心は明るい。</p>
+<p>試験で検算するときに、とても役に立つ考え方である。</p></div>
+<div class="box"><b>補足</b>
+<b>下から見た縞は淡い</b>
+<p>③はほとんど弱まらずに通り抜けた光で、④は 2 回も反射した弱い光です。強さが大きく違うので、完全には打ち消し合わず、暗い所も真っ暗にはなりません。上から見る縞の 2 つの光は、どちらも 1 回だけ反射した、同じくらいの強さの光なので、明暗がはっきりします。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右下が、下から見た模様です。見やすいように、実際よりも明暗の差を大きくしてかいています。</p></div></div>
+<button class="goto" data-q="e">▶ Play</button>
+</div></details>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);c2.fillText(r.t,cx,yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0));cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0-14,CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v){n.innerHTML=v;const h=n.offsetHeight;if(h>+(n.dataset.h||0)){n.dataset.h=h;n.style.minHeight=h+"px"}}})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- scene engine shared by the 2024/2025 pages ---- */
+let S=null;
+function setSl(k,v){st[k]=v;const el=$("#s_"+k),a=SL.find(x=>x[0]===k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml((+v).toFixed(a[7]))+(a[3]==="倍"?" 倍":` <span class="u">${mhtml(a[3])}</span>`)}}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(!S.end){S.end=1;S.hold=h}}
+function busy(dt){if(S.end){S.hold-=dt;if(S.hold<=0){if(PMODE.c()&&!S.man)nextQ();else{const m=S.man;restart(m);S.man=m;syncUI()}}return true}if(S.hold>0){S.hold-=dt;return true}return false}
+const DEG=PI/180,lg=(c,B,y,L)=>{let x=B.x+12;const s=cv.narrow?11:12;L.forEach(([col,t])=>{line(c,[[x,y],[x+14,y]],col,3.4);txt(c,t,x+19,y,CL.ink,{m:1,s});x+=19+mwid(c,t,{s})+16})};
+function GR(c,B,o){const n=cv.narrow;if(o.t)ttl(c,B,o.t,o.s);const g=gbox(B,o.l||(n?50:58),o.rr||(n?28:32),o.top||(n?62:66),o.b||(n?28:34)),G=axes(c,g,o.x,o.y,{xl:o.xl,yl:o.yl,xt:o.xt,yt:o.yt,x0:o.x0,y0:o.y0});return{...G,g}}
+const tag=(c,t,x,y,col,o={})=>txt(c,t,x,y,col,{m:1,s:cv.narrow?13:15,b:1,...o});
+function pl(c,G,P,col,w=2.2,dash){clipG(c,G.g,()=>line(c,P.map(([x,y])=>[G.X(x),G.Y(y)]),col,w,dash))}
+/* stacked bar with labels: segs [value, colour, key, label] */
+function sbar(c,x,y,w,h,tot,segs,o={}){let xx=x;const n=cv.narrow;segs.forEach(([v,col,k,l])=>{const ww=w*Math.max(0,v)/tot;if(ww<0.6)return;glow(c,k,col);c.fillStyle=alpha(col,HL(k)?0.85:0.5);c.fillRect(xx,y,ww,h);noglow(c);c.strokeStyle=col;c.lineWidth=1.3;c.strokeRect(xx,y,ww,h);if(l&&ww>mwid(c,l,{s:n?11:13,b:1})+6)txt(c,l,xx+ww/2,y+h/2,CL.ink,{m:1,s:n?11:13,b:1,al:"center"});xx+=ww});if(o.lab)txt(c,o.lab,x-8,y+h/2,CL.ink,{m:1,s:n?12:14,al:"right"});return xx}
+function xsym(c,x,y,out,R,col,w=1.6){dot(c,x,y,R,null,col,w);if(out)dot(c,x,y,R*0.3,col);else{const d=R*0.7;line(c,[[x-d,y-d],[x+d,y+d]],col,w);line(c,[[x-d,y+d],[x+d,y-d]],col,w)}}
+const std=(L,T,Bt,o={})=>{const c=begin(cv);if(!S)restart();panels(c,o.p||[[[0,0,520,600],[0,0,480,400],L],[[520,0,480,300],[0,400,480,230],T],[[520,300,480,300],[0,630,480,230],Bt]])};
+
+/* 千葉大2021 第6問 ニュートンリング. scene a: R = 1, exact geometry.
+   b–e: length along the glass in units of r₁ (first bright ring, air, H = 0), height in units of λ: d = ρ²/4 + H; reflected intensity sin²(2πn d) (one phase flip) */
+const QS=["a","b","c","d","e"],st={q:"a",x:0.5,m:3,H:0.5,n:1.3,N:1.8,spd:1},N0=1.5;
+const SL=[["x","","P の位置 r（R の何倍か）","倍",0.2,0.6,0.05,2,"a"],["m","","何番目の明環まで見るか","番目",1,5,1,0,"b"],["H","","レンズを離す距離（λ の何倍か）","倍",0.1,1,0.05,2,"c"],["n","","液体の屈折率 n（n₀ ＝ 1.50 より小さい）","",1.1,1.45,0.05,2,"d e"],["N","","液体の屈折率 n（n₀ ＝ 1.50 より大きい）","",1.55,2,0.05,2,"e"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={d:"すき間の厚さ d",r:"中心からの距離 r",R:"球面の半径 R",one:"レンズの球面（Q）で反射した光",two:"平面ガラス（P）で反射した光",fl:"反射するときの位相の反転",H:"レンズを離した距離",sum:"2 つの光を重ね合わせた光"};
+const cv=mkCv($("#cv"),n=>n?[480,900]:[1000,620]);
+const C1=()=>CL.acc,C2=()=>CL.frc,Cs=()=>CL.fr,Cd=()=>CL.grav,Cf=()=>CL.fic,DM=3.5;
+const rm=(m,H,n)=>{const z=(2*m-1)/n-4*(H||0);return z>=0?Math.sqrt(z):NaN},Ir=(r,H,n)=>Math.sin(2*PI*n*(r*r/4+H))**2,E=u=>u*u*(3-2*u);
+const TP=[0,1.6,3.2,4.8,6.2];
+function restart(){S={r:0,H:0,f:0,u:0,T:0,hold:0,end:0,man:0,hit:0,i:0}}
+function onParam(){restart()}
+function step(dt){S.T+=dt;if(busy(dt))return;if(S.T<0.6)return;const q=st.q;
+ if(q==="a"){S.r+=dt*0.13;if(S.r>=st.x){S.r=st.x;fin(2.2)}}
+ else if(q==="b"){const r0=S.r;S.r+=dt*0.36;for(let m=1;m<st.m;m++){const z=rm(m,0,1);if(r0<z-1e-9&&S.r>=z){S.r=z+1e-9;S.hold=PMODE.h(1);return}}const z=rm(st.m,0,1);if(S.r>=z){S.r=z;fin(2.6)}}
+ else if(q==="c"){const h0=S.H;S.H+=dt*0.055;for(const z of[3/16,1/4,1/2])if(z<st.H-1e-6&&h0<z-1e-9&&S.H>=z){S.H=z+1e-9;S.hold=PMODE.h(z===0.25?1:1.8);return}if(S.H>=st.H-1e-9){S.H=st.H;fin(2.6)}}
+ else if(q==="d"){S.f+=dt*0.2;if(S.f>=1){S.f=1;fin(2.6)}}
+ else{const a=S.u;S.u+=dt;for(const z of TP.slice(1,4))if(a<z-1e-9&&S.u>=z){S.u=z+1e-9;S.hold=PMODE.h(0.5);return}if(S.u>=TP[4]){S.u=TP[4];fin(3)}}}
+const mix=t=>{const a=[20,16,12],b=[255,196,84];return"rgb("+a.map((v,i)=>Math.round(v+(b[i]-v)*cl(t))).join(",")+")"};
+/* ring pattern: f(ρ) intensity 0..1, out to ρ = pm */
+function disk(c,cx,cy,R,pm,f){const g=c.createRadialGradient(cx,cy,0,cx,cy,R),K=150;for(let i=0;i<=K;i++)g.addColorStop(i/K,mix(f(pm*i/K)));c.fillStyle=g;c.beginPath();c.arc(cx,cy,R,0,2*PI);c.fill();c.strokeStyle=CL.mute;c.lineWidth=1.2;c.stroke()}
+const ring=(c,cx,cy,r,col,w,ds)=>{if(!(r>0.5))return;c.save();c.setLineDash(ds||[]);c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.arc(cx,cy,r,0,2*PI);c.stroke();c.restore()};
+function wave(c,x,y,w,A,L,ph,col,lw){const P=[];for(let i=0;i<=w;i+=2)P.push([x+i,y-A*Math.sin(ph-2*PI*i/L)]);line(c,P,col,lw||2.2)}
+/* cross-section with the gap enlarged. returns mapping */
+function sect(c,B,o){const n=cv.narrow,cx=B.x+B.w/2,k=(B.w/2-(n?16:20))/DM,ky=o.ky,yg=o.yg,yt=o.yt,X=p=>cx+k*p,Y=d=>yg-ky*d,h=o.H||0,x0=X(-DM),x1=X(DM);
+ rect(c,x0,yg,x1-x0,o.gh,alpha(C1(),0.16),CL.ink,1.4);
+ if(o.liq>0){c.save();c.beginPath();c.rect(x1-(x1-x0)*o.liq,yt,(x1-x0)*o.liq,yg-yt);c.clip();c.fillStyle=alpha(Cd(),0.24);c.fillRect(x0,Y(h+DM*DM/4),x1-x0,yg-Y(h+DM*DM/4));c.restore()}
+ const P=[];for(let i=-70;i<=70;i++){const p=DM*i/70;P.push([X(p),Y(p*p/4+h)])}c.save();c.beginPath();c.moveTo(x0,yt);P.forEach(z=>c.lineTo(...z));c.lineTo(x1,yt);c.closePath();c.fillStyle=CL.bg;c.fill();c.fillStyle=alpha(C1(),0.16);c.fill();c.strokeStyle=CL.ink;c.lineWidth=1.6;c.stroke();c.restore();
+ /* brightness seen from above, along the diameter */const ys=yt-(n?20:26),W=x1-x0;for(let i=0;i<W;i+=2){const p=(i+1-W/2)/k;c.fillStyle=mix(o.I(p));c.fillRect(x0+i,ys,2.4,n?10:13)}c.strokeStyle=CL.mute;c.lineWidth=1;c.strokeRect(x0,ys,W,n?10:13);
+ txt(c,"上から見た明るさ",x0,ys-(n?8:10),CL.mute,{s:n?11:12.5});txt(c,"平凸レンズ",x0+8,yt+(n?14:18),CL.ink,{s:n?11.5:13.5});txt(c,"平面ガラス",x0+8,yg+o.gh/2,CL.ink,{s:n?11.5:13.5});txt(c,"すき間は縦に大きく拡大",x1,ys-(n?8:10),CL.mute,{s:n?10.5:12,al:"right"});return{X,Y,k,ys,x0,x1}}
+function waves(c,B,y,ph,lab1,lab2){const n=cv.narrow,x=B.x+(n?120:142),w=B.x+B.w-(n?14:18)-x,L=n?86:92,A=n?11:15,dy=n?35:49,a=S.T*4,s=Math.cos(ph/2);
+ [[lab1,"one",C1(),0,A],[lab2,"two",C2(),ph,A]].forEach(([t,k,col,p,am],i)=>{const yy=y+i*dy;line(c,[[x,yy],[x+w,yy]],alpha(CL.mute,0.5),1);glow(c,k,col);wave(c,x,yy,w,am,L,a-p,col,W_(k,2.3));noglow(c);txt(c,t,x-8,yy,col,{s:n?12:14,b:1,al:"right"})});
+ const y3=y+2*dy+(n?9:12);line(c,[[x,y3],[x+w,y3]],alpha(CL.mute,0.5),1);glow(c,"sum",Cs());wave(c,x,y3,w,2*A*s*0.82,L,a-ph/2,Cs(),W_("sum",2.8));noglow(c);txt(c,"重ね合わせ",x-8,y3,Cs(),{s:n?12:14,b:1,al:"right"})}
+const word=I=>I>0.985?"強め合う（明るい）":I<0.015?"弱め合う（暗い）":Math.abs(I-0.5)<0.02?"中間の明るさ":I>0.5?"やや明るい":"やや暗い";
+function mGeo(c,B){const n=cv.narrow,Rp=n?300:400,yO=B.y+(n?390:512),xO=B.x+(n?170:170),X=p=>xO+Rp*p,Y=z=>yO-Rp*z,r=S.r,d=1-Math.sqrt(1-r*r),L=-0.4,Rr=0.72,top=0.33;
+ ttl(c,B,"レンズの球面と、すき間の厚さ d","球面の中心、Q、Q から下ろした点を結ぶ直角三角形を見る");
+ rect(c,X(L),yO,X(Rr)-X(L),n?26:36,alpha(C1(),0.16),CL.ink,1.4);const P=[];for(let i=0;i<=80;i++){const p=L+(Rr-L)*i/80,z=1-Math.sqrt(1-p*p);P.push([X(p),Y(Math.min(z,top))])}c.beginPath();c.moveTo(X(L),Y(top));P.forEach(z=>c.lineTo(...z));c.lineTo(X(Rr),Y(top));c.closePath();c.fillStyle=alpha(C1(),0.16);c.fill();c.strokeStyle=CL.ink;c.lineWidth=1.6;c.stroke();
+ const Ct=[X(0),Y(1)],Q=[X(r),Y(d)],F=[X(0),Y(d)],PP=[X(r),yO];if(r>0.02){c.beginPath();c.moveTo(...Ct);c.lineTo(...Q);c.lineTo(...F);c.closePath();c.fillStyle=alpha(Cs(),0.2);c.fill();const e=n?8:10;line(c,[[F[0]+e,F[1]],[F[0]+e,F[1]-e],[F[0],F[1]-e]],CL.ink,1.1)}
+ line(c,[Ct,[X(0),yO]],CL.ink,1.5,[5,4]);glow(c,"R",Cs());line(c,[Ct,Q],Cs(),W_("R",2.4));noglow(c);line(c,[F,Q],CL.ink,1.3,[4,3]);glow(c,"d",Cd());line(c,[Q,PP],Cd(),W_("d",3.4));noglow(c);
+ dot(c,...Ct,4,CL.ink);dot(c,X(0),yO,4,CL.ink);dot(c,...Q,5,CL.ink);dot(c,...PP,5,CL.ink);
+ const s=n?13.5:16;txt(c,"球面の中心",Ct[0]-10,Ct[1]-2,CL.ink,{s:n?12:14,al:"right"});txt(c,"O",X(0)-12,yO+(n?13:17),CL.ink,{m:1,s});txt(c,"P",X(r)+(r>0.05?10:16),yO+(n?13:17),CL.ink,{m:1,s});txt(c,"Q",X(r)+10,Y(d)-(n?10:12),CL.ink,{m:1,s});
+ if(r>0.1){txt(c,"R",X(r/2)+12,(Ct[1]+Q[1])/2-4,Cs(),{m:1,s:s+1,b:1});txt(c,"R − d",X(0)-8,(Ct[1]+F[1])/2,CL.ink,{m:1,s,al:"right"});txt(c,"r",X(r/2),Y(d)-(n?9:11),C1(),{m:1,s,b:1,al:"center"});txt(c,"d",X(r)+9,Math.min((Q[1]+yO)/2+2,yO-8),Cd(),{m:1,s:s+1,b:1});glow(c,"r",C1());dimH(c,X(0),X(r),yO+(n?42:58),"",C1());noglow(c);txt(c,"r ＝ "+nf(r,2)+"R",X(r/2),yO+(n?54:73),C1(),{m:1,s,b:1,al:"center"})}
+ txt(c,"平凸レンズ",X(L)+8,Y(top)+(n?13:16),CL.ink,{s:n?11.5:13.5});txt(c,"平面ガラス",X(L)+8,yO+(n?14:19),CL.ink,{s:n?11.5:13.5})}
+function main(c,B){const n=cv.narrow,q=st.q;if(q==="a")return mGeo(c,B);if(q==="e")return mRays(c,B);
+ const H=q==="c"?S.H:0,liq=q==="d"?S.f:0,ky=q==="c"?(n?31:44):(n?42:60),yt=B.y+(n?92:112),yg=yt+(n?146:206)+(q==="c"?0:0),o={H,yt,yg,ky,gh:n?26:34,liq,I:p=>Ir(p,H,q==="d"&&p>DM-2*DM*S.f?st.n:1)};
+ if(q==="b"){const r=S.r,I=Ir(r,0,1),d=r*r/4;ttl(c,B,"P の位置を外側へ動かす","2 つの反射光の道のりの差は 2d");const g=sect(c,B,o),x=g.X(r),yQ=g.Y(d),e=n?6:7;
+  line(c,[[x-e,g.ys+(n?12:16)],[x-e,yQ]],C1(),1.5,[4,3]);karrow(c,"one",x-e,yQ,x-e,g.ys+(n?14:18),C1(),2.4);line(c,[[x+e,g.ys+(n?12:16)],[x+e,yg]],C2(),1.5,[4,3]);karrow(c,"two",x+e,yg,x+e,g.ys+(n?14:18),C2(),2.4);dot(c,x,yQ,4,CL.ink);dot(c,x,yg,4,CL.ink);txt(c,"Q",x-e-8,yQ+(d>0.4?-9:-12),CL.ink,{m:1,s:n?13:15,al:"right"});txt(c,"P",x-e-6,yg+(n?12:14),CL.ink,{m:1,s:n?13:15,al:"right"});if(d*ky>20){glow(c,"d",Cd());dimV(c,x+(n?18:22),yQ,yg,"",Cd());noglow(c);txt(c,"d",x+(n?25:30),(yQ+yg)/2,Cd(),{m:1,s:n?14:16,b:1})}
+  waves(c,B,yg+(n?52:74),2*PI*2*d+PI,"① Q で反射","② P で反射");const yb=B.y+B.h-(n?14:22);txt(c,"2d ＝ "+nf(2*d,2)+"λ　"+word(I),B.x+B.w/2,yb,CL.ink,{m:1,s:n?14:16.5,b:1,al:"center"})}
+ else if(q==="c"){ttl(c,B,"レンズを真上に離す","同じ厚さの所が内側へ移るので、環は縮む");const g=sect(c,B,o),x=g.X(0);if(H*ky>7){glow(c,"H",Cf());line(c,[[x,yg],[x,g.Y(H)]],Cf(),W_("H",3));noglow(c)}dot(c,x,g.Y(H),4,CL.ink);dot(c,x,yg,4,CL.ink);txt(c,"離した距離 "+nf(H,3)+"λ",g.X(1.08),yt+(n?34:46),Cf(),{m:1,s:n?13:15,b:1});const r=rm(1,H,1);if(r>0.05)for(const s of[-1,1])line(c,[[g.X(s*r),g.ys+(n?10:13)],[g.X(s*r),yg]],Cs(),1.6,[4,3]);
+  waves(c,B,yg+(n?52:74),4*PI*H+PI,"① レンズ","② ガラス");const yb=B.y+B.h-(n?14:22);txt(c,"中心 O では、道のりの差 "+nf(2*H,2)+"λ　"+word(Ir(0,H,1)),B.x+B.w/2,yb,CL.ink,{m:1,s:n?13:16,b:1,al:"center"})}
+ else{ttl(c,B,"すき間を液体で満たす","液体の中では、波長が 1/n になる");const g=sect(c,B,o),a=rm(1,0,1),b=rm(1,0,st.n);[[a,CL.mute],[b,Cs()]].forEach(([r,col],i)=>{if(i===0||S.f>0.5+b/DM/2)[1].forEach(s=>line(c,[[g.X(s*r),g.ys+(n?10:13)],[g.X(s*r),yg]],col,1.8,[4,3]))});
+  const y=yg+(n?62:88),x=B.x+(n?120:142),w=B.x+B.w-(n?14:18)-x,L=n?92:104,A=n?13:18,dy=n?52:72;[["空気の中",CL.mute,1],["液体の中",Cd(),st.n]].forEach(([t,col,nn],i)=>{const yy=y+i*dy;line(c,[[x,yy],[x+w,yy]],alpha(CL.mute,0.5),1);wave(c,x,yy,w,A,L/nn,S.T*4,col,2.4);txt(c,t,x-8,yy,col,{s:n?12:14,b:1,al:"right"});dimH(c,x,x+L/nn,yy+(n?21:29),"",CL.ink);txt(c,i?"λ/n ＝ "+nf(1/nn,2)+"λ":"λ",x+L/nn+9,yy+(n?21:29),CL.ink,{m:1,s:n?13:15})});
+  if(S.end)txt(c,"最も内側の明環の半径は "+nf(b,2)+" 倍になった",B.x+B.w/2,B.y+B.h-(n?14:22),Cs(),{s:n?13:15.5,b:1,al:"center"})}}
+/* scene e : rays at the thin gap near O, two cases */
+function mRays(c,B){const n=cv.narrow,u=S.u,hh=(B.h-(n?40:54))/2;ttl(c,B,"中心の近くでの反射と、位相の反転","屈折率が小さい側から大きい側へ進む光の反射で、位相が反転する");
+ [["1 ＜ n ＜ n₀",st.n,true],["n ＞ n₀",st.N,false]].forEach(([t,nn,low],j)=>{const y0=B.y+(n?46:62)+j*hh,gy1=y0+(n?62:84),gy2=gy1+(n?48:66),yb=gy2+(n?48:62),x0=B.x+(n?12:16),w=B.w-(n?24:32),m=x0+w/2;
+  rect(c,x0,y0+(n?20:26),w,gy1-y0-(n?20:26),alpha(C1(),0.17));rect(c,x0,gy1,w,gy2-gy1,alpha(Cd(),low?0.12:0.36));rect(c,x0,gy2,w,yb-gy2,alpha(C1(),0.17));line(c,[[x0,gy1],[x0+w,gy1]],CL.ink,1.6);line(c,[[x0,gy2],[x0+w,gy2]],CL.ink,1.6);
+  txt(c,t+" の場合",x0,y0+(n?8:11),CL.ink,{m:1,s:n?13:15.5,b:1});txt(c,"n₀",x0+6,gy1-(n?12:16),CL.ink,{m:1,s:n?12:14});txt(c,"n",x0+6,(gy1+gy2)/2,CL.ink,{m:1,s:n?12:14});txt(c,"n₀",x0+6,gy2+(n?14:18),CL.ink,{m:1,s:n?12:14});
+  const yA=y0+(n?24:32),yB=yb-4,seg=(P,p,col,k)=>{/* polyline drawn up to fraction p */let L=0;const D=P.slice(1).map((z,i)=>Math.hypot(z[0]-P[i][0],z[1]-P[i][1]));L=D.reduce((a,b)=>a+b,0)*cl(p);const Q=[P[0]];for(let i=0;i<D.length&&L>0;i++){const f=Math.min(1,L/D[i]);Q.push([P[i][0]+(P[i+1][0]-P[i][0])*f,P[i][1]+(P[i+1][1]-P[i][1])*f]);L-=D[i]}if(Q.length>1){glow(c,k,col);line(c,Q,col,2.3);noglow(c);const a=Q[Q.length-2],b=Q[Q.length-1];if(Math.hypot(b[0]-a[0],b[1]-a[1])>7)karrow(c,k,a[0],a[1],b[0],b[1],col,2.3)}};
+  const mark=(x,y,f,up)=>{glow(c,"fl",Cf());dot(c,x,y,4.5,f?Cf():CL.bg,f?Cf():CL.ink,1.5);noglow(c)};const s=n?7:9,a1=x0+w*0.13,a2=x0+w*0.27,b1=x0+w*0.63,b2=x0+w*0.77;
+  const p=i=>cl((u-TP[i])/1.3);
+  seg([[a1-s,yA],[a1-s,gy1],[a1+s,gy1],[a1+s,yA]],p(0),C1(),"one");seg([[a2-s,yA],[a2-s,gy2],[a2+s,gy2],[a2+s,yA]],p(1),C2(),"two");seg([[b1,yA],[b1,yB]],p(2),C1(),"one");seg([[b2-1.6*s,yA],[b2-1.6*s,gy2],[b2,gy2],[b2,gy1],[b2+1.6*s,gy1],[b2+1.6*s,yB]],p(3),C2(),"two");
+  const l=(x,y,f,al)=>{txt(c,f?"反転":"そのまま",x,y,f?Cf():CL.mute,{s:n?11.5:13,b:f?1:0,al:al||"left"})};
+  if(p(0)>0.55){mark(a1,gy1,!low);l(a1,gy1+(n?13:16),!low,"center")}if(p(1)>0.55){mark(a2,gy2,low);l(a2,gy2+(n?13:16),low,"center")}if(p(3)>0.45){mark(b2-0.8*s,gy2,low);l(b2-(n?4:6),gy2+(n?13:16),low,"right")}if(p(3)>0.65){mark(b2+0.8*s,gy1,low);l(b2+(n?16:21),gy1-(n?11:14),low)}
+  if(p(1)>=1)txt(c,"上：反転 1 回 → 中心は暗い",x0+w*0.02,yb+(n?11:15),CL.ink,{s:n?12:14,b:1});if(p(3)>=1)txt(c,"下：反転 "+(low?"2":"0")+" 回 → 中心は明るい",x0+w*0.51,yb+(n?11:15),CL.ink,{s:n?12:14,b:1})})}
+function gD(c,B){const r=S.r,X=0.65,G=GR(c,B,{t:"d と r の関係",s:"r が小さい所では 2 つの線が重なる",x:[0,X],y:[0,0.26],xl:"r",yl:"d",xt:[[0.2,"0.2R"],[0.4,"0.4R"],[0.6,"0.6R"]],yt:[[0.1,"0.1R"],[0.2,"0.2R"]],l:cv.narrow?48:56}),P=[],Q=[];for(let i=0;i<=80;i++){const p=X*i/80;P.push([p,1-Math.sqrt(1-p*p)]);Q.push([p,p*p/2])}pl(c,G,P,alpha(Cd(),0.35),2);pl(c,G,Q,alpha(Cs(),0.35),2,[6,4]);glow(c,"d",Cd());pl(c,G,P.filter(z=>z[0]<=r).concat([[r,1-Math.sqrt(1-r*r)]]),Cd(),W_("d",2.8));noglow(c);pl(c,G,Q.filter(z=>z[0]<=r).concat([[r,r*r/2]]),Cs(),2.4,[6,4]);dot(c,G.X(r),G.Y(1-Math.sqrt(1-r*r)),5,Cd(),CL.bg);lg(c,{...B,x:G.X(0.02)-12},G.Y(0.235),[[Cd(),"正しい d"],[Cs(),"近似 r²/(2R)"]])}
+function gErr(c,B){const r=S.r,X=0.65,e=p=>50*(1-Math.sqrt(1-p*p)),G=GR(c,B,{t:"近似のずれ",s:"正しい d より何 % 小さいか",x:[0,X],y:[0,13],xl:"r",yl:"%",xt:[[0.2,"0.2R"],[0.4,"0.4R"],[0.6,"0.6R"]],yt:[[5,"5"],[10,"10"]],l:cv.narrow?48:56}),P=[];for(let i=0;i<=60;i++)P.push([X*i/60,e(X*i/60)]);pl(c,G,P,alpha(Cs(),0.35),2);pl(c,G,P.filter(z=>z[0]<=r).concat([[r,e(r)]]),Cs(),2.8);dot(c,G.X(r),G.Y(e(r)),5,Cs(),CL.bg);txt(c,nf(e(r),1)+" %",G.X(r)-10,G.Y(e(r))-14,CL.ink,{m:1,s:14,b:1,al:"right"})}
+function gRing(c,B){const n=cv.narrow,q=st.q,R=Math.min((B.h-(n?54:66))/2,B.w*0.3),cx=B.x+R+(n?18:24),cy=B.y+(n?46:56)+R,k=R/DM,tx=cx+R+(n?16:22),H=q==="c"?S.H:0;ttl(c,B,"真上から見た模様","");
+ if(q==="d"){disk(c,cx,cy,R,DM,p=>Ir(p,0,1));c.save();c.beginPath();c.rect(cx+R-2*R*S.f,cy-R-2,2*R*S.f+2,2*R+4);c.clip();disk(c,cx,cy,R,DM,p=>Ir(p,0,st.n));c.restore();if(S.f<1&&S.f>0)line(c,[[cx+R-2*R*S.f,cy-R-6],[cx+R-2*R*S.f,cy+R+6]],Cd(),2.4)}else disk(c,cx,cy,R,DM,p=>Ir(p,H,1));
+ const L=(i,t,col,o)=>txt(c,t,tx,cy-R+(n?18:24)+i*(n?23:29),col||CL.ink,Object.assign({s:n?12.5:15},o||{}));
+ if(q==="b"){const a=-0.5;line(c,[[cx,cy],[cx+k*S.r*Math.cos(a),cy+k*S.r*Math.sin(a)]],C1(),2.4);ring(c,cx,cy,k*S.r,C1(),1.8,[5,4]);dot(c,cx+k*S.r*Math.cos(a),cy+k*S.r*Math.sin(a),4.5,C1(),"#fff",1.4);const m=Math.floor((S.r*S.r+1)/2+1e-6);L(0,"r ＝ "+nf(S.r,2)+" r₁",C1(),{m:1,b:1});L(1,"d ＝ "+nf(S.r**2/4,2)+"λ",Cd(),{m:1,b:1});L(2,m?"内側から "+m+" 番目まで":"");L(3,m?"の明環を通った":"");L(5,"r₁ は 1 番目の",CL.mute,{s:n?11:13});L(5.8,"明環の半径",CL.mute,{s:n?11:13})}
+ else if(q==="c"){ring(c,cx,cy,k,C1(),2,[5,4]);const r=rm(1,H,1),mm=Math.ceil((4*H+1)/2-1e-6),r2=rm(mm,H,1);if(r2>=0)ring(c,cx,cy,k*r2,"#fff",1.6,[3,3]);L(0,"青い点線：離す前の",C1(),{s:n?12:14});L(0.9,"最も内側の明環",C1(),{s:n?12:14});L(2.2,"いま最も内側の明環",CL.ink,{s:n?12:14});L(3.2,r2>=0.02?"r ＝ "+nf(r2,2)+" r₁":"中心に集まった",CL.ink,{m:1,b:1});L(4.6,Math.abs(H-3/16)<1e-4?"半径が半分になった":Math.abs(2*H-Math.round(2*H))<1e-4&&H>0.1?"離す前と同じ模様":mm>1?"1 番目の環は消えた":"",Cf(),{b:1})}
+ else{ring(c,cx,cy,k,C1(),2,[5,4]);L(0,"青い点線：空気のときの",C1(),{s:n?12:14});L(0.9,"最も内側の明環",C1(),{s:n?12:14});L(2.2,"液体を入れると、環は",CL.ink,{s:n?12:14});L(3.1,"どれも 1/√n 倍に縮む",CL.ink,{s:n?12:14});L(4.3,"1/√n ＝ "+nf(1/Math.sqrt(st.n),2),Cs(),{m:1,b:1})}}
+function gI(c,B){const r=S.r,G=GR(c,B,{t:"明るさと、中心からの距離 r",s:"外側ほど、環の間隔が狭い",x:[0,DM],y:[0,1.25],xl:"r",yl:"",xt:[1,2,3].map(m=>[rm(m,0,1),"r"+["₁","₂","₃"][m-1]]).concat([4,5].map(m=>[rm(m,0,1),""])),yt:[],l:cv.narrow?30:36}),P=[];for(let i=0;i<=360;i++)P.push([DM*i/360,Ir(DM*i/360,0,1)]);for(let m=1;m<=6;m++)line(c,[[G.X(rm(m,0,1)),G.Y(0)],[G.X(rm(m,0,1)),G.Y(1)]],alpha(CL.mute,0.6),1,[3,4]);pl(c,G,P,alpha(Cs(),0.35),2);pl(c,G,P.filter(z=>z[0]<=r).concat([[r,Ir(r,0,1)]]),Cs(),2.8);dot(c,G.X(r),G.Y(Ir(r,0,1)),6,Cs(),CL.bg)}
+function gH(c,B){const h=S.H,X=Math.max(0.55,st.H*1.08),G=GR(c,B,{t:"明環の半径と、離した距離",s:"どの環も縮んで、中心で消えていく",x:[0,X],y:[0,2.6],xl:"離した距離",yl:"r",xt:[[3/16,cv.narrow?"3λ/16":"3λ/16"],[0.5,"λ/2"]].concat(X>0.95?[[1,"λ"]]:[]),yt:[[0.5,"½r₁"],[1,"r₁"],[Math.sqrt(3),"r₂"],[Math.sqrt(5),"r₃"]],l:cv.narrow?44:52,rr:cv.narrow?74:84});
+ [[0,0.5,3/16],[0,1,X]].forEach(([a,y,b])=>line(c,[[G.X(a),G.Y(y)],[G.X(b),G.Y(y)]],alpha(CL.mute,0.7),1,[3,4]));line(c,[[G.X(3/16),G.Y(0)],[G.X(3/16),G.Y(0.5)]],alpha(CL.mute,0.7),1,[3,4]);line(c,[[G.X(0.5),G.Y(0)],[G.X(0.5),G.Y(1)]],alpha(CL.mute,0.7),1,[3,4]);
+ {for(let m=1;m<=5;m++){const e=Math.min(X,(2*m-1)/4),P=[],Q=[];for(let i=0;i<=120;i++){const u=1-(1-i/120)**2,z=e*u,p=[z,Math.sqrt(Math.max(0,2*m-1-4*z))];P.push(p);if(z<=h)Q.push(p)}if(h<e)Q.push([h,Math.sqrt(2*m-1-4*h)]);const col=m===1?Cs():C1();pl(c,G,P,alpha(col,0.3),2);if(Q.length>1)pl(c,G,Q,col,m===1?3:2.2)}}for(let m=1;m<=3;m++){const r=rm(m,h,1);if(r>=0)dot(c,G.X(h),G.Y(r),5,m===1?Cs():C1(),CL.bg)}}
+function gI2(c,B){const w=S.f,G=GR(c,B,{t:"明るさと、中心からの距離 r",s:"",x:[0,2.6],y:[0,1.35],xl:"r",yl:"",xt:[[1,"r₁"]],yt:[],l:cv.narrow?30:36}),P=[],Q=[];for(let i=0;i<=300;i++){const p=2.6*i/300;P.push([p,Ir(p,0,1)]);Q.push([p,Ir(p,0,st.n)])}pl(c,G,P,CL.mute,1.8,[5,4]);if(w>0){const x=DM-2*DM*w;pl(c,G,Q.filter(z=>z[0]>=x),Cs(),2.8)}[1,rm(1,0,st.n)].forEach((x,i)=>line(c,[[G.X(x),G.Y(0)],[G.X(x),G.Y(1)]],i?Cs():CL.mute,1.2,[3,4]));txt(c,"r₁′",G.X(rm(1,0,st.n))-2,G.Y(1)-12,Cs(),{m:1,s:14,b:1,al:"center"});lg(c,{...B,x:G.X(1.35)-12},G.Y(1.24),[[CL.mute,"空気"],[Cs(),"液体"]])}
+function two(c,B,tr){const n=cv.narrow,R=Math.min((B.h-(n?74:92))/2,B.w*0.2),cy=B.y+(n?46:58)+R,u=S.u,on=tr?u>=TP[3]+1.3-1e-6:u>=TP[1]+1.3-1e-6;ttl(c,B,tr?"真下から見た模様（透過光）":"真上から見た模様（反射光）",tr?"明暗は上から見たときと逆（実際の縞はもっと淡い）":"");
+ [["1 ＜ n ＜ n₀",st.n],["n ＞ n₀",st.N]].forEach(([t,nn],i)=>{const cx=B.x+B.w*(i?0.74:0.27);c.save();if(!on)c.globalAlpha=0.18;disk(c,cx,cy,R,2.8,p=>tr?0.45+0.55*(1-Ir(p,0,nn)):Ir(p,0,nn));c.restore();txt(c,t,cx,cy+R+(n?14:18),CL.ink,{m:1,s:n?13:15,b:1,al:"center"})})}
+function drawAll(){const f={a:[gD,gErr],b:[gRing,gI],c:[gRing,gH],d:[gRing,gI2],e:[(c,B)=>two(c,B,false),(c,B)=>two(c,B,true)]}[st.q];std(main,f[0],f[1],{p:[[[0,0,520,620],[0,0,480,464],main],[[520,0,480,310],[0,464,480,218],f[0]],[[520,310,480,310],[0,682,480,218],f[1]]]})}
+function eqs(){const q=st.q,x=S.r,H=S.H;
+ if(q==="a")return narrowEq({title:"三平方の定理と近似",list:[{t:TK("R","fr","R^2")+r`=(R-`+TK("d","grav","d")+r`)^2+`+TK("r","acc","r^2"),n:`d ＝ ${NS(nf(1-Math.sqrt(1-x*x),4),"grav")} R，r²/(2R) ＝ ${NS(nf(x*x/2,4),"fr")} R`}]});
+ if(q==="b")return narrowEq({title:"明るくなる条件（反転 1 回）",list:[{t:r`2`+TK("d","grav","d")+r`=\left(m-\frac12\right)\lambda,\qquad d=A`+TK("r","acc","r")+"^2",n:`位相差 ${NS(nf(x*x+1,2),"fic")} π（道のりの差で ${nf(x*x,2)} π，反転で π）`}]});
+ if(q==="c")return narrowEq({title:"レンズを離したときの明環",list:[{t:r`2\left(A`+TK("r","acc","r")+"^2+"+TK("H","fic","h")+r`\right)=\left(m-\frac12\right)\lambda`,n:`いま：離した距離 h ＝ ${NS(nf(H,3),"fic")} λ`}]});
+ if(q==="d")return narrowEq({title:"液体の中では、光学距離で考える",list:[{t:r`2n`+TK("d","grav","d")+r`=\left(m-\frac12\right)\lambda,\qquad `+TK("r","acc","r_1'")+r`=\frac{`+TK("r","acc","r_1")+r`}{\sqrt n}`,n:`n ＝ ${NS(nf(st.n,2),"grav")} のとき，1/√n ＝ ${NS(nf(1/Math.sqrt(st.n),2),"fr")}`}]});
+ return narrowEq({title:"中心（d ＝ 0）での位相差",list:[{t:r`\text{上から：}\pi\ (\text{弱め合う}),\qquad \text{下から：}0,\ 2\pi\ (\text{強め合う})`,n:"どちらの場合も、上からと下からで明暗が逆"}]})}
+function note(){return{a:"実際のレンズでは、r は R の 100 分の 1 くらいで、d は光の波長くらいの長さです。",b:"レンズとガラスの、ほかの面での反射光は考えていません。",c:"環の間隔は、離しても外側ほどせまいままです。",d:"液体を入れる前と後で、レンズの位置は同じです。",e:"n ＝ n₀ のときは反射が起こらないので、縞模様は見えません。"}[st.q]}
+function readout(){const q=st.q,r=S.r,H=S.H;$("#rnote").textContent=q==="a"?"R は球面の半径です。":"r₁ は、空気のときの 1 番目の明環の半径です。";
+ if(q==="a")return[["r",nf(r,2)+" R"],["正しい d",nf(1-Math.sqrt(1-r*r),4)+" R"],["近似の d",nf(r*r/2,4)+" R"]];if(q==="b")return[["r",nf(r,2)+" r₁"],["厚さ d",nf(r*r/4,2)+" λ"],["明るさ",nf(100*Ir(r,0,1),0)+" %"]];if(q==="c"){const mm=Math.ceil((4*H+1)/2-1e-6);return[["離した距離",nf(H,3)+" λ"],["最も内側の明環",nf(rm(mm,H,1)||0,2)+" r₁"],["中心の明るさ",nf(100*Ir(0,H,1),0)+" %"]]}if(q==="d")return[["空気のとき",nf(1,2)+" r₁"],["液体のとき",nf(rm(1,0,st.n),2)+" r₁"],["液体の中の波長",nf(1/st.n,2)+" λ"]];return[["ガラスの屈折率 n₀",nf(N0,2)],["液体の屈折率",nf(st.n,2)+" と "+nf(st.N,2)]]}
+PMODE.onChange(()=>syncUI());
+initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>
