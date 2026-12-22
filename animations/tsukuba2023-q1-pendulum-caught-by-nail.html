@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>衝突で振れる振り子と釘</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E5%8A%9B%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>衝突で振れる振り子と釘（筑波大学 2023年 第1問）</h1>
+<p class="lead">衝突で動き出した振り子のひもが、途中の釘にひっかかって 1 回転するまでを、保存則と円運動の運動方程式で調べます。</p>
+
+<style>#eqlive{min-height:178px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:340px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="左は釘 P からつるした物体と釘 Q、衝突してくる物体、力の矢印。右は張力のグラフとエネルギーの棒"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="1">問1・問2</button>
+<button class="qb" data-q="3">問3</button>
+<button class="qb" data-q="4">問4</button>
+<button class="qb" data-q="5">問5</button>
+<button class="qb" data-q="6">問6</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>ひもでつるした物体に別の物体が衝突し、一体になって振り上がります。途中の釘にひもがひっかかると、円運動の中心が点 P から点 Q に変わり、半径が小さくなります。</p>
+<p>衝突の瞬間は運動量保存則、その後は力学的エネルギー保存則、ひもの張力は円運動の運動方程式、というように、場面ごとに使う法則が変わります。</p></div>
+
+<p class="qlead">図のように，点 P と点 P から水平に距離 \(a\) 離れた位置の点 Q に釘が固定されている。点 P の釘に一端を固定された長さ \(l\)（\(a\lt l\lt 2a\)）のひもに，大きさの無視できる質量 \(M\) の物体が鉛直方向につり下げられ，点 A で静止している。この物体に，点 A の左から大きさの無視できる質量 \(m\) の物体が速さ \(v\) で水平に衝突し，一体化して点 P，Q，A を通る平面上を運動する。以後，この一体化した物体を X と呼ぶ。重力加速度の大きさを \(g\) とし，ひもの質量と太さ，釘の太さ，摩擦や空気抵抗はすべて無視できるものとする。また，ひもは伸びたり切れたりしない。以下の問いに答えよ。考え方や計算の要点も記入せよ。</p>
+<p class="qlead">まず，物体 X が点 P の高さをこえずに運動する場合について考える。</p>
+
+<details id="d-1"><summary><span class="qn">問1</span><span class="qt">衝突直後の物体 X の速さ \(V_{\mathrm A}\) を \(M\)，\(m\)，\(v\)，\(g\)，\(l\) のうち必要なものを用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(V_{\mathrm A}=\dfrac{m}{m+M}v\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>「一体化して」とあるので、衝突で力学的エネルギーは保存しません。衝突のごく短い間に、水平方向の外力がはたらくかどうかを考えればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="左は質量 m の物体が速さ v で、ひもでつるされた質量 M の物体に近づく図。右は一体になった X が速さ V_A で動き出す図" style="width:320px;height:134px"><svg width="320" height="134" viewBox="0 0 320 134"><polyline points="60,20 60,100" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><line x1="16" y1="76" x2="37" y2="76" style="stroke:var(--fr);stroke-width:2.6"/><path d="M44,76 L35,80.5 L35,71.5 Z" style="fill:var(--fr)"/><circle cx="18" cy="100" r="6" style="fill:var(--fic);stroke:var(--ink);stroke-width:1.2"/><circle cx="60" cy="100" r="9" style="fill:var(--acc);stroke:var(--ink);stroke-width:1.2"/><polyline points="150,10 150,118" style="fill:none;stroke:line;stroke-width:1"/><polyline points="222,20 222,100" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><circle cx="222" cy="100" r="11" style="fill:var(--grav);stroke:var(--ink);stroke-width:1.2"/><line x1="236" y1="78" x2="275" y2="78" style="stroke:var(--fr);stroke-width:2.6"/><path d="M282,78 L273,82.5 L273,73.5 Z" style="fill:var(--fr)"/></svg><span class="lab" style="left:18px;top:118px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(m\)</span><span class="lab" style="left:62px;top:119px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(M\)</span><span class="lab" style="left:28px;top:62px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(v\)</span><span class="lab" style="left:108px;top:100px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">衝突前</span><span class="lab" style="left:222px;top:122px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">X（\(m+M\)）</span><span class="lab" style="left:262px;top:63px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(V_{\mathrm A}\)</span><span class="lab" style="left:292px;top:100px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">衝突直後</span></div><figcaption>衝突の前後（右向きを正とする）</figcaption></figure>
+<p>水平方向右向きを正とする。衝突の間，2 物体にはたらく外力（重力，ひもの張力）は鉛直方向だけなので，水平方向の運動量の和は保存する。</p>
+<p class="law">運動量保存則（水平方向，衝突の前後）</p>
+$$mv=(m+M)V_{\mathrm A}\qquad\therefore\ V_{\mathrm A}=\cacc{\frac{m}{m+M}v}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p><b>【なぜ運動量保存則か】</b>衝突の間に 2 物体がおよぼし合う力は、大きさも時間変化も分かりません。2 物体を 1 つの系と見ると、この力は内力なので、運動量の和には効きません。残る外力は重力とひもの張力で、点 A ではどちらも鉛直方向です。水平方向の力積は 0 なので、水平方向の運動量の和が変わりません。</p>
+<p><b>【なぜ力学的エネルギー保存則を使わないか】</b>一体になる衝突では、変形や熱に変わるエネルギーがあります。どれだけ失われるかは、\(V_{\mathrm A}\) が決まった後で初めて計算できます（問 2）。</p></div>
+<div class="box"><b>補足</b><br><b>極限で確かめる</b>　\(M\to0\) なら \(V_{\mathrm A}\to v\) で、何もない所を進むのと同じです。\(M\) が \(m\) よりずっと大きいと \(V_{\mathrm A}\to0\) で、ほとんど動きません。<br><b>重心の速度</b>　\(\dfrac{mv}{m+M}\) は、衝突前の 2 物体の重心の速度そのものです。一体になれば物体の位置と重心の位置が一致するので、X は重心の速度で動きます。</div>
+<div class="box"><b>アニメーションについて</b>：上は地面から、下は重心から見た動きです。重心から見ると、衝突の後に X は静止します。</div></div>
+<button class="goto" data-q="1">▶ Play</button>
+</div></details>
+
+<details id="d-2"><summary><span class="qn">問2</span><span class="qt">この衝突によって失われる力学的エネルギー \(\varDelta E\) を \(M\)，\(m\)，\(v\)，\(g\)，\(l\) のうち必要なものを用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\varDelta E=\dfrac{mM}{2(m+M)}v^2\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>衝突の前後で、物体の高さは変わりません。何のエネルギーだけを比べればよいかを考えればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>衝突の前後で位置エネルギーは変わらないので，失われる力学的エネルギーは運動エネルギーの減少量に等しい。</p>
+$$\varDelta E=\frac12 mv^2-\frac12(m+M)V_{\mathrm A}^{\,2}$$
+<p>問 1 の結果を代入する。</p>
+$$\varDelta E=\frac12 mv^2\left(1-\frac{m}{m+M}\right)\qquad\therefore\ \varDelta E=\cfrc{\frac{mM}{2(m+M)}v^2}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p><b>【「失われる」の向き】</b>「失われる力学的エネルギー」なので、（衝突前）−（衝突直後）の順に引きます。答えが正になることを確かめておくと、引く順の間違いに気づけます。</p>
+<p><b>【比べる時刻】</b>比べるのは衝突の直前と直後です。衝突の後は力学的エネルギーが保存するので、もっと後の時刻と比べても同じ値になりますが、直後なら位置エネルギーを考えずにすみます。</p></div>
+<div class="box"><b>別解</b><br><b>重心の運動と相対運動に分ける</b>　2 物体の運動エネルギーの和は、重心の運動エネルギーと、相対運動の運動エネルギーの和に分けられます。
+$$\frac12 mv^2=\frac12(m+M)V_{\mathrm A}^{\,2}+\frac12\cdot\frac{mM}{m+M}v^2$$
+重心の速度は衝突で変わりません。一体になると相対速度が 0 になるので、第 2 項がすべて失われます。この項がそのまま答えです。\(\dfrac{mM}{m+M}\) を換算質量といいます。</div>
+<div class="box"><b>補足</b><br><b>失われる割合</b>　衝突前の運動エネルギーに対する割合は \(\dfrac{M}{m+M}\) です。\(M\) が大きいほど、ほとんどが失われます。<br><b>失われうる最大の量</b>　重心の運動エネルギーは運動量保存則で守られるので、衝突で失えるのは相対運動の分だけです。一体になる衝突は、失える分をすべて失う衝突です。</div>
+<div class="box"><b>アニメーションについて</b>：右下の棒で、衝突前の運動エネルギーを「重心の運動」と「相対運動（赤）」に分けています。赤い部分が消えて、残りだけが X の運動エネルギーになります。</div></div>
+<button class="goto" data-q="1">▶ Play</button>
+</div></details>
+
+<details id="d-3"><summary><span class="qn">問3</span><span class="qt">物体 X が点 P の高さに到達しない条件を \(v\lt v_1\) とする時，\(v_1\) を \(M\)，\(m\)，\(v\)，\(g\)，\(l\) のうち必要なものを用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(v_1=\dfrac{m+M}{m}\sqrt{2gl}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>衝突の後は、摩擦も空気抵抗もなく、ひもの張力は速度に垂直です。このとき保存する量に注目して、「点 P の高さに到達しない」を式で表せばよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="点 A で速さ V_A の物体が、点 P の高さより下の高さ h の最高点で速さ 0 になる図" style="width:320px;height:180px"><svg width="320" height="180" viewBox="0 0 320 180"><polyline points="20,24 300,24" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:5 4"/><polyline points="70,152 76.7,151.8 83.4,151.3 90,150.4 96.6,149.2 103.1,147.6 109.6,145.7 115.9,143.5 122.1,140.9 128.1,138 134,134.9 139.7,131.3 145.2,127.6 150.6,123.5 155.6,119.1 160.5,114.5 165.1,109.6 169.5,104.6 173.6,99.2 177.3,93.7 180.9,88 184,82.1 186.9,76.1 189.5,69.9 191.7,63.6 193.6,57.1 195.2,50.6 196.4,44 197.3,37.4 197.8,30.7 198,24" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:3 4"/><polyline points="20,152 300,152" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:5 4"/><polyline points="70,24 183,84.1" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><circle cx="70" cy="24" r="4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="70" cy="152" r="6" style="fill:var(--grav);stroke:var(--ink);stroke-width:1.2"/><circle cx="183" cy="84.1" r="8" style="fill:var(--panel,#fff);stroke:var(--grav);stroke-width:1.8"/><line x1="79" y1="166" x2="117" y2="166" style="stroke:var(--fr);stroke-width:2.6"/><path d="M124,166 L115,170.5 L115,161.5 Z" style="fill:var(--fr)"/><line x1="262" y1="90" x2="262" y2="32" style="stroke:var(--grav);stroke-width:1.6"/><path d="M262,26 L266,34 L258,34 Z" style="fill:var(--grav)"/><line x1="262" y1="90" x2="262" y2="144" style="stroke:var(--grav);stroke-width:1.6"/><path d="M262,150 L258,142 L266,142 Z" style="fill:var(--grav)"/><line x1="183" y1="128" x2="183" y2="99.1" style="stroke:var(--ink);stroke-width:1.4"/><path d="M183,94.1 L186.5,101.1 L179.5,101.1 Z" style="fill:var(--ink)"/><line x1="183" y1="128" x2="183" y2="146" style="stroke:var(--ink);stroke-width:1.4"/><path d="M183,151 L179.5,144 L186.5,144 Z" style="fill:var(--ink)"/></svg><span class="lab" style="left:56px;top:14px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">P</span><span class="lab" style="left:54px;top:150px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">A</span><span class="lab" style="left:138px;top:166px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(V_{\mathrm A}\)</span><span class="lab" style="left:275px;top:88px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(l\)</span><span class="lab" style="left:197px;top:122.1px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(h\)</span><span class="lab" style="left:195px;top:81.1px;transform:translate(0,-50%);font-size:12px;color:var(--mute)">最高点</span></div><figcaption>点 P の高さに届かない \(\Longleftrightarrow\) 最高点の高さ \(h\) が \(l\) より低い</figcaption></figure>
+<p>点 A の高さを位置エネルギーの基準とする。点 P の高さに到達しないとき，最高点の高さ \(h\) は \(h\lt l\) で，最高点での速さは 0 である。</p>
+<p class="law">力学的エネルギー保存則（衝突直後 → 最高点）</p>
+$$\frac12(m+M)V_{\mathrm A}^{\,2}=(m+M)gh$$
+<p>\(h\lt l\) より，</p>
+$$\frac12(m+M)V_{\mathrm A}^{\,2}\lt(m+M)gl\qquad\therefore\ V_{\mathrm A}\lt\sqrt{2gl}$$
+<p>問 1 の \(V_{\mathrm A}=\dfrac{m}{m+M}v\) を代入する。</p>
+$$v\lt\frac{m+M}{m}\sqrt{2gl}\qquad\therefore\ v_1=\cacc{\frac{m+M}{m}\sqrt{2gl}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p><b>【なぜ力学的エネルギー保存則か】</b>衝突の後に X にはたらく力は重力とひもの張力です。X はひもに垂直な方向にしか動けないので、張力はいつも速度に垂直で、仕事をしません。仕事をするのは重力だけなので、力学的エネルギーが保存します。</p>
+<p><b>【始点は衝突直後】</b>衝突でエネルギーが失われるので、\(\dfrac12mv^2\) を始点にしてはいけません。衝突をまたいで力学的エネルギー保存則を使うことはできません。</p></div>
+<div class="box"><b>補足</b><br><b>最高点で速さが 0 になる理由</b>　点 P より下では、X の速さが 0 になるまでひもがたるみません。張力は \(T=(m+M)\left(\dfrac{V^2}{l}+g\cos\theta\right)\)（\(\theta\) はひもが鉛直と作る角）で、\(\theta\lt90^\circ\) なら正だからです。点 P より上では事情が変わり、速さが残っていてもひもがたるむことがあります（問 6）。<br><b>\(v=v_1\) のとき</b>　ちょうど点 P の高さで速さが 0 になります。このとき張力も 0 です。</div>
+<div class="box"><b>アニメーションについて</b>：\(v\) のつまみを動かすと、最高点の高さが \(v^2\) に比例して変わります。\(v=v_1\) で、点 P の高さにちょうど届きます。</div></div>
+<button class="goto" data-q="3">▶ Play</button>
+</div></details>
+
+<p class="qlead">次に，物体 X が点 P の高さをこえて運動する場合について考える。物体 X は，ひもが点 Q の釘に接触し，ひもがたるむことなく点 Q を中心に振り上がって，点 Q の鉛直上方 \(l-a\) の距離にある点 B を速さ \(V_{\mathrm B}\) で水平に通過した。その後，物体 X は点 Q を中心に円運動をするようになった。</p>
+
+<details id="d-4"><summary><span class="qn">問4</span><span class="qt">\(V_{\mathrm B}\) が次の式で表せることを示せ。<br>\(V_{\mathrm B}=\sqrt{\left(\dfrac{m}{m+M}\right)^2v^2-2g(2l-a)}\)</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　点 A と点 B で力学的エネルギー保存則を立てる（証明は解答）</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>途中で円運動の中心が点 P から点 Q に変わります。その前後でも保存している量は何か、点 A と点 B の高さの差はいくらかを考えればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="点 A から半径 l の円弧で点 P の高さまで上がり、点 Q を中心とする半径 l−a の円弧で点 B に達する図" style="width:320px;height:226px"><svg width="320" height="226" viewBox="0 0 320 226"><polyline points="10,84 300,84" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:5 4"/><polyline points="168,48 300,48" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:5 4"/><polyline points="84,204 300,204" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:5 4"/><polyline points="84,204 90.3,203.8 96.5,203.3 102.8,202.5 108.9,201.4 115.1,199.9 121.1,198.1 127,196 132.8,193.6 138.5,190.9 144,187.9 149.4,184.6 154.5,181.1 159.5,177.3 164.3,173.2 168.9,168.9 173.2,164.3 177.3,159.5 181.1,154.5 184.6,149.4 187.9,144 190.9,138.5 193.6,132.8 196,127 198.1,121.1 199.9,115.1 201.4,108.9 202.5,102.8 203.3,96.5 203.8,90.3 204,84" style="fill:none;stroke:var(--grav);stroke-width:1.6"/><polyline points="204,84 203.9,80.9 203.5,77.7 202.8,74.7 201.8,71.7 200.6,68.8 199.2,66 197.5,63.4 195.6,60.9 193.5,58.5 191.1,56.4 188.6,54.5 186,52.8 183.2,51.4 180.3,50.2 177.3,49.2 174.3,48.5 171.1,48.1 168,48" style="fill:none;stroke:var(--grav);stroke-width:1.6"/><polyline points="84,84 168,84 168,48" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><circle cx="84" cy="84" r="4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="168" cy="84" r="4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="84" cy="204" r="6" style="fill:var(--grav);stroke:var(--ink);stroke-width:1.2"/><circle cx="168" cy="48" r="7" style="fill:var(--grav);stroke:var(--ink);stroke-width:1.2"/><line x1="93" y1="217" x2="133" y2="217" style="stroke:var(--fr);stroke-width:2.6"/><path d="M140,217 L131,221.5 L131,212.5 Z" style="fill:var(--fr)"/><line x1="160" y1="34" x2="135" y2="34" style="stroke:var(--fr);stroke-width:2.6"/><path d="M128,34 L137,29.5 L137,38.5 Z" style="fill:var(--fr)"/><line x1="250" y1="144" x2="250" y2="198" style="stroke:var(--ink);stroke-width:1.4"/><path d="M250,203 L246.5,196 L253.5,196 Z" style="fill:var(--ink)"/><line x1="250" y1="144" x2="250" y2="90" style="stroke:var(--ink);stroke-width:1.4"/><path d="M250,85 L253.5,92 L246.5,92 Z" style="fill:var(--ink)"/><line x1="250" y1="66" x2="250" y2="78" style="stroke:var(--ink);stroke-width:1.4"/><path d="M250,83 L246.5,76 L253.5,76 Z" style="fill:var(--ink)"/><line x1="250" y1="66" x2="250" y2="54" style="stroke:var(--ink);stroke-width:1.4"/><path d="M250,49 L253.5,56 L246.5,56 Z" style="fill:var(--ink)"/></svg><span class="lab" style="left:72px;top:72px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">P</span><span class="lab" style="left:172px;top:98px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">Q</span><span class="lab" style="left:66px;top:204px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">A</span><span class="lab" style="left:182px;top:36px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">B</span><span class="lab" style="left:154px;top:217px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(V_{\mathrm A}\)</span><span class="lab" style="left:112px;top:34px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(V_{\mathrm B}\)</span><span class="lab" style="left:262px;top:145px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(l\)</span><span class="lab" style="left:280px;top:66px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(l-a\)</span><span class="lab" style="left:122px;top:97px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(a\)</span></div><figcaption>点 A から点 B までの高さは \(l+(l-a)=2l-a\)</figcaption></figure>
+<p>点 Q は点 P と同じ高さにあり，点 A より \(l\) だけ高い。点 B はさらに \(l-a\) だけ高いので，点 A から見た点 B の高さは，</p>
+$$l+(l-a)=2l-a$$
+<p>ひもの張力は，釘に接触した後も X の速度に垂直で，仕事をしない。</p>
+<p class="law">力学的エネルギー保存則（衝突直後 → 点 B，点 A の高さが基準）</p>
+$$\frac12(m+M)V_{\mathrm A}^{\,2}=\frac12(m+M)V_{\mathrm B}^{\,2}\nobreak+(m+M)g(2l-a)$$
+$$\therefore\ V_{\mathrm B}^{\,2}=V_{\mathrm A}^{\,2}-2g(2l-a)$$
+<p>問 1 の \(V_{\mathrm A}=\dfrac{m}{m+M}v\) を代入し，\(V_{\mathrm B}\gt0\) に注意すると，</p>
+$$V_{\mathrm B}=\cacc{\sqrt{\left(\frac{m}{m+M}\right)^2v^2-2g(2l-a)}}$$
+<p>となり，示された。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p><b>【釘に触れてもエネルギーは変わらない】</b>ひもが釘に触れた瞬間、X の速度はひもに垂直なままで、急に変わりません。釘がひもに力をおよぼしても、釘もひもの触れた部分も動かないので、仕事は 0 です。だから、点 A から点 B までを 1 本の式で結べます。</p>
+<p><b>【束縛条件】</b>ひもが張っている間、X は「中心からひもの長さだけ離れた円の上」しか動けません。釘に触れる前は中心 P で半径 \(l\)、触れた後は中心 Q で半径 \(l-a\) です。どちらの場合も、ひもの方向の速度は 0 なので、張力は仕事をしません。</p></div>
+<div class="box chui"><b>注意点</b>　根号の中が正であるだけでは、点 B を通れるとは限りません。途中でひもがたるめば、円の上から外れてしまいます。その条件は問 6 で調べます。</div>
+<div class="box"><b>補足</b><br><b>釘がない場合との比べ方</b>　\(a\to0\) とすると、点 B は点 P の真上 \(l\) の点になり、\(V_{\mathrm B}^{\,2}=V_{\mathrm A}^{\,2}-4gl\) です。半径 \(l\) の円を回る、よく見る形に戻ります。釘があると最高点が低くなるので、同じ \(v\) でも点 B を速く通ります。</div>
+<div class="box"><b>アニメーションについて</b>：点 B で一度止めて、高さ \(2l-a\) を示します。\(a\) のつまみで釘の位置を変えると、円の半径と点 B の高さが変わります。</div></div>
+<button class="goto" data-q="4">▶ Play</button>
+</div></details>
+
+<details id="d-5"><summary><span class="qn">問5</span><span class="qt">物体 X が点 B を通過する瞬間，ひもに働く張力 \(T\) を \(M\)，\(m\)，\(v\)，\(g\)，\(l\)，\(a\) のうち必要なものを用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(T=\dfrac{m^2v^2-(m+M)^2(5l-3a)g}{(m+M)(l-a)}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>点 B でも、X は点 Q を中心とする円の上を動いています。円運動の中心に向かう向きに、どんな力がはたらくかを考えればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="最高点 B にある X に、下向きの張力 T と下向きの重力 (m+M)g がはたらき、速度は左向きの図" style="width:366px;height:146px"><svg width="366" height="146" viewBox="0 0 366 146"><polyline points="256.5,96.5 253.4,89.1 249.7,82 245.4,75.2 240.5,68.9 235.1,62.9 229.1,57.5 222.8,52.6 216,48.3 208.9,44.6 201.5,41.5 193.8,39.1 186,37.4 178,36.4 170,36 162,36.4 154,37.4 146.2,39.1 138.5,41.5 131.1,44.6 124,48.3 117.2,52.6 110.9,57.5 104.9,62.9 99.5,68.9 94.6,75.2 90.3,82 86.6,89.1 83.5,96.5" style="fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:4 4"/><polyline points="170,36 170,128" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><circle cx="170" cy="128" r="4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><line x1="164" y1="46" x2="164" y2="91" style="stroke:var(--acc);stroke-width:3"/><path d="M164,98 L159.5,89 L168.5,89 Z" style="fill:var(--acc)"/><line x1="177" y1="46" x2="177" y2="71" style="stroke:var(--ink);stroke-width:3"/><path d="M177,78 L172.5,69 L181.5,69 Z" style="fill:var(--ink)"/><circle cx="170" cy="36" r="9" style="fill:var(--grav);stroke:var(--ink);stroke-width:1.2"/><line x1="158" y1="24" x2="113" y2="24" style="stroke:var(--fr);stroke-width:2.6"/><path d="M106,24 L115,19.5 L115,28.5 Z" style="fill:var(--fr)"/><line x1="268" y1="40" x2="268" y2="77" style="stroke:var(--mute);stroke-width:2" stroke-dasharray="4 3"/><path d="M268,84 L263.5,75 L272.5,75 Z" style="fill:var(--mute)"/></svg><span class="lab" style="left:182px;top:132px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">Q</span><span class="lab" style="left:150px;top:90px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(T\)</span><span class="lab" style="left:184px;top:74px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">\((m+M)g\)</span><span class="lab" style="left:94px;top:22px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(V_{\mathrm B}\)</span><span class="lab" style="left:186px;top:22px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">B</span><span class="lab" style="left:274px;top:60px;transform:translate(0,-50%);font-size:12px;color:var(--mute)">加速度 \(\dfrac{V_{\mathrm B}^{\,2}}{l-a}\)</span></div><figcaption>点 B で X にはたらく力。どちらも中心 Q（真下）に向かう</figcaption></figure>
+<p>点 B で，張力 \(T\) と重力 \((m+M)g\) は，どちらも中心 Q に向かう向き（鉛直下向き）にはたらく。</p>
+<p class="law">円運動の運動方程式（点 B，中心 Q に向かう向きが正）</p>
+$$(m+M)\frac{V_{\mathrm B}^{\,2}}{l-a}=T+(m+M)g$$
+$$\therefore\ T=(m+M)\left(\frac{V_{\mathrm B}^{\,2}}{l-a}-g\right)$$
+<p>問 4 の \(V_{\mathrm B}^{\,2}\) を代入する。\(2(2l-a)+(l-a)=5l-3a\) なので，</p>
+$$T=\frac{m+M}{l-a}\left\{\left(\frac{m}{m+M}\right)^2v^2-(5l-3a)g\right\}$$
+$$\therefore\ T=\cacc{\frac{m^2v^2-(m+M)^2(5l-3a)g}{(m+M)(l-a)}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p><b>【なぜ円運動の運動方程式か】</b>張力は仕事をしないので、エネルギーの式には出てきません。張力を求めるには、張力が入る式、つまり力と加速度を結ぶ運動方程式が必要です。円運動では、中心に向かう加速度が \(\dfrac{V^2}{r}\) と分かっているので、中心方向の式から張力が決まります。</p>
+<p><b>【半径は \(l-a\)】</b>点 B での円運動の中心は点 Q で、半径は \(l-a\) です。点 P までの長さ \(l\) を使わないようにします。</p>
+<p><b>【重力の符号】</b>最高点では、重力も中心を向いています。最下点では重力が中心と反対を向くので、符号が変わります。中心がどちらにあるかを図で確かめてから式を立てます。</p></div>
+<div class="box"><b>別解</b><br><b>X とともに回る観測者から見る</b>　X とともに回る観測者から見ると、X は静止していて、重力と張力のほかに、中心と反対向き（上向き）の遠心力 \((m+M)\dfrac{V_{\mathrm B}^{\,2}}{l-a}\) がはたらきます。鉛直方向の力のつり合いは \((m+M)\dfrac{V_{\mathrm B}^{\,2}}{l-a}=T+(m+M)g\) となり、同じ式です。</div>
+<div class="box"><b>補足</b><br><b>釘に触れた瞬間に張力が跳ね上がる</b>　ひもが水平になった瞬間、速さ \(V\) は変わらずに半径だけが \(l\) から \(l-a\) に変わります。水平な位置では重力に中心方向の成分がないので、張力は \((m+M)\dfrac{V^2}{l}\) から \((m+M)\dfrac{V^2}{l-a}\) に、\(\dfrac{l}{l-a}\) 倍になります。</div>
+<div class="box"><b>アニメーションについて</b>：右上のグラフは、ひもの張力の変化です。水平の位置で跳ね上がり、点 B で一番小さくなります。</div></div>
+<button class="goto" data-q="5">▶ Play</button>
+</div></details>
+
+<details id="d-6"><summary><span class="qn">問6</span><span class="qt">物体 X が点 Q の周りにこのような円運動をするための条件を \(v\geqq v_2\) とする時，\(v_2\) を \(M\)，\(m\)，\(v\)，\(g\)，\(l\)，\(a\) のうち必要なものを用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(v_2=\dfrac{m+M}{m}\sqrt{(5l-3a)g}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>ひもは引くことはできても、押すことはできません。「ひもがたるむことなく」回り続けるには、張力がどうなっていればよいか、一番たるみやすいのはどこかを考えればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>円運動を続けるには，ひもがつねに張っていること，つまり \(T\geqq0\) が必要である。点 Q を中心とする円運動の間，張力がもっとも小さくなるのは最高点の点 B なので，点 B で \(T\geqq0\) であればよい。</p>
+<p class="law">ひもが張っている条件（点 B）</p>
+$$T=\frac{m^2v^2-(m+M)^2(5l-3a)g}{(m+M)(l-a)}\geqq0$$
+$$v^2\geqq\left(\frac{m+M}{m}\right)^2(5l-3a)g\qquad\therefore\ v_2=\cacc{\frac{m+M}{m}\sqrt{(5l-3a)g}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p><b>【なぜ \(T\geqq0\) か】</b>ひもが X におよぼせる力は、中心に向かう引く力だけです。計算した \(T\) が負になるのは、「円の上にとどめるには外へ押す力が必要」という意味で、ひもにはできません。そのとき、ひもはたるみ、X は円から外れます。</p>
+<p><b>【なぜ点 B だけを調べればよいか】</b>高い所ほど X は遅くなり、必要な向心力が小さくなります。そのうえ、重力の中心方向の成分は大きくなります。どちらも張力を小さくする向きにはたらくので、張力は最高点で最小です（下の補足で式にしています）。</p>
+<p><b>【\(V_{\mathrm B}\geqq0\) では足りない】</b>点 B に届くためのエネルギーの条件は \(V_{\mathrm A}^{\,2}\geqq2g(2l-a)=(4l-2a)g\) です。\(T\geqq0\) の条件は \(V_{\mathrm A}^{\,2}\geqq(5l-3a)g\) で、\(l\gt a\) なのでこちらの方が厳しい条件です。棒でつながれた物体なら前者でよいのですが、ひもでは後者が必要です。</p></div>
+<div class="box"><b>別解</b><br><b>点 B での速さから考える</b>　張力が 0 のとき、点 B では重力だけが向心力になります。このときの速さは \((m+M)\dfrac{V_{\mathrm B}^{\,2}}{l-a}=(m+M)g\) より \(V_{\mathrm B}^{\,2}=(l-a)g\) です。円運動を続けるには \(V_{\mathrm B}^{\,2}\geqq(l-a)g\) が必要なので、問 4 の式から \(\left(\dfrac{m}{m+M}\right)^2v^2\geqq2(2l-a)g+(l-a)g=(5l-3a)g\) となり、同じ答えになります。</div>
+<div class="box"><b>補足</b><br><b>張力が最高点で最小になることの確認</b>
+<figure class="fig"><div class="fg" role="img" aria-label="点 Q の周りで角 ψ だけ上がった位置の X に、Q へ向かう張力と下向きの重力がはたらく図" style="width:320px;height:148px"><svg width="320" height="148" viewBox="0 0 320 148"><polyline points="10,118 290,118" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:5 4"/><polyline points="206,118 205.7,110.5 204.7,103.1 203.1,95.7 200.8,88.6 197.9,81.7 194.5,75 190.4,68.7 185.9,62.7 180.8,57.2 175.3,52.1 169.3,47.6 163,43.5 156.3,40.1 149.4,37.2 142.3,34.9 134.9,33.3 127.5,32.3 120,32 112.5,32.3 105.1,33.3 97.7,34.9 90.6,37.2 83.7,40.1 77,43.5 70.7,47.6 64.7,52.1 59.2,57.2 54.1,62.7 49.6,68.7 45.5,75 42.1,81.7 39.2,88.6 36.9,95.7 35.3,103.1 34.3,110.5 34,118" style="fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:4 4"/><polyline points="120,118 187.8,65.1" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><circle cx="120" cy="118" r="4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><line x1="187.8" y1="65.1" x2="187.8" y2="102.1" style="stroke:var(--ink);stroke-width:2.8"/><path d="M187.8,109.1 L183.3,100.1 L192.3,100.1 Z" style="fill:var(--ink)"/><line x1="187.8" y1="65.1" x2="161.8" y2="85.4" style="stroke:var(--acc);stroke-width:3"/><path d="M156.2,89.7 L160.6,80.6 L166.1,87.7 Z" style="fill:var(--acc)"/><line x1="181.8" y1="55.1" x2="161.5" y2="29" style="stroke:var(--fr);stroke-width:2.6"/><path d="M157.1,23.5 L166.2,27.9 L159.1,33.4 Z" style="fill:var(--fr)"/><circle cx="187.8" cy="65.1" r="8" style="fill:var(--grav);stroke:var(--ink);stroke-width:1.2"/><polyline points="146,118 145.9,115.8 145.6,113.7 145.2,111.6 144.6,109.5 143.8,107.5 142.8,105.6 141.7,103.7 140.5,102" style="fill:none;stroke:var(--ink);stroke-width:1.2"/></svg><span class="lab" style="left:116px;top:133px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">Q</span><span class="lab" style="left:158px;top:107px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\psi\)</span><span class="lab" style="left:213.8px;top:105.1px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">\((m+M)g\)</span><span class="lab" style="left:153.8px;top:69.1px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(T\)</span><span class="lab" style="left:143.8px;top:25.1px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(V\)</span><span class="lab" style="left:120px;top:20px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">B</span></div><figcaption>円運動の途中（ひもが水平から角 \(\psi\) だけ上がった位置）ではたらく力</figcaption></figure>
+ひもが水平から角 \(\psi\) だけ上がった位置では、高さが \(l+(l-a)\sin\psi\) なので、速さは \(V^2=V_{\mathrm A}^{\,2}-2gl-2g(l-a)\sin\psi\) です。中心方向の運動方程式から、
+$$T=(m+M)\left(\frac{V_{\mathrm A}^{\,2}-2gl}{l-a}-3g\sin\psi\right)$$
+となり、\(\sin\psi=1\) の点 B で最小になります。<br><b>\(v_1\lt v\lt v_2\) のとき</b>　点 P の高さはこえますが、\(\sin\psi=\dfrac{V_{\mathrm A}^{\,2}-2gl}{3g(l-a)}\) の位置で張力が 0 になります。その後の X は重力だけを受けて、放物運動をします。<br><b>極限で確かめる</b>　\(a\to0\) とすると \(V_{\mathrm A}\geqq\sqrt{5gl}\) となり、半径 \(l\) の円を 1 回転する、よく知られた条件に戻ります。\(a\to l\) とすると円の半径が 0 に近づき、\(v_2\to v_1\) となります。</div>
+<div class="box"><b>アニメーションについて</b>：初めは \(v=0.9v_2\) で、点 B の手前でひもがたるみます。つまみを 1 以上にすると、1 回転できるようになります。</div></div>
+<button class="goto" data-q="6">▶ Play</button>
+</div></details>
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);c2.fillText(r.t,cx,yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0));cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0-14,CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared helpers (筑波2023・2024 kit) ---- */
+const DEG=PI/180;
+function rows(c,B,t1,t2,R,tot,foot,d=3){const n=cv.narrow;ttl(c,B,t1,t2);const x=B.x+(n?20:28),w=B.w-(n?40:56),h=n?15:18,y0=B.y+(n?60:68),dy=(B.h-(n?72:82)-(foot?22:0))/R.length;
+ R.forEach(([lab,segs],i)=>{const y=y0+i*dy;txt(c,lab,x,y-2,CL.ink,{s:n?11:12,m:1});bar(c,x,y+(n?8:10),w,h,segs,tot);let xx=x;segs.forEach(([v,col])=>{const ww=w*Math.max(0,v)/tot;if(ww>40)txt(c,nf(v,d),xx+ww/2,y+(n?8:10)+h/2,CL.ink,{s:11,m:1,al:"center"});xx+=ww})});
+ if(foot)txt(c,foot[0],B.x+B.w/2,B.y+B.h-(n?13:16),foot[1]||CL.ink,{m:1,s:n?11:13,b:1,al:"center"})}
+function legend(c,B,items,yo){const n=cv.narrow;let lx=B.x+12;const ly=B.y+(yo||(n?52:60));items.forEach(([col,t])=>{line(c,[[lx,ly],[lx+12,ly]],col,3);txt(c,t,lx+16,ly,CL.ink,{s:n?10:11,m:1});lx+=(n?24:28)+mwid(c,t,{s:n?10:11})})}
+function setSl(k,v){st[k]=v;const el=$("#s_"+k),a=SL.find(x=>x[0]===k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?' <span class="u">'+a[3]+"</span>":"")}}
+function mkView(B,xr,yr,top){const n=cv.narrow,t=top||(n?46:58);return view({x:B.x+12,y:B.y+t,w:B.w-24,h:B.h-t-10},xr,yr)}
+/* world arrow: from p (world) direction d (world, y up), pixel length len */
+const WA=(c,V,k,p,d,len,col,w=3)=>{if(len<2)return;karrow(c,k,V.X(p[0]),V.Y(p[1]),V.X(p[0])+d[0]*len,V.Y(p[1])-d[1]*len,col,w)};
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(S.end)return;S.end=1;S.hold=h}
+/* call first in step(): returns true while the scene is holding its last picture */
+function held(dt){if(!S.end)return false;S.hold-=dt;if(S.hold<=0){if(PMODE.c())nextQ();else restart()}return true}
+
+/* 筑波2023 第1問: 質量 m が静止した M に衝突して一体化 → X、ひも l が点 Q の釘（P から水平に a）にひっかかる。
+   Units: l = 1, g = 1, m + M は表示では m = 1。P = (0,0), Q = (a,0), y up.
+   Scenes: 1 = 問1・2（地面と重心から見る）, 3 = 問3, 4 = 問4, 5 = 問5, 6 = 問6（たるむ場合も）. */
+const QS=["1","3","4","5","6"];
+const st={q:"1",M:2,a:0.7,v3:0.85,v4:1.1,v6:0.9,spd:1};
+const SL=[["M","","質量 M ÷ m","",0.5,6,0.1,1,"all"],["v3","","衝突前の速さ v ÷ v₁","",0.3,1,0.01,2,"3"],["v4","","衝突前の速さ v ÷ v₂","",1,1.5,0.01,2,"4 5"],["v6","","衝突前の速さ v ÷ v₂","",0.6,1.3,0.01,2,"6"],
+ ["a","","釘の距離 a ÷ l","",0.55,0.9,0.01,2,"4 5 6"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={mv:"衝突前の運動量 mv",V:"衝突直後の速さ V_‹A›",E0:"衝突前の運動エネルギー",E1:"衝突直後の運動エネルギー",dE:"失われる力学的エネルギー ΔE",h:"位置エネルギー（‹A› の高さが基準）",K:"運動エネルギー",
+ T:"ひもの張力 T",mg:"重力 (m＋M)g",r:"円運動の半径 l − a",VB:"点 ‹B› での速さ V_‹B›",v1:"‹P› の高さにちょうど届く速さ v₁",v2:"円運動を続けられる最小の速さ v₂",H:"‹A› から ‹B› までの高さ 2l − a"};
+const cv=mkCv($("#cv"),n=>n?[480,940]:[1000,600]);
+let S=null;
+const TS=1.15;
+const MD=()=>{const a=st.a,r=1-a,M=st.M,mt=1+M,v1=mt*Math.SQRT2,v2=mt*Math.sqrt(5-3*a),q=st.q;const v=q==="1"?3:q==="3"?st.v3*v1:q==="6"?st.v6*v2:st.v4*v2;return{a,r,M,mt,v1,v2,v,VA:v/mt}};
+function restart(){S={T:0,end:0,hold:0,ph:"in",u:0,th:0,om:0,psi:0,p:[0,0],vel:[0,0],turn:0,tr:[],pause:0,hit:0}}
+function onParam(){restart()}
+/* X's speed², tension ÷ (m+M)g */
+const v2P=(m,th)=>m.VA**2-2*(1-Math.cos(th)),v2Q=(m,s)=>m.VA**2-2-2*m.r*Math.sin(s);
+const Ten=(m)=>S.ph==="P"?v2P(m,S.th)+Math.cos(S.th):S.ph==="Q"?v2Q(m,S.psi)/m.r-Math.sin(S.psi):0;
+function pos(m){return S.ph==="in"?[0,-1]:S.ph==="P"?[Math.sin(S.th),-Math.cos(S.th)]:S.ph==="Q"?[m.a+m.r*Math.cos(S.psi),m.r*Math.sin(S.psi)]:S.p}
+function vel(m){if(S.ph==="in")return[0,0];if(S.ph==="P")return[S.om*Math.cos(S.th),S.om*Math.sin(S.th)];if(S.ph==="Q"){const w=Math.sqrt(Math.max(0,v2Q(m,S.psi)));return[-w*Math.sin(S.psi),w*Math.cos(S.psi)]}return S.vel}
+function adv(m,h){/* one small step */
+ if(S.ph==="P"){S.om-=Math.sin(S.th)*h/2;S.th+=S.om*h;S.om-=Math.sin(S.th)*h/2;
+  if(S.th>=PI/2&&m.VA**2>2+1e-9){S.ph="Q";S.psi=0;return}
+  if(S.om<0&&S.th<=0){S.turn++;S.th=0;S.om=0;fin(PMODE.h(0.8))}return}
+ if(S.ph==="Q"){if(st.q==="6"&&S.psi<PI/2+1e-9){const s=(m.VA**2-2)/(3*m.r);if(s<1-1e-9&&Math.sin(S.psi)>=s){S.p=pos(m);S.vel=vel(m);S.ph="F";S.T0=S.T;return}}
+  const w=Math.sqrt(Math.max(1e-9,v2Q(m,S.psi)))/m.r,k=w*h,w2=Math.sqrt(Math.max(1e-9,v2Q(m,S.psi+k/2)))/m.r;const b=S.psi;S.psi+=w2*h;
+  if(b<PI/2&&S.psi>=PI/2&&!S.stop){S.psi=PI/2;S.stop=1;S.pause=st.q==="4"||st.q==="5"?2.6:0.8}
+  if(S.psi>=PI/2+2*PI*(st.q==="6"?2:1))fin(PMODE.h(0.6));return}
+ if(S.ph==="F"){S.p=[S.p[0]+S.vel[0]*h,S.p[1]+S.vel[1]*h-h*h/2];S.vel=[S.vel[0],S.vel[1]-h];if(Math.hypot(S.p[0]-m.a,S.p[1])>=m.r-1e-6&&S.T-S.T0>0.12)fin(PMODE.h(1.6));else if(S.p[1]<-1)fin(1.2)}}
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(held(dt))return;const m=MD();
+ if(st.q==="1"){S.u+=dt;if(S.u>4.6)fin(PMODE.h(0.6));return}
+ if(S.ph==="in"){S.u+=dt;if(S.u>=0.7){S.ph="P";S.th=0;S.om=m.VA;S.hit=0.3}return}
+ if(S.hit>0)S.hit-=dt;if(S.pause>0){S.pause-=dt;return}
+ const n=Math.max(1,Math.ceil(dt*TS/0.002));for(let i=0;i<n&&!S.end&&!(S.pause>0);i++)adv(m,dt*TS/n);
+ const p=pos(m),l=S.tr[S.tr.length-1];if(!l||Math.hypot(p[0]-l[0],p[1]-l[1])>0.02){S.tr.push([p[0],p[1],S.ph==="F"?1:0]);if(S.tr.length>420)S.tr.shift()}}
+/* ---- drawing ---- */
+const RM=m=>1;
+const ball=(c,x,y,mass,col,k)=>{const R=(cv.narrow?8:9)*Math.cbrt(mass);glow(c,k,col);dot(c,x,y,R,col,CL.ink,1.4);noglow(c);return R};
+function nail(c,x,y,l,dx=0,dy=-16){dot(c,x,y,4.5,CL.ink);txt(c,l,x+dx,y+dy,CL.ink,{m:1,s:14,al:"center"})}
+function strip(c,B,y,h,frame){/* frame 0 = ground, 1 = centre of mass */
+ const m=MD(),n=cv.narrow,t=S.u-1.7,VG=m.VA,U=(n?34:42),cx=B.x+B.w*(frame?0.5:0.42),yy=y+h*0.62,sh=frame?-VG*t*U:0;
+ c.save();c.beginPath();c.rect(B.x,y,B.w,h);c.clip();
+ for(let k=-30;k<=30;k++){const x=cx+sh+k*26;line(c,[[x,yy+34],[x-6,yy+42]],CL.mute,1)}line(c,[[B.x,yy+34],[B.x+B.w,yy+34]],CL.mute,1.3);
+ const xm=t<0?cx+sh+m.v*t*U:cx+sh+VG*t*U,xM=t<0?cx+sh:xm;
+ const top=y-160;if(!frame){line(c,[[t<0?xM:xM-VG*t*U,top],[xM,yy]],CL.ink,1.5)}else line(c,[[cx+sh,top],[xM,yy]],alpha(CL.ink,0.35),1.2);
+ if(t<0){const r1=(n?8:9)+(n?8:9)*Math.cbrt(m.M),xx=Math.min(xm-r1+0,xM-r1);ball(c,xx,yy,1,CL.fic,"mv");const RM=ball(c,xM,yy,m.M,CL.acc);
+  const vv=(frame?m.v-VG:m.v)*U*0.55;karrow(c,"mv",xx,yy-24,xx+vv,yy-24,CL.fr,3);txt(c,frame?"v − V_‹A›":"v",xx+vv+8,yy-24,CL.fr,{m:1,s:13,b:1});
+  if(frame&&VG*U*0.55>4){karrow(c,"V",xM,yy-24-RM*0.3,xM-VG*U*0.55,yy-24-RM*0.3,CL.fr,3);txt(c,"V_‹A›",xM+8,yy-28,CL.fr,{m:1,s:13,b:1})}
+  txt(c,"m",xx,yy+22,CL.ink,{m:1,s:13,al:"center"});txt(c,"M",xM,yy+24,CL.ink,{m:1,s:13,al:"center"})}
+ else{ball(c,xm,yy,m.mt,CL.grav,"V");txt(c,"‹X›",xm,yy+26,CL.ink,{m:1,s:13,al:"center"});
+  if(!frame){const vv=VG*U*0.9;karrow(c,"V",xm,yy-28,xm+vv,yy-28,CL.fr,3);txt(c,"V_‹A›",xm+vv+8,yy-28,CL.fr,{m:1,s:13,b:1})}else txt(c,"静止した（相対運動のエネルギーがすべて失われた）",xm,yy-34,CL.frc,{s:n?11:12,al:"center",b:1});
+  if(t<0.35){c.strokeStyle=alpha(CL.fr,1-t/0.35);c.lineWidth=3;c.beginPath();c.arc(cx+sh,yy,12+t*90,0,2*PI);c.stroke()}}
+ c.restore()}
+function sMain(c,B){const m=MD(),n=cv.narrow,q=st.q;
+ if(q==="1"){const h=(B.h-60)/2;ttl(c,B,S.u<1.7?"衝突の直前：m が速さ v で水平に近づく":"衝突の直後：一体になった物体 ‹X› が速さ V_‹A› で動き出す","上は地面から、下は 2 物体の重心から見た動き（矢印は速度）");
+  strip(c,B,B.y+46,h,0);line(c,[[B.x,B.y+46+h],[B.x+B.w,B.y+46+h]],CL.line,1);strip(c,B,B.y+50+h,h,1);
+  txt(c,"地面から見る",B.x+14,B.y+62,CL.mute,{s:12,b:1});txt(c,"重心から見る（重心は速さ V_‹A› で右へ進む）",B.x+14,B.y+66+h,CL.mute,{s:12,b:1,m:1});return}
+ const V=mkView(B,[-1.12,1.22],[-1.2,0.66]),X=V.X,Y=V.Y,p=pos(m),w=vel(m),sp=Math.hypot(w[0],w[1]),T=Math.max(0,Ten(m)),up=S.ph!=="P"&&S.ph!=="in",U=n?17:21;
+ const top=S.ph==="Q"&&S.pause>0,tt=S.ph==="in"?"衝突の直前":S.ph==="P"?(S.om>=0?"ひもの長さ l、点 ‹P› を中心とする円運動":"戻っていく"):S.ph==="F"?(S.end?"ひもが再び張った（ここで止める）":"ひもがたるんだ：重力だけを受ける放物運動"):top?"点 ‹B› を速さ V_‹B› で水平に通過する瞬間":"ひもが ‹Q› の釘に接触：半径 l − a の円運動";
+ ttl(c,B,tt,q==="3"?"点線は点 ‹P› の高さ。ここに届かない条件を調べる":"張力（青）は、いつも速度に垂直");
+ line(c,[[X(-1.1),Y(0)],[X(1.2),Y(0)]],alpha(CL.mute,0.7),1.2,[5,4]);
+ if(q!=="3"){arc(c,X(m.a),Y(0),m.r*V.s,0,2*PI,alpha(CL.mute,0.5),1.1,false,[3,4]);dot(c,X(m.a),Y(m.r),3.5,CL.bg,CL.ink,1.4);if(!top)txt(c,"‹B›",X(m.a)-12,Y(m.r)-12,CL.ink,{m:1,s:13,al:"center"})}
+ arc(c,X(0),Y(0),V.s,0,PI/2,alpha(CL.mute,0.5),1.1,false,[3,4]);txt(c,"‹A›",X(0)-16,Y(-1)+20,CL.ink,{m:1,s:13,al:"center"});dot(c,X(0),Y(-1),3.5,CL.bg,CL.ink,1.4);
+ for(let i=1;i<S.tr.length;i++){const a=S.tr[i-1],b=S.tr[i];line(c,[[X(a[0]),Y(a[1])],[X(b[0]),Y(b[1])]],alpha(b[2]?CL.fr:CL.grav,0.55),2)}
+ const col=T>0?CL.acc:CL.mute;glow(c,"T",CL.acc);
+ if(S.ph==="in"||S.ph==="P")line(c,[[X(0),Y(0)],[X(p[0]),Y(p[1])]],CL.ink,W_("T",1.6));
+ else{line(c,[[X(0),Y(0)],[X(m.a),Y(0)]],CL.ink,W_("T",1.6));if(S.ph==="Q")line(c,[[X(m.a),Y(0)],[X(p[0]),Y(p[1])]],CL.ink,W_("T",1.6));else{const mx=(m.a+p[0])/2+0.07,my=p[1]/2-0.09*(1-Math.hypot(p[0]-m.a,p[1])/m.r)-0.03;c.strokeStyle=CL.ink;c.lineWidth=1.6;c.beginPath();c.moveTo(X(m.a),Y(0));c.quadraticCurveTo(X(mx),Y(my),X(p[0]),Y(p[1]));c.stroke()}}noglow(c);
+ nail(c,X(0),Y(0),"‹P›",-14,-12);nail(c,X(m.a),Y(0),"‹Q›",S.ph==="Q"&&S.psi>0?-2:0,18);
+ if(q==="4"&&(top||S.ph==="in")){const x=X(-0.62);line(c,[[X(-0.1),Y(-1)],[x-8,Y(-1)]],CL.mute,1,[3,3]);line(c,[[X(m.a),Y(m.r)],[x-8,Y(m.r)]],CL.mute,1,[3,3]);dimV(c,x,Y(m.r),Y(-1),"",CL.grav,"H");ktag(c,"H","l ＋ (l − a) ＝ 2l − a",x+12,Y(-0.42),CL.grav,{m:1,s:n?12:14,bg:1})}
+ if(S.ph==="in"){const x=X(0)-(0.7-S.u)*150-20;ball(c,x,Y(-1),1,CL.fic,"mv");arrow(c,x+10,Y(-1)-20,x+50,Y(-1)-20,CL.fr,3);txt(c,"v",x+56,Y(-1)-20,CL.fr,{m:1,s:14,b:1});ball(c,X(0),Y(-1),m.M,CL.acc);return}
+ ball(c,X(p[0]),Y(p[1]),m.mt*0.45,CL.grav);
+ if(S.hit>0){c.strokeStyle=alpha(CL.fr,S.hit/0.3);c.lineWidth=3;c.beginPath();c.arc(X(0),Y(-1),12+(0.3-S.hit)*90,0,2*PI);c.stroke()}
+ const mgU=n?32:40;WA(c,V,"mg",top?[p[0]+11/V.s,p[1]]:p,[0,-1],mgU,CL.ink);if(top)txt(c,"(m＋M)g",X(p[0])+20,Y(p[1])+mgU*0.6,CL.ink,{m:1,s:12});
+ if(T>0.02){const o=S.ph==="P"?[0,0]:[m.a,0],d=Math.hypot(o[0]-p[0],o[1]-p[1]);WA(c,V,"T",top?[p[0]-4/V.s,p[1]]:p,[(o[0]-p[0])/d,(o[1]-p[1])/d],Math.min(T*mgU,170),CL.acc,3.4)}
+ if(sp>0.03)WA(c,V,"VB",p,[w[0]/sp,w[1]/sp],8+sp*U,CL.fr,2.6);
+ if(top){txt(c,"T",X(p[0])-18,Y(p[1])+24,CL.acc,{m:1,s:14,b:1,al:"center"});txt(c,"V_‹B›",X(p[0])-14-sp*U,Y(p[1])-16,CL.fr,{m:1,s:14,b:1,al:"center"})}
+ legend(c,{x:B.x,y:B.y+B.h-(n?66:76),w:B.w,h:60},[[CL.ink,"重力"],[CL.acc,"張力"],[CL.fr,"速度"]])}
+/* right panels */
+function gTen(c,B){const m=MD(),n=cv.narrow,g=gbox(B,n?50:60,n?24:26,n?60:66,n?36:38),q=st.q,s0=(m.VA**2-2)/(3*m.r),reach=m.VA**2>2+1e-9;
+ const TP=t=>v2P(m,t)+Math.cos(t),TQ=s=>v2Q(m,s)/m.r-Math.sin(s),ymx=Math.max(TP(0),reach?(q==="6"&&st.v6<1?TQ(0):TQ(-PI/2)):0,3)*1.06,ymn=q==="6"?-Math.max(2,Math.min(ymx*0.35,4)):-0.6;
+ ttl(c,B,"ひもの張力 T と、物体 ‹X› の位置（単位 (m＋M)g）",q==="6"?"点線（計算上、負になる所）では、ひもはたるむ":"‹Q› の釘に触れた瞬間に、半径が小さくなって張力が跳ね上がる");
+ const A=axes(c,g,[-16,360],[ymn,ymx],{y0:0,yt:(ymx>9?[[5,"5"],[10,"10"],[15,"15"],[20,"20"]]:[[2,"2"],[4,"4"],[6,"6"],[8,"8"]]).filter(t=>t[0]<ymx),xt:[[0,"‹A›"],[90,"水平"],[180,"‹B›"],[270,"左横"],[360,"真下"]]});
+ const thm=m.VA**2>=2?90:Math.acos(1-m.VA**2/2)/DEG,se=s0<1-1e-9?Math.asin(cl(s0))/DEG:270;
+ clipG(c,g,()=>{glow(c,"T",CL.acc);plot(c,A,t=>TP(t*DEG),0,thm,CL.acc,W_("T",2.6),90);if(reach){line(c,[[A.X(90),A.Y(TP(PI/2))],[A.X(90),A.Y(TQ(0))]],CL.acc,1.2,[2,3]);plot(c,A,t=>TQ((t-90)*DEG),90,90+(se<270?se:270),CL.acc,W_("T",2.6),160);if(se<270)plot(c,A,t=>TQ((t-90)*DEG),90+se,270-se,CL.frc,1.6,90,[4,4])}noglow(c)});
+ if(reach&&se<270){dot(c,A.X(90+se),A.Y(0),5,CL.frc,CL.ink,1.2);txt(c,"たるむ",A.X(90+se)+4,A.Y(0)-14,CL.frc,{s:12,b:1})}
+ if(q==="5"){const t=TQ(PI/2);dot(c,A.X(180),A.Y(t),4.5,CL.bg,CL.acc,2);txt(c,"点 ‹B› の T",A.X(180),A.Y(t)-16,CL.acc,{m:1,s:12,b:1,al:"center"})}
+ if(S.ph==="P")dot(c,A.X(Math.abs(S.th)/DEG),A.Y(TP(S.th)),5.5,CL.acc,CL.ink,1.2);
+ if(S.ph==="Q"){const d=(90+S.psi/DEG),dd=d>360?(d-360<=0?d:d-360):d;dot(c,A.X(d>360?(d-360):d),A.Y(TQ(S.psi)),5.5,CL.acc,CL.ink,1.2)}}
+function gEn(c,B){const m=MD(),n=cv.narrow,q=st.q,E=m.VA**2/2,p=pos(m),w=vel(m),K=S.ph==="in"?E:(w[0]**2+w[1]**2)/2,h=1+p[1];
+ const need=q==="3"?1:q==="4"?2-m.a:(5-3*m.a)/2,tot=Math.max(E,need)*1.05;
+ rows(c,B,"力学的エネルギーの内訳（単位 (m＋M)gl）","衝突直後の運動エネルギーが、高さに応じて移り変わる",[["衝突直後（点 ‹A›）",[[E,CL.fr,"E1"]]],["いま：運動エネルギー ＋ 位置エネルギー",[[S.ph==="in"?E:K,CL.fr,"K"],[S.ph==="in"?0:h,CL.grav,"h"]]],
+  q==="3"?["点 ‹P› の高さに届くのに必要な分",[[1,CL.grav,"h"]]]:q==="6"?["1 回転に必要な分（‹B› で T ＝ 0 のとき）",[[m.r/2,CL.fr,"v2"],[2-m.a,CL.grav,"H"]]]:["点 ‹B› での内訳",[[Math.max(0,E-(2-m.a)),CL.fr,"VB"],[2-m.a,CL.grav,"H"]]]],tot)}
+function gHt(c,B){const m=MD(),n=cv.narrow;ttl(c,B,"到達する最高点の高さと、衝突前の速さ v","高さは v² に比例する。v ＝ v₁ で点 ‹P› の高さ l");
+ const g=gbox(B,n?46:54,n?40:46,n?60:66,n?34:36),A=axes(c,g,[0,1.12],[0,1.2],{xl:"v",xt:[[1,"v₁"]],yt:[[1,"l"]]});line(c,[[A.X(0),A.Y(1)],[A.X(1),A.Y(1)],[A.X(1),A.Y(0)]],CL.mute,1,[3,3]);
+ glow(c,"h",CL.grav);plot(c,A,x=>x*x,0,1,CL.grav,W_("h",2.6),80);noglow(c);dot(c,A.X(st.v3),A.Y(st.v3**2),5.5,CL.grav,CL.ink,1.2);if(S.ph==="P"){const h=1+pos(m)[1];line(c,[[A.X(0),A.Y(h)],[A.X(0)+12,A.Y(h)]],CL.fr,4)}}
+function gP(c,B){const m=MD(),a=S.u>=1.7;rows(c,B,"運動量の比べ方（単位 mv）","右向きが正。衝突の前後で、和は変わらない",[["衝突前：mv",[[1,CL.fic,"mv"]]],["衝突直後：(m＋M)V_‹A›"+(a?"":"（これから）"),a?[[1/m.mt,CL.fic,"V"],[m.M/m.mt,CL.acc,"V"]]:[]]],1.02,["V_‹A› ＝ mv/(m＋M) ＝ "+nf(1/m.mt,3)+" v"])}
+function gE1(c,B){const m=MD(),a=S.u>=1.7;rows(c,B,"運動エネルギーの比べ方（単位 mv²/2）","M が大きいほど、失われる割合が大きい",[["衝突前：重心の運動 ＋ 相対運動",[[1/m.mt,CL.fr,"E1"],[m.M/m.mt,CL.frc,"dE"]]],["衝突直後"+(a?"：重心の運動だけが残る":"（これから）"),a?[[1/m.mt,CL.fr,"E1"]]:[]]],1.02,["ΔE ＝ "+nf(m.M/m.mt,3)+" × mv²/2"])}
+function drawAll(){const c=begin(cv);if(!S)restart();const q=st.q;panels(c,[[[0,0,560,600],[0,0,480,430],sMain],[[560,0,440,300],[0,430,480,260],q==="1"?gP:q==="3"?gHt:gTen],[[560,300,440,300],[0,690,480,250],q==="1"?gE1:gEn]])}
+/* ---- equations ---- */
+function eqs(){const q=st.q,m=MD(),VP=r`\vphantom{\sqrt{\left(\dfrac{m}{m+M}\right)^{2}}}`;
+ if(q==="1")return narrowEq({title:"衝突の前後の運動量保存則と、失われる力学的エネルギー",list:[{t:VP+TK("mv","fic","mv")+"=(m+M)"+TK("V","fr",r`V_{\mathrm A}`)+r`\qquad `+TK("dE","frc",r`\varDelta E`)+"="+r`\frac12`+TK("E0","ink","mv^2")+"-"+r`\frac12(m+M)`+TK("E1","fr",r`V_{\mathrm A}^{\,2}`),n:`V_‹A› ＝ ${NS(nf(1/m.mt,3),"fr")} v，ΔE ＝ ${NS(nf(m.M/m.mt,3),"frc")} × mv²/2`}]});
+ if(q==="3")return narrowEq({title:"衝突直後から最高点までの力学的エネルギー保存則（点 ‹A› の高さが基準）",list:[{t:VP+r`\frac12(m+M)`+TK("E1","fr",r`V_{\mathrm A}^{\,2}`)+r`\lt `+TK("h","grav","(m+M)gl")+r`\quad\Rightarrow\quad v\lt\frac{m+M}{m}\sqrt{2gl}=`+TK("v1","acc","v_1"),n:`v ＝ ${nf(st.v3,2)} v₁，最高点の高さ ＝ ${NS(nf(Math.min(1,st.v3**2),3),"grav")} l`}]});
+ if(q==="4")return narrowEq({title:"点 ‹A› から点 ‹B› までの力学的エネルギー保存則",list:[{t:VP+r`\frac12(m+M)`+TK("E1","fr",r`V_{\mathrm A}^{\,2}`)+"="+r`\frac12(m+M)`+TK("VB","fr",r`V_{\mathrm B}^{\,2}`)+(cv.narrow?"\\\\":"")+"+(m+M)g"+TK("H","grav","(2l-a)"),n:`V_‹A› ＝ ${nf(m.VA,3)}，V_‹B› ＝ ${NS(nf(Math.sqrt(m.VA**2-2*(2-m.a)),3),"fr")}（単位 √(gl)），2l − a ＝ ${NS(nf(2-m.a,2),"grav")} l`}]});
+ const T=(m.VA**2-2*(2-m.a))/m.r-1;
+ if(q==="5")return narrowEq({title:"点 ‹B› での円運動の運動方程式（中心 ‹Q› に向かう向き、下向きが正）",list:[{t:VP+"(m+M)"+r`\frac{`+TK("VB","fr",r`V_{\mathrm B}^{\,2}`)+"}{"+TK("r","mute","l-a")+"}="+TK("T","acc","T")+"+"+TK("mg","ink","(m+M)g"),n:`T ＝ ${NS(nf(T,2),"acc")}（単位 (m＋M)g）`}]});
+ return narrowEq({title:"円運動を続ける条件：一番張力が小さい点 ‹B› でも T ≧ 0",list:[{t:VP+TK("T","acc","T")+"=(m+M)"+r`\frac{V_{\mathrm B}^{\,2}}{l-a}-(m+M)g\geqq0\quad\Rightarrow\quad v\geqq\frac{m+M}{m}\sqrt{g(5l-3a)}=`+TK("v2","acc","v_2"),n:`v ＝ ${nf(st.v6,2)} v₂，v₁ ＝ ${nf(m.v1/m.v2,3)} v₂`+(st.v6>=1?"：1 回転できる":m.VA**2>2?"：途中でたるむ":"：点 ‹P› の高さに届かない")}]})}
+function note(){const q=st.q,m=MD();
+ if(q==="1")return"M を大きくすると、V_‹A› は小さくなり、失われる割合 M/(m＋M) は大きくなります。衝突の前後の動きは、ゆっくりにして描いています。";
+ if(q==="3")return"v ÷ v₁ を 1.00 にすると、ちょうど点 ‹P› の高さに届いて止まります。";
+ if(q==="4")return"点 ‹B› で少し止めて、高さの関係を見せています。a を大きくすると、点 ‹B› は低くなります。";
+ if(q==="5")return"v ÷ v₂ を 1.00 にすると、点 ‹B› での張力がちょうど 0 になります。";
+ return"v ÷ v₂ を 1 より小さくすると、点 ‹B› の手前でひもがたるみます。v₁ ＝ "+nf(m.v1/m.v2,2)+" v₂ より小さいと、点 ‹P› の高さにも届きません。"}
+function readout(){const q=st.q,m=MD(),w=vel(m),sp=Math.hypot(w[0],w[1]),p=pos(m);
+ if(q==="1")return[["衝突前の速さ v",nf(1,2)+" v"],["衝突直後の速さ V_‹A›",nf(1/m.mt,3)+" v"],["失われる割合",nf(100*m.M/m.mt,1)+" %"],["残る割合",nf(100/m.mt,1)+" %"]];
+ return[["‹X› の速さ",nf(S.ph==="in"?0:sp,2)+" √(gl)"],["‹A› からの高さ",nf(1+p[1],2)+" l"],["ひもの張力 T",S.ph==="in"?"—":nf(Math.max(0,Ten(m)),2)+" (m＋M)g"],["ひもの状態",S.ph==="F"&&!S.end?"たるんでいる":"張っている"]]}
+PMODE.onChange(c=>{syncUI()});initUI("1");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>
