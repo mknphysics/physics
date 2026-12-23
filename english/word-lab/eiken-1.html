@@ -23,7 +23,8 @@ input:focus-visible{outline:3px solid var(--root);outline-offset:1px}
 .nd{position:absolute;left:0;top:0;transform:translate(-50%,-50%);padding:4px 10px 3px;border-radius:999px;background:var(--card);border:1.5px solid var(--line);
 text-align:center;cursor:pointer;white-space:nowrap;line-height:1.15;font-weight:700;font-size:14px;color:var(--w1)}
 .nd small{display:block;font-weight:500;font-size:10.5px;color:var(--sub);max-width:9em;overflow:hidden;text-overflow:ellipsis}
-.nd.g1{border-color:#c9cff5}.nd.g2{border-color:var(--p1);color:#ffd3e1}.nd.g0{border-style:dashed;border-color:var(--base);color:#c8cdea}
+.nd.g1{border-color:#c9cff5}.nd.g2{border-color:var(--p1);color:#ffd3e1}.nd.g3{border-color:#f2b25c;color:#ffe2b8}.nd.g4{border-color:#ffe066;color:#fff3b8}
+.nd.g3 i{background:#f2b25c33;color:#f2b25c}.nd.g4 i{background:#ffe06633;color:#ffe066}.nd.g0{border-style:dashed;border-color:var(--base);color:#c8cdea}
 .nd.r{background:#0c3550;border-color:var(--root);color:#d8f1ff}.nd.p{background:#241d4d;border-color:var(--pre);color:#e6dfff}
 .nd.on{font-size:18px;padding:7px 14px 5px;box-shadow:0 0 24px #59c3ff55}
 .nd.on.g1{background:#f2f4ff;color:#0b1030}.nd.on.g1 small{color:#3b4470}
@@ -38,7 +39,7 @@ text-align:center;cursor:pointer;white-space:nowrap;line-height:1.15;font-weight
 ol.flow{margin:10px 0 0;padding-left:1.3em;font-size:14.5px;color:#cfd5f5}ol.flow li{margin:2px 0}
 .more{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .more button{font:inherit;font-size:14px;font-weight:700;background:#18224a;color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:5px 11px;min-height:36px;cursor:pointer}
-.more button.g2{color:#ffd3e1;border-color:#ff7aa688}
+.more button.g2{color:#ffd3e1;border-color:#ff7aa688}.more button.g3{color:#ffe2b8;border-color:#f2b25c88}.more button.g4{color:#fff3b8;border-color:#ffe06688}
 .key{font-size:13px;color:var(--sub);margin-top:6px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -47,13 +48,14 @@ ol.flow{margin:10px 0 0;padding-left:1.3em;font-size:14.5px;color:#cfd5f5}ol.flo
 <main>
 <div class="top"><h1>1級 語源の蜘蛛の巣</h1><input id="q" list="dl" placeholder="単語をさがす" autocomplete="off" aria-label="単語をさがす"><datalist id="dl"></datalist></div>
 <div class="card"><div id="stage" aria-label="語源の蜘蛛の巣"><svg id="web" aria-hidden="true"></svg></div>
-<div class="key">青＝語根　紫＝接頭辞　桃＝準1級　点線＝基本語</div></div>
+<div class="key">青＝語根　紫＝接頭辞　桃＝準1級　橙＝2級　黄＝準2級　点線＝そのほかの語</div></div>
 <div class="card" id="info">読みこみ中…</div>
 </main>
 <script>
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const GL = ["", "", "準1", "2級", "準2"], GN = ["", "1級", "準1級", "2級", "準2級"];
 const stage = $("#stage"), svg = $("#web"), info = $("#info");
 let M, W, B, BY = {}, el = {}, pos = {}, cur = null, anim = 0;
 
@@ -76,7 +78,7 @@ const go = id => { const [t, k] = id.split("|"); location.hash = encodeURICompon
 function node(id) {
   if (el[id]) return el[id];
   const [t, k] = id.split("|"), d = document.createElement("div");
-  if (t === "w") { const x = W[k]; d.className = "nd g" + x.g; d.innerHTML = esc(k) + (x.g === 2 ? "<i>準1</i>" : "") + "<small>" + esc(x.m) + "</small>"; }
+  if (t === "w") { const x = W[k]; d.className = "nd g" + x.g; d.innerHTML = esc(k) + (GL[x.g] ? "<i>" + GL[x.g] + "</i>" : "") + "<small>" + esc(x.m) + "</small>"; }
   else if (t === "m") { const x = M[k]; d.className = "nd " + x[1]; d.innerHTML = esc(x[0]) + "<small>" + esc(x[2]) + "</small>"; }
   else { d.className = "nd g0"; d.innerHTML = esc(k) + "<small>" + esc(B[t.slice(1)][k]) + "</small>"; }
   d.tabIndex = 0; d.setAttribute("role", "button"); d.style.opacity = 0;
@@ -86,19 +88,25 @@ function node(id) {
   return d;
 }
 
+// 級ごとに順番に1語ずつ取り、下の級までつながりが見えるように並べる
+function mix(ws) {
+  const g = [1, 2, 3, 4].map(n => ws.filter(w => W[w].g === n)), out = [];
+  while (g.some(a => a.length)) for (const a of g) if (a.length) out.push(a.shift());
+  return out;
+}
 // 真ん中の語のまわりを組み立てる：groups = [[部品, [仲間…]], …]
 function layout(id) {
   const [t, k] = id.split("|"), groups = [], rest = [];
   if (t === "w") {
     const rs = W[k].r, roots = rs.filter(m => M[m][1] === "r"), cap = rs.length > 2 ? 3 : 5;
     for (const m of rs) {
-      const sib = (BY[m] || []).filter(w => w !== k);
+      const sib = mix((BY[m] || []).filter(w => w !== k));
       const n = M[m][1] === "r" || !roots.length ? cap : 0;
       groups.push(["m|" + m, sib.slice(0, n).map(w => "w|" + w)]);
       rest.push(...sib.slice(n));
     }
   } else {
-    const ws = BY[k] || [], bs = Object.keys(B[k] || {}).slice(0, 4);
+    const ws = mix(BY[k] || []), bs = Object.keys(B[k] || {}).slice(0, 4);
     for (const w of ws.slice(0, 16)) groups.push(["w|" + w, []]);
     for (const b of bs) groups.push(["b" + k + "|" + b, []]);
     rest.push(...ws.slice(16));
@@ -175,7 +183,7 @@ function showInfo(id, rest) {
   let h = "";
   if (t === "w") {
     const x = W[k];
-    h = `<h2>${esc(k)}</h2><div class="m">${x.g === 2 ? "準1級　" : ""}${esc(x.m)}</div>`;
+    h = `<h2>${esc(k)}</h2><div class="m">${x.g > 1 ? GN[x.g] + "　" : ""}${esc(x.m)}</div>`;
     if (x.p) h += `<div class="parts">${x.p.map(p => `<div class="pt${p[2] ? " k" : ""}"><b>${esc(p[0])}</b><span>${esc(p[1])}</span></div>`).join("<span>＋</span>")}</div>`;
     if (x.s) h += `<div class="sum">${esc(x.s).replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>")}</div>`;
     h += `<ol class="flow">${x.f.map(s => `<li>${esc(s)}</li>`).join("")}</ol>`;
