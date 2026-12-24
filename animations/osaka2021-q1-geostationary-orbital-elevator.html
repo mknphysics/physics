@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>静止衛星と軌道エレベーター</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+@media(max-width:700px){.eqlive .num{min-height:44px}}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1;display:inline-block}
+.eqlive .tk:has(.mfrac){padding-bottom:5px}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E5%8A%9B%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>静止衛星と軌道エレベーター（大阪大学 2021年 第1問）</h1>
+<p class="lead">静止衛星の軌道から出発して、ワイヤーでつないだ衛星、切り離した小物体、質量をもつワイヤーの運動を調べます。</p>
+
+<style>#eqlive{min-height:150px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:250px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="自転する地球と、その周りを回る人工衛星やワイヤー。横に力や張力のグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">問1・2</button>
+<button class="qb" data-q="b">問3</button>
+<button class="qb" data-q="c">問4</button>
+<button class="qb" data-q="d">問5・6</button>
+<span style="flex:1"></span>
+<button id="view">視点：宇宙</button>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>静止衛星の考え方を、地上から宇宙へ伸びる「軌道エレベーター」に広げていく問題です。</p>
+<p>どの場面でも、物体は地球の自転と同じ角速度 \(\omega_{\mathrm s}\) で円運動します。万有引力だけでは足りない分（または余る分）を、ワイヤーの張力が受けもちます。出発点はいつも<b>円運動の運動方程式</b>です。問4 だけは、切り離した後の行き先を聞かれているので、力学的エネルギー保存則に切り替えます。</p></div>
+<p class="qlead">地球を周回する物体の運動について考えよう。</p>
+<p class="qlead">赤道上空の円軌道を地球の自転と同じ向きに同じ周期で周回している人工衛星は静止衛星と呼ばれ，地上からは静止して見える。静止衛星は気象観測や放送・通信など様々な目的に利用されているが，地上から宇宙空間へ到達するワイヤーを静止衛星として周回させることができれば，このワイヤーを使って宇宙空間へ人や物資を運ぶことのできる「軌道エレベーター」を実現できる可能性がある。</p>
+<p class="qlead">ここでは，静止衛星が地球を周回する角速度を \(\omega_{\mathrm s}\) とおき，地球の質量を \(M\)，地球の半径を \(R_0\)，万有引力定数を \(G\) とする。さらに，地球の中心からの距離に比べると大きさを無視することのできる小さな静止衛星が，地球を周回する円軌道の半径を \(R_{\mathrm s}\) と表すことにする。</p>
+<p class="qlead">ただし，万有引力については，地球と地球を周回する物体の間にはたらく引力のみを考え，物体同士にはたらく引力は無視する。地球は球形であるとし，太陽や月など地球以外の天体による影響は考えない。また，地球の大気による影響も無視する。</p>
+<p class="qlead">Ⅰ．以下の問に答えよ。</p>
+
+<details id="d-1"><summary><span class="qn">問1</span><span class="qt">\(\omega_{\mathrm s}\) の値をラジアン毎秒〔\(\mathrm{rad/s}\)〕の単位で求めよ。ただし，有効数字は1桁とせよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(7\times10^{-5}\ \mathrm{rad/s}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>静止衛星は「地球の自転と同じ周期で」回っています。地球が 1 回転するのにかかる時間を、秒で表してみましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>地球の自転の周期は 1 日だから、静止衛星の周期 \(T_{\mathrm s}\) は</p>
+$$T_{\mathrm s}=24\times60\times60\nobreak=8.64\times10^4\ \mathrm s$$
+<p>1 周期の間に \(2\pi\ \mathrm{rad}\) だけ回るので、角速度は</p>
+$$\omega_{\mathrm s}=\frac{2\pi}{T_{\mathrm s}}\nobreak=\frac{2\times3.14}{8.64\times10^4}\nobreak=7.27\times10^{-5}$$
+$$\fallingdotseq\cacc{7\times10^{-5}\ \mathrm{rad/s}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>問題文に数値は 1 つもありません。手がかりは「地球の自転と同じ周期」という言葉だけです。自転の周期が 1 日であることは、常識として使います。</p>
+<p>角速度は「1 秒あたりに回る角度」です。1 周（\(2\pi\ \mathrm{rad}\)）を、1 周にかかる時間で割れば求まります。</p></div>
+<div class="box"><b>補足</b>
+<b>概算の仕方</b>
+<p>有効数字は 1 桁なので、細かく計算しなくても答えが出ます。\(2\pi\fallingdotseq6.3\)、\(8.64\times10^4\fallingdotseq9\times10^4\) とすると \(6.3\div9=0.7\) で、\(7\times10^{-5}\ \mathrm{rad/s}\) です。</p>
+<br><b>本当の自転の周期</b>
+<p>地球が恒星に対して 1 回転する時間は、24 時間より約 4 分短い 23 時間 56 分です。地球が太陽の周りを公転している分だけ、太陽が同じ方角に戻るまでに少し余計に回る必要があるからです。この値を使うと \(7.29\times10^{-5}\ \mathrm{rad/s}\) になりますが、1 桁の答えは変わりません。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>「視点」のボタンを「地上」にすると、地球と一緒に回りながら見た様子になります。つまみが \(6.6\) のままなら、衛星は地上の赤い点の真上で止まって見えます。グラフ「軌道半径と周期」で、周期がちょうど 1 日になる半径を確かめられます。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-2"><summary><span class="qn">問2</span><span class="qt">図1のように，質量 \(m\) の小さな人工衛星が，静止衛星として地球を周回している。\(m\)，\(M\)，\(G\)，\(\omega_{\mathrm s}\) のうち，必要なものを用いて \(R_{\mathrm s}\) を表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(R_{\mathrm s}=\sqrt[3]{\dfrac{GM}{\omega_{\mathrm s}^{\,2}}}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>人工衛星にはたらく力は、地球からの万有引力だけです。「円軌道」を角速度 \(\omega_{\mathrm s}\) で回っているので、その円運動が実現されるような運動方程式になればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>人工衛星にはたらく力は、地球の中心に向かう万有引力だけである。中心向きを正とする。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="地球の周りの円軌道を回る静止衛星と、地球の中心に向かう万有引力" style="width:346px;height:232px"><svg width="346" height="232" viewBox="0 0 346 232"><circle cx="150" cy="124" r="90" style="fill:none;stroke:var(--mute);stroke-width:1.3;stroke-dasharray:5 4"/><polygon points="174,124 173.8,127.1 173.2,130.2 172.2,133.2 170.8,136 169,138.6 167,141 164.6,143 162,144.8 159.2,146.2 156.2,147.2 153.1,147.8 150,148 146.9,147.8 143.8,147.2 140.8,146.2 138,144.8 135.4,143 133,141 131,138.6 129.2,136 127.8,133.2 126.8,130.2 126.2,127.1 126,124 126.2,120.9 126.8,117.8 127.8,114.8 129.2,112 131,109.4 133,107 135.4,105 138,103.2 140.8,101.8 143.8,100.8 146.9,100.2 150,100 153.1,100.2 156.2,100.8 159.2,101.8 162,103.2 164.6,105 167,107 169,109.4 170.8,112 172.2,114.8 173.2,117.8 173.8,120.9" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.22"/><circle cx="150" cy="124" r="24" style="fill:none;stroke:var(--acc);stroke-width:1.6"/><polyline points="60.8,72.5 58.9,75.9 57.2,79.4 55.5,82.9 54.1,86.5 52.7,90.2 51.5,93.9 50.4,97.6 49.5,101.4 48.7,105.2 48.1,109.1 47.6,112.9 47.3,116.8 47.1,120.7 47,124.6 47.1,128.5 47.3,132.4 47.7,136.3 48.3,140.1 48.9,143.9 49.8,147.8 50.7,151.5 51.9,155.3 53.1,158.9 54.5,162.6" style="fill:none;stroke:var(--mute);stroke-width:1.4"/><line x1="52.6" y1="157.5" x2="54.4" y2="162" style="stroke:var(--mute);stroke-width:1.4"/><path d="M56.7,167.5 L49.9,161.6 L57.4,158.6 Z" style="fill:var(--mute)"/><polyline points="150,124 226.3,171.7" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><line x1="180" y1="143" x2="222.1" y2="169.1" style="stroke:var(--ink);stroke-width:1.2"/><path d="M226.3,171.7 L218.5,171 L222.2,165 Z" style="fill:var(--ink)"/><line x1="192.3" y1="44.5" x2="173.9" y2="79" style="stroke:var(--grav);stroke-width:3"/><path d="M170.7,85.2 L170.9,75.1 L178.9,79.3 Z" style="fill:var(--grav)"/><circle cx="192.3" cy="44.5" r="5.5" style="fill:var(--fr);stroke:var(--ink);stroke-width:1.2"/></svg><span class="lab" style="left:148px;top:122px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(M\)</span><span class="lab" style="left:202.3px;top:34.5px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(m\)</span><span class="lab" style="left:169.5px;top:62.8px;transform:translate(-100%,-50%);font-size:13px;color:var(--grav)">\(G\dfrac{Mm}{R_{\mathrm s}^{\,2}}\)</span><span class="lab" style="left:210.2px;top:145.8px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(R_{\mathrm s}\)</span><span class="lab" style="left:34px;top:132px;transform:translate(-100%,-50%);font-size:13px;color:var(--mute)">\(\omega_{\mathrm s}\)</span></div><figcaption>力は万有引力だけ。加速度は中心向きに \(R_{\mathrm s}\omega_{\mathrm s}^{\,2}\)</figcaption></figure>
+<p class="law">運動方程式（円運動、中心向き）</p>
+$$mR_{\mathrm s}\omega_{\mathrm s}^{\,2}=G\frac{Mm}{R_{\mathrm s}^{\,2}}\qquad\therefore\ R_{\mathrm s}=\cacc{\sqrt[3]{\frac{GM}{\omega_{\mathrm s}^{\,2}}}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>力は万有引力の 1 つだけで、いつも円の中心を向いています。軌道に沿った向きには力がないので、速さは変わりません。つまり等速円運動です。</p>
+<p>等速円運動の加速度は、中心向きに \(r\omega^2\) と決まっています。そこで、中心方向の運動方程式を書けば、力と運動が 1 本の式で結びつきます。</p>
+<p>両辺の \(m\) は消えます。静止衛星の軌道半径は、衛星の質量によらず 1 つに決まります。答えに \(m\) が入らないのは、そのためです。</p></div>
+<div class="box"><b>補足</b>
+<b>実際の大きさ</b>
+<p>地表での重力加速度を \(g\) とすると、\(G\dfrac{Mm}{R_0^{\,2}}=mg\) より \(GM=gR_0^{\,2}\) です。\(g=9.8\ \mathrm{m/s^2}\)、\(R_0=6.4\times10^6\ \mathrm m\)、\(\omega_{\mathrm s}=7.3\times10^{-5}\ \mathrm{rad/s}\) を入れると</p>
+$$R_{\mathrm s}=\sqrt[3]{\frac{gR_0^{\,2}}{\omega_{\mathrm s}^{\,2}}}\nobreak\fallingdotseq4.2\times10^7\ \mathrm m$$
+<p>で、地球の半径の約 6.6 倍です。地表からの高さでいうと、約 3 万 6 千 km になります。問6 で「\(R_{\mathrm s}=7R_0\) と近似してよい」とあるのは、この値を丸めたものです。</p>
+<br><b>ケプラーの第3法則</b>
+<p>周期 \(T\) で書くと \(\omega=\dfrac{2\pi}{T}\) なので、同じ式から \(T^2=\dfrac{4\pi^2}{GM}r^3\) が出ます。周期の 2 乗は、軌道半径の 3 乗に比例します。内側の軌道ほど速く回り、外側ほどゆっくり回ります。周期がちょうど 1 日になる半径が \(R_{\mathrm s}\) です。</p>
+<br><b>地上から見ると</b>
+<p>地球と一緒に回る立場では、衛星は止まって見えます。この立場では、外向きの遠心力 \(mR_{\mathrm s}\omega_{\mathrm s}^{\,2}\) と万有引力の<b>つり合い</b>の式になります。式の形は、上の運動方程式とまったく同じです。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>\(R_{\mathrm s}\) は地球の<b>中心</b>からの距離です。地表からの高さではありません。万有引力の式の距離も、中心から測ります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>つまみ \(r/R_0\) で、衛星の軌道半径を変えられます。\(6.6\) より小さくすると、衛星は自転より速く回って、地上の点の真上から先へ進みます。大きくすると遅れます。真上にとどまるのは、\(6.6\) のときだけです。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<p class="qlead">Ⅱ．質量 \(m\) の小さな人工衛星を \(R_{\mathrm s}\) とは異なる半径の円軌道上で運動させると，この人工衛星の運動は，地上から静止して見える静止衛星としての条件を満たさない。しかし，図2に示すように，鉛直で下端が赤道上の地表面に固定されたワイヤーを，この人工衛星に接続して適切な初速度を与えれば，\(R_{\mathrm s}\) よりも大きな半径 \(R_1\) の円軌道上であっても，人工衛星を静止衛星として運動させることができる。</p>
+<p class="qlead">以下の問に答えよ。ただし，ワイヤーは伸び縮みせず，その質量を無視してよいものとする。</p>
+
+<details id="d-3"><summary><span class="qn">問3</span><span class="qt">図2において，ワイヤーにはたらいている張力の大きさを \(R_0\)，\(R_1\)，\(m\)，\(M\)，\(G\)，\(\omega_{\mathrm s}\) のうち，必要なものを用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(m\omega_{\mathrm s}^{\,2}R_1-G\dfrac{Mm}{R_1^{\,2}}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>人工衛星は「静止衛星として」運動しています。半径 \(R_1\) の円軌道を、どんな角速度で回っていることになるでしょうか。その円運動に必要な力を、万有引力と張力の 2 つでまかなうと考えればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>張力の大きさを \(T\) とする。ワイヤーは引くことしかできないので、張力は人工衛星を地球の中心に向かって引く。人工衛星は、半径 \(R_1\) の円軌道を角速度 \(\omega_{\mathrm s}\) で回る。中心向きを正とする。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="ワイヤーで地表とつながれた人工衛星にはたらく万有引力と張力" style="width:346px;height:228px"><svg width="346" height="228" viewBox="0 0 346 228"><polyline points="218.2,190.5 219.7,181.6 219.9,172.5 218.7,163.5 216.1,154.8 212.3,146.6 207.3,139.1 201.2,132.4 194.1,126.7 186.3,122.1 177.9,118.7 169,116.7 160,116 151,116.7 142.1,118.7 133.7,122.1 125.9,126.7 118.8,132.4 112.7,139.1 107.7,146.6 103.9,154.8 101.3,163.5 100.1,172.5 100.3,181.6 101.8,190.5" style="fill:none;stroke:var(--mute);stroke-width:1.2"/><polyline points="285.2,202.6 287.8,183.8 287.5,164.8 284.5,146.1 278.7,128.1 270.3,111 259.5,95.4 246.5,81.6 231.6,69.9 215.1,60.5 197.4,53.6 178.9,49.4 160,48 141.1,49.4 122.6,53.6 104.9,60.5 88.4,69.9 73.5,81.6 60.5,95.4 49.7,111 41.3,128.1 35.5,146.1 32.5,164.8 32.2,183.8 34.8,202.6" style="fill:none;stroke:var(--fr);stroke-width:1.1"/><polygon points="184,176 183.8,179.1 183.2,182.2 182.2,185.2 180.8,188 179,190.6 177,193 174.6,195 172,196.8 169.2,198.2 166.2,199.2 163.1,199.8 160,200 156.9,199.8 153.8,199.2 150.8,198.2 148,196.8 145.4,195 143,193 141,190.6 139.2,188 137.8,185.2 136.8,182.2 136.2,179.1 136,176 136.2,172.9 136.8,169.8 137.8,166.8 139.2,164 141,161.4 143,159 145.4,157 148,155.2 150.8,153.8 153.8,152.8 156.9,152.2 160,152 163.1,152.2 166.2,152.8 169.2,153.8 172,155.2 174.6,157 177,159 179,161.4 180.8,164 182.2,166.8 183.2,169.8 183.8,172.9" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.22"/><circle cx="160" cy="176" r="24" style="fill:none;stroke:var(--acc);stroke-width:1.6"/><polyline points="160,152 160,48" style="fill:none;stroke:var(--ink);stroke-width:2"/><circle cx="160" cy="152" r="3.2" style="fill:var(--frc);stroke:var(--ink);stroke-width:1"/><line x1="152" y1="48" x2="152" y2="87" style="stroke:var(--grav);stroke-width:3"/><path d="M152,94 L147.5,85 L156.5,85 Z" style="fill:var(--grav)"/><line x1="168" y1="48" x2="168" y2="71" style="stroke:var(--frc);stroke-width:3"/><path d="M168,78 L163.5,69 L172.5,69 Z" style="fill:var(--frc)"/><circle cx="160" cy="48" r="5.5" style="fill:var(--fr);stroke:var(--ink);stroke-width:1.2"/><polyline points="160,176 273,115.9" style="fill:none;stroke:var(--ink);stroke-width:1.1"/><line x1="200" y1="154.7" x2="268.6" y2="118.3" style="stroke:var(--ink);stroke-width:1.1"/><path d="M273,115.9 L268.5,122.3 L265.2,116.1 Z" style="fill:var(--ink)"/><polyline points="28.4,128.1 27.6,130.5 26.8,132.9 26,135.4 25.3,137.8 24.6,140.3 24,142.7 23.4,145.2 22.9,147.7 22.4,150.2 22,152.7 21.6,155.2 21.2,157.7 20.9,160.3 20.6,162.8 20.4,165.3 20.2,167.9 20.1,170.4 20,172.9 20,175.5 20,178 20.1,180.6 20.2,183.1 20.3,185.7 20.5,188.2" style="fill:none;stroke:var(--mute);stroke-width:1.4"/><line x1="20.1" y1="180.9" x2="20.8" y2="189.5" style="stroke:var(--mute);stroke-width:1.4"/><path d="M21.4,195.5 L16.7,187.9 L24.7,187.2 Z" style="fill:var(--mute)"/></svg><span class="lab" style="left:160px;top:182px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(M\)</span><span class="lab" style="left:160px;top:34px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(m\)</span><span class="lab" style="left:144px;top:90px;transform:translate(-100%,-50%);font-size:13px;color:var(--grav)">\(G\dfrac{Mm}{R_1^{\,2}}\)</span><span class="lab" style="left:176px;top:66px;transform:translate(0,-50%);font-size:15px;color:var(--frc)">\(T\)</span><span class="lab" style="left:168px;top:96px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">ワイヤー</span><span class="lab" style="left:232.5px;top:154px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(R_1\)</span><span class="lab" style="left:226px;top:200px;transform:translate(0,-50%);font-size:12px;color:var(--mute)">半径 \(R_{\mathrm s}\)</span><span class="lab" style="left:38px;top:190px;transform:translate(0,-50%);font-size:13px;color:var(--mute)">\(\omega_{\mathrm s}\)</span></div><figcaption>万有引力と張力の合力が、中心向きに \(mR_1\omega_{\mathrm s}^{\,2}\)</figcaption></figure>
+<p class="law">運動方程式（円運動、中心向き）</p>
+$$mR_1\omega_{\mathrm s}^{\,2}=G\frac{Mm}{R_1^{\,2}}+T$$
+$$\therefore\ T=\cfrc{m\omega_{\mathrm s}^{\,2}R_1-G\frac{Mm}{R_1^{\,2}}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>人工衛星にはたらく力は、万有引力と張力の 2 つです。どちらも中心を向いています。</p>
+<p>問2 と違うのは、<b>運動の方が先に決まっている</b>ことです。ワイヤーでつながれているので、半径は \(R_1\)、角速度は \(\omega_{\mathrm s}\) です。一方、張力は「この式で決まる」という公式のない力です。そこで、中心方向の運動方程式を立てて、張力を逆算します。未知数は \(T\) の 1 つ、式も 1 本です。</p>
+<p>\(R_{\mathrm s}\) より外側では、円運動に必要な力 \(mr\omega_{\mathrm s}^{\,2}\) は半径とともに増え、万有引力は減ります。足りない分を、張力が補います。</p></div>
+<div class="box"><b>補足</b>
+<b>束縛条件</b>
+<p>ワイヤーは伸び縮みせず、下端は地表に固定され、鉛直を保っています。そのため人工衛星の位置は、中心からの距離が \(r=R_1\)（一定）、回転角が \(\theta=\omega_{\mathrm s}t\)（地球と同じ）に縛られます。これが束縛条件です。時間で微分すると、速さは \(R_1\omega_{\mathrm s}\)、加速度は中心向きに \(R_1\omega_{\mathrm s}^{\,2}\) と決まります。</p>
+<p>張力のような束縛する力は、大きさがあらかじめ分かりません。運動方程式だけでは「未知の力」と「運動」の両方が残ってしまうので、束縛条件で運動の方を決めておく必要があります。</p>
+<p>この束縛が保たれるのは、\(T\geqq0\) の間だけです。\(T\lt0\) は「ワイヤーが衛星を外へ押す」ことを意味しますが、ワイヤーにはそれができず、たるんでしまいます。</p>
+<br><b>静止軌道の半径で表すと</b>
+<p>問2 の結果 \(GM=\omega_{\mathrm s}^{\,2}R_{\mathrm s}^{\,3}\) を使うと</p>
+$$T=m\omega_{\mathrm s}^{\,2}R_1\left\{1-\left(\frac{R_{\mathrm s}}{R_1}\right)^3\right\}$$
+<p>と書けます。\(R_1=R_{\mathrm s}\) で \(T=0\) となり、ワイヤーなしで回れる問2 の場合に戻ります。\(R_1\gt R_{\mathrm s}\) で \(T\gt0\) です。問題文が「\(R_{\mathrm s}\) よりも大きな半径」と断っているのは、このためです。</p>
+<br><b>適切な初速度</b>
+<p>静止衛星として回るための速さは \(R_1\omega_{\mathrm s}\) です。これは、同じ半径を万有引力だけで回る速さ \(\sqrt{\dfrac{GM}{R_1}}\) より大きい値です。速すぎて外へ行こうとする衛星を、ワイヤーが引きとめています。</p>
+<br><b>地表が受ける力</b>
+<p>ワイヤーの質量は無視できるので、張力はどこでも同じ \(T\) です。ワイヤーの下端は、地表の固定点を上向きに \(T\) で引いています。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>張力は、人工衛星を地球の中心に向かって引きます。「上に伸びたワイヤーが衛星を支える」と考えて外向きに描くと、符号が逆になります。</p>
+<p>答えに \(R_0\) は入りません。「必要なものを用いて」とあるので、使わない文字があってもかまいません。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>つまみ \(R_1/R_0\) を動かすと、万有引力（緑）と張力（赤）の矢印の長さが変わります。\(6.6\) で張力が 0 になります。それより小さくすると、外向きの力が必要になり、ワイヤーでは支えられません。グラフ「万有引力と、円運動に必要な力」の 2 本の線の差が、張力です。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-4"><summary><span class="qn">問4</span><span class="qt">図3に示すように，ワイヤー上の半径 \(r'\)（\(R_1\gt r'\gt R_0\)）の位置に質量 \(m'\) をもつ小物体をとりつけた。このとき，ワイヤーと人工衛星は地上から見て静止したままであった。このあと，静かに小物体をワイヤーから切り離すと，小物体はワイヤーとは独立に運動し地球から無限遠へと遠ざかった。小物体を，地球を周回する軌道から離脱させ，再び地球へ接近させないために必要な最小の \(r'\) を \(R_0\)，\(R_1\)，\(m\)，\(m'\)，\(M\)，\(G\)，\(\omega_{\mathrm s}\) のうち，必要なものを用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(r'=\sqrt[3]{\dfrac{2GM}{\omega_{\mathrm s}^{\,2}}}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>切り離す直前まで、小物体はワイヤーと一緒に回っていました。切り離した瞬間の速さは、いくらでしょうか。「無限遠へと遠ざかった」とあるので、無限遠に着いたときにも運動エネルギーが残っていればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>切り離す直前、小物体は半径 \(r'\) の円軌道を角速度 \(\omega_{\mathrm s}\) で回っている。静かに切り離すので、直後の速さも \(r'\omega_{\mathrm s}\) である。その後、小物体にはたらく力は万有引力だけになる。地球の中心から距離 \(r\) の点での速さを \(v\) とし、位置エネルギーの基準を無限遠にとる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="ワイヤーから切り離された小物体が、接線方向の速度をもって地球から遠ざかる図" style="width:346px;height:232px"><svg width="346" height="232" viewBox="0 0 346 232"><polygon points="258,178 257.8,180.9 257.3,183.7 256.3,186.4 255.1,189 253.5,191.4 251.6,193.6 249.4,195.5 247,197.1 244.4,198.3 241.7,199.3 238.9,199.8 236,200 233.1,199.8 230.3,199.3 227.6,198.3 225,197.1 222.6,195.5 220.4,193.6 218.5,191.4 216.9,189 215.7,186.4 214.7,183.7 214.2,180.9 214,178 214.2,175.1 214.7,172.3 215.7,169.6 216.9,167 218.5,164.6 220.4,162.4 222.6,160.5 225,158.9 227.6,157.7 230.3,156.7 233.1,156.2 236,156 238.9,156.2 241.7,156.7 244.4,157.7 247,158.9 249.4,160.5 251.6,162.4 253.5,164.6 255.1,167 256.3,169.6 257.3,172.3 257.8,175.1" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.22"/><circle cx="236" cy="178" r="22" style="fill:none;stroke:var(--acc);stroke-width:1.6"/><polyline points="236,156 236,42" style="fill:none;stroke:var(--ink);stroke-width:2"/><circle cx="236" cy="42" r="5" style="fill:var(--mute);stroke:var(--ink);stroke-width:1.2"/><polyline points="236,78 226,78.3 216,79.2 206,80.8 196,83 186,85.8 176,89.2 166,93.2 156,97.8 146,103.1 136,109 126,115.5 116,122.6 106,130.4 96,138.8 86,147.8 76,157.4 66,167.6 56,178.4 46,189.9" style="fill:none;stroke:var(--fr);stroke-width:1.8;stroke-dasharray:6 4"/><line x1="56" y1="178.4" x2="41.9" y2="195.3" style="stroke:var(--fr);stroke-width:1.8"/><path d="M38,199.9 L40.1,191.2 L46.2,196.3 Z" style="fill:var(--fr)"/><line x1="236" y1="78" x2="187" y2="78" style="stroke:var(--fr);stroke-width:3"/><path d="M180,78 L189,73.5 L189,82.5 Z" style="fill:var(--fr)"/><circle cx="236" cy="78" r="5.5" style="fill:var(--fr);stroke:var(--ink);stroke-width:1.2"/><polyline points="270,178 270,78" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="236,178 276,178" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="236,78 276,78" style="fill:none;stroke:var(--ink);stroke-width:1"/><line x1="270" y1="128" x2="270" y2="173" style="stroke:var(--ink);stroke-width:1.1"/><path d="M270,178 L266.5,171 L273.5,171 Z" style="fill:var(--ink)"/><line x1="270" y1="128" x2="270" y2="83" style="stroke:var(--ink);stroke-width:1.1"/><path d="M270,78 L273.5,85 L266.5,85 Z" style="fill:var(--ink)"/></svg><span class="lab" style="left:236px;top:183px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(M\)</span><span class="lab" style="left:246px;top:42px;transform:translate(0,-50%);font-size:12px;color:var(--mute)">人工衛星</span><span class="lab" style="left:245px;top:66px;transform:translate(0,-50%);font-size:13px;color:var(--fr)">\(m'\)</span><span class="lab" style="left:206px;top:64px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(r'\omega_{\mathrm s}\)</span><span class="lab" style="left:276px;top:128px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(r'\)</span><span class="lab" style="left:8px;top:130px;transform:translate(0,-50%);font-size:12px;color:var(--fr)">無限遠へ</span><span class="lab" style="left:96px;top:160px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">無限遠で</span><span class="lab" style="left:96px;top:185px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(\dfrac12m'v^2\geqq0\)</span><span class="lab" style="left:96px;top:212px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">位置エネルギーは 0</span></div><figcaption>切り離した直後の速さは \(r'\omega_{\mathrm s}\)。その後は万有引力だけを受ける</figcaption></figure>
+<p class="law">力学的エネルギー保存則</p>
+$$\frac12m'(r'\omega_{\mathrm s})^2-G\frac{Mm'}{r'}\nobreak=\frac12m'v^2-G\frac{Mm'}{r}$$
+<p>無限遠（\(r\to\infty\)）まで届くには、そこで \(\dfrac12m'v^2\geqq0\) であればよい。右辺の位置エネルギーは 0 になるので</p>
+$$\frac12m'(r'\omega_{\mathrm s})^2-G\frac{Mm'}{r'}\geqq0\qquad\therefore\ r'^{\,3}\geqq\frac{2GM}{\omega_{\mathrm s}^{\,2}}$$
+<p>よって、最小の \(r'\) は</p>
+$$r'=\cacc{\sqrt[3]{\frac{2GM}{\omega_{\mathrm s}^{\,2}}}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>切り離した後、小物体が受ける力は万有引力だけです。万有引力は保存力なので、力学的エネルギーが保存します。聞かれているのは「どこまで行けるか」で、時間も軌道の形も聞かれていません。こういうときは、運動方程式を解かずにエネルギーで考えます。</p>
+<p>初めの速さは、束縛されていたときの速さ \(r'\omega_{\mathrm s}\) です。「静かに」切り離すので、切り離す操作そのものは速度を変えません。</p>
+<p>力学的エネルギーを \(E\) とします。\(E\lt0\) のとき、運動エネルギーは負になれないので \(-G\dfrac{Mm'}{r}\leqq E\) となり、\(r\) にはこれ以上大きくなれない上限があります。\(E\geqq0\) なら上限がなく、無限遠まで行けます。</p></div>
+<div class="box"><b>補足</b>
+<b>静止軌道の半径で表すと</b>
+<p>\(GM=\omega_{\mathrm s}^{\,2}R_{\mathrm s}^{\,3}\) より、答えは \(r'=\sqrt[3]{2}\,R_{\mathrm s}\fallingdotseq1.26R_{\mathrm s}\) です。静止軌道の約 1.26 倍より外側で放せば、燃料を使わずに地球の引力をふり切れます。軌道エレベーターが、惑星へ探査機を送り出す道具としても期待されている理由です。</p>
+<br><b>脱出速度と比べる</b>
+<p>半径 \(r'\) の点から無限遠へ行くのに必要な速さ（脱出速度）は \(\sqrt{\dfrac{2GM}{r'}}\) です。ワイヤー上の速さ \(r'\omega_{\mathrm s}\) は外側ほど大きく、脱出速度は外側ほど小さいので、ある半径で追いつきます。その半径が答えです。</p>
+<br><b>切り離す位置と、その後の軌道</b>
+<p>\(\kappa=\left(\dfrac{r'}{R_{\mathrm s}}\right)^3\) とおくと、軌道の形は \(\kappa\) で決まります。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="切り離す位置によって、小物体が地表に落ちる、楕円軌道を回る、戻らない、に分かれることを示す数直線" style="width:346px;height:110px"><svg width="346" height="110" viewBox="0 0 346 110"><line x1="12" y1="66" x2="329.2" y2="66" style="stroke:var(--ink);stroke-width:1.3"/><path d="M334.2,66 L327.2,69.5 L327.2,62.5 Z" style="fill:var(--ink)"/><rect x="43" y="50" width="113.2" height="16" rx="0" style="fill:var(--frc);opacity:0.45"/><polyline points="43,46 43,70" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><rect x="156.2" y="50" width="59.8" height="16" rx="0" style="fill:var(--grav);opacity:0.45"/><polyline points="156.2,46 156.2,70" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="186.1,50 186.1,28" style="fill:none;stroke:var(--grav);stroke-width:1"/><rect x="216" y="50" width="53" height="16" rx="0" style="fill:var(--acc);opacity:0.45"/><polyline points="216,46 216,70" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><rect x="269" y="50" width="58.1" height="16" rx="0" style="fill:var(--fr);opacity:0.45"/><polyline points="269,46 269,70" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="298.1,50 298.1,28" style="fill:none;stroke:var(--fr);stroke-width:1"/></svg><span class="lab" style="left:340.2px;top:82px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(r'\)</span><span class="lab" style="left:99.6px;top:38px;transform:translate(-50%,-50%);font-size:12px;color:var(--frc)">地表に落ちる</span><span class="lab" style="left:186.1px;top:19px;transform:translate(-50%,-50%);font-size:12px;color:var(--grav)">内側の楕円</span><span class="lab" style="left:242.5px;top:38px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">外側の楕円</span><span class="lab" style="left:298.1px;top:19px;transform:translate(-50%,-50%);font-size:12px;color:var(--fr)">戻らない</span><span class="lab" style="left:43px;top:82px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(R_0\)</span><span class="lab" style="left:156.2px;top:82px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(4.7R_0\)</span><span class="lab" style="left:216px;top:82px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(R_{\mathrm s}\)</span><span class="lab" style="left:269px;top:82px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(\sqrt[3]{2}\,R_{\mathrm s}\)</span></div><figcaption>切り離す位置 \(r'\) と、その後の運動（\(R_{\mathrm s}=6.6R_0\) のとき）</figcaption></figure>
+<p>・\(\kappa\lt1\)（\(r'\lt R_{\mathrm s}\)）：速さが足りず、切り離した点を一番遠い点とする楕円軌道で内側へ落ちていきます。</p>
+<p>・\(\kappa=1\)：そのまま円軌道（静止衛星）です。</p>
+<p>・\(1\lt\kappa\lt2\)：切り離した点を一番近い点とする楕円軌道を回り、戻ってきます。</p>
+<p>・\(\kappa\geqq2\)：戻ってきません。\(\kappa=2\) で放物線、それより大きいと双曲線の軌道になります。</p>
+<p>楕円のとき、地球をはさんで反対側の点までの距離を \(r_2\)、そこでの速さを \(v_2\) とします。面積速度一定の法則 \(r'\cdot r'\omega_{\mathrm s}=r_2v_2\) と力学的エネルギー保存則を連立すると</p>
+$$r_2=\frac{\kappa}{2-\kappa}\,r'$$
+<p>となります。\(R_{\mathrm s}=6.6R_0\) のとき、\(r'\) が約 \(4.7R_0\) より小さいと \(r_2\lt R_0\) となり、小物体は地表に落ちてしまいます。</p>
+<br><b>答えに入らない文字</b>
+<p>エネルギーの式の両辺に \(m'\) があるので、小物体の質量は関係しません。\(R_1\) は \(r'\) の上限を決めるだけです。離脱させるには、\(R_1\gt\sqrt[3]{2}\,R_{\mathrm s}\) までワイヤーが伸びている必要があります。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>静止衛星の軌道から外れるだけなら、\(r'\neq R_{\mathrm s}\) であれば十分です。聞かれているのは「再び地球へ接近させない」条件、つまり無限遠まで行ける条件です。</p>
+<p>条件は不等式 \(r'^{\,3}\geqq\dfrac{2GM}{\omega_{\mathrm s}^{\,2}}\) ですが、答えるのは「最小の \(r'\)」です。等号のときの値を書きます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>つまみ \(r'/R_0\) で、小物体を付ける位置を変えられます。\(8.3\)（\(=\sqrt[3]{2}\times6.6\)）を境に、戻ってくる楕円軌道と、戻ってこない軌道に分かれます。\(6.6\) より小さくすると内側へ落ち、\(4.7\) より小さいと地球に当たります。「視点：地上」にすると、ワイヤーから見た小物体の動きになります。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<p class="qlead">Ⅲ．次に，ワイヤーが質量をもつ場合を考えよう。図4上に示すように，赤道上の地表面から単位長さあたり \(\lambda\) の質量をもつワイヤーが，上空へ向かって伸びている。Ⅱでの状況とは異なり，ワイヤーは地表面に固定されておらず，ワイヤーの上端に人工衛星は取り付けられていない。このワイヤーは，鉛直を保ったまま伸び縮みすることなく地球の周りを周回しており，ワイヤーの上端は半径 \(R_2\) の円軌道上を運動しているが，地上から見ると静止している。</p>
+<p class="qlead">図4(ⅰ)に示すように，ワイヤーを等しい長さ \(\varDelta r\) をもつ \(N\) 個の要素に分割して考えよう。\(N\) を十分に大きくして \(\varDelta r\) を小さくすれば，それぞれの要素を，その重心に質量が集中した質点とみなすことができる。このとき，ワイヤー全体は，図4(ⅱ)に示すように，長さ \(\varDelta r\) の質量の無視できる短いひもでつながれた，\(N\) 個の質点の集合となる。地表面から数えて \(i\) 番目の質点は半径 \(r_i=R_0+i\varDelta r\) の円軌道上を運動する。</p>
+
+<details id="d-5"><summary><span class="qn">問5</span><span class="qt">次の文章を読んで，<span class="bl">(a)</span>〜<span class="bl">(d)</span>に適した式または数字をそれぞれ記入せよ。<br>地表面から数えて \(i\) 番目の質点が，ひもから鉛直上向きに受ける張力の大きさを \(T_i\)，鉛直下向きに受ける張力の大きさを \(T_{i-1}\) とする。<br>$$F_i=T_i-T_{i-1}$$<br>のように \(T_i\) と \(T_{i-1}\) の差を \(F_i\) とおき，質点の質量を \(\varDelta m\) とする。質点の運動方程式を考えると，\(F_i\) は \(G\)，\(M\)，\(\varDelta m\)，\(r_i\)，\(\omega_{\mathrm s}\) を用いて<br>$$F_i=\boxed{\,(\text{a})\,}$$<br>と表される。また，\(\varDelta m\) を \(\lambda\) と \(\varDelta r\) を用いて表せば<br>$$\varDelta m=\boxed{\,(\text{b})\,}$$<br>となる。\(N\) が十分に大きいときに \(n\neq-1\) に対して成り立つ近似式<br>$$\sum_{i=1}^{N}r_i^{\,n}\varDelta r\fallingdotseq\frac{1}{n+1}\left(R_2^{\,n+1}-R_0^{\,n+1}\right)$$<br>を用いれば，すべての質点に対する \(F_i\) の和 \(F\) は，\(\lambda\)，\(G\)，\(M\)，\(R_0\)，\(R_2\)，\(\omega_{\mathrm s}\) を用いて<br>$$F=\sum_{i=1}^{N}F_i=\boxed{\,(\text{c})\,}$$<br>と表すことができる。一方，0番目と \(N+1\) 番目の質点が存在しないことを考えると，\(T_0=T_N=0\) であるので，\(F\) は<br>$$F=\boxed{\,(\text{d})\,}$$<br>のように数字のみで表すこともできる。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　(a) \(G\dfrac{M\varDelta m}{r_i^{\,2}}-\varDelta m\,r_i\omega_{\mathrm s}^{\,2}\)　(b) \(\lambda\varDelta r\)　(c) \(\lambda GM\left(\dfrac{1}{R_0}-\dfrac{1}{R_2}\right)-\dfrac12\lambda\omega_{\mathrm s}^{\,2}\left(R_2^{\,2}-R_0^{\,2}\right)\)　(d) \(0\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>質点を 1 つだけ取り出すと、受ける力は万有引力と、上下のひもの張力の 3 つです。どの質点も角速度 \(\omega_{\mathrm s}\) で円運動しているので、問3 と同じように運動方程式を立てればよいでしょう。(c)(d) では、\(F_i\) を順に足したとき、隣り合う質点の張力がどうなるかに目を向けてみましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p><b>(a)</b>　\(i\) 番目の質点は、半径 \(r_i\) の円軌道を角速度 \(\omega_{\mathrm s}\) で回る。受ける力は、万有引力（中心向き）、下のひもの張力 \(T_{i-1}\)（中心向き）、上のひもの張力 \(T_i\)（外向き）である。中心向きを正とする。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="i番目の質点にはたらく上向きの張力、下向きの張力、万有引力" style="width:346px;height:226px"><svg width="346" height="226" viewBox="0 0 346 226"><polyline points="128,14 128,212" style="fill:none;stroke:var(--mute);stroke-width:1.6"/><circle cx="128" cy="44" r="4.5" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="128" cy="112" r="4.5" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="128" cy="180" r="4.5" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><line x1="128" y1="106" x2="128" y2="67" style="stroke:var(--frc);stroke-width:3.2"/><path d="M128,60 L132.5,69 L123.5,69 Z" style="fill:var(--frc)"/><line x1="128" y1="118" x2="128" y2="143" style="stroke:var(--frc);stroke-width:3.2"/><path d="M128,150 L123.5,141 L132.5,141 Z" style="fill:var(--frc)"/><line x1="144" y1="112" x2="144" y2="155" style="stroke:var(--grav);stroke-width:3.2"/><path d="M144,162 L139.5,153 L148.5,153 Z" style="fill:var(--grav)"/><line x1="292" y1="60" x2="292" y2="143" style="stroke:var(--ink);stroke-width:1.5"/><path d="M292,150 L287.5,141 L296.5,141 Z" style="fill:var(--ink)"/></svg><span class="lab" style="left:116px;top:44px;transform:translate(-100%,-50%);font-size:12px;color:var(--mute)">\(i+1\) 番目</span><span class="lab" style="left:116px;top:112px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(i\) 番目の質点</span><span class="lab" style="left:116px;top:180px;transform:translate(-100%,-50%);font-size:12px;color:var(--mute)">\(i-1\) 番目</span><span class="lab" style="left:137px;top:78px;transform:translate(0,-50%);font-size:14px;color:var(--frc)">\(T_i\)</span><span class="lab" style="left:119px;top:140px;transform:translate(-100%,-50%);font-size:14px;color:var(--frc)">\(T_{i-1}\)</span><span class="lab" style="left:153px;top:146px;transform:translate(0,-50%);font-size:13px;color:var(--grav)">\(G\dfrac{M\varDelta m}{r_i^{\,2}}\)</span><span class="lab" style="left:292px;top:46px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute)">地球から遠い側</span><span class="lab" style="left:292px;top:164px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">地球の中心へ</span><span class="lab" style="left:292px;top:182px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">（正の向き）</span><span class="lab" style="left:292px;top:104px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)"></span><span class="lab" style="left:137px;top:200px;transform:translate(0,-50%);font-size:11px;color:var(--mute)">地球側</span><span class="lab" style="left:137px;top:22px;transform:translate(0,-50%);font-size:11px;color:var(--mute)">上端側</span></div><figcaption>\(i\) 番目の質点が受ける 3 つの力。加速度は中心向きに \(r_i\omega_{\mathrm s}^{\,2}\)</figcaption></figure>
+<p class="law">運動方程式（円運動、中心向き）</p>
+$$\varDelta m\,r_i\omega_{\mathrm s}^{\,2}=G\frac{M\varDelta m}{r_i^{\,2}}+T_{i-1}-T_i$$
+$$\therefore\ F_i=T_i-T_{i-1}\nobreak=\cacc{G\frac{M\varDelta m}{r_i^{\,2}}-\varDelta m\,r_i\omega_{\mathrm s}^{\,2}}$$
+<p><b>(b)</b>　単位長さあたりの質量が \(\lambda\) で、要素の長さが \(\varDelta r\) だから</p>
+$$\varDelta m=\cacc{\lambda\varDelta r}$$
+<p><b>(c)</b>　(a) に (b) を代入して、すべての質点について足す。</p>
+$$F=\lambda GM\sum_{i=1}^{N}r_i^{\,-2}\varDelta r-\lambda\omega_{\mathrm s}^{\,2}\sum_{i=1}^{N}r_i\varDelta r$$
+<p>近似式で \(n=-2\)、\(n=1\) とすると</p>
+$$\sum_{i=1}^{N}r_i^{\,-2}\varDelta r\fallingdotseq\frac{1}{R_0}-\frac{1}{R_2}\qquad\sum_{i=1}^{N}r_i\varDelta r\fallingdotseq\frac12\left(R_2^{\,2}-R_0^{\,2}\right)$$
+$$\begin{aligned}\therefore\ F&=\cacc{\lambda GM\left(\frac{1}{R_0}-\frac{1}{R_2}\right)}\\&\quad\cacc{-\frac12\lambda\omega_{\mathrm s}^{\,2}\left(R_2^{\,2}-R_0^{\,2}\right)}\end{aligned}$$
+<p><b>(d)</b>　\(F_i\) を順に足すと、途中の張力がすべて打ち消し合う。</p>
+$$F=(T_1-T_0)+(T_2-T_1)+\cdots\nobreak+(T_N-T_{N-1})$$
+$$=T_N-T_0=\cacc{0}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<b>なぜ運動方程式か</b>
+<p>どの質点も、半径 \(r_i\)、角速度 \(\omega_{\mathrm s}\) の等速円運動をしています。運動は決まっていて、分からないのはひもの張力です。問3 と同じように、中心方向の運動方程式から張力（ここではその差 \(F_i\)）を逆算します。</p>
+<br><b>なぜ足すのか</b>
+<p>張力は、隣り合う質点が引き合う力です。\(i\) 番目の質点を上向きに引く \(T_i\) は、作用・反作用の法則により、\(i+1\) 番目の質点を同じ大きさで下向きに引きます。そのため、全部の \(F_i\) を足すと途中の張力は消えて、両端の \(T_N\) と \(T_0\) だけが残ります。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="ひもでつながれた質点の列。隣同士の張力は同じ大きさで逆向き" style="width:346px;height:118px"><svg width="346" height="118" viewBox="0 0 346 118"><polyline points="56,50 148,50" style="fill:none;stroke:var(--mute);stroke-width:1.4"/><polyline points="188,50 280,50" style="fill:none;stroke:var(--mute);stroke-width:1.4"/><line x1="62" y1="50" x2="79" y2="50" style="stroke:var(--frc);stroke-width:3"/><path d="M86,50 L77,54.5 L77,45.5 Z" style="fill:var(--frc)"/><line x1="116" y1="50" x2="99" y2="50" style="stroke:var(--frc);stroke-width:3"/><path d="M92,50 L101,45.5 L101,54.5 Z" style="fill:var(--frc)"/><line x1="220" y1="50" x2="237" y2="50" style="stroke:var(--frc);stroke-width:3"/><path d="M244,50 L235,54.5 L235,45.5 Z" style="fill:var(--frc)"/><line x1="274" y1="50" x2="257" y2="50" style="stroke:var(--frc);stroke-width:3"/><path d="M250,50 L259,45.5 L259,54.5 Z" style="fill:var(--frc)"/><circle cx="56" cy="50" r="5" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="122" cy="50" r="5" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="214" cy="50" r="5" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="280" cy="50" r="5" style="fill:var(--ink);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:168px;top:50px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">……</span><span class="lab" style="left:89px;top:34px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(T_1\)</span><span class="lab" style="left:89px;top:67px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute)">打ち消し合う</span><span class="lab" style="left:247px;top:34px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(T_{N-1}\)</span><span class="lab" style="left:247px;top:67px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute)">打ち消し合う</span><span class="lab" style="left:56px;top:84px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(1\)</span><span class="lab" style="left:122px;top:84px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(2\)</span><span class="lab" style="left:214px;top:84px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(N-1\)</span><span class="lab" style="left:280px;top:84px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(N\)</span><span class="lab" style="left:50px;top:34px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(T_0=0\)</span><span class="lab" style="left:286px;top:34px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">\(T_N=0\)</span><span class="lab" style="left:56px;top:102px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute)">下端</span><span class="lab" style="left:280px;top:102px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute)">上端</span></div><figcaption>隣り合う質点が引き合う張力は、全部足すと消える。残るのは両端だけ</figcaption></figure>
+<p>ワイヤーの両端には何もつながっていないので、両端の張力は 0 です。結局 \(F=0\) は、ワイヤー全体を 1 つの物体と見たときの「<b>重力の合計＝円運動に必要な力の合計</b>」を表しています。</p>
+<br><b>近似式の意味</b>
+<p>\(\varDelta r\) を小さくした和は、積分 \(\displaystyle\int_{R_0}^{R_2}r^n\,dr\) のことです。\(n=-2\) のときは \(\dfrac{1}{n+1}=-1\) なので、\(-\left(\dfrac{1}{R_2}-\dfrac{1}{R_0}\right)\) となって、かっこの中の順番が入れ替わります。</p></div>
+<div class="box"><b>補足</b>
+<b>束縛条件</b>
+<p>ワイヤーは伸び縮みせず、鉛直を保ち、地上から見て静止しています。だから \(i\) 番目の質点の位置は、半径 \(r_i\)（一定）、角速度 \(\omega_{\mathrm s}\) に縛られます。質点ごとに未知の張力が 1 つずつ増えますが、質点ごとに運動方程式も 1 本ずつあり、さらに両端の条件 \(T_0=T_N=0\) があります。式が 1 本余る分が、問6 で \(R_2\) を決める条件になります。</p>
+<br><b>張力は上へ行くほど増え、やがて減る</b>
+<p>\(F_i=T_i-T_{i-1}\) は、1 つ上へ進んだときの張力の増え方です。(a) の結果を \(GM=\omega_{\mathrm s}^{\,2}R_{\mathrm s}^{\,3}\) で書き直すと</p>
+$$F_i=\varDelta m\,\omega_{\mathrm s}^{\,2}\left(\frac{R_{\mathrm s}^{\,3}}{r_i^{\,2}}-r_i\right)$$
+<p>です。\(r_i\lt R_{\mathrm s}\) では正で、張力は上へ行くほど増えます。重力の方が大きく、落ちようとする部分を上から引き上げているからです。\(r_i\gt R_{\mathrm s}\) では負で、張力は減っていきます。外へ行こうとする部分を、下から引きとめているからです。張力が一番大きいのは、静止軌道の半径 \(R_{\mathrm s}\) の所です。</p>
+<br><b>各点の張力</b>
+<p>下端から半径 \(r\) の点まで足すと、その点の張力が求まります。</p>
+$$\begin{aligned}T(r)&=\lambda GM\left(\frac{1}{R_0}-\frac{1}{r}\right)\\&\quad-\frac12\lambda\omega_{\mathrm s}^{\,2}\left(r^2-R_0^{\,2}\right)\end{aligned}$$
+<figure class="fig"><div class="fg" role="img" aria-label="ワイヤーの各点の張力のグラフ。下端で0、静止軌道の半径で最大、上端で0" style="width:346px;height:206px"><svg width="346" height="206" viewBox="0 0 346 206"><line x1="22" y1="168" x2="331" y2="168" style="stroke:var(--ink);stroke-width:1.3"/><path d="M336,168 L329,171.5 L329,164.5 Z" style="fill:var(--ink)"/><line x1="30" y1="174" x2="30" y2="17" style="stroke:var(--ink);stroke-width:1.3"/><path d="M30,12 L33.5,19 L26.5,19 Z" style="fill:var(--ink)"/><polygon points="40.6,168 43.9,130.9 47.1,108.1 50.4,92.8 53.7,81.7 57,73.5 60.2,67.2 63.5,62.2 66.8,58.2 70,55 73.3,52.4 76.6,50.3 79.9,48.6 83.1,47.2 86.4,46.2 89.7,45.3 93,44.7 96.2,44.2 99.5,43.9 102.8,43.8 106,43.8 109.3,44 112.6,44.2 115.9,44.6 119.1,45 122.4,45.6 125.7,46.2 128.9,46.9 132.2,47.7 135.5,48.6 138.8,49.6 142,50.6 145.3,51.7 148.6,52.9 151.9,54.1 155.1,55.4 158.4,56.8 161.7,58.2 164.9,59.7 168.2,61.2 171.5,62.8 174.8,64.4 178,66.1 181.3,67.9 184.6,69.7 187.8,71.6 191.1,73.5 194.4,75.5 197.7,77.5 200.9,79.6 204.2,81.7 207.5,83.9 210.8,86.1 214,88.4 217.3,90.7 220.6,93.1 223.8,95.5 227.1,98 230.4,100.5 233.7,103.1 236.9,105.7 240.2,108.4 243.5,111.1 246.7,113.9 250,116.7 253.3,119.5 256.6,122.4 259.8,125.4 263.1,128.4 266.4,131.4 269.7,134.5 272.9,137.7 276.2,140.9 279.5,144.1 282.7,147.4 286,150.7 289.3,154.1 292.6,157.5 295.8,160.9 299.1,164.4 302.4,168 302.4,168 40.6,168" style="fill:var(--frc);stroke:none;stroke-width:1.5;opacity:0.1"/><polyline points="40.6,168 43.9,130.9 47.1,108.1 50.4,92.8 53.7,81.7 57,73.5 60.2,67.2 63.5,62.2 66.8,58.2 70,55 73.3,52.4 76.6,50.3 79.9,48.6 83.1,47.2 86.4,46.2 89.7,45.3 93,44.7 96.2,44.2 99.5,43.9 102.8,43.8 106,43.8 109.3,44 112.6,44.2 115.9,44.6 119.1,45 122.4,45.6 125.7,46.2 128.9,46.9 132.2,47.7 135.5,48.6 138.8,49.6 142,50.6 145.3,51.7 148.6,52.9 151.9,54.1 155.1,55.4 158.4,56.8 161.7,58.2 164.9,59.7 168.2,61.2 171.5,62.8 174.8,64.4 178,66.1 181.3,67.9 184.6,69.7 187.8,71.6 191.1,73.5 194.4,75.5 197.7,77.5 200.9,79.6 204.2,81.7 207.5,83.9 210.8,86.1 214,88.4 217.3,90.7 220.6,93.1 223.8,95.5 227.1,98 230.4,100.5 233.7,103.1 236.9,105.7 240.2,108.4 243.5,111.1 246.7,113.9 250,116.7 253.3,119.5 256.6,122.4 259.8,125.4 263.1,128.4 266.4,131.4 269.7,134.5 272.9,137.7 276.2,140.9 279.5,144.1 282.7,147.4 286,150.7 289.3,154.1 292.6,157.5 295.8,160.9 299.1,164.4 302.4,168" style="fill:none;stroke:var(--frc);stroke-width:2.6"/><polyline points="104.2,168 104.2,43.8" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><circle cx="40.6" cy="168" r="4" style="fill:var(--frc);stroke:var(--ink);stroke-width:1"/><circle cx="302.4" cy="168" r="4" style="fill:var(--frc);stroke:var(--ink);stroke-width:1"/><circle cx="104.2" cy="43.8" r="4" style="fill:var(--frc);stroke:var(--ink);stroke-width:1"/></svg><span class="lab" style="left:38px;top:14px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">張力 \(T(r)\)</span><span class="lab" style="left:338px;top:156px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(r\)</span><span class="lab" style="left:40.6px;top:181px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(R_0\)</span><span class="lab" style="left:104.2px;top:181px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(R_{\mathrm s}\)</span><span class="lab" style="left:302.4px;top:181px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(R_2\)</span><span class="lab" style="left:114.2px;top:30.8px;transform:translate(0,-50%);font-size:12px;color:var(--frc)">最大</span><span class="lab" style="left:96.2px;top:104px;transform:translate(-100%,-50%);font-size:11px;color:var(--mute)">増える</span><span class="lab" style="left:215.5px;top:76px;transform:translate(0,-50%);font-size:11px;color:var(--mute)">減る</span></div><figcaption>張力は \(R_{\mathrm s}\) で最大になり、上端 \(R_2\) で 0 に戻る（\(R_{\mathrm s}=7R_0\) の場合）</figcaption></figure></div>
+<div class="box chui"><b>注意点</b>
+<p>\(T_i\) は「鉛直上向き」、つまり地球から遠ざかる向きの力です。中心向きを正にした運動方程式では、\(-T_i\) として入ります。\(F_i\) は「万有引力 −（円運動に必要な力）」の順で、逆にしやすい所です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>下端から順に力を足していく様子を表しています。緑の部分では重力の方が大きく、紫の部分では重力だけでは足りません。グラフ「ワイヤーの各点の張力」は、足した結果（その点の張力）です。上端でちょうど 0 になれば、\(F=0\) です。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+<details id="d-6"><summary><span class="qn">問6</span><span class="qt">\(\dfrac{R_2}{R_0}\) を \(R_0\) と問2で考えた \(R_{\mathrm s}\) を用いて表せ。ただし，\(R_2\gt R_0\) であることに留意せよ。<br>また，\(\dfrac{R_2}{R_0}\) の値に最も近いものを以下の選択肢から選び，(あ)〜(こ)の記号で答えよ。ここでは，\(R_{\mathrm s}=7R_0\) と近似してよい。<br>(あ)　2.5　　(い)　5　　(う)　10　　(え)　25　　(お)　125<br>(か)　3.5　　(き)　7　　(く)　14　　(け)　49　　(こ)　343</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac{R_2}{R_0}=\dfrac{-1+\sqrt{1+8\left(\dfrac{R_{\mathrm s}}{R_0}\right)^3}}{2}\)，(え)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>問5 の (c) と (d) は、同じ \(F\) を 2 通りに表したものです。等しいとおけば、\(R_2\) についての式になります。\(GM\) は、問2 の結果を使って \(R_{\mathrm s}\) で書き換えればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>問5 の (c) と (d) を等しいとおく。</p>
+$$\begin{aligned}&\lambda GM\left(\frac{1}{R_0}-\frac{1}{R_2}\right)\\&\quad-\frac12\lambda\omega_{\mathrm s}^{\,2}\left(R_2^{\,2}-R_0^{\,2}\right)=0\end{aligned}$$
+<p>\(\dfrac{1}{R_0}-\dfrac{1}{R_2}=\dfrac{R_2-R_0}{R_0R_2}\)、\(R_2^{\,2}-R_0^{\,2}=(R_2-R_0)(R_2+R_0)\) である。\(R_2\gt R_0\) なので、両辺を \(R_2-R_0\) で割ることができて</p>
+$$\frac{GM}{R_0R_2}=\frac12\omega_{\mathrm s}^{\,2}(R_2+R_0)$$
+<p>問2 より \(GM=\omega_{\mathrm s}^{\,2}R_{\mathrm s}^{\,3}\) だから</p>
+$$2R_{\mathrm s}^{\,3}=R_0R_2(R_2+R_0)$$
+<p>\(x=\dfrac{R_2}{R_0}\) とおいて、両辺を \(R_0^{\,3}\) で割ると</p>
+$$x^2+x-2\left(\frac{R_{\mathrm s}}{R_0}\right)^3=0$$
+<p>\(x\gt0\) の解をとって</p>
+$$\frac{R_2}{R_0}=\cacc{\frac{-1+\sqrt{1+8\left(\dfrac{R_{\mathrm s}}{R_0}\right)^3}}{2}}$$
+<p>\(R_{\mathrm s}=7R_0\) のとき、\(8\times7^3=2744\) である。\(52^2=2704\)、\(53^2=2809\) より \(\sqrt{2745}\fallingdotseq52.4\) だから</p>
+$$\frac{R_2}{R_0}\fallingdotseq\frac{-1+52.4}{2}=25.7$$
+<p>選択肢のうち、最も近いのは \(25\) の \(\cacc{\text{(え)}}\) である。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>両端に何もつながっていないワイヤーは、「重力の合計」と「円運動に必要な力の合計」がつり合う長さでなければ、地上から見て静止できません。この 1 本の条件が、ただ 1 つの未知数 \(R_2\) を決めます。</p>
+<p>「\(R_2\gt R_0\) であることに留意せよ」は、\(R_2-R_0\) で割ってよいという合図です。\(R_2=R_0\) も元の式を満たしますが、これは長さ 0 のワイヤーにあたる、意味のない解です。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="単位長さあたりの重力と円運動に必要な力のグラフ。二つの曲線にはさまれた面積が等しい" style="width:346px;height:214px"><svg width="346" height="214" viewBox="0 0 346 214"><line x1="22" y1="176" x2="333" y2="176" style="stroke:var(--ink);stroke-width:1.3"/><path d="M338,176 L331,179.5 L331,172.5 Z" style="fill:var(--ink)"/><line x1="30" y1="182" x2="30" y2="19" style="stroke:var(--ink);stroke-width:1.3"/><path d="M30,14 L33.5,21 L26.5,21 Z" style="fill:var(--ink)"/><polygon points="40.6,52 41.7,52 42.7,52 43.8,52 44.8,52 45.9,52 47,52 48,52 49.1,52 50.1,52 51.2,52 52.3,52 53.3,52 54.4,52 55.4,52 56.5,52 57.6,52 58.6,52 59.7,52 60.7,52 61.8,57.9 62.9,65.4 63.9,72.2 65,78.4 66,84 67.1,89.2 68.2,94 69.2,98.3 70.3,102.4 71.3,106.1 72.4,109.5 73.5,112.7 74.5,115.7 75.6,118.5 76.6,121.1 77.7,123.5 78.8,125.7 79.8,127.9 80.9,129.8 81.9,131.7 83,133.5 84.1,135.1 85.1,136.7 86.2,138.1 87.2,139.5 88.3,140.8 89.4,142.1 90.4,143.3 91.5,144.4 92.5,145.5 93.6,146.5 94.7,147.4 95.7,148.3 96.8,149.2 97.8,150 98.9,150.8 100,151.6 101,152.3 102.1,153 103.1,153.7 104.2,154.3 104.2,154.3 103.1,154.6 102.1,154.9 101,155.2 100,155.5 98.9,155.8 97.8,156.2 96.8,156.5 95.7,156.8 94.7,157.1 93.6,157.4 92.5,157.7 91.5,158 90.4,158.3 89.4,158.6 88.3,158.9 87.2,159.3 86.2,159.6 85.1,159.9 84.1,160.2 83,160.5 81.9,160.8 80.9,161.1 79.8,161.4 78.8,161.7 77.7,162.1 76.6,162.4 75.6,162.7 74.5,163 73.5,163.3 72.4,163.6 71.3,163.9 70.3,164.2 69.2,164.5 68.2,164.8 67.1,165.2 66,165.5 65,165.8 63.9,166.1 62.9,166.4 61.8,166.7 60.7,167 59.7,167.3 58.6,167.6 57.6,167.9 56.5,168.2 55.4,168.6 54.4,168.9 53.3,169.2 52.3,169.5 51.2,169.8 50.1,170.1 49.1,170.4 48,170.7 47,171 45.9,171.3 44.8,171.7 43.8,172 42.7,172.3 41.7,172.6 40.6,172.9" style="fill:var(--grav);stroke:none;stroke-width:1.5;opacity:0.3"/><polygon points="104.2,154.3 107.5,153.3 110.8,152.4 114.1,151.4 117.4,150.4 120.7,149.5 124,148.5 127.3,147.5 130.6,146.6 133.9,145.6 137.2,144.6 140.5,143.7 143.8,142.7 147.1,141.7 150.4,140.8 153.7,139.8 157,138.8 160.4,137.9 163.7,136.9 167,135.9 170.3,135 173.6,134 176.9,133 180.2,132.1 183.5,131.1 186.8,130.2 190.1,129.2 193.4,128.2 196.7,127.3 200,126.3 203.3,125.3 206.6,124.4 209.9,123.4 213.2,122.4 216.5,121.5 219.8,120.5 223.1,119.5 226.4,118.6 229.7,117.6 233,116.6 236.3,115.7 239.6,114.7 242.9,113.7 246.2,112.8 249.5,111.8 252.8,110.8 256.1,109.9 259.4,108.9 262.7,107.9 266,107 269.3,106 272.7,105 276,104.1 279.3,103.1 282.6,102.1 285.9,101.2 289.2,100.2 292.5,99.2 295.8,98.3 299.1,97.3 302.4,96.3 302.4,174.4 299.1,174.3 295.8,174.3 292.5,174.3 289.2,174.2 285.9,174.2 282.6,174.1 279.3,174.1 276,174 272.7,174 269.3,173.9 266,173.9 262.7,173.8 259.4,173.7 256.1,173.7 252.8,173.6 249.5,173.5 246.2,173.4 242.9,173.4 239.6,173.3 236.3,173.2 233,173.1 229.7,173 226.4,172.9 223.1,172.8 219.8,172.7 216.5,172.6 213.2,172.4 209.9,172.3 206.6,172.2 203.3,172 200,171.9 196.7,171.7 193.4,171.5 190.1,171.3 186.8,171.1 183.5,170.9 180.2,170.7 176.9,170.5 173.6,170.2 170.3,169.9 167,169.6 163.7,169.3 160.4,169 157,168.6 153.7,168.2 150.4,167.8 147.1,167.3 143.8,166.8 140.5,166.2 137.2,165.6 133.9,164.9 130.6,164.2 127.3,163.4 124,162.5 120.7,161.5 117.4,160.4 114.1,159.1 110.8,157.7 107.5,156.1 104.2,154.3" style="fill:var(--fic);stroke:none;stroke-width:1.5;opacity:0.3"/><polyline points="58.9,33.4 61.4,54.5 63.8,71.2 66.2,84.7 68.6,95.7 71,104.9 73.4,112.6 75.8,119.1 78.2,124.6 80.6,129.4 83,133.5 85.4,137.1 87.9,140.3 90.3,143.1 92.7,145.6 95.1,147.8 97.5,149.8 99.9,151.5 102.3,153.1 104.7,154.6 107.1,155.9 109.5,157.1 111.9,158.2 114.4,159.2 116.8,160.1 119.2,161 121.6,161.8 124,162.5 126.4,163.1 128.8,163.8 131.2,164.3 133.6,164.9 136,165.4 138.4,165.8 140.8,166.3 143.3,166.7 145.7,167.1 148.1,167.4 150.5,167.8 152.9,168.1 155.3,168.4 157.7,168.7 160.1,168.9 162.5,169.2 164.9,169.4 167.3,169.7 169.8,169.9 172.2,170.1 174.6,170.3 177,170.5 179.4,170.6 181.8,170.8 184.2,171 186.6,171.1 189,171.3 191.4,171.4 193.8,171.5 196.2,171.7 198.7,171.8 201.1,171.9 203.5,172 205.9,172.1 208.3,172.2 210.7,172.3 213.1,172.4 215.5,172.5 217.9,172.6 220.3,172.7 222.7,172.8 225.2,172.9 227.6,172.9 230,173 232.4,173.1 234.8,173.2 237.2,173.2 239.6,173.3 242,173.3 244.4,173.4 246.8,173.5 249.2,173.5 251.6,173.6 254.1,173.6 256.5,173.7 258.9,173.7 261.3,173.8 263.7,173.8 266.1,173.9 268.5,173.9 270.9,173.9 273.3,174 275.7,174 278.1,174.1 280.6,174.1 283,174.1 285.4,174.2 287.8,174.2 290.2,174.2 292.6,174.3 295,174.3 297.4,174.3 299.8,174.4 302.2,174.4 304.6,174.4 307.1,174.4 309.5,174.5 311.9,174.5 314.3,174.5 316.7,174.5 319.1,174.6 321.5,174.6 323.9,174.6 326.3,174.6 328.7,174.7 331.1,174.7 333.5,174.7 336,174.7 338.4,174.7 340.8,174.8 343.2,174.8 345.6,174.8 348,174.8" style="fill:none;stroke:var(--grav);stroke-width:2.4"/><polyline points="30,176 343.8,84.2" style="fill:none;stroke:var(--fic);stroke-width:2.4"/><polyline points="40.6,176 40.6,52" style="fill:none;stroke:var(--acc);stroke-width:1.1;stroke-dasharray:4 3"/><polyline points="302.4,176 302.4,96.3" style="fill:none;stroke:var(--ink);stroke-width:1.1;stroke-dasharray:4 3"/><polyline points="104.2,176 104.2,154.3" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><polyline points="35.6,55 45.6,49" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="53.9,55 63.9,49" style="fill:none;stroke:var(--ink);stroke-width:1"/></svg><span class="lab" style="left:38px;top:14px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">単位長さあたりの力</span><span class="lab" style="left:340px;top:164px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(r\)</span><span class="lab" style="left:40.6px;top:189px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(R_0\)</span><span class="lab" style="left:104.2px;top:189px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(R_{\mathrm s}\)</span><span class="lab" style="left:302.4px;top:189px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(R_2\)</span><span class="lab" style="left:87.2px;top:101.6px;transform:translate(0,-50%);font-size:12px;color:var(--grav)">重力 \(\dfrac{\lambda GM}{r^2}\)</span><span class="lab" style="left:247.3px;top:89.2px;transform:translate(-100%,-50%);font-size:12px;color:var(--fic)">必要な力</span><span class="lab" style="left:247.3px;top:104.7px;transform:translate(-100%,-50%);font-size:12px;color:var(--fic)">\(\lambda r\omega_{\mathrm s}^{\,2}\)</span><span class="lab" style="left:67.9px;top:55px;transform:translate(0,-50%);font-size:11px;color:var(--mute)">上へ続く</span><span class="lab" style="left:194.3px;top:158.6px;transform:translate(-50%,-50%);font-size:11px;color:var(--fic)">足りない分</span><span class="lab" style="left:61.3px;top:132.6px;transform:translate(-50%,-50%);font-size:11px;color:var(--grav)">余る分</span></div><figcaption>緑の面積（重力が余る分）と紫の面積（足りない分）が等しくなる所が \(R_2\)</figcaption></figure></div>
+<div class="box"><b>補足</b>
+<b>見積もりで選ぶ</b>
+<p>\(x\) が 1 よりずっと大きければ、\(x^2+x\fallingdotseq x^2\) なので \(x\fallingdotseq\sqrt{2\times343}=\sqrt{686}\fallingdotseq26\) です。これだけでも (え) を選べます。</p>
+<br><b>実際の長さ</b>
+<p>\(R_0=6.4\times10^3\ \mathrm{km}\) とすると、\(R_2\fallingdotseq25.7R_0\) は約 16 万 km です。月までの距離（約 38 万 km）の 4 割ほどになります。近似をしない値 \(R_{\mathrm s}=6.6R_0\) で計算し直すと、\(\dfrac{R_2}{R_0}\fallingdotseq23.6\)、約 15 万 km です。</p>
+<br><b>おもりを付けると短くできる</b>
+<p>上端に質量 \(m\) の人工衛星を付けたとします。問3 と同じように、この衛星は張力 \(T_N=m\omega_{\mathrm s}^{\,2}R_2-G\dfrac{Mm}{R_2^{\,2}}\) で内向きに引いてもらう必要があります。すると \(F=T_N\gt0\) でよくなり、もっと短いワイヤーでつり合います。軌道エレベーターの構想では、こうしたおもり（カウンターウェイト）を付けるのがふつうです。</p>
+<br><b>下端を地表に固定する場合</b>
+<p>実際には、下端を地表につなぎます。そのときは \(T_0\gt0\)（地表がワイヤーを下向きに引く）でもよいので、\(F=T_N-T_0\lt0\) でもつり合います。つまり、この問題の \(R_2\) より少し長くしておけば、ワイヤーはいつもぴんと張った状態になります。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>2 次方程式の解のうち、負の方（\(-1-\sqrt{\ \cdots\ }\) の方）は捨てます。</p>
+<p>\(R_{\mathrm s}/R_0=7\) や \(7^2=49\)、\(7^3=343\) も選択肢に並んでいます。式を作らずに勘で選ぶと、引っかかります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>つまみ \(R_2/R_0\) を動かして、上端の張力が 0 になる長さを探せます。\(25.7\) より短いと重力の合計の方が大きく、長いと足りなくなります。つまみ \(R_{\mathrm s}/R_0\) を \(6.6\)（実際の値）にすると、つり合う長さは \(23.6\) に変わります。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+/* 別行立ての式が枠より広いときは、その式だけ少し縮める */
+addEventListener("load",()=>document.fonts.ready.then(()=>{const ro=new ResizeObserver(es=>es.forEach(({target:d})=>{const w=d.clientWidth;if(!w||d._w===w)return;d._w=w;d.style.fontSize="";const s=d.scrollWidth;if(s>w+1)d.style.fontSize=Math.max(0.7,w/s*0.985).toFixed(3)+"em"}));document.querySelectorAll("#kaisetsu .katex-display").forEach(d=>ro.observe(d))}));
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+/* HALO > 0: draw labels with a background outline (labels over field marks) */
+let HALO=0;function halo(c2,t,x,y){if(!HALO)return;c2.lineWidth=HALO;c2.lineJoin="round";c2.strokeStyle=CL.bg;c2.setLineDash([]);c2.strokeText(t,x,y)}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";halo(c2,t,x,y);c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);const yy=yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0);halo(c2,r.t,cx,yy);c2.fillText(r.t,cx,yy);cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0+(o.xlb||-14),CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?|\\nobreak ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared scene control (2002 kit): each page defines QS, SL, init(), adv(dt) ---- */
+const DEG=PI/180;let S=null;
+function setSl(k,v){const a=SL.find(x=>x[0]===k);st[k]=v;const el=$("#s_"+k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?` ${a[3]==="倍"?a[3]:`<span class="u">${mhtml(a[3])}</span>`}`:"")}}
+function restart(){S={t:0,T:0,hold:0,end:0,man:0};init()}
+function onParam(k){const m=S.man;restart();S.man=1;if(typeof onP==="function")onP(k,m)}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(!S.end){S.end=1;S.hold=h}}
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(S.end){S.hold-=dt;if(S.hold<=0){if(PMODE.c()&&!S.man&&!(typeof more==="function"&&more()))nextQ();else if(!(typeof again==="function"&&again())){const m=S.man;restart();S.man=m}}return}if(S.hold>0){S.hold-=dt;return}adv(dt)}
+const lg=(c,B,y,L)=>{const n=cv.narrow;let x=B.x+12;L.forEach(([col,t])=>{const w=mwid(c,t,{s:n?10:12});if(x+w+18>B.x+B.w){x=B.x+12;y+=n?15:18}line(c,[[x,y],[x+12,y]],col,3);txt(c,t,x+16,y,CL.ink,{s:n?10:12,m:1});x+=w+(n?24:32)})};
+const V0=r`\vphantom{\frac{L}{2}}`;
+/* 3 panels: main (left) + two graphs (right) */
+const DIM3=n=>n?[480,840]:[1000,580];
+function P3(c,a,b,d){panels(c,[[[0,0,560,580],[0,0,480,360],a],[[560,0,440,290],[0,360,480,240],b],[[560,290,440,290],[0,600,480,240],d]])}
+const EQ1=(t,tex,num)=>narrowEq({title:t,list:[{t:V0+tex,n:num}]});
+
+/* 大阪大2021 第1問 静止衛星と軌道エレベーター. 単位: 長さ R0=1, 時間 h, ω_s=2π/24. a〜c は R_s=6.6 R0（実際の値）, d は R_s=7 R0（問題の近似） */
+const QS=["a","b","c","d"],W0=2*PI/24,RS0=6.6,RC=11;
+const st={q:"a",ra:6.6,R1:9,rp:9,R2:25.7,Rs:7,view:0,spd:1};
+const SL=[["ra","","衛星の軌道半径 r/R₀","",3,10,.1,1,"a"],["R1","","衛星の軌道半径 R₁/R₀","",4.5,10,.1,1,"b"],["rp","","小物体を付ける位置 r′/R₀","",3,10.5,.1,1,"c"],["R2","","ワイヤーの上端の半径 R₂/R₀","",5,30,.1,1,"d"],["Rs","","静止衛星の軌道半径 R_‹s›/R₀","",6,8,.1,1,"d"],["spd","","再生速度","倍",.25,3,.05,2,"all"]];
+const NAMES={w:"衛星の角速度",g:"万有引力",T:"ワイヤーの張力",K:"運動エネルギー",U:"万有引力による位置エネルギー",G:"重力の合計",C:"円運動に必要な力の合計"};
+const cv=mkCv($("#cv"),DIM3);let lastQ="",ORB=null;
+const RN=(()=>{let s=20210225;return Array.from({length:240},()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648})})();
+const Rs=()=>st.q==="d"?st.Rs:RS0,GM=()=>W0*W0*Rs()**3;
+/* 小物体の軌道（慣性系）。切り離しは t=T0 */
+const T0=3;
+function mkOrb(){const rp=st.rp,gm=GM(),a0=PI/2+W0*T0,P=[],dt=.01,k=Math.pow(rp/RS0,3),apo=k>=2?99:k>1?rp*k/(2-k):rp,vr=k>=2?16.5:cl(Math.max(apo,RC)*1.12,16.5,34),Tp=k>=2?60:24*Math.pow((rp+rp*k/(2-k))/2/RS0,1.5),tMax=T0+Math.min(Tp,260);let x=rp*Math.cos(a0),y=rp*Math.sin(a0),vx=-rp*W0*Math.sin(a0),vy=rp*W0*Math.cos(a0),t=T0,hit=0,far=0;
+ const f=(x,y)=>{const r3=Math.pow(x*x+y*y,1.5);return[-gm*x/r3,-gm*y/r3]};let[ax,ay]=f(x,y);P.push([t,x,y]);
+ while(t<tMax){for(let i=0;i<5;i++){vx+=ax*dt/2;vy+=ay*dt/2;x+=vx*dt;y+=vy*dt;[ax,ay]=f(x,y);vx+=ax*dt/2;vy+=ay*dt/2;t+=dt}P.push([t,x,y]);const r=Math.hypot(x,y);if(r<1){hit=1;break}if(r>vr*1.3){far=1;break}}
+ return{P,hit,far,k,vr,tEnd:t}}
+function orbAt(t){const P=ORB.P;if(t<=T0){const a=PI/2+W0*t;return[st.rp*Math.cos(a),st.rp*Math.sin(a)]}const u=Math.min(P.length-1.001,(t-T0)/.05),i=Math.floor(u),f=u-i;return[P[i][1]+(P[i+1][1]-P[i][1])*f,P[i][2]+(P[i+1][2]-P[i][2])*f]}
+function init(){const q=st.q;if(q!==lastQ){lastQ=q;setSl("ra",6.6);setSl("R1",9);setSl("rp",9);setSl("R2",25.7);setSl("Rs",7)}S.t=0;S.u=0;if(q==="c")ORB=mkOrb()}
+function adv(dt){const q=st.q;if(q==="a"){S.t+=dt*3;if(S.t>=48){S.t=48;fin(2)}return}
+ if(q==="b"){S.t+=dt*3;if(S.t>=24){S.t=24;fin(2)}return}
+ if(q==="c"){const was=S.t<T0;S.t+=dt*(S.t<T0?1.6:Math.max(3,(ORB.tEnd-T0)/12));if(was&&S.t>=T0){S.t=T0;S.hold=PMODE.h(.9);return}if(S.t>=ORB.tEnd){S.t=ORB.tEnd;fin(2.6)}return}
+ S.t+=dt*1.2;if(S.u<1){S.u=Math.min(1,S.u+dt/5);if(S.u>=1)S.hold=PMODE.h(.8);return}if(S.t>=12)fin(2.4)}
+/* ---- 部品 ---- */
+let VW={cx:0,cy:0,s:1,a:0};
+function setV(B,rmax,phi){const n=cv.narrow,top=n?56:66;VW={cx:B.x+B.w/2,cy:B.y+top+(B.h-top-(n?6:10))/2,s:Math.min(B.w-(n?16:24),B.h-top-(n?6:10))/2/rmax,a:st.view?-phi:0,rm:rmax}}
+const WP=(x,y)=>{const c=Math.cos(VW.a),s=Math.sin(VW.a);return[VW.cx+VW.s*(x*c-y*s),VW.cy-VW.s*(x*s+y*c)]};
+const PO=(rr,th)=>WP(rr*Math.cos(th),rr*Math.sin(th));
+const ring=(c,rr,col,w,dash)=>arc(c,VW.cx,VW.cy,rr*VW.s,0,2*PI,col,w,false,dash);
+function stars(c){for(let i=0;i<46;i++){const rr=VW.rm*(.2+1.25*RN[i]),a=2*PI*RN[i+60],[x,y]=PO(rr,a);dot(c,x,y,.9+RN[i+120]*1.1,alpha(CL.mute,.45))}}
+function earth(c,phi){const[x,y]=WP(0,0),R=VW.s;dot(c,x,y,R,CL.bg);dot(c,x,y,R,alpha(CL.acc,.25),CL.acc,1.6);if(R>12)for(let i=0;i<6;i++){const[x1,y1]=PO(1,phi+i*PI/3);line(c,[[x,y],[x1,y1]],alpha(CL.acc,.45),1)}}
+function gpt(c,phi,rr){const[gx,gy]=PO(1,phi+PI/2);if(rr){const[hx,hy]=PO(rr,phi+PI/2);line(c,[[gx,gy],[hx,hy]],alpha(CL.frc,.8),1.3,[4,4])}dot(c,gx,gy,Math.max(2.6,Math.min(5,VW.s*.2)),CL.frc,CL.ink,1)}
+function rot(c,B){const n=cv.narrow,x=B.x+B.w-(n?34:46),y=B.y+B.h-(n?30:40),R=n?15:20;if(st.view){txt(c,"地球と一緒に回って見る",B.x+B.w-10,B.y+B.h-(n?12:16),CL.mute,{s:n?10:12,al:"right"});return}arc(c,x,y,R,-PI*.15,-PI*1.35,CL.mute,1.6,true);const a=-PI*1.35;arrow(c,x+R*Math.cos(a)+6*Math.sin(a),y+R*Math.sin(a)-6*Math.cos(a),x+R*Math.cos(a)-3*Math.sin(a),y+R*Math.sin(a)+3*Math.cos(a),CL.mute,1.6);txt(c,"自転",x,y,CL.mute,{s:n?10:12,al:"center"})}
+const toC=(x,y,len)=>{const[cx,cy]=[VW.cx,VW.cy],d=Math.hypot(cx-x,cy-y)||1;return[x+(cx-x)/d*len,y+(cy-y)/d*len]};
+/* ---- a ---- */
+const wA=()=>W0*Math.pow(RS0/st.ra,1.5);
+function mainA(c,B){const n=cv.narrow,phi=W0*S.t,rr=st.ra,th=PI/2+wA()*S.t,eq=Math.abs(rr-RS0)<.05;setV(B,10.6,phi);
+ ttl(c,B,eq?"r ＝ R_‹s›：地上の点の真上にとどまる（静止衛星）":rr<RS0?"r ＜ R_‹s›：自転より速く回り、真上から先へ進む":"r ＞ R_‹s›：自転より遅く回り、真上から遅れる");lg(c,B,B.y+(n?36:42),[[CL.grav,"万有引力"],[CL.mute,"半径 R_‹s› の軌道"],[CL.frc,"地上の点の真上"]]);
+ stars(c);ring(c,RS0,CL.mute,1.3,[5,5]);if(!eq)ring(c,rr,alpha(CL.fr,.55),1.4);gpt(c,phi,10.4);earth(c,phi);gpt(c,phi,0);
+ const[sx,sy]=PO(rr,th),gl=Math.min(n?46:66,(n?700:1000)/(rr*rr)),[ex,ey]=toC(sx,sy,gl);karrow(c,"g",sx,sy,ex,ey,CL.grav,n?2.6:3.2);glow(c,"w",CL.fr);dot(c,sx,sy,n?5:6.5,CL.fr,CL.ink,1.2);noglow(c);rot(c,B)}
+function gWr(c,B){const g=gbox(B,52,30,56,40),A=axes(c,g,[0,11],[0,3.7],{xl:"r/R₀",yl:"ω/ω_‹s›",xt:[2,4,6,8,10].map(v=>[v,""+v]),yt:[1,2,3].map(v=>[v,""+v])}),f=x=>Math.pow(RS0/x,1.5),rr=st.ra;ttl(c,B,"軌道半径と角速度");line(c,[[g.x,A.Y(1)],[g.x+g.w,A.Y(1)]],CL.frc,1.2,[5,4]);HALO=4;txt(c,"地球の自転",g.x+g.w-4,A.Y(1)-11,CL.frc,{s:12,al:"right"});HALO=0;clipG(c,g,()=>plot(c,A,f,2.6,11,CL.fr,W_("w",2.6)));line(c,[[A.X(rr),A.Y(0)],[A.X(rr),A.Y(f(rr))],[g.x,A.Y(f(rr))]],CL.mute,1.1,[4,4]);dot(c,A.X(rr),A.Y(f(rr)),6,CL.fr,CL.ink,1)}
+function gTr(c,B){const g=gbox(B,52,30,56,40),A=axes(c,g,[0,11],[0,52],{xl:"r/R₀",yl:"周期〔‹h›〕",xt:[2,4,6,8,10].map(v=>[v,""+v]),yt:[12,24,36,48].map(v=>[v,""+v])}),f=x=>24*Math.pow(x/RS0,1.5),rr=st.ra;ttl(c,B,"軌道半径と周期");line(c,[[g.x,A.Y(24)],[g.x+g.w,A.Y(24)]],CL.frc,1.2,[5,4]);HALO=4;txt(c,"1 日",g.x+10,A.Y(24)-11,CL.frc,{s:12});HALO=0;plot(c,A,f,1,11,CL.fr,2.6);line(c,[[A.X(rr),A.Y(0)],[A.X(rr),A.Y(f(rr))],[g.x,A.Y(f(rr))]],CL.mute,1.1,[4,4]);dot(c,A.X(rr),A.Y(f(rr)),6,CL.fr,CL.ink,1)}
+/* ---- b ---- */
+const gB=x=>RS0**3/(x*x),cB=x=>x,TB=()=>cB(st.R1)-gB(st.R1); /* 単位 m R0 ω_s² */
+const MG=RS0**3; /* 地表での重力 mg（同じ単位） */
+function mainB(c,B){const n=cv.narrow,phi=W0*S.t,R1=st.R1,th=PI/2+phi,T=TB(),ok=T>=-1e-9;setV(B,10.6,phi);
+ ttl(c,B,Math.abs(R1-RS0)<.05?"R₁ ＝ R_‹s›：張力は 0（万有引力だけで回れる）":ok?"R₁ ＞ R_‹s›：万有引力では足りない分を、張力が補う":"R₁ ＜ R_‹s›：外向きの力が要る。ワイヤーはたるんでしまう");lg(c,B,B.y+(n?36:42),[[CL.grav,"万有引力"],[CL.frc,"張力"],[CL.mute,"半径 R_‹s› の軌道"]]);
+ stars(c);ring(c,RS0,CL.mute,1.3,[5,5]);earth(c,phi);const[gx,gy]=PO(1,th),[sx,sy]=PO(R1,th);glow(c,"T",CL.frc);line(c,[[gx,gy],[sx,sy]],ok?CL.ink:CL.mute,W_("T",ok?2.2:1.6),ok?null:[3,4]);noglow(c);gpt(c,phi,0);
+ const k=n?3.4:5,o=n?5:7,px=-(sy-VW.cy),py=sx-VW.cx,pl=Math.hypot(px,py)||1,ux=px/pl*o,uy=py/pl*o;
+ const[e0,e1]=toC(sx,sy,gB(R1)*k),ex=e0+ux,ey=e1+uy;karrow(c,"g",sx+ux,sy+uy,ex,ey,CL.grav,n?2.6:3.2);
+ if(Math.abs(T)*k>3){const[t0,t1]=toC(sx,sy,T*k),tx=t0-ux,ty=t1-uy;if(ok)karrow(c,"T",sx-ux,sy-uy,tx,ty,CL.frc,n?2.6:3.2);else arrow(c,sx-ux,sy-uy,tx,ty,CL.frc,n?2:2.4,[4,3])}
+ dot(c,sx,sy,n?5:6.5,CL.fr,CL.ink,1.2);rot(c,B)}
+function gFr(c,B){const g=gbox(B,52,30,56,40),A=axes(c,g,[0,11],[0,13],{xl:"r/R₀",yl:"",xt:[2,4,6,8,10].map(v=>[v,""+v]),yt:[]}),R1=st.R1;ttl(c,B,"万有引力と、円運動に必要な力（大きさ）");lg(c,B,B.y+36,[[CL.grav,"万有引力"],[CL.fr,"必要な力 mrω_‹s›²"]]);
+ clipG(c,g,()=>{plot(c,A,gB,2,11,CL.grav,W_("g",2.6));plot(c,A,cB,0,11,CL.fr,2.6)});const y1=A.Y(Math.min(13,gB(R1))),y2=A.Y(cB(R1));glow(c,"T",CL.frc);line(c,[[A.X(R1),y1],[A.X(R1),y2]],CL.frc,W_("T",3.4));noglow(c);dot(c,A.X(R1),y1,4.5,CL.grav,CL.ink,1);dot(c,A.X(R1),y2,4.5,CL.fr,CL.ink,1);line(c,[[A.X(RS0),A.Y(0)],[A.X(RS0),A.Y(RS0)]],CL.mute,1.1,[4,4]);txt(c,"R_‹s›",A.X(RS0),A.Y(0)+15,CL.mute,{m:1,s:12,al:"center"});HALO=4;if(Math.abs(y1-y2)>16)txt(c,TB()>0?"張力":"不足",A.X(R1)+8,(y1+y2)/2,CL.frc,{s:12,b:1});HALO=0}
+function gTR(c,B){const g=gbox(B,56,30,56,40),f=x=>(cB(x)-gB(x))/MG*100,A=axes(c,g,[0,11],[-3.9,3.4],{xl:"R₁/R₀",yl:"T〔10⁻² mg〕",y0:0,xt:[2,4,8,10].map(v=>[v,""+v]),yt:[-2,2].map(v=>[v,""+v])}),R1=st.R1;ttl(c,B,"軌道半径と張力（mg は地表での重力）");clipG(c,g,()=>{plot(c,A,f,4.3,RS0,CL.mute,2,160,[4,4]);plot(c,A,f,RS0,11,CL.frc,W_("T",2.6))});dot(c,A.X(RS0),A.Y(0),4,CL.bg,CL.mute,1.5);HALO=4;txt(c,"R_‹s›",A.X(RS0),A.Y(0)+15,CL.mute,{m:1,s:12,al:"center"});HALO=0;const v=cl(f(R1),-3.9,3.4);dot(c,A.X(R1),A.Y(v),6,TB()>=0?CL.frc:CL.mute,CL.ink,1)}
+/* ---- c ---- */
+function mainC(c,B){const n=cv.narrow,phi=W0*S.t,t=S.t,th=PI/2+phi,O=ORB,k=O.k,cut=t>=T0;setV(B,O.vr,phi);
+ ttl(c,B,!cut?"小物体は、ワイヤーと一緒に角速度 ω_‹s› で回っている":k>=2?"切り離すと、無限遠へ遠ざかっていく":k>1.02?(O.far?"切り離すと、大きな楕円軌道に入る（画面の外まで行って戻ってくる）":"切り離すと、楕円軌道を回って戻ってくる"):k>=.98?"切り離しても、そのまま円軌道を回る":O.hit?"切り離すと、地球に落ちてしまう":"切り離すと、内側の楕円軌道に入る");lg(c,B,B.y+(n?36:42),[[CL.fr,"小物体の道すじ"],[CL.mute,"半径 R_‹s› の軌道"]]);
+ stars(c);ring(c,RS0,CL.mute,1.2,[5,5]);earth(c,phi);const[gx,gy]=PO(1,th),[sx,sy]=PO(RC,th);line(c,[[gx,gy],[sx,sy]],CL.ink,1.8);gpt(c,phi,0);dot(c,sx,sy,n?4:5,CL.mute,CL.ink,1.2);
+ if(cut){const P=O.P,m=Math.min(P.length-1,Math.floor((t-T0)/.05)),pts=[];for(let i=0;i<=m;i++){const a=st.view?-W0*(P[i][0]-t):0,ca=Math.cos(a),sa=Math.sin(a);pts.push(WP(P[i][1]*ca-P[i][2]*sa,P[i][1]*sa+P[i][2]*ca))}const[x,y]=orbAt(t);pts.push(WP(x,y));c.save();c.beginPath();c.rect(B.x,B.y+(n?48:56),B.w,B.h-(n?48:56));c.clip();line(c,pts,CL.fr,2.2);c.restore()}
+ const[x,y]=orbAt(t),[px,py]=WP(x,y);glow(c,"K",CL.fr);dot(c,px,py,n?4.5:6,CL.fr,CL.ink,1.2);noglow(c);
+ if(!cut){const[lx,ly]=PO(st.rp,th+.0);HALO=4;txt(c,"小物体",lx-(n?9:12),ly+(n?9:12),CL.fr,{s:n?11:13,b:1,al:"right"});txt(c,"人工衛星",sx+(n?8:10),sy-(n?8:10),CL.mute,{s:n?11:13});HALO=0}rot(c,B)}
+function gEr(c,B){const g=gbox(B,52,30,60,40),A=axes(c,g,[2,11],[-2.5,1.8],{xl:"r′/R₀",yl:"",y0:0,x0:2,xt:[4,6,10].map(v=>[v,""+v]),yt:[]}),K=x=>.5*(x/RS0)**2,U=x=>-RS0/x,rp=st.rp,rc=RS0*Math.cbrt(2);ttl(c,B,"切り離す位置と、小物体のエネルギー");lg(c,B,B.y+36,[[CL.fr,"運動"],[CL.grav,"位置"],[CL.ink,"和 E"]]);
+ clipG(c,g,()=>{plot(c,A,K,2,11,CL.fr,W_("K",2));plot(c,A,U,2,11,CL.grav,W_("U",2));plot(c,A,x=>K(x)+U(x),2,11,CL.ink,2.8)});line(c,[[A.X(rc),A.Y(0)-7],[A.X(rc),A.Y(0)+7]],CL.frc,1.6);HALO=4;txt(c,"E ＝ 0",A.X(rc)-6,A.Y(0)-15,CL.frc,{m:1,s:12,b:1,al:"right"});HALO=0;const e=K(rp)+U(rp);line(c,[[A.X(rp),A.Y(-2.5)],[A.X(rp),A.Y(1.8)]],CL.mute,1,[4,4]);dot(c,A.X(rp),A.Y(e),6,e>=0?CL.frc:CL.ink,CL.ink,1)}
+function gRt(c,B){const g=gbox(B,52,30,56,40),tm=Math.max(24,Math.ceil(ORB.tEnd/12)*12),ym=Math.ceil(ORB.vr*1.25/5)*5,ts=tm<=36?12:tm<=96?24:48,A=axes(c,g,[0,tm],[0,ym],{xl:"時間〔‹h›〕",yl:"r/R₀",xt:[1,2,3,4,5].map(i=>i*ts).filter(v=>v<tm*.86).map(v=>[v,""+v]),yt:[[1,"1"],[10,"10"],[20,"20"],[30,"30"],[40,"40"]].filter(v=>v[0]<ym)}),t=S.t,P=ORB.P;ttl(c,B,"地球の中心から小物体までの距離");line(c,[[g.x,A.Y(1)],[g.x+g.w-74,A.Y(1)]],CL.acc,1.2,[4,4]);HALO=4;txt(c,"地表",g.x+g.w*.55,A.Y(1)-10,CL.acc,{s:12,al:"center"});HALO=0;line(c,[[A.X(T0),A.Y(0)],[A.X(T0),A.Y(ym)]],CL.mute,1,[4,4]);txt(c,"切り離す",A.X(T0)+5,g.y+8,CL.mute,{s:11});
+ const pts=[[A.X(0),A.Y(st.rp)],[A.X(Math.min(t,T0)),A.Y(st.rp)]];if(t>T0){const m=Math.min(P.length-1,Math.floor((t-T0)/.05));for(let i=0;i<=m;i++)pts.push([A.X(P[i][0]),A.Y(Math.hypot(P[i][1],P[i][2]))])}clipG(c,g,()=>line(c,pts,CL.fr,2.6));const[x,y]=orbAt(t),rr=Math.hypot(x,y);if(rr<=ym)dot(c,A.X(Math.min(t,tm)),A.Y(rr),5.5,CL.fr,CL.ink,1)}
+/* ---- d ---- 単位 λ R0² ω_s² */
+const gD=x=>st.Rs**3/(x*x),TD=x=>st.Rs**3*(1-1/x)-(x*x-1)/2,xD=()=>(-1+Math.sqrt(1+8*st.Rs**3))/2;
+function mainD(c,B){const n=cv.narrow,phi=W0*S.t,th=PI/2+phi,R2=st.R2,u=S.u,F=TD(R2),bal=Math.abs(R2-xD())<.06;setV({x:B.x,y:B.y,w:B.w,h:B.h-(n?46:64)},31,phi);
+ ttl(c,B,u<1?"下から順に、質点にはたらく力を足していく":bal?"つり合う長さ：上端の張力がちょうど 0 になる":F>0?"短すぎる：重力の合計の方が大きく、落ちてしまう":"長すぎる：重力の合計では足りず、外へ飛び出す");lg(c,B,B.y+(n?36:42),[[CL.grav,"重力の方が大きい部分"],[CL.fic,"重力では足りない部分"]]);
+ stars(c);ring(c,st.Rs,CL.mute,1.2,[5,5]);earth(c,phi);const top=1+(R2-1)*u,rs=Math.min(st.Rs,R2),[a0,a1]=[PO(1,th),PO(R2,th)];line(c,[a0,a1],alpha(CL.ink,.35),n?2:2.6);
+ glow(c,"G",CL.grav);line(c,[PO(1,th),PO(Math.min(top,rs),th)],CL.grav,W_("G",n?3.4:4.4));noglow(c);if(top>rs){glow(c,"C",CL.fic);line(c,[PO(rs,th),PO(top,th)],CL.fic,W_("C",n?3.4:4.4));noglow(c)}
+ dot(c,a1[0],a1[1],n?2.6:3.2,CL.ink);gpt(c,phi,0);
+ /* 合計の棒 */
+ const G=st.Rs**3*(1-1/top),C=(top*top-1)/2,mx=Math.max(st.Rs**3*(1-1/30),450),bx=B.x+(n?86:112),bw=B.w-(n?196:262),by=B.y+B.h-(n?44:60),bh=n?11:14;
+ [["重力の合計",G,CL.grav,"G"],["必要な力の合計",C,CL.fic,"C"]].forEach(([l,v,col,k],i)=>{const y=by+i*(bh+(n?7:9));HALO=4;txt(c,l,bx-6,y+bh/2,col,{s:n?10:12,b:1,al:"right"});HALO=0;rect(c,bx,y,bw,bh,alpha(CL.bg,.85),CL.line,1);glow(c,k,col);c.fillStyle=alpha(col,.7);c.fillRect(bx,y,bw*Math.min(1,v/mx),bh);noglow(c);HALO=4;txt(c,nf(v,0),bx+bw+5,y+bh/2,col,{m:1,s:n?10:12,b:1});HALO=0});rot(c,B)}
+function gfD(c,B){const g=gbox(B,52,30,56,40),A=axes(c,g,[0,34],[0,46],{xl:"r/R₀",yl:"",xt:[10,20].map(v=>[v,""+v]),yt:[]}),R2=st.R2,top=1+(R2-1)*S.u,rs=st.Rs;ttl(c,B,"単位長さあたりの重力と、必要な力");lg(c,B,B.y+36,[[CL.grav,"重力"],[CL.fic,"必要な力 λrω_‹s›²"]]);
+ clipG(c,g,()=>{const ar=(a,b,col)=>{if(b<=a)return;c.beginPath();const N=60;for(let i=0;i<=N;i++){const x=a+(b-a)*i/N;c.lineTo(A.X(x),A.Y(Math.min(60,gD(x))))}for(let i=N;i>=0;i--){const x=a+(b-a)*i/N;c.lineTo(A.X(x),A.Y(x))}c.closePath();c.fillStyle=alpha(col,.3);c.fill()};ar(1,Math.min(top,rs),CL.grav);ar(rs,top,CL.fic);plot(c,A,gD,1,34,CL.grav,W_("G",2.4));plot(c,A,x=>x,1,34,CL.fic,W_("C",2.4))});
+ line(c,[[A.X(1),A.Y(0)],[A.X(1),A.Y(46)]],CL.acc,1,[3,3]);line(c,[[A.X(R2),A.Y(0)],[A.X(R2),A.Y(R2)]],CL.ink,1.2,[4,4]);HALO=4;txt(c,"R₂",A.X(R2),A.Y(0)+15,CL.ink,{m:1,s:12,al:"center"});txt(c,"R_‹s›",A.X(rs),A.Y(0)+15,CL.mute,{m:1,s:12,al:"center"});txt(c,"地表",A.X(1)+4,g.y+26,CL.acc,{s:11});HALO=0}
+function gTD(c,B){const g=gbox(B,52,30,56,40),A=axes(c,g,[0,34],[-300,440],{xl:"r/R₀",yl:"",y0:0,xt:[10,20].map(v=>[v,""+v]),yt:[]}),R2=st.R2,top=1+(R2-1)*S.u;ttl(c,B,"ワイヤーの各点の張力（下端で 0）");clipG(c,g,()=>{plot(c,A,TD,1,34,alpha(CL.frc,.3),2);plot(c,A,TD,1,top,CL.frc,3)});const v=TD(top);dot(c,A.X(top),A.Y(v),6,CL.frc,CL.ink,1);line(c,[[A.X(R2),A.Y(-300)],[A.X(R2),A.Y(440)]],CL.ink,1.1,[4,4]);HALO=4;txt(c,"上端 R₂",A.X(R2)+(R2>24?-6:6),g.y+10,CL.ink,{m:1,s:12,al:R2>24?"right":"left"});if(S.u>=1)txt(c,Math.abs(R2-xD())<.06?"上端の張力は 0：このまま回れる":v>0?"上端の張力が正：上から引く物が要る":"上端の張力が負：ひもは押せない",B.x+(cv.narrow?10:12),B.y+(cv.narrow?35:38),CL.frc,{s:12,b:1});HALO=0}
+function drawAll(){const c=begin(cv);if(!S)restart();const q=st.q;if(q==="a")P3(c,mainA,gWr,gTr);else if(q==="b")P3(c,mainB,gFr,gTR);else if(q==="c")P3(c,mainC,gEr,gRt);else P3(c,mainD,gfD,gTD)}
+function eqs(){const q=st.q;if(q==="a"){const w=wA()/W0;return EQ1("衛星の円運動の運動方程式",r`mr`+TK("w","fr",r`\omega^2`)+"="+TK("g","grav",r`G\frac{Mm}{r^2}`)+r`\quad\Rightarrow\quad `+TK("w","fr",r`\omega`)+r`=\sqrt{\frac{GM}{r^3}}`,`いま：ω ＝ ${NS(nf(w,2),"fr")} ω_‹s›，周期 ${nf(24/w,1)} 時間，真上からのずれ ${nf((((w-1)*W0*S.t/DEG+180)%360+360)%360-180,0)}°`)}
+ if(q==="b"){const T=TB();return EQ1("衛星の円運動の運動方程式（中心向きが正）",r`mR_1\omega_{\mathrm s}^2=`+TK("g","grav",r`G\frac{Mm}{R_1^2}`)+"+"+TK("T","frc","T"),`いま：必要な力 ${nf(cB(st.R1)/MG*100,2)} ＝ 万有引力 ${NS(nf(gB(st.R1)/MG*100,2),"grav")} ＋ 張力 ${NS(nf(T/MG*100,2),"frc")}（単位 10⁻² mg）`+(T<-1e-9?"　負の張力は出せません":""))}
+ if(q==="c"){const k=ORB.k;return EQ1("切り離した後の力学的エネルギー（一定）","E="+TK("K","fr",r`\frac12m'(r'\omega_{\mathrm s})^2`)+TK("U","grav",r`-G\frac{Mm'}{r'}`),`いま：(r′/R_‹s›)³ ＝ ${NS(nf(k,2),"fr")}　${k>=2?"2 以上なので E ≧ 0：離脱する":"2 より小さいので E ＜ 0：離脱できない"}`)}
+ const top=1+(st.R2-1)*S.u,G=st.Rs**3*(1-1/top),C=(top*top-1)/2;return EQ1("すべての質点にはたらく力の和","F="+TK("G","grav",r`\lambda GM\Bigl(\frac{1}{R_0}-\frac{1}{R_2}\Bigr)`)+r`\nobreak -`+TK("C","fic",r`\frac12\lambda\omega_{\mathrm s}^2\bigl(R_2^{\,2}-R_0^{\,2}\bigr)`),`いま：${NS(nf(G,0),"grav")} − ${NS(nf(C,0),"fic")} ＝ ${nf(G-C,0)}（単位 λR₀²ω_‹s›²）${S.u<1?"　足している途中":""}`)}
+function note(){const q=st.q;return q==="d"?"つり合う長さは R₂/R₀ ＝ "+nf(xD(),1)+" です。地球とワイヤーは同じ縮尺で描いています。":q==="c"?"人工衛星の軌道半径は R₁ ＝ 11 R₀ にしてあります。":q==="b"||q==="a"?"R_‹s› ＝ 6.6 R₀（実際の値）で描いています。":""}
+function readout(){const q=st.q;if(q==="a"){const w=wA()/W0;return[["経過時間",nf(S.t,1),"h"],["衛星の角速度",NS(nf(w,2),"fr"),"ω_‹s›"],["衛星の周期",nf(24/w,1),"h"]]}
+ if(q==="b")return[["経過時間",nf(S.t,1),"h"],["万有引力",NS(nf(gB(st.R1)/MG*100,2),"grav"),"10⁻² mg"],["張力",NS(nf(TB()/MG*100,2),"frc"),"10⁻² mg"]];
+ if(q==="c"){const[x,y]=orbAt(S.t);return[["経過時間",nf(S.t,1),"h"],["(r′/R_‹s›)³",NS(nf(ORB.k,2),"fr"),""],["中心からの距離",nf(Math.hypot(x,y),1),"R₀"]]}
+ return[["つり合う R₂/R₀",nf(xD(),1),""],["重力の合計",NS(nf(st.Rs**3*(1-1/st.R2),0),"grav"),""],["必要な力の合計",NS(nf((st.R2**2-1)/2,0),"fic"),""]]}
+$("#view").onclick=()=>{st.view=1-st.view;$("#view").textContent="視点："+["宇宙","地上"][st.view]};
+PMODE.onChange(()=>syncUI());initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>
