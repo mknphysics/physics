@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>気体分子の衝突と力のゆらぎ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.katex .tk{display:inline-block;line-height:1.2;padding-bottom:1px}.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E7%86%B1%E5%8A%9B%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>気体分子の衝突と力のゆらぎ（京都大学 2001年 第3問）</h1>
+<p class="lead">気体の中の円板に当たる分子の数のゆらぎを調べ、力のゆらぎと抵抗力の比が温度で決まることを導きます。</p>
+
+<style>#eqlive{min-height:194px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:352px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="左右から分子が当たる円板。横に力積の度数分布や時間変化のグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">ア〜ウ</button>
+<button class="qb" data-q="b">エ</button>
+<button class="qb" data-q="c">オ〜ク</button>
+<button class="qb" data-q="d">ケ・コ</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>気体の中に置いた円板が、分子の衝突から受ける力積を調べる問題です。衝突するかどうかは偶然なので、確率と期待値を使って考えます。</p>
+<p>円板が止まっているとき、力積の平均は 0 ですが、2 乗の平均は 0 になりません（<b>力のゆらぎ</b>）。円板が動いているときは、動きを妨げる<b>抵抗力</b>が平均として現れます。最後に、この 2 つの比が温度だけで決まることを導きます。</p></div>
+<p class="qlead">次の文を読んで，<span class="bl">(　)</span>に適した式または数値を，それぞれ記せ。</p>
+<p class="qlead">質量 \(m\,[\mathrm{kg}]\) の単原子分子からなる，温度が \(T\,[\mathrm K]\)，単位体積あたりの分子数（分子数密度）が \(n\,[\text{個}/\mathrm{m^3}]\) の稀薄な気体の中に，面積 \(S\,[\mathrm{m^2}]\) の小さな円板が静止して置かれている。短い時間 \(t\,[\mathrm s]\) の間に，分子の衝突によって円板が受ける力積の大きさを考えよう。ここでは気体は十分稀薄であり，円板の付近では分子どうしの衝突は無視できるものとする。以下では，図1のように，円板の中心を原点 \(\mathrm O\) とし，円板に垂直な方向を \(x\) 軸にとる（矢印の向きを正とする）。また，議論を簡単にするため，気体分子のうち半数は正の向きに一定の速さ \(v\,[\mathrm{m/s}]\) で運動しており，残りの半数は \(x\) 軸の負の向きに同じく一定の速さ \(v\,[\mathrm{m/s}]\) で運動していると仮定し，他の方向の運動は考えないことにしよう。</p>
+<p class="qlead">はじめに，分子数密度が \(n\,[\text{個}/\mathrm{m^3}]\) の気体の中に，体積 \(V\,[\mathrm{m^3}]\) の小さな領域を考えよう。ここで \(nV\) は1に比べて十分小さいとする。そうすると，この領域に2個以上の分子を見出すことはないので，この領域内に気体分子を見出す確率は \(nV\) で与えられる。</p>
+
+<details id="d-a"><summary><span class="qn">ア</span><span class="qt">これをふまえて，短い時間 \(t\,[\mathrm s]\) の間に \(x\) 軸の正の側から分子が円板に衝突する確率 \(p_+\) を求めよう。\(x\) 軸の負の向きに運動している分子は，円板を底面とし，高さが \(vt\,[\mathrm m]\) の円柱の中にいれば，時間 \(t\,[\mathrm s]\) の間に円板に衝突することになるが，\(x\) 軸の負の向きに運動している分子の分子数密度は \(\dfrac12n\,[\text{個}/\mathrm{m^3}]\) であるから，求める確率は，\(p_+=\)<span class="bl">(ア)</span>で与えられる。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac12nSvt\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>問題文の「この領域内に気体分子を見出す確率」が、そのまま使えます。衝突できる分子がいる領域の体積と、そこでの分子数密度を考えましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="円板の正の側に描いた高さvtの円柱と、その中を左向きに進む分子" style="width:342px;height:164px"><svg width="342" height="164" viewBox="0 0 342 164"><line x1="14" y1="74" x2="317" y2="74" style="stroke:var(--mute);stroke-width:1.3"/><path d="M322,74 L315,77.5 L315,70.5 Z" style="fill:var(--mute)"/><rect x="130" y="30" width="110" height="88" rx="0" style="fill:var(--acc);opacity:0.12"/><polyline points="130,30 240,30" style="fill:none;stroke:var(--acc);stroke-width:1.4;stroke-dasharray:5 4"/><polyline points="130,118 240,118" style="fill:none;stroke:var(--acc);stroke-width:1.4;stroke-dasharray:5 4"/><ellipse cx="240" cy="74" rx="11" ry="44" style="fill:none;stroke:var(--acc);stroke-width:1.4;stroke-dasharray:5 4"/><ellipse cx="130" cy="74" rx="11" ry="44" style="fill:var(--mute);stroke:var(--ink);stroke-width:2;fill-opacity:0.5"/><circle cx="200" cy="50" r="4.5" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><line x1="195" y1="50" x2="180" y2="50" style="stroke:var(--acc);stroke-width:2"/><path d="M175,50 L182,46.5 L182,53.5 Z" style="fill:var(--acc)"/><circle cx="222" cy="98" r="4.5" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><line x1="217" y1="98" x2="202" y2="98" style="stroke:var(--acc);stroke-width:2"/><path d="M197,98 L204,94.5 L204,101.5 Z" style="fill:var(--acc)"/><circle cx="172" cy="92" r="4.5" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><line x1="177" y1="92" x2="192" y2="92" style="stroke:var(--mute);stroke-width:2"/><path d="M197,92 L190,95.5 L190,88.5 Z" style="fill:var(--mute)"/><circle cx="294" cy="98" r="4.5" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><line x1="289" y1="98" x2="274" y2="98" style="stroke:var(--mute);stroke-width:2"/><path d="M269,98 L276,94.5 L276,101.5 Z" style="fill:var(--mute)"/><line x1="185" y1="134" x2="135" y2="134" style="stroke:var(--acc);stroke-width:1.4"/><path d="M130,134 L137,130.5 L137,137.5 Z" style="fill:var(--acc)"/><line x1="185" y1="134" x2="235" y2="134" style="stroke:var(--acc);stroke-width:1.4"/><path d="M240,134 L233,137.5 L233,130.5 Z" style="fill:var(--acc)"/></svg><span class="lab" style="left:326px;top:74px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(x\)</span><span class="lab" style="left:108px;top:40px;transform:translate(-50%,-50%);font-size:14px;color:var(--ink)">\(S\)</span><span class="lab" style="left:185px;top:150px;transform:translate(-50%,-50%);font-size:14px;color:var(--acc)">\(vt\)</span><span class="lab" style="left:110px;top:86px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(\mathrm O\)</span><span class="lab" style="left:296px;top:116px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute)">遠くて届かない</span><span class="lab" style="left:186px;top:16px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">この中の、左向きの分子が衝突する</span></div><figcaption>時間 \(t\) の間に正の側から衝突するのは、高さ \(vt\) の円柱の中の左向きの分子</figcaption></figure>
+<p>衝突できるのは、底面積 \(S\)、高さ \(vt\) の円柱の中にいて、負の向きに運動している分子である。円柱の体積は \(Svt\) なので、</p>
+$$p_+=\frac12n\times Svt=\cacc{\frac12nSvt}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>速さ \(v\) の分子は、時間 \(t\) の間に \(vt\) だけ進みます。円板までの距離が \(vt\) より近い分子は衝突し、遠い分子は間に合いません。この境目が、円柱の端になります。</p>
+<p>「密度 × 体積」は、ふつうは分子の数を表します。領域がとても小さくて、数が 1 よりずっと小さくなるとき、その値は「1 個いる確率」という意味になります。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>密度は \(n\) ではなく \(\dfrac12n\) です。円柱の中にいても、円板から離れる向きに運動している半数の分子は衝突しません。</p></div>
+<div class="box"><b>補足</b>
+<b>2 個以上の衝突を無視できる理由</b>
+<p>たとえば \(p_+=0.01\) のとき、2 個が衝突する確率は \(0.01^2=0.0001\) くらいで、1 個の場合の 100 分の 1 しかありません。時間 \(t\) を短くすると、この割合はさらに小さくなります。</p>
+<br><b>気体分子運動論とのつながり</b>
+<p>「時間 \(t\) の間に壁に届くのは、高さ \(vt\) の柱の中の分子」という数え方は、気体の圧力を求めるときと同じです。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>青い円柱の中にいる青い分子だけが、円板に届きます。くり返す回数が増えると、右上の棒が破線の確率に近づきます。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<p class="qlead">ただし，右辺は1に比べて十分小さく，時間 \(t\,[\mathrm s]\) の間に2個以上の分子が円板に衝突することはないとする。あきらかに，時間 \(t\,[\mathrm s]\) の間に \(x\) 軸の負の側から分子が円板に衝突する確率 \(p_-\) も同じ式で与えられる。</p>
+
+<details id="d-a2"><summary><span class="qn">イ</span><span class="qt">つぎに，時間 \(t\,[\mathrm s]\) の間に円板が受ける力積の \(x\) 成分 \(I_x\,[\mathrm{N\cdot s}]\) および，その2乗 \({I_x}^2\,[\mathrm{N^2\cdot s^2}]\) の期待値を考えよう。円板は十分に重く，分子は円板によって弾性的に跳ね返されるとすると，1つの分子が衝突することにより円板に与えられる力積の \(x\) 成分は，分子が \(x\) 軸の正の側から衝突する場合は負，分子が \(x\) 軸の負の側から衝突する場合は正であり，その大きさは<span class="bl">(イ)</span>\([\mathrm{N\cdot s}]\) である。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(2mv\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>「十分に重く」「弾性的に」という言葉から、衝突した後の分子の速度が分かります。円板が受ける力積は、分子が受ける力積と、どんな関係にあるでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="正の側と負の側から分子が衝突したときに、円板が受ける力積の向き" style="width:336px;height:130px"><svg width="336" height="130" viewBox="0 0 336 130"><ellipse cx="84" cy="62" rx="9" ry="38" style="fill:var(--mute);stroke:var(--ink);stroke-width:2;fill-opacity:0.5"/><circle cx="128" cy="42" r="5" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><line x1="122" y1="42" x2="105" y2="42" style="stroke:var(--acc);stroke-width:2.4"/><path d="M98,42 L107,37.5 L107,46.5 Z" style="fill:var(--acc)"/><circle cx="102" cy="82" r="5" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><line x1="108" y1="82" x2="125" y2="82" style="stroke:var(--acc);stroke-width:2.4"/><path d="M132,82 L123,86.5 L123,77.5 Z" style="fill:var(--acc)"/><line x1="84" y1="62" x2="49" y2="62" style="stroke:var(--grav);stroke-width:3.6"/><path d="M42,62 L51,57.5 L51,66.5 Z" style="fill:var(--grav)"/><ellipse cx="252" cy="62" rx="9" ry="38" style="fill:var(--mute);stroke:var(--ink);stroke-width:2;fill-opacity:0.5"/><circle cx="208" cy="42" r="5" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><line x1="214" y1="42" x2="231" y2="42" style="stroke:var(--frc);stroke-width:2.4"/><path d="M238,42 L229,46.5 L229,37.5 Z" style="fill:var(--frc)"/><circle cx="234" cy="82" r="5" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><line x1="228" y1="82" x2="211" y2="82" style="stroke:var(--frc);stroke-width:2.4"/><path d="M204,82 L213,77.5 L213,86.5 Z" style="fill:var(--frc)"/><line x1="252" y1="62" x2="287" y2="62" style="stroke:var(--grav);stroke-width:3.6"/><path d="M294,62 L285,66.5 L285,57.5 Z" style="fill:var(--grav)"/><polyline points="168,8 168,124" style="fill:none;stroke:var(--line);stroke-width:1"/></svg><span class="lab" style="left:84px;top:12px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">正の側から衝突</span><span class="lab" style="left:140px;top:42px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(v\)</span><span class="lab" style="left:142px;top:82px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(v\)</span><span class="lab" style="left:50px;top:80px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(2mv\)</span><span class="lab" style="left:84px;top:116px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(I_x=-2mv\)</span><span class="lab" style="left:252px;top:12px;transform:translate(-50%,-50%);font-size:12px;color:var(--frc)">負の側から衝突</span><span class="lab" style="left:196px;top:42px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(v\)</span><span class="lab" style="left:194px;top:82px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(v\)</span><span class="lab" style="left:286px;top:80px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(2mv\)</span><span class="lab" style="left:252px;top:116px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(I_x=+2mv\)</span></div><figcaption>緑の矢印が、円板が受ける力積。分子は、同じ速さではね返る</figcaption></figure>
+<p>負の側から衝突する分子を考える。円板は重くて動かず、衝突は弾性的なので、分子の速度は \(v\) から \(-v\) に変わる。</p>
+<p class="law">運動量と力積の関係</p>
+<p>分子が受ける力積は</p>
+$$m(-v)-mv=-2mv$$
+<p class="law">作用反作用の法則</p>
+<p>円板が受ける力積は、これと大きさが等しく反対向きなので \(+2mv\) である。大きさは</p>
+$$\cgrav{2mv}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>衝突の間の力は、とても短い時間に大きく変化するので、直接は求められません。しかし、分子の運動量の変化なら分かります。そこで、運動量と力積の関係を使います。</p>
+<p>分子が円板を押す力と、円板が分子を押す力は、いつも同じ大きさで反対向きです。はたらく時間も同じなので、力積も同じ大きさで反対向きになります。</p></div>
+<div class="box"><b>別解</b>
+<b>反発係数の式から</b>
+<p>弾性衝突では反発係数が \(1\) である。分子の衝突後の速度を \(v^{\prime}\) とすると、円板は動かないので</p>
+$$v^{\prime}-0=-(v-0)\qquad\therefore\ v^{\prime}=-v$$
+<p>となり、運動量の変化から同じ結果が得られる。この式の立て方は、円板が動く場合（キ）でもそのまま使える。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>衝突した瞬間に出る緑の矢印が、円板が受ける力積です。正の側から来た分子は、円板を負の向きに押しています。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<p class="qlead">時間 \(t\,[\mathrm s]\) の間に円板に分子が衝突する確率はそれぞれ \(p_+\)，\(p_-\) であり，しかもそれらは1に比べて十分小さいとしているから，\(I_x\) および \({I_x}^2\) の期待値は，それぞれ，$$\begin{aligned}\overline{I_x}=&\,p_+\times(-2mv)+p_-\times2mv\\&+(1-p_+-p_-)\times0\end{aligned}$$$$\begin{aligned}\overline{{I_x}^2}=&\,p_+\times(-2mv)^2+p_-\times(2mv)^2\\&+(1-p_+-p_-)\times0\end{aligned}$$で与えられることがわかる。</p>
+
+<details id="d-a3"><summary><span class="qn">ウ</span><span class="qt">上で求めた \(p_+\)，\(p_-\) の式を代入すると，結局，\(\overline{I_x}=\)<span class="bl">(ウ)</span>\([\mathrm{N\cdot s}]\)，</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(0\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>期待値の式は、問題文に与えられています。\(p_+\) と \(p_-\) の大きさを比べてみましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>(ア) より \(p_+=p_-=\dfrac12nSvt\) なので、</p>
+$$\overline{I_x}=\frac12nSvt\times(-2mv)+\frac12nSvt\times2mv$$
+$$=\cgrav{0}$$
+<figure class="fig"><div class="fg" role="img" aria-label="力積の値ごとの確率と、力積の2乗の値ごとの確率の棒グラフ" style="width:344px;height:132px"><svg width="344" height="132" viewBox="0 0 344 132"><polyline points="12,104 160,104" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><rect x="25" y="88.2" width="26" height="15.8" rx="0" style="fill:var(--acc);opacity:0.5"/><rect x="71" y="38" width="26" height="66" rx="0" style="fill:var(--mute);opacity:0.5"/><rect x="117" y="88.2" width="26" height="15.8" rx="0" style="fill:var(--frc);opacity:0.5"/><polyline points="184,104 332,104" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><rect x="207" y="38" width="26" height="66" rx="0" style="fill:var(--mute);opacity:0.5"/><rect x="275" y="72.3" width="26" height="31.7" rx="0" style="fill:var(--fic);opacity:0.5"/></svg><span class="lab" style="left:84px;top:12px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(I_x\) の起こり方</span><span class="lab" style="left:38px;top:119px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">\(-2mv\)</span><span class="lab" style="left:38px;top:76.2px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">\(p_+\)</span><span class="lab" style="left:84px;top:119px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(0\)</span><span class="lab" style="left:130px;top:119px;transform:translate(-50%,-50%);font-size:12px;color:var(--frc)">\(2mv\)</span><span class="lab" style="left:130px;top:76.2px;transform:translate(-50%,-50%);font-size:12px;color:var(--frc)">\(p_-\)</span><span class="lab" style="left:256px;top:12px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\({I_x}^2\) の起こり方</span><span class="lab" style="left:220px;top:119px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(0\)</span><span class="lab" style="left:288px;top:119px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">\((2mv)^2\)</span><span class="lab" style="left:288px;top:60.3px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">\(p_++p_-\)</span></div><figcaption>棒の高さが確率。左は 0 をはさんで対称、右は正の側にだけある</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>期待値は「値 × 確率」をすべて足したものです。同じ実験を何回もくり返したときの、1 回あたりの平均と考えることができます。</p>
+<p>左右の条件が全く同じなので、正の力積と負の力積は同じ割合で起こり、平均すると打ち消し合います。計算しなくても、対称性だけから 0 と分かります。</p></div>
+<div class="box"><b>補足</b>
+<b>平均が 0 でも、力は 0 ではない</b>
+<p>「平均が 0」は「何も起こらない」という意味ではありません。1 回ごとには、円板は左右のどちらかに押されています。その大きさを表すために、次の (エ) で 2 乗の平均を考えます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右下のグラフの緑の線が、回数を増やすと 0 に近づきます。初めのうちは大きくふらついています。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-b"><summary><span class="qn">エ</span><span class="qt">\(\overline{{I_x}^2}=\)<span class="bl">(エ)</span>\([\mathrm{N^2\cdot s^2}]\) が得られる。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(4nSm^2v^3t\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>(ウ) と同じように、与えられた期待値の式に代入します。今度は、負の値を 2 乗するとどうなるかに注意しましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\((-2mv)^2=(2mv)^2=4m^2v^2\) なので、</p>
+$$\overline{{I_x}^2}=(p_++p_-)\times4m^2v^2$$
+$$=nSvt\times4m^2v^2=\cfic{4nSm^2v^3t}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>2 乗すると、左から押されても右から押されても正の値になります。そのため、打ち消し合わずに足し合わされます。2 乗の平均は「向きに関係なく、どのくらい押されたか」を表す量です。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>「平均の 2 乗」\(\left(\overline{I_x}\right)^2=0\) と、「2 乗の平均」\(\overline{{I_x}^2}\) は別のものです。2 乗してから平均する、という順番を守りましょう。</p></div>
+<div class="box"><b>補足</b>
+<b>時間に比例するのは「2 乗」のほう</b>
+<p>\(\overline{{I_x}^2}\) は時間 \(t\) に比例します。力積そのもののふらつきの大きさは、その平方根なので \(\sqrt t\) に比例します。時間を 4 倍にしても、ふらつきは 2 倍にしかなりません。左右の衝突がかなり打ち消し合うからです。</p>
+<p>コインを投げて、表なら 1 歩右、裏なら 1 歩左に進むときの、出発点からの距離も同じ性質をもちます。このような動きを「酔歩（ランダムウォーク）」といいます。</p>
+<br><b>長い時間でも成り立つ</b>
+<p>短い時間で求めた式ですが、別々の時間の衝突はたがいに無関係なので、2 乗の平均はそのまま足し合わせることができます。そのため、長い時間でも \(4nSm^2v^3t\) のままです。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右上の細い線は、別の円板の力積の合計です。1 枚ずつはばらばらですが、300 枚で 2 乗の平均をとると、右下のように直線に近くなります。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<p class="qlead">いままでは円板が静止している場合を議論してきたが，円板が \(v\,[\mathrm{m/s}]\) に比べて十分遅い速さ \(u\,[\mathrm{m/s}]\) で \(x\) 軸の正の向きに動いているときには，どうなるかを考えてみよう。この場合，時間 \(t\,[\mathrm s]\) の間に \(x\) 軸の正の側から分子が円板に衝突する確率 \(p_+^{\prime}\) と，\(x\) 軸の負の側から分子が円板に衝突する確率 \(p_-^{\prime}\) は等しくない。</p>
+
+<details id="d-c"><summary><span class="qn">オ</span><span class="qt">\(x\) 軸の負の向きに運動している分子の，円板に対する相対速度の大きさは \(v+u\,[\mathrm{m/s}]\) であるから，時間 \(t\,[\mathrm s]\) の間に円板に衝突するためには分子は円板を底面とし，高さが<span class="bl">(オ)</span>\([\mathrm m]\) の円柱の中にいればよい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\((v+u)t\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>こちらへ向かってくる分子に、円板のほうからも近づいていきます。円板から見て、分子が時間 \(t\) の間にどれだけ近づいてくるかを考えましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="動く円板の前の円柱は高さが大きく、後ろの円柱は高さが小さい" style="width:346px;height:164px"><svg width="346" height="164" viewBox="0 0 346 164"><line x1="14" y1="78" x2="321" y2="78" style="stroke:var(--mute);stroke-width:1.3"/><path d="M326,78 L319,81.5 L319,74.5 Z" style="fill:var(--mute)"/><rect x="142" y="38" width="124" height="80" rx="0" style="fill:var(--acc);opacity:0.12"/><polyline points="142,38 266,38" style="fill:none;stroke:var(--acc);stroke-width:1.4;stroke-dasharray:5 4"/><polyline points="142,118 266,118" style="fill:none;stroke:var(--acc);stroke-width:1.4;stroke-dasharray:5 4"/><ellipse cx="266" cy="78" rx="11" ry="40" style="fill:none;stroke:var(--acc);stroke-width:1.4;stroke-dasharray:5 4"/><rect x="64" y="38" width="78" height="80" rx="0" style="fill:var(--frc);opacity:0.12"/><polyline points="142,38 64,38" style="fill:none;stroke:var(--frc);stroke-width:1.4;stroke-dasharray:5 4"/><polyline points="142,118 64,118" style="fill:none;stroke:var(--frc);stroke-width:1.4;stroke-dasharray:5 4"/><ellipse cx="64" cy="78" rx="11" ry="40" style="fill:none;stroke:var(--frc);stroke-width:1.4;stroke-dasharray:5 4"/><ellipse cx="142" cy="78" rx="11" ry="40" style="fill:var(--mute);stroke:var(--ink);stroke-width:2;fill-opacity:0.5"/><line x1="142" y1="22" x2="169" y2="22" style="stroke:var(--fic);stroke-width:3.4"/><path d="M176,22 L167,26.5 L167,17.5 Z" style="fill:var(--fic)"/><circle cx="238" cy="60" r="4.5" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><line x1="233" y1="60" x2="218" y2="60" style="stroke:var(--acc);stroke-width:2"/><path d="M213,60 L220,56.5 L220,63.5 Z" style="fill:var(--acc)"/><circle cx="92" cy="96" r="4.5" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><line x1="97" y1="96" x2="112" y2="96" style="stroke:var(--frc);stroke-width:2"/><path d="M117,96 L110,99.5 L110,92.5 Z" style="fill:var(--frc)"/><line x1="204" y1="134" x2="147" y2="134" style="stroke:var(--acc);stroke-width:1.4"/><path d="M142,134 L149,130.5 L149,137.5 Z" style="fill:var(--acc)"/><line x1="204" y1="134" x2="261" y2="134" style="stroke:var(--acc);stroke-width:1.4"/><path d="M266,134 L259,137.5 L259,130.5 Z" style="fill:var(--acc)"/><line x1="103" y1="134" x2="137" y2="134" style="stroke:var(--frc);stroke-width:1.4"/><path d="M142,134 L135,137.5 L135,130.5 Z" style="fill:var(--frc)"/><line x1="103" y1="134" x2="69" y2="134" style="stroke:var(--frc);stroke-width:1.4"/><path d="M64,134 L71,130.5 L71,137.5 Z" style="fill:var(--frc)"/></svg><span class="lab" style="left:330px;top:78px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(x\)</span><span class="lab" style="left:184px;top:22px;transform:translate(0,-50%);font-size:14px;color:var(--fic)">\(u\)</span><span class="lab" style="left:204px;top:150px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\((v+u)t\)</span><span class="lab" style="left:103px;top:150px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\((v-u)t\)</span><span class="lab" style="left:238px;top:46px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(v\)</span><span class="lab" style="left:98px;top:110px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(v\)</span></div><figcaption>円板が進む側では円柱が長く、後ろ側では短くなる</figcaption></figure>
+<p>円板から見ると、分子は速さ \(v+u\) で近づいてくる。時間 \(t\) の間に円板に届くのは、円板からの距離が</p>
+$$\cacc{(v+u)t}$$
+<p>以内にいる分子である。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>相対速度は「相手の速度 − 自分の速度」です。\(x\) 軸の正の向きを正とすると \(-v-u=-(v+u)\) なので、大きさは \(v+u\) になります。</p>
+<p>円板といっしょに動きながら見ると、円板は止まっていて、分子だけが動いて見えます。すると、(ア) と全く同じ考え方が使えます。</p></div>
+<div class="box"><b>別解</b>
+<p>地面から見て考える。初めの円板の位置を \(x=0\) とすると、時間 \(t\) の後、円板は \(ut\) に来る。初め \(x_0\) にいた分子は \(x_0-vt\) に来る。それまでに衝突するための条件は</p>
+$$x_0-vt\leqq ut\qquad\therefore\ x_0\leqq(v+u)t$$
+<p>となり、同じ結果になる。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>円板が動くと、正の側（前）から当たる回数が、負の側（後ろ）から当たる回数より多くなります。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-c2"><summary><span class="qn">カ</span><span class="qt">よって，求める確率は，\(p_+^{\prime}=\dfrac12nS(v+u)t\) で与えられる。同様に考えると，\(p_-^{\prime}=\)<span class="bl">(カ)</span>が得られる。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac12nS(v-u)t\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>後ろから追いかけてくる分子です。円板が逃げていく分、近づく速さはどう変わるでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>正の向きに運動している分子の、円板に対する相対速度は \(v-u\) で、\(u\lt v\) なので正である。円柱の高さは \((v-u)t\) なので、</p>
+$$p_-^{\prime}=\frac12n\times S(v-u)t=\cfrc{\frac12nS(v-u)t}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>(ア) の \(v\) を、相対速度の大きさ \(v-u\) に置き換えただけです。分子数密度 \(\dfrac12n\) は、円板が動いても変わりません。</p></div>
+<div class="box"><b>補足</b>
+<b>身近な例</b>
+<p>雨の中を走ると、体の前のほうがよくぬれて、背中はあまりぬれません。前から来る雨粒には自分から近づき、後ろの雨粒からは離れていくからです。円板と分子でも、同じことが起こっています。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右上の図で、長方形の横の長さが確率を表しています。円板の速さを大きくすると、青が広がり、赤が縮みます。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-c3"><summary><span class="qn">キ</span><span class="qt">またこの場合，1つの分子が衝突することにより円板に与える力積の大きさも，分子が \(x\) 軸の正の側から衝突するときと，\(x\) 軸の負の側から衝突するときと異なっている。円板との相対速度を考えればわかるように，1つの分子が円板に与える力積の \(x\) 成分は前者のときは，\(-2m(v+u)\,[\mathrm{N\cdot s}]\) であるのに対し，後者のときは，<span class="bl">(キ)</span>\([\mathrm{N\cdot s}]\) である。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(2m(v-u)\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>動いている円板にぶつかると、分子ははね返った後、もとと同じ速さにはなりません。円板から見た速さなら、どうなるでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="円板とともに動く観測者から見た、負の側から来る分子の衝突" style="width:346px;height:138px"><svg width="346" height="138" viewBox="0 0 346 138"><polyline points="4,76 340,76" style="fill:none;stroke:var(--line);stroke-width:1"/><ellipse cx="200" cy="46" rx="7" ry="24" style="fill:var(--mute);stroke:var(--ink);stroke-width:2;fill-opacity:0.5"/><ellipse cx="200" cy="106" rx="7" ry="24" style="fill:var(--mute);stroke:var(--ink);stroke-width:2;fill-opacity:0.5"/><circle cx="130" cy="46" r="5" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><line x1="137" y1="46" x2="169" y2="46" style="stroke:var(--frc);stroke-width:2.6"/><path d="M176,46 L167,50.5 L167,41.5 Z" style="fill:var(--frc)"/><circle cx="176" cy="106" r="5" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><line x1="169" y1="106" x2="137" y2="106" style="stroke:var(--frc);stroke-width:2.6"/><path d="M130,106 L139,101.5 L139,110.5 Z" style="fill:var(--frc)"/><line x1="214" y1="106" x2="255" y2="106" style="stroke:var(--grav);stroke-width:3.6"/><path d="M262,106 L253,110.5 L253,101.5 Z" style="fill:var(--grav)"/></svg><span class="lab" style="left:6px;top:46px;transform:translate(0,-50%);font-size:11px;color:var(--mute)">衝突の前</span><span class="lab" style="left:6px;top:106px;transform:translate(0,-50%);font-size:11px;color:var(--mute)">衝突の後</span><span class="lab" style="left:152px;top:30px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(v-u\)</span><span class="lab" style="left:148px;top:122px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(v-u\)</span><span class="lab" style="left:200px;top:10px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute)">円板から見ると止まっている</span><span class="lab" style="left:268px;top:106px;transform:translate(0,-50%);font-size:13px;color:var(--grav)">\(2m(v-u)\)</span></div><figcaption>円板といっしょに動きながら見ると、分子は速さ \(v-u\) で来て、同じ速さではね返る</figcaption></figure>
+<p>円板から見ると、分子は速度 \(v-u\) で来て、\(-(v-u)\) ではね返る。</p>
+<p class="law">運動量と力積の関係</p>
+<p>分子が受ける力積は</p>
+$$-m(v-u)-m(v-u)=-2m(v-u)$$
+<p class="law">作用反作用の法則</p>
+<p>円板が受ける力積の \(x\) 成分は</p>
+$$\cfrc{2m(v-u)}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>円板はとても重いので、衝突しても速度 \(u\) は変わりません。円板とともに一定の速度で動く観測者から見ても、運動の法則は同じ形で成り立ちます。そのため、(イ) と同じ計算ができます。</p>
+<p>力積は「速度の変化 × 質量」で決まります。速度の変化は、どの速さで動きながら見ても同じなので、円板から見て求めた力積を、そのまま使うことができます。</p></div>
+<div class="box"><b>別解</b>
+<b>地面から見て求める</b>
+<p class="law">反発係数の式</p>
+<p>衝突後の分子の速度を \(v^{\prime}\) とすると、反発係数が \(1\) なので</p>
+$$v^{\prime}-u=-(v-u)\qquad\therefore\ v^{\prime}=-v+2u$$
+<p>分子が受ける力積は \(m(-v+2u)-mv=-2m(v-u)\) となり、円板が受ける力積は \(2m(v-u)\) である。</p></div>
+<div class="box"><b>補足</b>
+<b>はね返った分子の速さ</b>
+<p>地面から見た衝突後の速さは、後ろから来た分子では \(v-2u\) に減り、前から来た分子では \(v+2u\) に増えます。ピストンを引くと気体の温度が下がり、押すと温度が上がるのも、同じ理由です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右上の長方形の縦の長さが、1 回の力積の大きさです。左の図の緑の矢印も、正の側からのほうが長くなっています。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<p class="qlead">時間 \(t\,[\mathrm s]\) の間に円板に分子が衝突する確率はそれぞれ \(p_+^{\prime}\)，\(p_-^{\prime}\) であり，しかもそれらは1に比べて十分小さいとしているので，その間に円板が受ける力積の \(x\) 成分 \(I_x^{\prime}\,[\mathrm{N\cdot s}]\) の期待値は$$\begin{aligned}\overline{I_x^{\prime}}=&\,p_+^{\prime}\times\{-2m(v+u)\}+p_-^{\prime}\times2m(v-u)\\&+(1-p_+^{\prime}-p_-^{\prime})\times0\end{aligned}$$で与えられる。</p>
+
+<details id="d-c4"><summary><span class="qn">ク</span><span class="qt">これに上で求めた \(p_+^{\prime}\)，\(p_-^{\prime}\) の式を代入すると，\(\overline{I_x^{\prime}}=\)<span class="bl">(ク)</span>\([\mathrm{N\cdot s}]\) が得られるが，いまの場合，これは0ではなく，時間に比例した量になっている。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(-4nSmvut\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>与えられた式に代入して整理します。前から当たるほうが「多く」、しかも「強い」ことが、符号にどう表れるかを予想してから計算しましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\(p_+^{\prime}\) と \(p_-^{\prime}\) を代入する。</p>
+$$\begin{aligned}\overline{I_x^{\prime}}&=-nSm(v+u)^2t+nSm(v-u)^2t\\&=-nSmt\left\{(v+u)^2-(v-u)^2\right\}\end{aligned}$$
+$$=\cfic{-4nSmvut}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>力積の期待値は「確率 × 1 回の力積」です。相対速度は、確率のほうにも力積のほうにも入っているので、\((v\pm u)^2\) と 2 乗の形になります。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="1辺がv+uの正方形から1辺がv-uの正方形を除いた面積" style="width:330px;height:170px"><svg width="330" height="170" viewBox="0 0 330 170"><rect x="20" y="38" width="108" height="108" rx="0" style="fill:var(--acc);opacity:0.28"/><rect x="20" y="86" width="60" height="60" rx="0" style="fill:var(--bg)"/><rect x="20" y="86" width="60" height="60" rx="0" style="fill:var(--frc);opacity:0.3"/><polyline points="20,146 128,146 128,38 20,38 20,146" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="20,86 80,86 80,146" style="fill:none;stroke:var(--frc);stroke-width:1.8"/><rect x="184" y="78" width="130" height="34" rx="0" style="fill:var(--acc);opacity:0.28"/><polyline points="184,78 314,78 314,112 184,112 184,78" style="fill:none;stroke:var(--acc);stroke-width:1.8"/></svg><span class="lab" style="left:50px;top:116px;transform:translate(-50%,-50%);font-size:12px;color:var(--frc)">\((v-u)^2\)</span><span class="lab" style="left:74px;top:25px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(v+u\)</span><span class="lab" style="left:50px;top:159px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(v-u\)</span><span class="lab" style="left:249px;top:60px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">残った青い部分の面積</span><span class="lab" style="left:249px;top:95px;transform:translate(-50%,-50%);font-size:14px;color:var(--acc)">\(4uv\)</span><span class="lab" style="left:249px;top:128px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">\((v+u)^2-(v-u)^2\)</span></div><figcaption>大きい正方形から小さい正方形を引いた残りが \(4uv\)</figcaption></figure>
+<p>負の符号は、力積が円板の速度と反対向きであることを表しています。つまり、平均として動きを妨げる抵抗力がはたらきます。問題文の \(\overline{F_x}=-4nSmvu\) は、これを時間 \(t\) で割ったものです。</p></div>
+<div class="box"><b>補足</b>
+<b>速さに比例する抵抗力</b>
+<p>落下する小さな物体の問題では、空気の抵抗力を \(kv\) のように「速さに比例する」と仮定することがよくあります。この問題では、その比例の関係を分子の衝突から導いています。比例係数は \(4nSmv\) で、気体の密度が大きいほど、分子が速いほど大きくなります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右上の青と赤の長方形の面積の差が、抵抗の力積です。円板の速さを 0 にすると、面積が等しくなり、平均の力積は 0 になります。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<p class="qlead">よって，円板が受ける力の \(x\) 成分の期待値は \(\overline{F_x}=-4nSmvu\,[\mathrm N]\) であることがわかる。</p>
+
+<details id="d-d"><summary><span class="qn">ケ</span><span class="qt">以上で得られたことをまとめると，円板が静止している場合は，時間 \(t\,[\mathrm s]\) の間に円板が受ける力積の2乗の期待値は \(t\) に比例しており，\(\overline{{I_x}^2}=At\,[\mathrm{N^2\cdot s^2}]\) と書け，円板が速さ \(u\,[\mathrm{m/s}]\) で動いている場合は，円板が受ける力の期待値は \(u\) に比例しており，\(\overline{F_x}=-Bu\,[\mathrm N]\) と書けることがわかった。上で得られた結果から \(A\,[\mathrm{N^2\cdot s}]\) と \(B\,[\mathrm{N\cdot s/m}]\) を求め，その比をとってみると \(\dfrac AB=\)<span class="bl">(ケ)</span>\([\mathrm J]\) であることがわかる。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(mv^2\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>(エ) の結果と、問題文に与えられた \(\overline{F_x}\) の式を、それぞれ \(A\) と \(B\) の定義の形と見比べましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>(エ) と \(\overline{{I_x}^2}=At\) を比べて \(A=4nSm^2v^3\) である。また、\(\overline{F_x}=-4nSmvu\) と \(\overline{F_x}=-Bu\) を比べて \(B=4nSmv\) である。</p>
+$$\frac AB=\frac{4nSm^2v^3}{4nSmv}=\cfr{mv^2}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>\(A\) は「ばらばらに押される激しさ」、\(B\) は「動いたときの抵抗の強さ」を表します。どちらも分子の衝突が原因なので、衝突の回数に関係する \(n\) と \(S\) が、同じように入っています。比をとると、それらが消えます。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="左はばらばらな向きの力積、右は動きと反対向きの力" style="width:344px;height:130px"><svg width="344" height="130" viewBox="0 0 344 130"><ellipse cx="86" cy="66" rx="9" ry="34" style="fill:var(--mute);stroke:var(--ink);stroke-width:2;fill-opacity:0.5"/><line x1="86" y1="46" x2="123" y2="46" style="stroke:var(--grav);stroke-width:3"/><path d="M130,46 L121,50.5 L121,41.5 Z" style="fill:var(--grav)"/><line x1="86" y1="62" x2="49" y2="62" style="stroke:var(--grav);stroke-width:3"/><path d="M42,62 L51,57.5 L51,66.5 Z" style="fill:var(--grav)"/><line x1="86" y1="78" x2="49" y2="78" style="stroke:var(--grav);stroke-width:3"/><path d="M42,78 L51,73.5 L51,82.5 Z" style="fill:var(--grav)"/><line x1="86" y1="90" x2="123" y2="90" style="stroke:var(--grav);stroke-width:3"/><path d="M130,90 L121,94.5 L121,85.5 Z" style="fill:var(--grav)"/><ellipse cx="258" cy="66" rx="9" ry="34" style="fill:var(--mute);stroke:var(--ink);stroke-width:2;fill-opacity:0.5"/><line x1="258" y1="52" x2="225" y2="52" style="stroke:var(--grav);stroke-width:3"/><path d="M218,52 L227,47.5 L227,56.5 Z" style="fill:var(--grav)"/><line x1="258" y1="74" x2="225" y2="74" style="stroke:var(--grav);stroke-width:3"/><path d="M218,74 L227,69.5 L227,78.5 Z" style="fill:var(--grav)"/><line x1="258" y1="22" x2="287" y2="22" style="stroke:var(--fic);stroke-width:3.4"/><path d="M294,22 L285,26.5 L285,17.5 Z" style="fill:var(--fic)"/><polyline points="172,10 172,124" style="fill:none;stroke:var(--line);stroke-width:1"/></svg><span class="lab" style="left:86px;top:116px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">ゆらぎ \(A\)</span><span class="lab" style="left:300px;top:22px;transform:translate(0,-50%);font-size:13px;color:var(--fic)">\(u\)</span><span class="lab" style="left:258px;top:116px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">抵抗力 \(B\)</span></div><figcaption>どちらも、同じ分子の衝突から生まれる</figcaption></figure>
+<p>単位でも確かめられます。\(\dfrac{\mathrm{N^2\cdot s}}{\mathrm{N\cdot s/m}}=\mathrm{N\cdot m}=\mathrm J\) となり、エネルギーの単位になっています。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>密度を 2 倍にすると、\(A\) と \(B\) はどちらも 2 倍になり、比は変わりません。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+<details id="d-d2"><summary><span class="qn">コ</span><span class="qt">ここで，一般に温度 \(T\,[\mathrm K]\) の気体分子の運動エネルギーが，ボルツマン定数 \(k\,[\mathrm{J/K}]\) を使って，数係数 \(\times\)<span class="bl">(コ)</span>\([\mathrm J]\) と書けることを思い出そう。（数係数とは \(\dfrac32\) や2といった数がかかっていることを表す。）</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(kT\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>単原子分子の平均の運動エネルギーを、ボルツマン定数を使って書いた式を思い出しましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p class="law">気体分子の平均運動エネルギー</p>
+<p>単原子分子の運動エネルギーの平均は \(\dfrac32kT\) である。数係数を除くと、</p>
+$$\cfr{kT}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>温度は、分子の熱運動の激しさを表す量です。運動エネルギーの平均は、分子の種類や圧力に関係なく、絶対温度だけで決まります。</p>
+<p>(ケ) の \(mv^2\) は、運動エネルギー \(\dfrac12mv^2\) の 2 倍です。したがって、\(\dfrac AB\) も「数係数 \(\times\ kT\)」の形になります。</p></div>
+<div class="box"><b>補足</b>
+<b>数係数はいくらか</b>
+<p>分子の運動を \(x\) 方向だけに限ると、1 方向あたりの運動エネルギーの平均は \(\dfrac12kT\) です。全部の分子が同じ速さ \(v\) だとすると \(mv^2=kT\) なので、\(\dfrac AB=kT\) になります。</p>
+<p>実際の気体では、分子の速さはばらばらです。速い分子ほど、回数も力積も大きいので、\(\dfrac AB\) は大きくなります。熱運動の速度分布を使って計算すると、\(\dfrac AB=2kT\) になります。</p>
+<br><b>ブラウン運動とのつながり</b>
+<p>水に浮かぶ小さな粒が不規則に動くブラウン運動も、分子の衝突のゆらぎと抵抗力から説明できます。質量 \(M\) の円板を自由に動けるようにすると、ゆらぎで加速され、抵抗力で減速されて、速度のふらつきが一定の大きさに落ち着きます。計算すると \(\dfrac12M\overline{V^2}=\dfrac{A}{4B}\) となり、\(\dfrac AB=2kT\) ならちょうど \(\dfrac12kT\) です。円板も、大きな分子の 1 つとして熱運動をしていると見ることができます。</p>
+<p>アインシュタインは 1905 年に、ブラウン運動でゆらぎと抵抗力が結びつくことを示しました。後にこの関係を使った実験から \(k\) の値が求められ、分子が実際に存在することの証拠になりました。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>温度を上げると、円板の速度のふらつきが大きくなります。右下の帯が、計算から予想されるふらつきの幅です。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+<p class="qlead">結局，\(\dfrac AB=\) 数係数 \(\times kT\,[\mathrm J]\) と書けることがわかる。力のゆらぎに関する比例定数 \(A\) と抵抗力に関する比例係数 \(B\) のこのような関係は，ここで議論した簡単な場合のみならず，きわめて一般的に成り立っていることが知られている。</p>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ᵧ":"y","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);c2.fillText(r.t,cx,yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0));cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0-14,CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared scene control (2002 kit): each page defines QS, SL, init(), adv(dt) ---- */
+const DEG=PI/180;let S=null;
+function setSl(k,v){const a=SL.find(x=>x[0]===k);st[k]=v;const el=$("#s_"+k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?` ${a[3]==="倍"?a[3]:`<span class="u">${mhtml(a[3])}</span>`}`:"")}}
+function restart(){S={t:0,T:0,hold:0,end:0,man:0};init()}
+function onParam(k){const m=S.man;restart();S.man=1;if(typeof onP==="function")onP(k,m)}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(!S.end){S.end=1;S.hold=h}}
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(S.end){S.hold-=dt;if(S.hold<=0){if(PMODE.c()&&!S.man&&!(typeof more==="function"&&more()))nextQ();else if(!(typeof again==="function"&&again())){const m=S.man;restart();S.man=m}}return}if(S.hold>0){S.hold-=dt;return}adv(dt)}
+const lg=(c,B,y,L)=>{const n=cv.narrow;let x=B.x+12;L.forEach(([col,t])=>{const w=mwid(c,t,{s:n?10:12});if(x+w+18>B.x+B.w){x=B.x+12;y+=n?15:18}line(c,[[x,y],[x+12,y]],col,3);txt(c,t,x+16,y,CL.ink,{s:n?10:12,m:1});x+=w+(n?24:32)})};
+const V0=r`\vphantom{\frac{L}{2}}`;
+/* trace: faded full curve + live curve up to t + dot. F = [[fn,col,key,noDot],...] ; o = {x:[..],y:[..],pad,xt,yt,xl,yl,y0,end} */
+function trace(c,B,t1,t2,o,F,t){const n=cv.narrow,g=gbox(B,...(o.pad||[n?44:54,n?26:30,t2?(n?54:62):(n?36:44),n?26:32]));ttl(c,B,t1,t2);const G=axes(c,g,o.x,o.y,o),e=o.end!=null?o.end:o.x[1];G.g=g;if(o.pre)o.pre(G,g);
+ F.forEach(([f,col,k,nd])=>{const T=Math.min(t,e);clipG(c,g,()=>{plot(c,G,f,o.x[0],e,alpha(col,0.3),2,240);if(T>o.x[0]){glow(c,k,col);plot(c,G,f,o.x[0],T,col,W_(k,2.8),240);noglow(c)}});if(!nd){const y=f(T);if(isFinite(y))dot(c,G.X(T),G.Y(y),5,col,CL.ink,1.2)}});return G}
+/* filled area under fn between a and b */
+function areaG(c,G,f,a,b,col,al=0.28,y0=0){if(b<=a)return;c.fillStyle=alpha(col,al);c.beginPath();c.moveTo(G.X(a),G.Y(y0));for(let i=0;i<=80;i++){const x=a+(b-a)*i/80;c.lineTo(G.X(x),G.Y(f(x)))}c.lineTo(G.X(b),G.Y(y0));c.fill()}
+/* text with a plain background */
+function tbg(c,t,x,y,col,o={}){const w=mwid(c,t,{s:o.s||14})+8,h=(o.s||14)*1.35,x0=o.al==="center"?x-w/2:o.al==="right"?x-w+4:x-4;c.fillStyle=CL.bg;c.fillRect(x0,y-h/2,w,h);txt(c,t,x,y,col,{m:1,b:1,...o})}
+/* dimension line with label on a plain background: horizontal or vertical */
+function dimL(c,x0,y0,x1,y1,lab,col,k,s){const m=(x0+x1)/2,q=(y0+y1)/2;if(Math.hypot(x1-x0,y1-y0)<5)return;glow(c,k,col);arrow(c,m,q,x0,y0,col,W_(k,1.6));arrow(c,m,q,x1,y1,col,W_(k,1.6));noglow(c);if(lab)tbg(c,lab,m,q,col,{s:s||14,al:"center"})}
+/* stacked bars: rows=[[label,[[v,col,key,txt],..]],..] */
+function stack(c,B,t1,t2,rows,tot,o={}){const n=cv.narrow;ttl(c,B,t1,t2);const x=B.x+(o.l||(n?96:112)),w=B.w-(o.l||(n?96:112))-(n?20:26),y0=B.y+(n?62:78),d=Math.min(n?56:72,(B.h-(n?70:92))/rows.length),h=Math.min(n?22:28,d*0.5);rows.forEach(([lb,sg],i)=>{const y=y0+i*d;txt(c,lb,x-8,y+h/2,CL.ink,{m:1,s:n?11:13,al:"right"});let xx=x;sg.forEach(([v,col,k,t])=>{const ww=w*Math.max(0,v)/tot;glow(c,k,col);c.fillStyle=alpha(col,HL(k)?0.9:0.6);c.fillRect(xx,y,ww,h);noglow(c);if(t&&ww>4)txt(c,t,xx+ww/2,y+h+10,col,{m:1,s:n?11:12,b:1,al:"center"});xx+=ww});rect(c,x,y,w,h,null,CL.line,1)})}
+
+/* 京大2001 前期 第3問 気体分子の衝突と力のゆらぎ. a = ア〜ウ, b = エ, c = オ〜ク, d = ケ・コ.
+ Impulse unit 2mv. x in half-widths of the main panel. λ = ½nSv = collisions per second and side */
+const QS=["a","b","c","d"];
+const st={q:"a",p:0.12,s:0.2,n:1,Te:1,spd:1};
+const SL=[["p","","衝突の確率 ½ ‹›nSvt","",0.04,0.3,0.01,2,"a"],["n","","分子数密度","n",0.5,2,0.1,1,"b c d"],["s","u/v","円板の速さ","",0,0.4,0.05,2,"c"],["Te","T","温度","T₀",0.4,3,0.1,1,"d"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={pp:"正の側から衝突した分子",pm:"負の側から衝突した分子",I:"力積の合計",I2:"力積の 2 乗の平均",A:"力のゆらぎの比例定数 A",B:"抵抗力の比例係数 B",R:"比 A/B",F:"力の平均"};
+const cv=mkCv($("#cv"),n=>n?[480,800]:[1000,580]);
+const rng=s=>()=>{s=(s*16807)%2147483647;return s/2147483647};
+const VX=0.45,TB2=14,TCC=8.5,lam=()=>1.6*st.n;
+/* scene a: scripted outcomes for the slow-motion trials, true statistics for the repeated ones */
+const OUT=[1,0,-1,0,1,-1],TW=2.0,TG=0.9;let TR=null,GAS=null,MS=null,BR=null;
+function mkTrials(){const r=rng(7331),p=st.p,A=[];let a=0,b=0,s=0,s2=0;for(let i=1;i<=3000;i++){const u=r();if(u<p){a++;s-=1;s2++}else if(u<2*p){b++;s+=1;s2++}A.push([a,b,s/i,s2/i])}
+ const M=OUT.map((o,k)=>{const q=rng(100+k*37),L=[];for(let i=0;i<15;i++){const d=q()<0.5?-1:1,y=(q()*2-1)*1.35;let x=q()*2-1;if(Math.abs(y)<1.02&&-d*x>0&&Math.abs(x)<0.52)x=x>0?0.55+q()*0.4:-0.55-q()*0.4;L.push({x,y,d})}if(o)L.push({x:o*0.27,y:(q()-0.5)*1.1,d:-o,hit:1});return L});return{A,M}}
+const nTr=()=>Math.round(Math.min(3000,Math.pow(3000,cl(S.t/(OUT.length*(TW+TG))))));
+/* scenes b, c: independent molecules, position is a function of time */
+function mkGas(T,s,seed){const r=rng(seed),L=[],H=[],xs=-s*VX*TCC/2,rho=lam()/VX,Y=1.35,u=s*VX;[-1,1].forEach(d=>{const len=2.2+VX*T*1.02,N=Math.round(rho*len*Y);for(let i=0;i<N;i++){const x0=d<0?-1.1+r()*len:1.1-r()*len,y=(r()*2-1)*Y,m={x0,y,d};if(Math.abs(y)<1&&(d<0?x0>xs:x0<xs)){m.th=Math.abs(x0-xs)/(VX-d*u);if(m.th<=T)H.push([m.th,d<0?-(1+s):(1-s),y])}L.push(m)}});H.sort((a,b)=>a[0]-b[0]);return{L,H,xs,u}}
+const gx=(m,t)=>{const G=GAS,v=m.d*VX;if(m.th==null||t<m.th)return m.x0+v*t;return G.xs+G.u*m.th+(2*G.u-v)*(t-m.th)};
+function mkMS(T,s,seed,N=300){const r=rng(seed),l=lam(),nb=80,M=new Array(nb+1).fill(0),Q=new Array(nb+1).fill(0),K=[];for(let j=0;j<N;j++){const a=new Array(nb+1).fill(0);[[-(1+s),l*(1+s)],[1-s,l*(1-s)]].forEach(([g,L])=>{if(L<=0)return;let t=0;for(;;){t-=Math.log(1-r()*0.999999)/L;if(t>T)break;a[Math.ceil(t/T*nb)]+=g}});let c=0;for(let i=0;i<=nb;i++){c+=a[i];a[i]=c;M[i]+=c/N;Q[i]+=c*c/N}if(j<4)K.push(a)}return{M,Q,K,nb,T}}
+const at=(A,t)=>{const u=cl(t/MS.T)*MS.nb,i=Math.min(MS.nb-1,Math.floor(u));return A[i]+(A[i+1]-A[i])*(u-i)};
+const sumH=t=>{let s=0;for(const h of GAS.H){if(h[0]>t)break;s+=h[1]}return s};
+/* scene d: real elastic collisions of a free disk (mass 30 m) */
+const MD=30,TD=16,vT=()=>VX*Math.sqrt(st.Te);
+function mkBr0(seed){const r=rng(seed),v=vT(),rho=lam()*3/VX,L=[];const N=Math.round(rho*2.2);[-1,1].forEach(d=>{for(let i=0;i<N;i++){let x=-1.1+2.2*r();L.push({x,y:(r()*2-1),v:d*v})}});return{r,L,x:0,V:0,h:[0],hx:[0],c:0,ac:[0,0],nx:[-Math.log(r()),-Math.log(r())],q:0,rate:rho*v,sq:0,ns:0}}
+function mkBr(){for(let k=0;k<40;k++){BR=mkBr0(4242+97*k);BR.L=BR.L.filter(m=>Math.abs(m.x)>0.03);let mx=0;for(let i=0;i<TD/HB;i++){stepBr(HB);mx=Math.max(mx,Math.abs(BR.x))}if(mx<0.72&&mx>0.2){BR=mkBr0(4242+97*k);BR.L=BR.L.filter(m=>Math.abs(m.x)>0.03);return BR}}return BR}
+const HB=0.008;
+function stepBr(dt){const G=BR,v=vT();G.L.forEach(m=>{const a=m.x-G.x;m.x+=m.v*dt;const b=m.x-(G.x+G.V*dt);if(a*b<0||(a!==0&&b===0)){const V=G.V,w=m.v;m.v=((1-MD)*w+2*MD*V)/(1+MD);G.V=((MD-1)*V+2*w)/(MD+1);m.x=G.x+V*dt+Math.sign(a)*0.001}});G.x+=G.V*dt;G.L=G.L.filter(m=>Math.abs(m.x)<1.12);[0,1].forEach(j=>{G.ac[j]+=G.rate*dt;while(G.ac[j]>=G.nx[j]){G.ac[j]-=G.nx[j];G.nx[j]=-Math.log(G.r());G.L.push({x:j?1.11:-1.11,y:G.r()*2-1,v:j?-v:v})}})}
+function init(){const q=st.q;S.hc=0;if(q==="a")TR=mkTrials();if(q==="b"){GAS=mkGas(TB2,0,5113);MS=mkMS(TB2,0,911)}if(q==="c"){GAS=mkGas(TCC,st.s,6113);MS=mkMS(TCC,st.s,1711)}if(q==="d")BR=mkBr()}
+function adv(dt){const q=st.q;if(S.T<0.6)return;S.t+=dt;if(q==="a"){const E=OUT.length*(TW+TG);if(S.t>=E){S.t=E;fin(2.4)}return}
+ if(q==="d"){const G=BR;G.q+=dt;while(G.q>=HB){stepBr(HB);G.q-=HB;G.c+=HB}while(G.c>=0.05){G.c-=0.05;G.h.push(G.V/VX);G.hx.push(G.x);G.sq+=(G.V/VX)**2;G.ns++}if(S.t>=TD){S.t=TD;fin(2)}return}
+ const E=q==="b"?TB2:TCC;if(S.t>=E){S.t=E;fin(2.4)}}
+/* ---- drawing ---- */
+const cR=()=>CL.acc,cL=()=>CL.frc;
+function mol(c,x,y,d,col,s,a=1,hot){dot(c,x,y,hot?s*1.4:s,alpha(col,a),hot?CL.ink:null,1.4);arrow(c,x+d*(s+1),y,x+d*(s+1+(hot?20:14)),y,alpha(col,a),hot?2.4:1.6)}
+function disk(c,x,y,H,rx,lab){c.beginPath();c.ellipse(x,y,rx,H,0,0,2*PI);c.fillStyle=alpha(CL.mute,0.55);c.fill();c.strokeStyle=CL.ink;c.lineWidth=2;c.stroke();if(lab)txt(c,"S",x,y+H*0.35,CL.ink,{m:1,s:15,b:1,al:"center"})}
+function sMain(c,B){const n=cv.narrow,q=st.q,t=S.t,W=B.w,xc=B.x+W/2,yc=B.y+(n?196:300),H=n?80:128,rx=n?14:22,X=u=>xc+u*W/2,Y=u=>yc+u*H,s=n?4:5.5;
+ if(q!=="d"){line(c,[[B.x+12,yc],[B.x+W-34,yc]],alpha(CL.mute,0.6),1);arrow(c,B.x+W-50,yc,B.x+W-22,yc,CL.mute,1.4);txt(c,"x",B.x+W-16,yc,CL.ink,{m:1,s:n?14:17})}
+ if(q==="a"){const E=TW+TG,k=Math.min(OUT.length-1,Math.floor(t/E)),f=Math.min(TW,t-k*E)/TW,o=OUT[k],vt=0.5,done=f>=1||S.end;ttl(c,B,!done?"短い時間 t の間に、衝突が起こるかどうかを見る":o===0?"この回は、衝突なし":o>0?"正の側から 1 個衝突：円板は負の向きに押された":"負の側から 1 個衝突：円板は正の向きに押された","円柱の中にいて、円板へ向かう分子だけが衝突する");
+  [[1,cR(),"pp"],[-1,cL(),"pm"]].forEach(([d,col,kk])=>{glow(c,kk,col);c.fillStyle=alpha(col,HL(kk)?0.22:0.09);c.fillRect(Math.min(X(0),X(d*vt)),yc-H,Math.abs(X(vt)-X(0)),2*H);line(c,[[X(0),yc-H],[X(d*vt),yc-H]],col,1.4,[5,4]);line(c,[[X(0),yc+H],[X(d*vt),yc+H]],col,1.4,[5,4]);c.setLineDash([5,4]);c.beginPath();c.ellipse(X(d*vt),yc,rx,H,0,0,2*PI);c.strokeStyle=col;c.lineWidth=1.4;c.stroke();c.setLineDash([]);noglow(c);dimL(c,X(0),yc+H+(n?16:26),X(d*vt),yc+H+(n?16:26),"vt",col,kk,n?13:16)});
+  const dr=(m,back)=>{const x=m.x+m.d*vt*f,cr=m.x*(m.x+m.d*vt*f)<0||(m.hit&&Math.abs(m.x)<vt*f);const col=m.d<0?cR():cL();if(m.hit){const th=Math.abs(m.x)/vt,xx=f<th?x:-m.d*(f-th)*vt;mol(c,X(xx),Y(m.y),f<th?m.d:-m.d,col,s,1,1);if(f>=th)karrow(c,m.d<0?"pp":"pm",X(0),Y(m.y),X(0)+m.d*(n?52:74),Y(m.y),CL.grav,4)}else mol(c,X(x),Y(m.y),m.d,col,s,0.55)};
+  TR.M[k].filter(m=>!m.hit).forEach(m=>dr(m));disk(c,xc,yc,H,rx,1);TR.M[k].filter(m=>m.hit).forEach(m=>dr(m));
+  txt(c,(k+1)+" 回目",B.x+W-14,B.y+(n?46:62),CL.mute,{m:1,s:n?12:15,b:1,al:"right"});txt(c,done?(o===0?"I_x ＝ 0":o>0?"I_x ＝ −2mv":"I_x ＝ ＋2mv"):"",xc,yc+H+(n?46:80),CL.grav,{m:1,s:n?16:21,b:1,al:"center"});return}
+ if(q==="d"){const G=BR;ttl(c,B,"分子に押されて、円板がふるえながら動く","円板の質量は、分子の 30 倍にしてある");line(c,[[B.x+12,yc],[B.x+W-12,yc]],alpha(CL.mute,0.5),1);const x=X(G.x);for(let i=Math.max(1,G.hx.length-50);i<G.hx.length;i++){const yy=yc+H+(n?14:24)+(G.hx.length-1-i)*(n?1:1.6);line(c,[[X(G.hx[i-1]),yy+(n?1:1.6)],[X(G.hx[i]),yy]],alpha(CL.fic,1-(G.hx.length-1-i)/52),2.4)}
+  G.L.forEach(m=>mol(c,X(m.x),Y(m.y*0.95),Math.sign(m.v),m.v<0?cR():cL(),s*0.85,0.6));disk(c,x,yc,H,n?8:12);const vv=G.V/VX*(n?150:220);if(Math.abs(vv)>5)arrow(c,x,yc-H-(n?10:18),x+vv,yc-H-(n?10:18),CL.grav,4);txt(c,"下の線は、円板が動いた跡",B.x+14,B.y+B.h-(n?10:22),CL.mute,{s:n?10:12});return}
+ const G=GAS,xd=G.xs+G.u*t;ttl(c,B,q==="b"?(S.end?"左右から当たる回数の差で、力積の合計がふらつく":"左右からばらばらに衝突が起こる"):st.s===0?"円板が静止していれば、左右は同じ条件":S.end?"前から多く、強く押されたので、力積の合計は負になる":"動く円板には、前（正の側）から多く、強く当たる",q==="b"?"緑の矢印は、衝突のたびに円板が受ける力積":st.s===0?"円板の速さを 0 にした場合":"円板は x 軸の正の向きに動いている");let a=0,b=0;
+ G.H.forEach(h=>{if(h[0]<=t){h[1]<0?a++:b++}});G.L.forEach(m=>{const x=gx(m,t);if(Math.abs(x)>1.03)return;const hit=m.th!=null&&t>=m.th;const v=hit?2*G.u-m.d*VX:m.d*VX;mol(c,X(x),Y(m.y),Math.sign(v),m.d<0?cR():cL(),s,hit?0.3:0.75)});disk(c,X(xd),yc,H,rx,0);
+ G.H.forEach(h=>{const e=t-h[0];if(e<0||e>0.45)return;const x=X(xd),w=(n?46:66)*Math.abs(h[1])*(1-e*1.2);arrow(c,x,Y(h[2]),x+Math.sign(h[1])*w,Y(h[2]),CL.grav,4)});if(q==="c"&&st.s>0){const w=st.s*(n?140:200),y=yc-H-(n?12:20);arrow(c,X(xd)-w/2,y,X(xd)+w/2,y,CL.fic,4);txt(c,"u",X(xd)-w/2-(n?12:16),y,CL.fic,{m:1,s:n?14:18,b:1})};
+ const yy=yc+H*1.35+(n?20:46);glow(c,"pm",cL());txt(c,"負の側から "+b+" 回",B.x+W*0.25,yy,cL(),{m:1,s:n?13:16,b:1,al:"center"});noglow(c);glow(c,"pp",cR());txt(c,"正の側から "+a+" 回",B.x+W*0.75,yy,cR(),{m:1,s:n?13:16,b:1,al:"center"});noglow(c)}
+function gTop(c,B){const n=cv.narrow,q=st.q,t=S.t;
+ if(q==="a"){const N=nTr(),A=TR.A[N-1],p=st.p,D=[["−2mv",A[0]/N,p,cR(),"pp"],["0",1-(A[0]+A[1])/N,1-2*p,CL.mute,""],["＋2mv",A[1]/N,p,cL(),"pm"]];ttl(c,B,"力積 I_x の値と、起こる割合","同じ実験を "+N+" 回くり返した結果。破線は確率");const g=gbox(B,n?44:52,n?26:30,n?56:64,n?28:34),G=axes(c,g,[0,3],[0,1.05],{yt:[[1,"1"],[0.5,"0.5"]]});D.forEach(([l,v,pr,col,k],i)=>{const x=G.X(i+0.25),w=G.X(0.5)-G.X(0);glow(c,k||"-",col);rect(c,x,G.Y(v),w,G.Y(0)-G.Y(v),alpha(col,0.55));noglow(c);line(c,[[x-8,G.Y(pr)],[x+w+8,G.Y(pr)]],CL.ink,1.5,[5,3]);txt(c,l,x+w/2,G.Y(0)+(n?13:16),col===CL.mute?CL.ink:col,{m:1,s:n?13:15,b:1,al:"center"});txt(c,nf(v,2),x+w/2,G.Y(Math.max(v,pr))-10,CL.ink,{m:1,s:12,al:"center"})});return}
+ if(q==="b"){const m=Math.max(6,2.6*Math.sqrt(2*lam()*TB2)),e=s=>Math.sqrt(2*lam()*s);trace(c,B,"円板が受けた力積の合計","太線が左の円板、細線は別の円板。破線は √t の形",{x:[0,TB2],y:[-m,m],y0:0,xl:"t",yt:[[0,"0"]],pre:G=>{[1,-1].forEach(k=>plot(c,G,s=>k*e(s),0,TB2,CL.ink,1.3,80,[5,4]));MS.K.forEach(A=>plot(c,G,s=>at(A,s),0,Math.max(0.01,t),alpha(CL.mute,0.6),1.1,80))}},[[sumH,CL.grav,"I"]],t);return}
+ if(q==="c"){const s=st.s;ttl(c,B,"確率 × 1 回の力積 ＝ 力積の期待値","長方形の面積の差が、抵抗の力積になる");const x0=B.x+B.w/2,y0=B.y+B.h-(n?34:42),kw=(B.w/2-(n?30:30))/1.45,kh=(B.h-(n?108:130))/1.45;[[1,1+s,cR(),"pp","正の側"],[-1,1-s,cL(),"pm","負の側"]].forEach(([d,f,col,k,l])=>{const w=kw*f,h=kh*f;glow(c,k,col);rect(c,d>0?x0+2:x0-2-w,y0-h,w,h,alpha(col,HL(k)?0.6:0.35),col,1.4);noglow(c);txt(c,l,x0+d*w/2,y0-h/2,col,{s:n?12:14,b:1,al:"center"});txt(c,d>0?"½ ‹›nS(v＋u)t":"½ ‹›nS(v−u)t",x0+d*w/2,y0+(n?14:18),col,{m:1,s:n?12:13,al:"center"});txt(c,d>0?"2m(v＋u)":"2m(v−u)",x0+d*w/2,y0-h-(n?10:12),col,{m:1,s:n?12:13,al:"center"})});line(c,[[x0,y0],[x0,y0-kh*1.4]],CL.mute,1);return}
+ const T=st.Te;trace(c,B,"比 A/B と温度 T","n を変えても、この直線は変わらない",{x:[0,3.2],y:[0,3.5],xl:"T",end:3.2,yt:[[1,"kT₀"]],xt:[[1,"T₀"]],pad:[n?46:54,n?28:34,n?56:64,n?26:32]},[[x=>x,CL.fr,"R"]],T)}
+function gBot(c,B){const n=cv.narrow,q=st.q,t=S.t;
+ if(q==="a"){const N=nTr(),lx=Math.log10,m=1;ttl(c,B,"I_x と I_x² の平均","くり返す回数を増やすと、一定の値に近づく");const g=gbox(B,n?50:58,n?28:34,n?54:62,n?46:56),G=axes(c,g,[0,lx(3000)],[-1.1,1.1],{y0:0,yt:[[1,"1"],[0,"0"],[-1,"−1"]]});[[1,"1"],[10,"10"],[100,"100"],[1000,"1000 回"]].forEach(([v,l])=>txt(c,l,G.X(lx(v)),g.y+g.h+11,CL.mute,{m:1,s:11,al:"center"}));line(c,[[g.x,G.Y(2*st.p)],[g.x+g.w,G.Y(2*st.p)]],CL.fic,1.2,[5,4]);txt(c,"エ",g.x+g.w+(n?6:8),G.Y(2*st.p),CL.fic,{s:n?12:13,b:1});const P=j=>{const r=[];for(let i=0;i<=200;i++){const k=Math.max(1,Math.round(Math.pow(N,i/200)));r.push([G.X(lx(k)),G.Y(TR.A[k-1][j])])}return r};clipG(c,g,()=>{glow(c,"I",CL.grav);line(c,P(2),CL.grav,2.4);noglow(c);glow(c,"I2",CL.fic);line(c,P(3),CL.fic,2.4);noglow(c)});lg(c,B,B.y+B.h-(n?11:14),[[CL.grav,"I_x の平均"],[CL.fic,"I_x² の平均"]]);return}
+ if(q==="b"){const l=lam();trace(c,B,"力積の 2 乗の平均","300 枚の円板の平均。直線は t に比例する (エ)",{x:[0,TB2],y:[0,2*l*TB2*1.3],xl:"t",yt:[[0,"0"]],pre:G=>plot(c,G,s=>2*l*s,0,TB2,CL.ink,1.4,2,[6,4])},[[s=>at(MS.Q,s),CL.fic,"I2"]],t);return}
+ if(q==="c"){const l=lam(),s=st.s,sl=4*s*l,m=Math.max(10,sl*TCC*1.35);trace(c,B,"円板が受けた力積の合計",s===0?"平均は 0 のまま":"平均すると、時間に比例して負の向きに増える",{x:[0,TCC],y:[-m,m*0.35],y0:0,xl:"t",yt:[[0,"0"]],pre:G=>plot(c,G,x=>-sl*x,0,TCC,CL.ink,1.4,2,[6,4]),pad:[n?36:44,n?26:30,n?54:62,n?28:36]},[[x=>at(MS.M,x),CL.fic,"F"],[sumH,CL.grav,"I"]],t);lg(c,B,B.y+B.h-(n?9:12),[[CL.grav,"左の円板"],[CL.fic,"300 枚の平均"]]);return}
+ const G0=BR,w=Math.sqrt(st.Te/(2*MD));ttl(c,B,"円板の速度のふらつき","帯は、理論から予想されるふらつきの幅");const g=gbox(B,n?34:40,n?26:30,n?56:64,n?20:26),G=axes(c,g,[0,TD],[-0.75,0.75],{y0:0,xl:"t"});rect(c,g.x,G.Y(w),g.w,G.Y(-w)-G.Y(w),alpha(CL.fr,0.14));clipG(c,g,()=>line(c,G0.h.map((v,i)=>[G.X(i*0.05),G.Y(v)]),CL.grav,2))}
+function drawAll(){const c=begin(cv);if(!S)restart();panels(c,[[[0,0,560,580],[0,0,480,360],sMain],[[560,0,440,290],[0,360,480,220],gTop],[[560,290,440,290],[0,580,480,220],gBot]])}
+function eqs(){const q=st.q;
+ if(q==="a"){const N=nTr(),A=TR.A[N-1];return narrowEq({title:"力積の期待値",list:[{t:V0+r`\overline{I_x}=`+TK("pp","acc","p_+")+r`\times(-2mv)+`+TK("pm","frc","p_-")+r`\times2mv`+(cv.narrow?"\\\\=":"=")+TK("I","grav","0"),n:`${N} 回の平均：I_x は ${NS(nf(A[2],2),"grav")}，I_x² は ${NS(nf(A[3],2),"fic")}（2mv を 1 とした値）`}]})}
+ if(q==="b"){const l=lam(),t=S.t;return narrowEq({title:"力積の 2 乗の期待値",list:[{t:V0+TK("I2","fic",r`\overline{{I_x}^2}`)+r`=(p_++p_-)(2mv)^2`+(cv.narrow?"\\\\":"")+r`=4nSm^2v^3t`,n:`300 枚の平均：${NS(nf(at(MS.Q,t),1),"fic")}，式の値：${nf(2*l*t,1)}（(2mv)² を 1 とした値）`}]})}
+ if(q==="c"){const l=lam(),s=st.s;return narrowEq({title:"動く円板が受ける力",list:[{t:V0+TK("F","fic",r`\overline{F_x}`)+r`=-4nSmv`+"u",n:`正の側：確率 ${NS(nf(1+s,2)+" 倍","acc")}・力積 ${NS(nf(1+s,2)+" 倍","acc")}，負の側：${NS(nf(1-s,2)+" 倍","frc")}・${NS(nf(1-s,2)+" 倍","frc")}`}]})}
+ const T=st.Te;return narrowEq({title:"ゆらぎと抵抗力の比",list:[{t:V0+r`\frac{`+TK("A","fic","A")+"}{"+TK("B","acc","B")+r`}=\frac{4nSm^2v^3}{4nSmv}=`+TK("R","fr","mv^2")+r`\propto kT`,n:`A：${NS(nf(st.n*Math.pow(T,1.5),2)+" 倍","fic")}，B：${NS(nf(st.n*Math.sqrt(T),2)+" 倍","acc")}，比：${NS(nf(T,2)+" 倍","fr")}`}]})}
+function note(){return{a:"左の図では、衝突が起こる回を実際の割合より多く見せています。右の 2 つのグラフは、つまみの確率どおりに計算した結果です。",b:"n は標準の密度です。密度を 2 倍にすると、ふらつきの 2 乗の平均も 2 倍になります。",c:"円板の速さは、分子の速さに比べて大きめにしてあります。",d:"温度 T₀、密度 n を標準の値としています。密度を変えても、速度のふらつきの幅は変わりません。"}[st.q]}
+function readout(){$("#rnote").textContent="";const q=st.q;
+ if(q==="a")return[["p₊ ＝ p₋",nf(st.p,2)],["2 個以上当たる確率（目安）",nf(2*st.p*st.p*100,1)+" %","小さいので無視している"]];
+ if(q==="b")return[["2 乗の平均の増え方",nf(2*lam(),2),"1 秒あたり、(2mv)² を 1 として"],["いまの力積の合計",nf(sumH(S.t),0)+" × 2mv"]];
+ if(q==="c")return[["抵抗の力の大きさ",nf(4*st.s*lam(),2)+" × 2mv","1 秒あたりの力積"],["いまの力積の合計",nf(sumH(S.t),1)+" × 2mv"]];
+ const G=BR;return[["A/B",nf(st.Te,1)+" ‹›kT₀"],["速度のふらつき（実測）",G.ns>20?nf(Math.sqrt(G.sq/G.ns),2)+" ‹›v₀":"—","予想は "+nf(Math.sqrt(st.Te/(2*MD)),2)+" ‹›v₀"]]}
+PMODE.onChange(()=>syncUI());
+initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>
