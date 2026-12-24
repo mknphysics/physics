@@ -232,3 +232,53 @@ function wall(c,x0,x1,Y,h=14,up){rect(c,x0,up?Y-h:Y,x1-x0,h,alpha(CL.mute,.18));
 /* 式がはみ出すときは、その行だけ字を小さくする */
 function fitEq(){document.querySelectorAll("#eqlive .el").forEach(e=>{const k=e.querySelector(".katex");if(!k)return;k.style.fontSize="";const b=[...e.querySelectorAll(".katex-html .base")];if(!b.length)return;const R=e.getBoundingClientRect(),l=Math.min(...b.map(q=>q.getBoundingClientRect().left)),r=Math.max(...b.map(q=>q.getBoundingClientRect().right)),w=r-l;if(w>R.width-4)k.style.fontSize=(parseFloat(getComputedStyle(k).fontSize)*(R.width-8)/w).toFixed(2)+"px"})}
 {const f=renderEq;let o="";renderEq=function(){f();if(o!==eqKey){o=eqKey;fitEq();setTimeout(fitEq,250)}};addEventListener("resize",()=>setTimeout(fitEq,60))}
+const ICO={"man":[["c",0,0.9,0.088,0],["l",0.19,[[0,0.72],[0,0.5]],0],["l",0.055,[[-0.1,0.76],[-0.145,0.6],[-0.13,0.44]],0],["l",0.055,[[0.1,0.76],[0.145,0.6],[0.13,0.44]],0],["l",0.08,[[-0.05,0.5],[-0.06,0.04]],0],["l",0.08,[[0.05,0.5],[0.06,0.04]],0]],"run":[["c",0.13,0.9,0.085,0],["l",0.16,[[0.09,0.73],[0,0.5]],0],["l",0.055,[[0.1,0.76],[0.2,0.6],[0.33,0.68]],0],["l",0.055,[[0.06,0.76],[-0.1,0.66],[-0.16,0.5]],0],["l",0.08,[[0.01,0.48],[0.2,0.38],[0.13,0.16],[0.2,0.13]],0],["l",0.08,[[-0.01,0.48],[-0.09,0.26],[-0.29,0.2]],0]],"car":[["p",[[0,0.1],[0,0.24],[0.05,0.3],[0.2,0.32],[0.31,0.45],[0.62,0.45],[0.77,0.31],[0.95,0.27],[1,0.2],[1,0.1]],0],["p",[[0.26,0.32],[0.335,0.41],[0.45,0.41],[0.45,0.32]],1],["p",[[0.48,0.32],[0.48,0.41],[0.6,0.41],[0.7,0.32]],1],["c",0.21,0.1,0.1,0],["c",0.21,0.1,0.05,1],["c",0.8,0.1,0.1,0],["c",0.8,0.1,0.05,1]],"van":[["p",[[0,0.1],[0,0.56],[0.7,0.56],[0.83,0.36],[0.98,0.32],[1,0.26],[1,0.1]],0],["p",[[0.62,0.36],[0.62,0.5],[0.68,0.5],[0.77,0.36]],1],["p",[[0.4,0.36],[0.4,0.5],[0.57,0.5],[0.57,0.36]],1],["l",0.05,[[0.14,0.43],[0.26,0.43]],1],["l",0.05,[[0.2,0.37],[0.2,0.49]],1],["p",[[0.5,0.57],[0.52,0.64],[0.6,0.64],[0.62,0.57]],0],["c",0.21,0.1,0.1,0],["c",0.21,0.1,0.05,1],["c",0.8,0.1,0.1,0],["c",0.8,0.1,0.05,1]],"horn":[["l",0.06,[[0,0.7],[0,0.02]],0],["l",0.06,[[-0.14,0.02],[0.14,0.02]],0],["p",[[-0.05,0.72],[-0.05,0.82],[-0.32,0.95],[-0.32,0.59]],0],["p",[[0.05,0.72],[0.05,0.82],[0.32,0.95],[0.32,0.59]],0],["p",[[-0.07,0.69],[-0.07,0.85],[0.07,0.85],[0.07,0.69]],0]],"spk":[["p",[[-0.34,0.32],[-0.34,0.68],[-0.08,0.68],[-0.08,0.32]],0],["p",[[-0.04,0.36],[-0.04,0.64],[0.26,0.96],[0.26,0.04]],0]]};
+/* ===== 音波の部品 ===== */
+/* 絵（人・車・音源）。(x,y)：足もと、h：高さ、ol：ふちどりの色 */
+function ico(c,k,x,y,h,o={}){const s=o.flip?-h:h,C=[o.c||CL.ink,o.bg||CL.bg];const go=(e,gr)=>ICO[k].forEach(q=>{const a=q[q.length-1];if(e&&a)return;const K=e||C[a];c.lineCap="round";c.lineJoin="round";c.beginPath();
+ if(q[0]==="c"){c.arc(x+s*q[1],y-h*q[2],h*q[3]+gr,0,2*PI);c.fillStyle=K;c.fill();return}const P=q[0]==="p"?q[1]:q[2];P.forEach((p,i)=>i?c.lineTo(x+s*p[0],y-h*p[1]):c.moveTo(x+s*p[0],y-h*p[1]));
+ if(q[0]==="p"){c.closePath();c.fillStyle=K;c.fill();c.strokeStyle=K;c.lineWidth=1+2*gr;c.stroke()}else{c.strokeStyle=K;c.lineWidth=q[1]*h+2*gr;c.stroke()}});
+ if(o.ol)go(o.ol,o.ow||2);go(null,0);c.lineCap="butt";c.lineJoin="miter"}
+/* 空気の粒：X は座標→px、fn(x) は x にいた空気の変位 */
+const _ar=(()=>{let s=11;const R=()=>(s=(s*16807)%2147483647)/2147483647;return Array.from({length:2400},()=>[R(),R()])})();
+function air(c,X,xr,y0,y1,fn,o={}){const n=o.n||(cv.narrow?560:1150),r=o.r||(cv.narrow?1.25:1.7),w=xr[1]-xr[0];c.fillStyle=o.c||alpha(CL.acc,.75);c.beginPath();for(let i=0;i<n;i++){const x=xr[0]+w*(i+_ar[i][0])/n,px=X(x+fn(x)),py=y0+3+(y1-y0-6)*_ar[i][1];c.moveTo(px+r,py);c.arc(px,py,r,0,2*PI)}c.fill()}
+/* 密度の色：p(x) は −1〜1（密が濃い） */
+function dens(c,X,xr,y0,y1,p,col){col=col||CL.acc;const a=X(xr[0]),b=X(xr[1]),g=c.createLinearGradient(a,0,b,0),N=64;for(let i=0;i<=N;i++)g.addColorStop(i/N,alpha(col,cl(.17+.17*p(xr[0]+(xr[1]-xr[0])*i/N),0,.5)));c.fillStyle=g;c.fillRect(a,y0,b-a,y1-y0)}
+/* 管：l, r は "o"（開）か "c"（閉） */
+function pipe(c,x0,x1,y0,y1,l,r,t=6){const K=alpha(CL.mute,.75);rect(c,x0,y0-t,x1-x0,t,K);rect(c,x0,y1,x1-x0,t,K);if(l==="c")rect(c,x0-t,y0-t,t,y1-y0+2*t,K);if(r==="c")rect(c,x1,y0-t,t,y1-y0+2*t,K)}
+/* 弦：fn(x) を高さ A（px）で。env があれば包絡線も */
+function strg(c,X,xr,y,A,fn,o={}){const p=s=>{const L=[];for(let i=0;i<=160;i++){const x=xr[0]+(xr[1]-xr[0])*i/160;L.push([X(x),y-A*s(x)])}return L};if(o.env){line(c,p(o.env),alpha(CL.mute,.75),1.3,[4,4]);line(c,p(x=>-o.env(x)),alpha(CL.mute,.75),1.3,[4,4])}glow(c,o.k||"_",o.c||CL.acc);line(c,p(fn),o.c||CL.acc,W_(o.k||"_",o.w||3));noglow(c)}
+function pulley(c,x,y,r,L,W,l){line(c,[[x+r,y],[x+r,y+L]],CL.ink,1.8);dot(c,x,y,r,CL.bg,CL.ink,2.2);dot(c,x,y,2,CL.ink);dot(c,x+r,y+L+W,W,CL.mute);if(l)txt(c,l,x+r,y+L+W,CL.bg,{m:1,s:W,al:"center",b:1})}
+/* おんさ：弦をつなぐ枝の先が (x,y)。op：枝の開き（px）。v=1 で柄が下 */
+function forkC(c,x,y,L,g,op,v,col){const T=(a,b)=>v?[x+b,y-a]:[x+a,y+b],q=[];for(let i=0;i<=12;i++){const u=1-i/12;q.push(T(-L*(1-u),0-op*u*u))}q.push(T(-L-g*.7,g*.35),T(-L-g,g),T(-L-g*.7,g*1.65));for(let i=0;i<=12;i++){const u=i/12;q.push(T(-L*(1-u),2*g+op*u*u))}c.lineJoin="round";line(c,q,col||CL.ink,g>7?5:3.6);line(c,[T(-L-g,g),T(-L-g-L*.55,g)],col||CL.ink,g>7?6:4.4);c.lineJoin="miter"}
+/* 動く音源の音：X＝(位置)−(今の音源の位置)、v：音源の速さ（音速＝1）。戻り値は、音が出てからの時間 */
+const ret=(X,y,v)=>{const a=1-v*v,q=X*v;return(q+Math.sqrt(q*q+a*(X*X+y*y)))/a};
+/* 音の面。L：[{x:今の音源の位置, v, a:強さ, te0}]、t：時刻。te0 より前には音が出ていない */
+const sfield=(L,t)=>(x,y)=>{let s=0;for(const q of L){const T=ret(x-q.x,y-(q.y||0),q.v||0),e=t-T;if(e>0)s+=(q.a||1)*sn(W2*e)*Math.min(1,e*3)*Math.min(1,.25+T*1.2)/(1+.05*T)}return s};
+/* 波面（1 周期ごとに出た音）。xs(te)：出たときの位置、w：風 */
+function fronts(c,V,t,xs,o={}){for(let e=o.e0||0;e<t;e+=1){const R=t-e;if(R<.02||R>(o.rm||30))continue;c.strokeStyle=o.c||"rgba(255,255,255,.75)";c.lineWidth=o.lw||1.4;c.setLineDash(o.d||[]);c.beginPath();c.arc(V.X(xs(e)+(o.w||0)*R),V.Y(o.y||0),R*V.s,0,2*PI);c.stroke()}c.setLineDash([])}
+/* 聞こえる音のグラフ：L=[{f:時刻→位相（回）、c, l}]。下に並べる */
+function heard(c,B,t,te,L,o={}){const n=cv.narrow;if(o.ti)ttl(c,B,o.ti,o.sub);const top=o.sub?48:o.ti?32:10,l=n?66:112,h=(B.h-top-8)/L.length,x0=B.x+l,x1=B.x+B.w-(n?12:24),X=v=>x0+(x1-x0)*v/te;L.forEach((q,i)=>{const y=B.y+top+h*(i+.5),A=h*.36;txt(c,q.l,x0-10,y,q.c,{m:1,s:n?11.5:14,b:1,al:"right"});line(c,[[x0,y],[x1,y]],alpha(CL.mute,.5),1.2);const g=(v)=>{const p=q.f(v);return p>0?(q.am?q.am(v):sn(W2*p)):0};const P=(a,b)=>{const L=[];for(let j=0;j<=360;j++){const v=a+(b-a)*j/360;L.push([X(v),y-A*g(v)])}return L};line(c,P(0,te),alpha(q.c,.22),1.6);const tt=Math.min(t,te);if(tt>.01)line(c,P(0,tt),q.c,W_(q.k||"_",2.4));dot(c,X(tt),y-A*g(tt),n?4:5,q.c,CL.bg,1.4)});line(c,[[X(Math.min(t,te)),B.y+top],[X(Math.min(t,te)),B.y+B.h-6]],alpha(CL.ink,.35),1.2);return X}
+const OLB="rgba(9,38,77,.9)";
+/* 音の面の上の人・音源 */
+const whoW=(c,k,x,y,h,o={})=>ico(c,k,x,y,h,{c:"#fff",bg:"#0b2f5c",ol:OLB,...o});
+/* 共鳴の強さ：k(l) が 0 に近いほど大きい */
+const reso=(z,d=.09)=>d/Math.sqrt(z*z+d*d);
+/* 地の色とまぜた、すけない色 */
+const mix=(col,a)=>{const h=s=>{s=s.trim();return[1,3,5].map(i=>parseInt(s.slice(i,i+2),16))},A=h(col),B=h(CL.bg.length===7?CL.bg:"#ffffff");return`rgb(${A.map((v,i)=>Math.round(B[i]+(v-B[i])*a)).join(",")})`};
+/* ドップラー効果の場面。長さは音源の波長、時間は音源の周期、速さは音速を 1 とする */
+function dopp(c,B,o){const n=cv.narrow,t=o.t,xr=n?o.xn||o.xr:o.xr,h=B.h/B.w*(xr[1]-xr[0])/2,yr=[-h,h],V=view(B,xr,yr),w=o.w||0,X=o.x(t);
+ const L=[{x:X,v:(o.v||0)-w},...(o.img?[o.img(t)]:[])],F=sfield(L,t+60);water(c,V,xr,yr,o.wall!=null?(x,y)=>x>o.wall?NaN:F(x,y):F,o.m||1.05);
+ clipV(c,V,xr,yr,()=>{if(o.wall!=null){const x=V.X(o.wall);c.fillStyle=CL.bg;c.fillRect(x,B.y,B.w,B.h);rect(c,x,B.y,n?10:16,B.h,"#8a7f6d");line(c,[[x,B.y],[x,B.y+B.h]],"#4d4638",2.5)}
+  line(c,[[V.X(xr[0]),V.Y(0)],[V.X(o.wall!=null?o.wall:xr[1]),V.Y(0)]],"rgba(255,255,255,.35)",1.2);
+  if(o.rings!==0){c.save();if(o.wall!=null){c.beginPath();c.rect(B.x,B.y,V.X(o.wall)-B.x,B.h);c.clip()}fronts(c,V,t,o.x,{e0:Math.floor(t)-26.75,w,c:"rgba(255,255,255,.55)",lw:1.3});c.restore()}if(o.on)o.on(V,yr)});return V}
+/* 波長の目印：点 a から右（s=1）または左（s=−1）にある、となり合う波面の間 */
+function wlen(c,V,o,s,near,l,k,col,y){const w=o.w||0,t=o.t;let e=Math.floor(t-near)+.25;const P=q=>o.x(q)+(w+s)*(t-q);let a=P(e),b=P(e-1);const Y=V.Y(y||0);[a,b].forEach(x=>line(c,[[V.X(x),Y-9],[V.X(x),Y+9]],col,W_(k,2.6)));line(c,[[V.X(a),Y],[V.X(b),Y]],col,W_(k,2.6));wtag(c,V.X((a+b)/2),Y+(cv.narrow?20:24),l,{al:"center",s:cv.narrow?12:14,c:"#12263d"})}
+const rnd=v=>v;
+/* 横に置いた管の定在波。座標は長さそのまま。a, b：管の左端・右端、p：ピストンの位置（null ならなし）、D：開口端補正、K：波数、am：0〜1、q：いまの振動 cos、clo：左も閉じる */
+function hpipe(c,B,o){const n=cv.narrow,X=v=>B.x+o.pl+(B.w-o.pl-o.pr)*(v-o.a)/(o.b-o.a),y0=o.y,y1=o.y+o.h,e=o.p==null?o.b:o.p,U=o.U,am=o.am,q=o.q,xa=o.clo?o.a:o.a-(o.D||0),xb=o.p==null&&!o.rc?e+(o.D||0):e,ym=(y0+y1)/2;
+ c.save();c.beginPath();c.rect(X(o.a)-(o.clo?0:12),y0,X(e)-X(o.a)+(o.clo?0:12)+(o.p==null&&!o.rc?12:0),y1-y0);c.clip();const g0=o.clo?0:o.dA,g1=o.p==null&&!o.rc?o.dA:0;air(c,X,[o.a-g0,e+g1],y0,y1,x=>o.dA*am*U(cl(x,xa,xb))*q,{n:Math.round((n?520:1000)*(e+g1-o.a+g0)/(o.b-o.a)),c:alpha(CL.acc,.5)});c.restore();
+ if(o.curve!==0){const E=s=>{const L=[];for(let i=0;i<=140;i++){const x=xa+(xb-xa)*i/140;L.push([X(x),ym-s*(o.h/2-5)*am*U(x)])}return L};line(c,E(1),alpha(CL.frc,.5),1.3,[4,4]);line(c,E(-1),alpha(CL.frc,.5),1.3,[4,4]);glow(c,"s",CL.frc);line(c,E(q),CL.frc,W_("s",2.6));noglow(c)}
+ pipe(c,X(o.a),X(o.b),y0,y1,o.clo?"c":"o",o.rc?"c":"o");if(o.p!=null){rect(c,X(e),y0+1,n?8:11,y1-y0-2,CL.mute);rect(c,X(e)+(n?8:11),ym-4,X(o.b)-X(e)+(n?14:34),8,CL.mute)}return X}
+/* 1 本の直線上の目印 */
+const tick=(c,x,y,l,col,o={})=>{line(c,[[x,y],[x,y+10]],col,o.w||2);txt(c,l,x,y+(cv.narrow?20:22),col,{m:1,s:cv.narrow?11.5:14,b:1,al:"center"})};
