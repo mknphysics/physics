@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>水の状態変化</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1;display:inline-block}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E7%86%B1%E5%8A%9B%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>水の状態変化（名古屋大学 2006年 第3問）</h1>
+<p class="lead">氷を一定の電力で加熱して水蒸気になるまでの温度変化から、比熱や体積、圧力を求めます。</p>
+
+<style>#eqlive{min-height:194px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:340px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="ピストンのついた容器の中の氷・水・水蒸気。横に温度と時間のグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">(1)〜(3)</button>
+<button class="qb" data-q="b">(4)〜(6)</button>
+<button class="qb" data-q="c">(7)</button>
+<button class="qb" data-q="d">(8)(9)</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>氷を一定の電力で加熱し続け、水、水蒸気と変わっていくときの温度のグラフを読む問題です。</p>
+<p>カギは、<b>時間がそのまま、加えた熱量を表す</b>ことです。後半は、気体が仕事をするかどうかで温度の上がり方が変わることを考えます。</p></div>
+<p class="qlead">図 1 のように，鉛直におかれた熱を伝えない長い円筒容器に，なめらかに動くピストンで 100 g の氷がすき間なく封じ込められている。ピストンも熱を伝えず，その質量は無視できる。ピストンには常に 1 気圧の圧力がかかっているものとする。ヒーターに一定の電力をあたえ，容器内の物質を一様に加熱する。このときの容器内の温度の時間変化を図 2 に示す。図で，時間は一目盛り 100 秒，温度は一目盛りで 10 ℃ である。a から b，c から d の間の経過時間を図から読み取ることはできない。容器内の温度は常に一様になっているとする。またヒーターや温度計の熱容量は無視してよい。</p>
+<p class="qlead">計算結果は有効数字 2 桁で答えよ。</p>
+<p class="qlead">必要な場合には次の数値を使え。</p>
+<p class="qlead">1 気圧 \(=1.013\times10^5\) Pa，気体定数：8.31 J/(mol·K)，水の比熱：4.2 J/(g·K)，水の分子量：18.0，水の蒸発熱：\(2.26\times10^3\) J/g，氷の融解熱：\(3.34\times10^2\) J/g。</p>
+
+<details id="d-1"><summary><span class="qn">(1)</span><span class="qt">b から c の間では 100 秒間に 10 ℃ の割合で温度が上昇した。ヒーターで消費されている電力は何ワットか。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　42 W</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>b から c の間に容器の中にあるのは、比熱の分かっている物質です。容器もピストンも熱を伝えないことを確認して、100 秒間に出入りする熱を考えましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>b から c の間、容器の中は 100 g の水である。容器は熱を伝えないので、ヒーターが出す熱はすべて水の温度を上げるのに使われる。電力を \(P\)〔W〕とする。</p>
+<p class="law">熱量の保存（100 秒間）</p>
+$$P\times100=100\times4.2\times10$$
+$$\therefore\ \cacc{P=42\ {\rm W}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>1 W は、1 秒間に 1 J のエネルギーを使うことを表します。<b>電力 × 時間 ＝ 熱量</b>なので、時間が分かれば加えた熱量が分かります。</p>
+<p>ヒーターや温度計の熱容量が無視できるので、熱の行き先は水だけです。</p></div>
+<div class="box"><b>補足</b>
+<b>氷の比熱も求められる</b>
+<p>図 2 では、加熱を始めてから a まで、2 目盛り（200 秒）で 4 目盛り（40 ℃）上がっています。a は氷がとけ始める 0 ℃ なので、初めは −40 ℃ です。氷の比熱を \(c\) とすると</p>
+$$42\times200=100\times c\times40$$
+$$\therefore\ c=2.1\ {\rm J/(g\cdot K)}$$
+<p>水の比熱のちょうど半分なので、グラフの傾きは水のときの 2 倍になっています。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右下の棒は、それぞれの変化に使った熱量です。b から c の間は、42 W のまま 1000 秒かけて 42 kJ を水に加えています。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-2"><summary><span class="qn">(2)</span><span class="qt">a から b，b から c，c から d の間では，容器内の状態はそれぞれどうなっているか。適当なものを選び，記号で答えよ。<br>A．氷　B．水　C．水蒸気　D．氷と水　E．水と水蒸気　F．氷と水蒸気　G．氷と水と水蒸気</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　a→b：D，b→c：B，c→d：E</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>熱を加え続けているのに温度が変わらない区間が 2 つあります。その間、熱が何に使われているかを考えましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>a から b の間は 0 ℃ で一定なので、氷が水に変わっている。b から c の間は温度が上がっているので、すべて水である。c から d の間は 100 ℃ で一定なので、水が水蒸気に変わっている。</p>
+$$\cacc{\text{a→b：D},\quad\text{b→c：B},\quad\text{c→d：E}}$$
+<figure class="fig"><div class="fg" role="img" aria-label="温度の時間変化と容器内の状態" style="width:344px;height:226px"><svg width="344" height="226" viewBox="0 0 344 226"><line x1="34" y1="196" x2="328" y2="196" style="stroke:var(--ink);stroke-width:1.4"/><path d="M334,196 L326,200 L326,192 Z" style="fill:var(--ink)"/><line x1="34" y1="212" x2="34" y2="20" style="stroke:var(--ink);stroke-width:1.4"/><path d="M34,14 L38,22 L30,22 Z" style="fill:var(--ink)"/><polyline points="34,142 60,142" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="34,60 188,60" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="34,178 60,142" style="fill:none;stroke:var(--mute);stroke-width:3"/><polyline points="60,142 118,142" style="fill:none;stroke:var(--acc);stroke-width:3"/><polyline points="118,142 188,60" style="fill:none;stroke:var(--grav);stroke-width:3"/><polyline points="188,60 272,60" style="fill:none;stroke:var(--frc);stroke-width:3"/><polyline points="272,60 306,28" style="fill:none;stroke:var(--fic);stroke-width:3"/><circle cx="60" cy="142" r="3.2" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="118" cy="142" r="3.2" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="188" cy="60" r="3.2" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="272" cy="60" r="3.2" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="306" cy="28" r="3.2" style="fill:var(--ink);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:28px;top:178px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">−40</span><span class="lab" style="left:28px;top:142px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">0</span><span class="lab" style="left:28px;top:60px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">100</span><span class="lab" style="left:44px;top:18px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">温度〔℃〕</span><span class="lab" style="left:334px;top:210px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">時間</span><span class="lab" style="left:56px;top:128px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">a</span><span class="lab" style="left:122px;top:157px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">b</span><span class="lab" style="left:184px;top:46px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">c</span><span class="lab" style="left:276px;top:75px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">d</span><span class="lab" style="left:314px;top:20px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">e</span><span class="lab" style="left:62px;top:166px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">氷</span><span class="lab" style="left:90px;top:126px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">氷と水</span><span class="lab" style="left:166px;top:112px;transform:translate(0,-50%);font-size:12px;color:var(--grav)">水</span><span class="lab" style="left:232px;top:46px;transform:translate(-50%,-50%);font-size:12px;color:var(--frc)">水と水蒸気</span><span class="lab" style="left:298px;top:50px;transform:translate(0,-50%);font-size:12px;color:var(--fic)">水蒸気</span></div><figcaption>温度が一定の区間では、2 つの状態が混ざっている（横軸の長さは正確ではない）</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>圧力が一定のとき、2 つの状態が混ざっている間は温度が変わりません。加えた熱は、温度を上げるのではなく、<b>分子同士の結びつきを弱めたり切り離したりする</b>のに使われます。これを潜熱といいます。</p></div>
+<div class="box"><b>補足</b>
+<b>すき間がないことの意味</b>
+<p>初めに氷がすき間なく封じ込められているので、ピストンは氷に直接ふれています。容器の中に空気はなく、水蒸気が 1 気圧でピストンを押し返せるようになる 100 ℃ まで、水蒸気の部分はできません。だから、G（氷と水と水蒸気）のような状態にはなりません。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>氷、水、水蒸気の質量の棒を見比べてください。温度が止まっている間に、中身の割合が変わっていきます。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-3"><summary><span class="qn">(3)</span><span class="qt">a から b，c から d の間の経過時間に最も近いものを選び，記号で答えよ。<br>A．10 秒　B．50 秒　C．1000 秒　D．5000 秒　E．10 万秒　F．50 万秒</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　a→b：C，c→d：D</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>グラフからは読めなくても、必要な熱量は計算できます。(1) で求めた電力で割れば、時間になります。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>氷 100 g をとかす時間を \(t_1\)、水 100 g を蒸発させる時間を \(t_2\) とする。</p>
+<p class="law">熱量の保存</p>
+$$42\,t_1=3.34\times10^2\times100$$
+$$\therefore\ t_1=7.95\times10^2\ {\rm s}$$
+$$42\,t_2=2.26\times10^3\times100$$
+$$\therefore\ t_2=5.38\times10^3\ {\rm s}$$
+<p>最も近いものは</p>
+$$\cacc{\text{a→b：C}\qquad\text{c→d：D}}$$
+<figure class="fig"><div class="fg" role="img" aria-label="融解、昇温、蒸発にかかる時間の比較" style="width:344px;height:158px"><svg width="344" height="158" viewBox="0 0 344 158"><rect x="112" y="14" width="27" height="28" rx="0" style="fill:var(--acc);opacity:0.14"/><polyline points="112,14 139,14 139,42 112,42 112,14" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><rect x="112" y="60" width="34" height="28" rx="0" style="fill:var(--grav);opacity:0.14"/><polyline points="112,60 146,60 146,88 112,88 112,60" style="fill:none;stroke:var(--grav);stroke-width:1.8"/><rect x="112" y="106" width="182.9" height="28" rx="0" style="fill:var(--frc);opacity:0.14"/><polyline points="112,106 294.9,106 294.9,134 112,134 112,106" style="fill:none;stroke:var(--frc);stroke-width:1.8"/></svg><span class="lab" style="left:104px;top:28px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">氷をとかす</span><span class="lab" style="left:147px;top:28px;transform:translate(0,-50%);font-size:13px;color:var(--acc)">約 800 s</span><span class="lab" style="left:104px;top:74px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">水を 100 ℃ にする</span><span class="lab" style="left:154px;top:74px;transform:translate(0,-50%);font-size:13px;color:var(--grav)">1000 s</span><span class="lab" style="left:104px;top:120px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">水を蒸発させる</span><span class="lab" style="left:203.5px;top:120px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">約 5400 s</span></div><figcaption>同じ 42 W で加熱するときにかかる時間</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>電力が一定なので、時間の比は、そのまま必要な熱量の比になります。選択肢は 1 けた以上離れているものが多いので、けた数を正しく出せば選べます。</p></div>
+<div class="box"><b>補足</b>
+<b>蒸発に使った熱の行き先</b>
+<p>水が水蒸気になると、体積は \(1.0\times10^{-4}\) m³ から (4) で求める 0.17 m³ に増えます。その間にピストンを押し上げる仕事は</p>
+$$1.013\times10^5\times0.17\fallingdotseq1.7\times10^4\ {\rm J}$$
+<p>で、加えた熱 \(2.26\times10^5\) J の約 8 % です。残りの約 92 % は、分子を引き離すための内部エネルギーの増加になります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>実際の時間の目盛りでグラフをかいています。c から d までが、ほかの区間よりずっと長いことが分かります。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-4"><summary><span class="qn">(4)</span><span class="qt">d の状態を理想気体とみなし，その体積を状態方程式を用いて計算せよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(0.17\ {\rm m^3}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>d では、すべてが水蒸気になっています。圧力、温度、物質量の 3 つがそれぞれいくらかを、問題文から集めましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>d では、100 ℃（373 K）、1 気圧の水蒸気が 100 g ある。物質量は \(\dfrac{100}{18.0}\) mol である。</p>
+<p class="law">理想気体の状態方程式</p>
+$$1.013\times10^5\times V=\frac{100}{18.0}\times8.31\times373$$
+$$\therefore\ V=0.1699\cdots\fallingdotseq\cacc{0.17\ {\rm m^3}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>ピストンの質量は無視でき、ゆっくり動くので、水蒸気の圧力はいつも外からの圧力と同じ 1 気圧です。</p>
+<p>気体の体積は、温度に絶対温度を使って計算します。圧力を Pa、気体定数を J/(mol·K) で表すと、体積は m³ で出ます。</p></div>
+<div class="box"><b>補足</b>
+<b>水のときの何倍か</b>
+<p>水 100 g の体積は約 \(1.0\times10^{-4}\) m³（100 mL）です。0.17 m³ は 170 L なので、約 1700 倍にふくらんだことになります。問題文に「長い円筒容器」とあるのは、このためです。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>分子量 18.0 は、1 mol の質量が 18.0 g であることを表します。質量を kg に直してから 18.0 で割ると、答えが 1000 分の 1 になってしまいます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>点 d から点 e まで加熱すると、体積は絶対温度に比例して増えます。右上のグラフの線を伸ばすと、原点を通ります。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-5"><summary><span class="qn">(5)</span><span class="qt">d より高温の状態では容器内部を水蒸気が満たしている。図 2 の温度変化に基づいて水蒸気の定圧比熱（単位質量あたり）を求めよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　2.1 J/(g·K)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>(1) と同じ考え方が使えます。d から e までの直線で、100 秒間に何 ℃ 上がっているかを図 2 から読み取りましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>図 2 では、d から e の間に、300 秒で 60 ℃、つまり 100 秒間に 20 ℃ の割合で温度が上がっている。ピストンには常に 1 気圧がかかっているので、圧力は一定である。定圧比熱を \(c_p\) とする。</p>
+<p class="law">熱量の保存（100 秒間）</p>
+$$42\times100=100\times c_p\times20$$
+$$\therefore\ \cacc{c_p=2.1\ {\rm J/(g\cdot K)}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>気体の比熱は、<b>加熱の仕方によって変わります</b>。ここではピストンが自由に動き、圧力が一定に保たれているので、求めた値は定圧比熱です。加えた熱は、内部エネルギーの増加だけでなく、ピストンを押し上げる仕事にも使われています。</p></div>
+<div class="box"><b>補足</b>
+<b>仕事に使われる割合</b>
+<p>1 g の水蒸気の温度を 1 K 上げる間にする仕事は、\(p\Delta V=\dfrac{R}{18.0}\times1\) から</p>
+$$\frac{8.31}{18.0}\fallingdotseq0.46\ {\rm J}$$
+<p>です。2.1 J のうち 0.46 J が仕事になり、残りの約 1.64 J が内部エネルギーの増加になります。この 1.64 J/(g·K) が、体積を一定にしたときの比熱（定積比熱）です。(8) で使います。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="定圧比熱の内訳" style="width:344px;height:150px"><svg width="344" height="150" viewBox="0 0 344 150"><rect x="108" y="34" width="150.7" height="30" rx="0" style="fill:var(--fr);opacity:0.14"/><polyline points="108,34 258.7,34 258.7,64 108,64 108,34" style="fill:none;stroke:var(--fr);stroke-width:1.8"/><rect x="258.7" y="34" width="42.5" height="30" rx="0" style="fill:var(--fic);opacity:0.14"/><polyline points="258.7,34 301.2,34 301.2,64 258.7,64 258.7,34" style="fill:none;stroke:var(--fic);stroke-width:1.8"/><rect x="108" y="88" width="63.7" height="30" rx="0" style="fill:var(--fr);opacity:0.14"/><polyline points="108,88 171.7,88 171.7,118 108,118 108,88" style="fill:none;stroke:var(--fr);stroke-width:1.8"/><rect x="171.7" y="88" width="42.5" height="30" rx="0" style="fill:var(--fic);opacity:0.14"/><polyline points="171.7,88 214.2,88 214.2,118 171.7,118 171.7,88" style="fill:none;stroke:var(--fic);stroke-width:1.8"/></svg><span class="lab" style="left:100px;top:49px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">水蒸気</span><span class="lab" style="left:183.4px;top:49px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">1.64</span><span class="lab" style="left:280px;top:49px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">0.46</span><span class="lab" style="left:309.2px;top:49px;transform:translate(0,-50%);font-size:14px;color:var(--ink)">2.1</span><span class="lab" style="left:100px;top:103px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">単原子分子</span><span class="lab" style="left:139.9px;top:103px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">0.69</span><span class="lab" style="left:192.9px;top:103px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">0.46</span><span class="lab" style="left:222.2px;top:103px;transform:translate(0,-50%);font-size:14px;color:var(--ink)">1.2</span><span class="lab" style="left:168px;top:18px;transform:translate(-50%,-50%);font-size:11px;color:var(--fr)">内部エネルギーの増加</span><span class="lab" style="left:280px;top:18px;transform:translate(-50%,-50%);font-size:11px;color:var(--fic)">仕事</span></div><figcaption>1 g を 1 K 上げるのに必要な熱〔J〕（圧力が一定のとき）</figcaption></figure></div>
+<div class="box"><b>アニメーションについて</b>
+<p>加えた熱 \(Q\) が、内部エネルギーの増加と仕事に分かれる様子を、棒の長さで比べられます。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-6"><summary><span class="qn">(6)</span><span class="qt">単原子分子理想気体の定圧比熱（単位質量あたり）を計算せよ。なお，前問の結果はこれとは異なる。それは水が多原子分子であることによる。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　1.2 J/(g·K)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>単原子分子理想気体なら、定圧モル比熱が分かっています。「単位質量あたり」に直すところに注意しましょう。分子量は水と同じ 18.0 とします。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>単原子分子理想気体の定圧モル比熱は \(\dfrac52R\) である。分子量を 18.0 とすると、1 g あたりでは</p>
+$$c_p{}'=\frac{1}{18.0}\times\frac52\times8.31$$
+$$=1.15\cdots\fallingdotseq\cacc{1.2\ {\rm J/(g\cdot K)}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>単原子分子理想気体 \(n\) mol の内部エネルギーは \(\dfrac32nRT\) です。圧力一定で温度を \(\Delta T\) 上げるとき</p>
+<p class="law">熱力学第 1 法則</p>
+$$Q=\frac32nR\Delta T+nR\Delta T\nobreak=\frac52nR\Delta T$$
+<p>となるので、定圧モル比熱は \(\dfrac52R\) です。1 mol は 18.0 g なので、18.0 で割れば 1 g あたりになります。</p></div>
+<div class="box"><b>補足</b>
+<b>水蒸気の方が大きい理由</b>
+<p>仕事に使われる分 \(R\) は、単原子分子でも多原子分子でも同じです。違うのは内部エネルギーの方です。多原子分子は、飛び回る運動のほかに回転や振動もするので、同じ温度だけ上げるのに多くのエネルギーが必要です。</p>
+<p>回転まで考えると、定圧モル比熱は \(4R\) になり、1 g あたり約 1.8 J/(g·K) です。(5) の 2.1 J/(g·K) に近づきます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右下の 2 本の棒で、仕事の分の長さは同じです。内部エネルギーの分だけが違います。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-7"><summary><span class="qn">(7)</span><span class="qt">e に達したときに次の二とおりの操作をした。それぞれの場合について問いに答えよ。<br>e に達したときに加熱をやめた。ピストンの上におもりをそっとのせると，重力によって気体のまま体積が減少し，つり合いの位置に達したので手を離した。このとき温度は，e にくらべて<br>A．高い　B．同じ　C．低い<br>のいずれか，理由をつけて答えよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　A</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>加熱をやめ、容器もピストンも熱を伝えません。このとき、気体にエネルギーを与えるものが残っているかどうかを考えましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>加熱をやめたので、容器の中の気体と外との間に熱の出入りはない（断熱変化）。気体の内部エネルギーの変化を \(\Delta U\)、気体がされた仕事を \(W\) とする。</p>
+<p class="law">熱力学第 1 法則</p>
+$$\Delta U=0+W$$
+<p>体積が減少したので、気体は外から正の仕事をされている。\(W\gt0\) だから \(\Delta U\gt0\) である。理想気体の内部エネルギーは、温度が高いほど大きい。よって、温度は e に比べて高い。</p>
+$$\therefore\ \cacc{\text{A}}$$
+<figure class="fig"><div class="fg" role="img" aria-label="断熱圧縮の前後の容器" style="width:344px;height:218px"><svg width="344" height="218" viewBox="0 0 344 218"><rect x="62" y="71" width="74" height="107" rx="0" style="fill:var(--fic);opacity:0.12"/><polyline points="60,28 60,180 138,180 138,28" style="fill:none;stroke:var(--ink);stroke-width:3"/><rect x="62" y="62" width="74" height="9" rx="0" style="fill:var(--mute)"/><rect x="218" y="109" width="74" height="69" rx="0" style="fill:var(--fic);opacity:0.12"/><polyline points="216,28 216,180 294,180 294,28" style="fill:none;stroke:var(--ink);stroke-width:3"/><rect x="218" y="100" width="74" height="9" rx="0" style="fill:var(--mute)"/><rect x="238" y="80" width="34" height="20" rx="0" style="fill:var(--ink)"/><line x1="146" y1="124" x2="193" y2="124" style="stroke:var(--mute);stroke-width:2.2"/><path d="M200,124 L191,128.5 L191,119.5 Z" style="fill:var(--mute)"/><line x1="255" y1="112" x2="255" y2="135" style="stroke:var(--fic);stroke-width:3"/><path d="M255,142 L250.5,133 L259.5,133 Z" style="fill:var(--fic)"/></svg><span class="lab" style="left:99px;top:200px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">e</span><span class="lab" style="left:255px;top:200px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">おもりをのせた後</span><span class="lab" style="left:172px;top:108px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">圧縮</span><span class="lab" style="left:255px;top:156px;transform:translate(-50%,-50%);font-size:11px;color:var(--fic)">仕事をされる</span><span class="lab" style="left:99px;top:118px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">433 K</span><span class="lab" style="left:172px;top:146px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">熱は 0</span></div><figcaption>熱の出入りがなく、仕事をされた分だけ内部エネルギーが増える</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>温度の変化を知りたいときは、内部エネルギーの変化を調べます。熱力学第 1 法則で、<b>熱と仕事のどちらが 0 か</b>を先に決めると、符号だけで答えが出ます。</p>
+<p>体積が減ったことから「仕事をされた」、熱を伝えないことから「熱は 0」と読み取ります。</p></div>
+<div class="box"><b>補足</b>
+<b>分子の動きで見る</b>
+<p>下がってくるピストンに当たった分子は、当たる前より速くはね返ります。向かってくる壁でボールをはね返すのと同じです。分子の平均の速さが大きくなるので、温度が上がります。</p>
+<br><b>どのくらい上がるか</b>
+<p>(5) の結果から、比熱の比は \(\gamma=\dfrac{2.1}{1.64}\fallingdotseq1.28\) です。圧力が 1.5 倍になるまでゆっくり圧縮したとすると、ポアソンの法則から、温度は 433 K から約 473 K（200 ℃）まで上がります。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>圧力が大きくなったことだけでは、温度が上がるとは言えません。等温で圧縮しても圧力は大きくなります。熱の出入りがないことを、理由に必ず書きましょう。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>「おもりをのせた後の圧力」を大きくすると、された仕事が増え、温度がより高くなります。右上のグラフでは、断熱の線が等温の線より上を通ります。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-8"><summary><span class="qn">(8)</span><span class="qt">e に達したとき，(7) の操作の代わりにピストンを固定し，加熱を続けた。これ以後の温度上昇を表すのは図 2 中の A, B, C のいずれの直線か。理由をつけて答えよ。ただし B は d から e までの直線の延長である。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　A</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>ヒーターの電力は同じなのに、傾きが変わるとしたらなぜでしょうか。ピストンが動けなくなると、熱の使いみちがどう変わるかを考えればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>ピストンを固定すると、体積が変わらないので、気体は外に仕事をしない。</p>
+<p class="law">熱力学第 1 法則</p>
+$$\text{圧力一定（e まで）}:\ Q=\Delta U+p\Delta V$$
+$$\text{体積一定（e から）}:\ Q=\Delta U'$$
+<p>同じ時間に加える熱 \(Q\) は等しく、\(p\Delta V\gt0\) なので \(\Delta U'\gt\Delta U\) となる。内部エネルギーの増加が大きいほど、温度の上昇も大きい。よって、温度は e までより急に上がる。</p>
+$$\therefore\ \cacc{\text{A}}$$
+<figure class="fig"><div class="fg" role="img" aria-label="定圧変化と定積変化での熱の使いみち" style="width:344px;height:142px"><svg width="344" height="142" viewBox="0 0 344 142"><rect x="104" y="30" width="176.3" height="30" rx="0" style="fill:var(--fr);opacity:0.14"/><polyline points="104,30 280.3,30 280.3,60 104,60 104,30" style="fill:none;stroke:var(--fr);stroke-width:1.8"/><rect x="280.3" y="30" width="49.7" height="30" rx="0" style="fill:var(--fic);opacity:0.14"/><polyline points="280.3,30 330,30 330,60 280.3,60 280.3,30" style="fill:none;stroke:var(--fic);stroke-width:1.8"/><rect x="104" y="92" width="226" height="30" rx="0" style="fill:var(--fr);opacity:0.14"/><polyline points="104,92 330,92 330,122 104,122 104,92" style="fill:none;stroke:var(--fr);stroke-width:1.8"/><line x1="217" y1="14" x2="109" y2="14" style="stroke:var(--mute);stroke-width:1.3"/><path d="M104,14 L111,10.5 L111,17.5 Z" style="fill:var(--mute)"/><line x1="217" y1="14" x2="325" y2="14" style="stroke:var(--mute);stroke-width:1.3"/><path d="M330,14 L323,17.5 L323,10.5 Z" style="fill:var(--mute)"/></svg><span class="lab" style="left:96px;top:45px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">圧力が一定</span><span class="lab" style="left:96px;top:107px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">体積が一定</span><span class="lab" style="left:192.2px;top:45px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(\Delta U\)</span><span class="lab" style="left:305.2px;top:45px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">\(p\Delta V\)</span><span class="lab" style="left:217px;top:107px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(\Delta U'\)</span><span class="lab" style="left:217.0px;top:14px;transform:translate(-50%,-50%);background:var(--bg);padding:0 6px;font-size:12px">加えた熱 \(Q\)</span></div><figcaption>同じ熱を加えたときの使いみち。体積が一定なら、すべて温度を上げるのに使われる</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>グラフの横軸は時間ですが、電力が一定なので、<b>加えた熱量と読み替えられます</b>。同じ熱量での温度の上がり方の比較なので、熱が何に使われるかを熱力学第 1 法則で書き出します。</p></div>
+<div class="box"><b>別解</b>
+<b>比熱で説明する</b>
+<p>定積比熱は、仕事をしない分だけ定圧比熱より小さくなります。比熱が小さいほど、同じ熱量での温度上昇は大きくなります。</p></div>
+<div class="box"><b>補足</b>
+<b>傾きはどのくらいになるか</b>
+<p>(5) の補足から、定積比熱は約 1.64 J/(g·K) です。100 秒間の温度上昇は</p>
+$$\frac{42\times100}{100\times1.64}\fallingdotseq26\ {}^\circ{\rm C}$$
+<p>で、固定する前の 20 ℃ より大きくなります。</p>
+<br><b>直線になる理由</b>
+<p>温度が変わっても比熱が変わらないとみなすと、一定の電力では温度は一定の割合で上がります。だから、e から後も直線です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>同じ熱を加えたときの 2 本の棒を比べてください。体積が一定のときは、仕事に使う分がなく、すべてが内部エネルギーの増加になります。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+<details id="d-9"><summary><span class="qn">(9)</span><span class="qt">前問で温度が e にくらべ 10 ℃ 上昇したときの容器内の圧力を求めよ（この問いのみ有効数字 4 桁で答えよ）。ただし，このときの状態は理想気体とみなせるものとする。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(1.036\times10^5\) Pa</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>ピストンを固定しているので、体積も物質量も変わりません。e の温度を図 2 から読み取り、絶対温度に直して考えましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>e の温度は、d の 100 ℃ から 60 ℃ 上がった 160 ℃、つまり 433 K である。10 ℃ 上昇すると 443 K になる。体積が一定なので</p>
+<p class="law">ボイル・シャルルの法則（体積一定）</p>
+$$\frac{1.013\times10^5}{433}=\frac{p}{443}$$
+$$\therefore\ p=1.0363\cdots\times10^5\fallingdotseq\cacc{1.036\times10^5\ {\rm Pa}}$$
+<figure class="fig"><div class="fg" role="img" aria-label="圧力と絶対温度の関係" style="width:344px;height:204px"><svg width="344" height="204" viewBox="0 0 344 204"><line x1="72" y1="166" x2="300" y2="166" style="stroke:var(--ink);stroke-width:1.4"/><path d="M306,166 L298,170 L298,162 Z" style="fill:var(--ink)"/><line x1="72" y1="166" x2="72" y2="34" style="stroke:var(--ink);stroke-width:1.4"/><path d="M72,28 L76,36 L68,36 Z" style="fill:var(--ink)"/><polyline points="72,166 202,91" style="fill:none;stroke:var(--mute);stroke-width:1.4;stroke-dasharray:5 4"/><polyline points="202,91 256,60" style="fill:none;stroke:var(--acc);stroke-width:3"/><circle cx="202" cy="91" r="4.5" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="256" cy="60" r="4.5" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><polyline points="202,166 202,91 72,91" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="256,166 256,60 72,60" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/></svg><span class="lab" style="left:311px;top:166px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(T\)</span><span class="lab" style="left:81px;top:32px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(p\)</span><span class="lab" style="left:202px;top:179px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">433 K</span><span class="lab" style="left:66px;top:91px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">1.013</span><span class="lab" style="left:256px;top:179px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">443 K</span><span class="lab" style="left:66px;top:60px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">1.036</span><span class="lab" style="left:66px;top:20px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">\([10^5\,{\rm Pa}]\)</span><span class="lab" style="left:212px;top:103px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">e</span></div><figcaption>体積が一定なら、圧力は絶対温度に比例する（433 K と 443 K の間は広げてかいた）</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>e まではピストンが自由に動いていたので、e での圧力は 1 気圧です。固定した後は体積が一定なので、圧力は絶対温度に比例します。</p></div>
+<div class="box"><b>別解</b>
+<b>状態方程式から直接求める</b>
+<p>e での体積を \(V_{\rm e}\) とすると、e と 10 ℃ 上昇したときのそれぞれで</p>
+$$1.013\times10^5\times V_{\rm e}=nR\times433$$
+$$p\,V_{\rm e}=nR\times443$$
+<p>が成り立ちます。辺々を割ると、\(n\) や \(V_{\rm e}\) を計算しなくても同じ式になります。</p></div>
+<div class="box"><b>補足</b>
+<b>なぜ 4 桁なのか</b>
+<p>圧力は \(\dfrac{443}{433}\fallingdotseq1.023\) 倍で、約 2.3 % しか増えません。2 桁で答えると \(1.0\times10^5\) Pa となり、1 気圧との違いが見えなくなってしまいます。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>セ氏温度のまま \(\dfrac{170}{160}\) 倍としないようにしましょう。比例するのは絶対温度です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>温度が 10 ℃ 上がったところで、いったん止まります。右下のグラフで、そのときの圧力を読み取れます。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+/* 別行立ての式が枠より広いときは、その式だけ少し縮める */
+addEventListener("load",()=>document.fonts.ready.then(()=>{const ro=new ResizeObserver(es=>es.forEach(({target:d})=>{const w=d.clientWidth;if(!w||d._w===w)return;d._w=w;d.style.fontSize="";const s=d.scrollWidth;if(s>w+1)d.style.fontSize=Math.max(0.7,w/s*0.985).toFixed(3)+"em"}));document.querySelectorAll("#kaisetsu .katex-display").forEach(d=>ro.observe(d))}));
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+/* HALO > 0: draw labels with a background outline (labels over field marks) */
+let HALO=0;function halo(c2,t,x,y){if(!HALO)return;c2.lineWidth=HALO;c2.lineJoin="round";c2.strokeStyle=CL.bg;c2.setLineDash([]);c2.strokeText(t,x,y)}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";halo(c2,t,x,y);c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);const yy=yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0);halo(c2,r.t,cx,yy);c2.fillText(r.t,cx,yy);cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0+(o.xlb||-14),CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?|\\nobreak ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared scene control (2002 kit): each page defines QS, SL, init(), adv(dt) ---- */
+const DEG=PI/180;let S=null;
+function setSl(k,v){const a=SL.find(x=>x[0]===k);st[k]=v;const el=$("#s_"+k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?` ${a[3]==="倍"?a[3]:`<span class="u">${mhtml(a[3])}</span>`}`:"")}}
+function restart(){S={t:0,T:0,hold:0,end:0,man:0};init()}
+function onParam(k){const m=S.man;restart();S.man=1;if(typeof onP==="function")onP(k,m)}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(!S.end){S.end=1;S.hold=h}}
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(S.end){S.hold-=dt;if(S.hold<=0){if(PMODE.c()&&!S.man&&!(typeof more==="function"&&more()))nextQ();else if(!(typeof again==="function"&&again())){const m=S.man;restart();S.man=m}}return}if(S.hold>0){S.hold-=dt;return}adv(dt)}
+const lg=(c,B,y,L)=>{const n=cv.narrow;let x=B.x+12;L.forEach(([col,t])=>{const w=mwid(c,t,{s:n?10:12});if(x+w+18>B.x+B.w){x=B.x+12;y+=n?15:18}line(c,[[x,y],[x+12,y]],col,3);txt(c,t,x+16,y,CL.ink,{s:n?10:12,m:1});x+=w+(n?24:32)})};
+const V0=r`\vphantom{\frac{L}{2}}`;
+/* 3 panels: main (left) + two graphs (right) */
+const DIM3=n=>n?[480,840]:[1000,580];
+function P3(c,a,b,d){panels(c,[[[0,0,560,580],[0,0,480,360],a],[[560,0,440,290],[0,360,480,240],b],[[560,290,440,290],[0,600,480,240],d]])}
+const EQ1=(t,tex,num)=>narrowEq({title:t,list:[{t:V0+tex,n:num}]});
+
+/* 名古屋大2006 第3問 水の状態変化. 100 g, 42 W */
+const QS=["a","b","c","d"];
+const st={q:"a",x:1.5,spd:1};
+const SL=[["x","","おもりをのせた後の圧力（1 気圧の何倍か）","倍",1.1,2,0.05,2,"c"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={Q:"加えた熱量",U:"内部エネルギーの変化",W:"気体がした（された）仕事",V:"体積",T:"温度",p:"圧力",L:"状態変化に使う熱（潜熱）",t:"加熱した時間"};
+const cv=mkCv($("#cv"),n=>n?[480,1010]:[1000,620]);let O=0;
+const PW=42,NR=100/18*8.31,CP=210,CV=CP-NR,P0=1.013e5,GM=CP/CV,TE=433,VE=NR*TE/P0;
+/* 加熱を始めてからの区切り: 氷の昇温, 融解, 水の昇温, 蒸発 */
+const TB=[0,200,200+33400/PW,1200+33400/PW,1200+33400/PW+226000/PW],SP=[120,300,330,1100];
+const ph=t=>t<TB[1]?0:t<TB[2]?1:t<TB[3]?2:3;
+function hs(t){const k=ph(t);if(k===0)return{k,T:-40+40*t/200,ice:100,wat:0,gas:0};if(k===1){const m=(t-TB[1])*PW/334;return{k,T:0,ice:100-m,wat:m,gas:0}}if(k===2)return{k,T:(t-TB[2])/10,ice:0,wat:100,gas:0};const m=Math.min(100,(t-TB[3])*PW/2260);return{k,T:100,ice:0,wat:100-m,gas:m}}
+function state(){const q=st.q;if(q==="a"){const z=hs(S.t);return{...z,V:z.gas/18*8.31*373/P0,p:1}}if(q==="b"){const T=100+S.t/5;return{T,ice:0,wat:0,gas:100,V:NR*(T+273)/P0,p:1}}
+ if(q==="c"){const p=1+(st.x-1)*S.u,T=TE*p**((GM-1)/GM);return{T:T-273,ice:0,wat:0,gas:100,p,V:NR*T/P0/p}}
+ const T=160+S.t*PW/CV;return{T,ice:0,wat:0,gas:100,V:VE,p:(T+273)/TE}}
+function init(){S.k=0;S.u=0}
+function adv(dt){const z=state();O+=dt*Math.sqrt((z.T+273)/373);if(S.T<0.8)return;const q=st.q;
+ if(q==="a"){const k=ph(S.t),n=S.t+dt*SP[k],e=TB[k+1];if(n>=e){S.t=e;if(k===3){fin(2);return}S.hold=PMODE.h(1.1);return}S.t=n}
+ else if(q==="b"){S.t=Math.min(300,S.t+dt*50);if(S.t>=300)fin(2)}
+ else if(q==="c"){S.u=Math.min(1,S.u+dt/4);if(S.u>=1)fin(2.4)}
+ else{const m=10*CV/PW,n=S.t+dt*16;if(!S.k&&n>=m){S.t=m;S.k=1;S.hold=PMODE.h(1.8);return}S.t=Math.min(120,n);if(S.t>=120)fin(2)}}
+const tri=u=>{const f=((u%2)+2)%2;return f<1?f:2-f},RN=i=>{const v=Math.sin(i*127.1+11.7)*43758.5453;return v-Math.floor(v)},f0=v=>v.toFixed(0).replace("-","−");
+/* ---- 容器 ---- */
+function cyl(c,x,yb,w,k,z,n){/* k: px per m^3 */const hl=n?34:42,hi=hl*z.ice/100*1.09,hw=hl*z.wat/100,hg=k*z.V,yt=yb-hw-hi-hg,H=yb-(n?250:330);
+ if(hw>0.3){rect(c,x,yb-hw,w,hw,alpha(CL.acc,0.45))}
+ if(hi>0.3){const y=yb-hw-hi;rect(c,x,y,w,hi,alpha(CL.acc,0.16),alpha(CL.acc,0.8),1.4);c.save();c.beginPath();c.rect(x,y,w,hi);c.clip();for(let i=-3;i<w/18;i++)line(c,[[x+i*18,y+hi],[x+i*18+30,y+hi-30]],alpha(CL.acc,0.35),1.2);c.restore()}
+ if(hg>3){const N=Math.round((n?34:46)*z.gas/100);for(let i=0;i<N;i++){const vx=0.35+0.5*RN(i+3),vy=0.35+0.5*RN(i+71),X=x+7+(w-14)*tri(RN(i)*2+O*vx),Y=yt+6+(hg-12)*tri(RN(i+31)*2+O*vy*150/Math.max(60,hg));if(hg>12)dot(c,X,Y,n?2.6:3.2,alpha(CL.fic,0.75))}}
+ if(st.q==="a"&&z.k===3&&z.wat>1)for(let i=0;i<9;i++){const u=(O*0.9+RN(i+9))%1;dot(c,x+12+(w-24)*RN(i+40),yb-4-(hw-6)*u,2.4,null,CL.bg,1.4)}
+ /* ヒーター */const p=[];for(let i=0;i<=40;i++)p.push([x+w*0.2+w*0.6*i/40,yb-7+4*Math.sin(i*1.25)]);const on=st.q!=="c";line(c,p,on?CL.frc:CL.mute,W_("Q",3));
+ /* 壁 */const ytop=yb-(n?256:336);line(c,[[x-3,ytop],[x-3,yb+3],[x+w+3,yb+3],[x+w+3,ytop]],CL.ink,5);
+ /* ピストン */glow(c,"V",CL.ink);rect(c,x,yt-(n?9:11),w,n?9:11,CL.mute,CL.ink,1.4);noglow(c);return{yt,ytop,pt:yt-(n?9:11)}}
+const ST=()=>["氷","氷と水","水","水と水蒸気"];
+function meter(c,x,y,h,T,n){const lo=-60,hi=240,Y=v=>y+h-h*(v-lo)/(hi-lo);rect(c,x-4,y,8,h,CL.bg,CL.ink,1.4);rect(c,x-2.5,Y(T),5,y+h-Y(T),CL.frc);dot(c,x,y+h+5,8,CL.frc,CL.ink,1.4);[0,100,200].forEach(v=>{line(c,[[x+5,Y(v)],[x+10,Y(v)]],CL.mute,1.2);txt(c,String(v),x+13,Y(v),CL.mute,{m:1,s:n?11:12})})}
+function hbar(c,x,y,w,h,P,s){let u=x;P.forEach(([v,col,k,t])=>{if(v*w<0.5)return;glow(c,k,col);rect(c,u,y,v*w,h,alpha(col,0.6));noglow(c);if(t&&v*w>mwid(c,t,{s,b:1})+5)txt(c,t,u+v*w/2,y+h/2,CL.ink,{m:1,s,b:1,al:"center"});u+=v*w})}
+function mainP(c,B){const n=cv.narrow,q=st.q,z=state(),s=n?13:15,w=n?134:172,x=B.x+(n?66:84),yb=B.y+B.h-(n?112:120),k=n?1120:1480;let ti;
+ if(q==="a")ti=S.t>=TB[4]?"点 ‹d›：すべて水蒸気になった":S.t===TB[1]?"点 ‹a›：氷がとけ始める":S.t===TB[2]?"点 ‹b›：すべて水になった":S.t===TB[3]?"点 ‹c›：水が沸騰し始める":["氷の温度が上がる","‹a› → ‹b›：氷がとける間、温度は 0 ℃ のまま","‹b› → ‹c›：水の温度が上がる","‹c› → ‹d›：水が蒸発する間、温度は 100 ℃ のまま"][ph(S.t)];
+ if(q==="b")ti=S.t<300?"‹d› → ‹e›：水蒸気が膨張しながら温度が上がる":"点 ‹e›：160 ℃";
+ if(q==="c")ti=S.u<=0?"加熱をやめて、おもりをのせる":S.u<1?"熱の出入りがないまま圧縮される":"つり合いの位置。温度は ‹e› より高い";
+ if(q==="d")ti=Math.abs(S.t-10*CV/PW)<1e-6?"温度が 10 ℃ 上がった":"ピストンを固定して加熱する";ttl(c,B,ti);
+ const r=cyl(c,x,yb,w,k,z,n),cx=x+w/2;meter(c,x-(n?42:52),yb-(n?190:240),n?170:215,z.T,n);
+ /* 大気・おもり・止め具 */
+ if(q==="c"){const m=n?22:26,up=S.T<0.8&&!S.end?(1-S.T/0.8)*40:0,hh=10+(n?22:28)*(st.x-1);rect(c,cx-m,r.pt-hh-up,2*m,hh,CL.ink);txt(c,"おもり",cx,r.pt-hh-up-(n?10:12),CL.ink,{s:n?12:14,b:1,al:"center"})}
+ else if(q==="d"){[[x-2,1],[x+w+2,-1]].forEach(([X,d])=>{c.fillStyle=CL.frc;c.beginPath();c.moveTo(X,r.pt-1);c.lineTo(X+d*18,r.pt-1);c.lineTo(X,r.pt-19);c.closePath();c.fill()});txt(c,"固定",cx,r.pt-14,CL.frc,{s:n?13:15,b:1,al:"center"})}
+ else{const y=r.pt-3;[-0.3,0,0.3].forEach(u=>arrow(c,cx+u*w,y-(n?28:34),cx+u*w,y,CL.mute,2));txt(c,"1 気圧",cx,y-(n?39:47),CL.mute,{m:1,s:n?12:14,al:"center"})}
+ /* 電源 */
+ const yp=yb+(n?30:34),on=q!=="c"&&!(q==="a"&&S.t>=TB[4]&&S.end);line(c,[[x+w*0.2,yb-7],[x+w*0.2,yp],[x+w*0.8,yp],[x+w*0.8,yb-7]],CL.ink,1.6);rect(c,cx-(n?32:40),yp-(n?12:14),n?64:80,n?24:28,CL.bg,q!=="c"?CL.frc:CL.mute,1.8);txt(c,q!=="c"?"42 ‹W›":"切",cx,yp,q!=="c"?CL.frc:CL.mute,{m:1,s:n?13:15,b:1,al:"center"});
+ /* 右側 */
+ const X=x+w+(n?26:44),W=B.x+B.w-X-(n?14:24);let y=B.y+(n?56:74);const row=(l,v,u,col)=>{txt(c,l,X,y,CL.mute,{m:1,s:n?12:14});txt(c,v+" "+u,X+W,y,col||CL.ink,{m:1,s:n?15:18,b:1,al:"right"});y+=n?26:34};
+ row("温度",f0(z.T)==="−0"?"0":z.T.toFixed(q==="c"||q==="d"?1:0).replace("-","−"),"℃",CL.frc);
+ if(q==="a"){row("時間",f0(S.t),"‹s›");y+=n?10:14;[["氷",z.ice,alpha(CL.acc,0.35)],["水",z.wat,alpha(CL.acc,0.8)],["水蒸気",z.gas,alpha(CL.fic,0.7)]].forEach(([l,m,col])=>{txt(c,l,X,y,CL.ink,{s:n?12:14,b:1});txt(c,f0(m)+" ‹g›",X+W,y,CL.ink,{m:1,s:n?13:15,al:"right"});y+=n?14:17;rect(c,X,y,W,n?12:15,null,CL.line,1.2);rect(c,X,y,W*m/100,n?12:15,col);y+=n?30:38})}
+ else{row("体積",z.V.toFixed(3),"‹m›³");row("圧力",z.p.toFixed(q==="d"?3:2),"気圧");y+=n?14:22;const h=n?26:34;
+  if(q==="b"){const Q=PW*S.t,f=1/12600;txt(c,`加えた熱 ${f0(Q)} ‹J›`,X,y,CL.ink,{m:1,s:n?12:14,b:1});y+=n?14:18;hbar(c,X,y,W,h,[[Q*f,CL.frc,"Q","Q"]],s);y+=h+(n?22:30);txt(c,"使いみち",X,y,CL.ink,{s:n?12:14,b:1});y+=n?14:18;hbar(c,X,y,W,h,[[Q*f*CV/CP,CL.fr,"U","ΔU"],[Q*f*NR/CP,CL.fic,"W","仕事"]],n?12:s)}
+  if(q==="c"){const U=CV*(z.T-160),f=1/(CV*TE*(2**((GM-1)/GM)-1));txt(c,"された仕事",X,y,CL.ink,{s:n?12:14,b:1});y+=n?14:18;hbar(c,X,y,W,h,[[U*f,CL.fic,"W",""]],s);y+=h+(n?22:30);txt(c,"内部エネルギーの増加",X,y,CL.ink,{s:n?12:14,b:1});y+=n?14:18;hbar(c,X,y,W,h,[[U*f,CL.fr,"U",""]],s)}
+  if(q==="d"){const f=S.t/120;txt(c,"体積が一定（いま）",X,y,CL.ink,{s:n?12:14,b:1});y+=n?14:18;hbar(c,X,y,W,h,[[f,CL.fr,"U","ΔU"]],s);y+=h+(n?22:30);txt(c,"圧力が一定なら",X,y,CL.mute,{s:n?12:14,b:1});y+=n?14:18;hbar(c,X,y,W,h,[[f*CV/CP,CL.fr,"U","ΔU"],[f*NR/CP,CL.fic,"W","仕事"]],n?12:s)}}
+ /* 状態 */
+ const yy=B.y+B.h-(n?34:36);if(q==="a"){txt(c,"状態："+(S.t>=TB[4]?"水蒸気":S.t===TB[1]?"氷":S.t===TB[2]?"水":S.t===TB[3]?"水":ST()[z.k]),B.x+(n?14:22),yy,CL.ink,{s:n?15:18,b:1});txt(c,"氷と水は、実際よりずっと高くかいている",B.x+B.w-12,B.y+B.h-14,CL.mute,{s:n?11:12,al:"right"})}
+ else txt(c,q==="b"?"熱の一部は、ピストンを押し上げる仕事になる":q==="c"?"熱の出入り 0 → された仕事の分だけ温度が上がる":"仕事をしないので、熱がすべて内部エネルギーになる",B.x+B.w/2,yy+4,CL.ink,{s:n?13:15,b:1,al:"center"})}
+/* ---- グラフ ---- */
+const PTS=[[0,-40],[TB[1],0],[TB[2],0],[TB[3],100],[TB[4],100]];
+function gTt(c,B){const n=cv.narrow,g=gbox(B,n?48:54,n?30:32,n?46:52,32),A=axes(c,g,[0,7500],[-50,130],{xl:"t",y0:-50,yt:[[-40,"−40"],[0,"0"],[100,"100"]],xt:[[2000,"2000"],[4000,"4000"],[6000,"6000"]]}),P=PTS.map(([t,T])=>[A.X(t),A.Y(T)]);ttl(c,B,"温度〔℃〕と時間〔‹s›〕");line(c,[[g.x,A.Y(0)],[g.x+g.w,A.Y(0)]],alpha(CL.mute,0.5),1,[4,4]);line(c,P,alpha(CL.frc,0.3),2);const z=hs(S.t),k=ph(Math.max(0,S.t-1e-9)),Q=P.slice(0,k+1);Q.push([A.X(S.t),A.Y(z.T)]);line(c,Q,CL.frc,W_("T",3));["a","b","c","d"].forEach((l,i)=>{const p=P[i+1];txt(c,`‹${l}›`,p[0]+(i===0?-2:i===1?2:i===2?-2:0),p[1]+(i===0?-13:i===1?14:-13),CL.ink,{m:1,s:14,b:1,al:"center"})});dot(c,...Q[Q.length-1],5,CL.frc,CL.ink,1.2)}
+function gQ(c,B){const n=cv.narrow,x=B.x+(n?120:118),W=B.x+B.w-x-(n?70:66),tot=226000;ttl(c,B,"使った熱量〔‹kJ›〕");[["氷の温度を上げる",0,CL.acc],["氷をとかす",1,CL.fr],["水の温度を上げる",2,CL.grav],["水を蒸発させる",3,CL.frc]].forEach(([l,i,col],j)=>{const q=cl(S.t-TB[i],0,TB[i+1]-TB[i])*PW,y=B.y+(n?46:58)+j*(n?48:60);txt(c,l,x-8,y+(n?11:13),CL.ink,{s:n?12:12,al:"right"});rect(c,x,y,W*(TB[i+1]-TB[i])*PW/tot,n?22:26,null,alpha(col,0.6),1.2);glow(c,i%2?"L":"T",col);rect(c,x,y,W*q/tot,n?22:26,alpha(col,0.65));noglow(c);if(q>0)txt(c,(q/1000).toFixed(1),x+W*(TB[i+1]-TB[i])*PW/tot+7,y+(n?11:13),CL.ink,{m:1,s:n?13:14,b:1})})}
+function gVT(c,B){const n=cv.narrow,g=gbox(B,n?52:60,n?34:40,n?44:52,32),A=axes(c,g,[0,480],[0,0.23],{xl:"T",yt:[[0.17,"0.17"]],xt:[[373,"373"],[433,"433"]]}),T=373+S.t/5,f=t=>NR*t/P0;ttl(c,B,"体積〔‹m›³〕と絶対温度〔‹K›〕");line(c,[[A.X(0),A.Y(0)],[A.X(373),A.Y(f(373))]],alpha(CL.mute,0.8),1.4,[5,4]);line(c,[[A.X(373),A.Y(0)],[A.X(373),A.Y(f(373))],[A.X(0),A.Y(f(373))]],CL.mute,1,[3,4]);plot(c,A,f,373,433,alpha(CL.fic,0.3),2,2);plot(c,A,f,373,T,CL.fic,W_("V",3.4),2);txt(c,"‹d›",A.X(373)-10,A.Y(f(373))-12,CL.ink,{m:1,s:14,b:1,al:"center"});if(S.t>=300)txt(c,"‹e›",A.X(433)-10,A.Y(f(433))-12,CL.ink,{m:1,s:14,b:1,al:"center"});dot(c,A.X(T),A.Y(f(T)),5,CL.fic,CL.ink,1.2)}
+function gCp(c,B){const n=cv.narrow,x=B.x+(n?112:104),W=B.x+B.w-x-(n?58:54),k=W/2.1,h=n?34:42,w=8.31/18;ttl(c,B,"定圧比熱の内訳〔‹J/(g·K)›〕");lg(c,B,B.y+(n?36:42),[[CL.fr,"内部エネルギーの分"],[CL.fic,"仕事の分"]]);[["水蒸気",2.1-w,"2.1"],["単原子分子なら",1.5*w,"1.2"]].forEach(([l,u,t],i)=>{const y=B.y+(n?66:92)+i*(n?62:82);txt(c,l,x-8,y+h/2,CL.ink,{s:n?12:12,b:1,al:"right"});hbar(c,x,y,1,h,[[u*k,CL.fr,"U",""],[w*k,CL.fic,"W",""]],13);txt(c,t,x+(u+w)*k+8,y+h/2,CL.ink,{m:1,s:n?15:17,b:1})})}
+function gPV(c,B){const n=cv.narrow,g=gbox(B,n?46:54,n?36:42,n?56:64,30),A=axes(c,g,[0.09,0.21],[0,2.15],{xl:"V",yt:[[0,"0"],[1,"1"],[2,"2"]]}),z=state(),ad=p=>VE*p**(-1/GM),is=p=>VE/p;ttl(c,B,"圧力〔気圧〕と体積");lg(c,B,B.y+(n?36:42),[[CL.fic,"断熱"],[CL.mute,"等温（比較）"]]);const pl=(f,a,b,col,w,d)=>{const P=[];for(let i=0;i<=60;i++){const p=a+(b-a)*i/60;P.push([A.X(f(p)),A.Y(p)])}line(c,P,col,w,d)};pl(is,1,2,CL.mute,1.8,[6,5]);pl(ad,1,2,alpha(CL.fic,0.3),2);if(S.u>0){const P=[[A.X(VE),A.Y(0)]];for(let i=0;i<=40;i++){const p=1+(z.p-1)*i/40;P.push([A.X(ad(p)),A.Y(p)])}P.push([A.X(z.V),A.Y(0)]);c.fillStyle=alpha(CL.fic,0.18);c.beginPath();P.forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fill();pl(ad,1,z.p,CL.fic,W_("W",3.2))}dot(c,A.X(VE),A.Y(1),4,CL.ink);txt(c,"‹e›",A.X(VE)+10,A.Y(1)-9,CL.ink,{m:1,s:14,b:1,al:"center"});dot(c,A.X(z.V),A.Y(z.p),5,CL.fic,CL.ink,1.2)}
+function gTp(c,B){const n=cv.narrow,z=state(),g=gbox(B,n?50:56,n?38:44,n?44:52,32),A=axes(c,g,[1,2.05],[150,245],{xl:"p",yt:[[160,"160"],[200,"200"],[240,"240"]],xt:[[1,"1"],[1.5,"1.5"],[2,"2"]]}),f=p=>TE*p**((GM-1)/GM)-273;ttl(c,B,"温度〔℃〕と圧力〔気圧〕");plot(c,A,f,1,2,alpha(CL.frc,0.3),2);if(S.u>0)plot(c,A,f,1,z.p,CL.frc,W_("T",3));dot(c,A.X(z.p),A.Y(z.T),5,CL.frc,CL.ink,1.2)}
+function gABC(c,B){const n=cv.narrow,g=gbox(B,n?50:56,n?36:40,n?44:52,32),A=axes(c,g,[-150,136],[125,200],{xl:"t",xlb:15,yt:[[160,"160"],[180,"180"]],xt:[[0,"0"],[100,"100"]]}),L=[["A",PW/CV,CL.frc],["B",0.2,CL.ink],["C",0.1,CL.mute]];ttl(c,B,"温度〔℃〕と ‹e› からの時間〔‹s›〕");line(c,[[A.X(-150),A.Y(130)],[A.X(0),A.Y(160)]],CL.ink,2.4);L.forEach(([l,k,col])=>{line(c,[[A.X(0),A.Y(160)],[A.X(120),A.Y(160+k*120)]],alpha(col,0.75),1.8,[6,5]);txt(c,`‹${l}›`,A.X(120)+16,A.Y(160+k*120),col,{m:1,s:15,b:1,al:"center"})});line(c,[[A.X(0),A.Y(160)],[A.X(S.t),A.Y(state().T)]],CL.frc,W_("T",3.4));txt(c,"‹e›",A.X(0)-9,A.Y(160)-12,CL.ink,{m:1,s:14,b:1,al:"center"});dot(c,A.X(S.t),A.Y(state().T),5,CL.frc,CL.ink,1.2)}
+function gPT(c,B){const n=cv.narrow,z=state(),T=z.T+273,m=443,g=gbox(B,n?56:64,n?34:40,n?44:52,32),A=axes(c,g,[425,470],[0.98,1.09],{xl:"T",yt:[[1,"1.000"],[m/TE,"1.023"]],xt:[[433,"433"],[443,"443"]]});ttl(c,B,"圧力〔気圧〕と絶対温度〔‹K›〕");line(c,[[A.X(m),g.y+g.h],[A.X(m),A.Y(m/TE)],[g.x,A.Y(m/TE)]],CL.mute,1,[4,4]);clipG(c,g,()=>{plot(c,A,t=>t/TE,425,470,alpha(CL.acc,0.35),1.8,2);plot(c,A,t=>t/TE,433,T,CL.acc,W_("p",3.2),2)});dot(c,A.X(T),A.Y(T/TE),5,CL.acc,CL.ink,1.2)}
+function P(c,a,b,d){panels(c,[[[0,0,600,620],[0,0,480,510],a],[[600,0,400,310],[0,510,480,250],b],[[600,310,400,310],[0,760,480,250],d]])}
+function drawAll(){const c=begin(cv);if(!S)restart();P(c,mainP,...{a:[gTt,gQ],b:[gVT,gCp],c:[gPV,gTp],d:[gABC,gPT]}[st.q])}
+function eqs(){const q=st.q,z=state();
+ if(q==="a"){const k=ph(Math.max(0,S.t-1e-9)),d=S.t-TB[k],Q=(PW*d/1000).toFixed(1),q1=TK("Q","frc",r`42\times t`);if(k===0)return EQ1("氷の温度が上がるとき",q1+r`=100\times c\times\Delta T`,`${NS(Q,"frc")} kJ で ${(d/5).toFixed(0)} ℃ 上がった`);
+  if(k===1)return EQ1("氷がとけるとき",q1+"="+TK("L","fr",r`3.34\times10^2\times m`),`${NS(Q,"frc")} kJ で ${z.k===1?z.wat.toFixed(0):100} g とけた`);if(k===2)return EQ1("水の温度が上がるとき",q1+r`=100\times4.2\times\Delta T`,`${NS(Q,"frc")} kJ で ${(d/10).toFixed(0)} ℃ 上がった`);return EQ1("水が蒸発するとき",q1+"="+TK("L","frc",r`2.26\times10^3\times m`),`${NS(Q,"frc")} kJ で ${z.gas.toFixed(0)} g 蒸発した`)}
+ if(q==="b")return EQ1("圧力が一定のときの熱力学第 1 法則",TK("Q","frc",r`mc_p\Delta T`)+"="+TK("U","fr",r`\Delta U`)+"+"+TK("W","fic",r`p\Delta V`),`${NS(f0(PW*S.t),"frc")} ＝ ${NS(f0(CV*S.t/5),"fr")} ＋ ${NS(f0(NR*S.t/5),"fic")} J`);
+ if(q==="c")return EQ1("断熱変化の熱力学第 1 法則（W はされた仕事）",TK("U","fr",r`\Delta U`)+"=0+"+TK("W","fic","W"),`ΔU ＝ ${NS((CV*(z.T-160)/1000).toFixed(2),"fr")} kJ`);
+ return EQ1("体積が一定のときの 2 つの式",TK("Q","frc","Q")+"="+TK("U","fr",r`\Delta U`)+r`+0,\quad \frac{1.013\times10^5}{433}=\frac{`+TK("p","acc","p")+r`}{T}`,`T ＝ ${(z.T+273).toFixed(1)} K，p ＝ ${NS((1.013*z.p).toFixed(3),"acc")}×10<sup>5</sup> Pa`)}
+function note(){return st.q==="a"?"早送りの速さは、区間ごとに変えてあります。":st.q==="c"?"水蒸気の比熱の比を、(5) の結果から 1.28 としています。":""}
+function readout(){const q=st.q,z=state();$("#rnote").textContent="";
+ if(q==="a")return[["温度",NS(f0(z.T)==="−0"?"0":f0(z.T),"frc"),"℃"],["加熱した時間",f0(S.t),"s"],["加えた熱量",(PW*S.t/1000).toFixed(1),"kJ"]];
+ if(q==="b")return[["絶対温度 T",NS(f0(z.T+273),"frc"),"K"],["体積 V",NS(z.V.toFixed(3),"fic"),"m³"],["した仕事",f0(NR*S.t/5),"J"]];
+ if(q==="c")return[["温度",NS(z.T.toFixed(0),"frc"),"℃"],["体積 V",NS(z.V.toFixed(3),"fic"),"m³"],["された仕事",(CV*(z.T-160)/1000).toFixed(2),"kJ"]];
+ return[["温度",NS(z.T.toFixed(1),"frc"),"℃"],["圧力 p",NS((1.013*z.p).toFixed(3)+"×10<sup>5</sup>","acc"),"Pa"],["‹e› からの時間",S.t.toFixed(0),"s"]]}
+PMODE.onChange(()=>syncUI());initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>
