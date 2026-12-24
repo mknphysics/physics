@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>気体の混合と液体を載せたピストン</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1;display:inline-block}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E7%86%B1%E5%8A%9B%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>気体の混合と液体を載せたピストン（早稲田大学 理工学部 2025年 第3問）</h1>
+<p class="lead">2 つの容器の気体を混ぜ、真空のシリンダーへ広げた後、液体を載せたピストンを押し上げながら温めます。</p>
+
+<style>#eqlive{min-height:194px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:340px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="上下につながった 2 つの円筒容器とシリンダー、ピストンの上の液体。横に圧力と体積のグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">問1・2</button>
+<button class="qb" data-q="b">問3・4</button>
+<button class="qb" data-q="c">問5・6</button>
+<button class="qb" data-q="d">問7</button>
+<button class="qb" data-q="e">問8〜10</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>今の値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>2 つの容器に入った気体を混ぜ、真空のシリンダーへ広げ、最後に液体を載せたピストンを押し上げる大問です。前半は「熱の出入りも仕事もないとき、内部エネルギーの和が変わらない」ことを 2 回使います。</p>
+<p>後半は、液体がこぼれるにつれて圧力が下がっていく膨張です。圧力が一定ではないので、ピストンにはたらく力のつり合いから圧力を体積の式で表し、仕事を \(p\)–\(V\) グラフの面積として求めます。</p></div>
+<p class="qlead">以下の問の答を記入せよ。</p>
+<p class="qlead">図1のような円筒容器 A と円筒容器 B，円筒形シリンダーが弁 1 の付いた管と弁 2 の付いた管で接続されている装置が鉛直に立てて置かれている。容器 A と B の容積はともに \(V\) であり，シリンダーの容積は \(3V\) である。容器 A の内部にはヒーターが取り付けられている。また，シリンダーの断面積が \(S\) であり，上端が開いていて，ピストンより上の気体の圧力は常に大気圧 \(P\) となっている。ヒーター以外の装置のすべては断熱材でできており，装置のすべての熱容量は無視できる。また，管と弁，ヒーターの容積や厚さは無視できる。さらに，ピストンは厚さや質量が無視でき，なめらかに動く。気体定数を \(R\)，重力加速度の大きさを \(g\) とする。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="図1。下から円筒容器 A、弁 1 の付いた管、円筒容器 B、弁 2 の付いた管、上端の開いたシリンダーがつながっている。ピストンはストッパーで固定され、容器 A の底にヒーターがある" style="width:300px;height:300px"><svg width="300" height="300" viewBox="0 0 300 300"><polyline points="130,28 130,154 170,154 170,174 130,174 130,216 170,216 170,236 130,236 130,278 222,278 222,278 222,236 182,236 182,216 222,216 222,174 182,174 182,154 222,154 222,28" style="fill:none;stroke:var(--ink);stroke-width:2.4"/><rect x="172" y="16" width="8" height="94" rx="0" style="fill:var(--mute);opacity:0.95"/><rect x="131" y="108" width="90" height="5" rx="0" style="fill:var(--mute);opacity:0.95"/><rect x="123" y="106" width="6" height="8" rx="0" style="fill:var(--ink)"/><rect x="223" y="106" width="6" height="8" rx="0" style="fill:var(--ink)"/><polyline points="158,226 190,226" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="190,219 190,233" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="158,164 190,164" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="190,157 190,171" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><rect x="159" y="270" width="34" height="5" rx="0" style="fill:var(--bg)"/><polyline points="159,270 193,270 193,275 159,275 159,270" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="153,286 153,273 159,273" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="199,286 199,273 193,273" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="104,32 129,42" style="fill:none;stroke:var(--ink);stroke-width:0.9"/><polyline points="104,54 172,90" style="fill:none;stroke:var(--ink);stroke-width:0.9"/><polyline points="100,90 124,108" style="fill:none;stroke:var(--ink);stroke-width:0.9"/><polyline points="100,90 224,108" style="fill:none;stroke:var(--ink);stroke-width:0.9"/></svg><span class="lab" style="left:102px;top:30px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">シリンダー</span><span class="lab" style="left:102px;top:52px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">ピストン</span><span class="lab" style="left:98px;top:88px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">ストッパー</span><span class="lab" style="left:185px;top:18px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">大気圧 \(P\)</span><span class="lab" style="left:198px;top:164px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">弁 2</span><span class="lab" style="left:198px;top:226px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">弁 1</span><span class="lab" style="left:136px;top:185px;transform:translate(0,-50%);font-size:10px;color:var(--ink)">円筒容器 B</span><span class="lab" style="left:136px;top:247px;transform:translate(0,-50%);font-size:10px;color:var(--ink)">円筒容器 A</span><span class="lab" style="left:176px;top:260px;transform:translate(-50%,-50%);font-size:10px;color:var(--ink)">ヒーター</span></div><figcaption>図1</figcaption></figure>
+<p class="qlead">最初，弁 1 と弁 2 は閉じられており，ピストンはそれより下のシリンダー内の容積が \(V\) となる位置にストッパーで固定されていた。また，ヒーターのスイッチはオフであった。この状態で，容器 A には絶対温度 \(T\)，圧力 \(P\) の単原子分子の理想気体 \(\mathrm{G_A}\) が，容器 B には絶対温度 \(2T\)，圧力 \(4P\) の単原子分子の理想気体 \(\mathrm{G_B}\) が入っていた。また，ピストンより下のシリンダー内は真空であった。</p>
+
+<details id="d-a"><summary><span class="qn">問1</span><span class="qt">気体 \(\mathrm{G_B}\) のモル数は気体 \(\mathrm{G_A}\) のモル数の何倍か。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　2 倍</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>容器 A と B のそれぞれについて、圧力・体積・温度が与えられています。この 3 つからモル数（物質量）を決める式を思い出し、2 つの容器で比べればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\(\mathrm{G_A}\)、\(\mathrm{G_B}\) の物質量を \(n_{\mathrm A}\)、\(n_{\mathrm B}\) とする。</p>
+<p class="law">理想気体の状態方程式</p>
+$$\mathrm{G_A}:\ PV=n_{\mathrm A}RT\qquad\mathrm{G_B}:\ 4P\cdot V=n_{\mathrm B}R\cdot2T$$
+$$n_{\mathrm A}=\frac{PV}{RT}\qquad n_{\mathrm B}=\frac{4PV}{2RT}=\frac{2PV}{RT}$$
+<p>よって \(n_{\mathrm B}=2n_{\mathrm A}\) で、\(\cfic{2}\) 倍である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="容器 A には圧力 P、体積 V、温度 T の気体、容器 B には圧力 4P、体積 V、温度 2T の気体が入っている。B の物質量は A の 2 倍" style="width:324px;height:176px"><svg width="324" height="176" viewBox="0 0 324 176"><rect x="26" y="28" width="116" height="74" rx="0" style="fill:var(--fic);opacity:0.1"/><polyline points="26,28 142,28 142,102 26,102 26,28" style="fill:none;stroke:var(--ink);stroke-width:2"/><circle cx="58.1" cy="42.8" r="3.4" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><circle cx="73.8" cy="45.7" r="3.4" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><circle cx="41.5" cy="59.5" r="3.4" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><circle cx="125" cy="81.8" r="3.4" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><circle cx="110" cy="49.4" r="3.4" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><circle cx="87.6" cy="52.5" r="3.4" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><rect x="182" y="28" width="116" height="74" rx="0" style="fill:var(--fr);opacity:0.1"/><polyline points="182,28 298,28 298,102 182,102 182,28" style="fill:none;stroke:var(--ink);stroke-width:2"/><circle cx="236.4" cy="57.9" r="3.4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="204.6" cy="85.5" r="3.4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="191.6" cy="65.2" r="3.4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="279" cy="41.5" r="3.4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="245.3" cy="71.5" r="3.4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="195" cy="58.2" r="3.4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="259.9" cy="62.3" r="3.4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="262.1" cy="45.8" r="3.4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="214.3" cy="43.2" r="3.4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="240.6" cy="88.7" r="3.4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="248.9" cy="80.4" r="3.4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="228.6" cy="78.8" r="3.4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:84px;top:14px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">容器 A（\(\mathrm{G_A}\)）</span><span class="lab" style="left:84px;top:118px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">圧力 \(P\)，体積 \(V\)</span><span class="lab" style="left:84px;top:138px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">絶対温度 \(T\)</span><span class="lab" style="left:84px;top:160px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">物質量 \(n_{\mathrm A}\)</span><span class="lab" style="left:240px;top:14px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">容器 B（\(\mathrm{G_B}\)）</span><span class="lab" style="left:240px;top:118px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">圧力 \(4P\)，体積 \(V\)</span><span class="lab" style="left:240px;top:138px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">絶対温度 \(2T\)</span><span class="lab" style="left:240px;top:160px;transform:translate(-50%,-50%);font-size:12px;color:var(--fr)">物質量 \(n_{\mathrm B}=2n_{\mathrm A}\)</span></div><figcaption>初めの状態。粒の数は物質量の比（1：2）を表す</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<b>なぜ状態方程式か</b>
+<p>物質量は直接には与えられていません。理想気体では、圧力・体積・温度の 3 つが決まれば、物質量は状態方程式でただ 1 つに決まります。</p>
+<br><b>比で考える</b>
+<p>状態方程式から \(n=\dfrac{PV}{RT}\) なので、物質量は \(\dfrac{\text{圧力}\times\text{体積}}{\text{温度}}\) に比例します。B は A と比べて、圧力が 4 倍、体積が同じ、温度が 2 倍なので、物質量は \(\dfrac{4\times1}{2}=2\) 倍です。</p></div>
+<div class="box"><b>補足</b>
+<b>この先の書き方</b>
+<p>以下では \(n_{\mathrm A}=n\) と書きます。\(\mathrm{G_B}\) は \(2n\)、合わせて \(3n\) です。また、\(PV=nRT\) を使うと、\(nRT\) を \(PV\) に書き換えられます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>場面「問1・2」では、容器 A と B の中の気体を粒で表しています。粒の数が物質量、粒の速さが温度の高さを表します。「容器 B の圧力」と「容器 B の温度」のスライダーを動かすと、B の物質量がどう変わるかを右上の棒で確かめられます。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-b"><summary><span class="qn">問2</span><span class="qt">気体 \(\mathrm{G_B}\) の内部エネルギーは気体 \(\mathrm{G_A}\) の内部エネルギーの何倍か。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　4 倍</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>どちらも「単原子分子」の理想気体です。単原子分子の理想気体の内部エネルギーは、物質量と温度で決まります。問1 の結果を使って比べればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\(\mathrm{G_A}\)、\(\mathrm{G_B}\) の内部エネルギーを \(U_{\mathrm A}\)、\(U_{\mathrm B}\) とする。単原子分子の理想気体の内部エネルギーは \(\dfrac32\times(\text{物質量})\times R\times(\text{絶対温度})\) である。</p>
+$$U_{\mathrm A}=\frac32nRT\qquad U_{\mathrm B}=\frac32\cdot2n\cdot R\cdot2T=4\times\frac32nRT$$
+<p>よって \(U_{\mathrm B}=4U_{\mathrm A}\) で、\(\cfic{4}\) 倍である。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<b>内部エネルギーは何で決まるか</b>
+<p>理想気体の内部エネルギーは、分子の運動エネルギーの合計です。分子 1 個あたりの平均の運動エネルギーは絶対温度に比例し、分子の数は物質量に比例します。そのため、内部エネルギーは（物質量）×（絶対温度）に比例します。B は物質量が 2 倍、温度が 2 倍なので、\(2\times2=4\) 倍です。</p></div>
+<div class="box"><b>別解</b>
+<b>圧力と体積で表す</b>
+<p>状態方程式 \(pV=nRT\) を使うと、単原子分子の理想気体の内部エネルギーは</p>
+$$U=\frac32nRT=\frac32pV$$
+<p>と書ける。</p>
+$$U_{\mathrm A}=\frac32PV\qquad U_{\mathrm B}=\frac32\cdot4P\cdot V=6PV$$
+<p>体積が同じなので、内部エネルギーの比は圧力の比 4 に等しい。問1 の結果を使わずに求められる。</p></div>
+<div class="box"><b>補足</b>
+<b>\(U=\dfrac32pV\) の使いどころ</b>
+<p>この大問では、内部エネルギーを \(\dfrac32pV\) の形で書くと計算が楽になります。問9・10 は「最初に \(\mathrm{G_A}\) がもっていた内部エネルギー」\(U_{\mathrm A}=\dfrac32PV\) の何倍かを答える問いなので、仕事や熱量も \(PV\) の何倍かで表しておくと、すぐに比べられます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>場面「問1・2」の右下の棒は、内部エネルギーの比です。B の圧力だけを変えると、内部エネルギーは圧力に比例して変わります。B の温度だけを変えると、物質量が変わるだけで、内部エネルギー（\(\dfrac32pV\)）は変わりません。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<p class="qlead">続いて，図2のように弁 2 を閉じたまま，弁 1 を開き気体 \(\mathrm{G_A}\) と気体 \(\mathrm{G_B}\) を混合する。十分時間が経過し，熱平衡に達した状況を考える。ただし，2 つの気体は化学反応しないものとする。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="図2。弁 1 が開き、弁 2 は閉じている。ピストンはストッパーで固定されている" style="width:200px;height:276px"><svg width="200" height="276" viewBox="0 0 200 276"><polyline points="56,26 56,146 94,146 94,164 56,164 56,204 94,204 94,222 56,222 56,262 144,262 144,262 144,222 106,222 106,204 144,204 144,164 106,164 106,146 144,146 144,26" style="fill:none;stroke:var(--ink);stroke-width:2.4"/><rect x="96" y="14" width="8" height="90" rx="0" style="fill:var(--mute);opacity:0.95"/><rect x="57" y="102" width="86" height="5" rx="0" style="fill:var(--mute);opacity:0.95"/><rect x="49" y="100" width="6" height="8" rx="0" style="fill:var(--ink)"/><rect x="145" y="100" width="6" height="8" rx="0" style="fill:var(--ink)"/><polyline points="82,155 114,155" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="114,148 114,162" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><rect x="83" y="254" width="34" height="5" rx="0" style="fill:var(--bg)"/><polyline points="83,254 117,254 117,259 83,259 83,254" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="77,270 77,257 83,257" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="123,270 123,257 117,257" style="fill:none;stroke:var(--ink);stroke-width:1"/></svg></div><figcaption>図2</figcaption></figure>
+
+<details id="d-c"><summary><span class="qn">問3</span><span class="qt">混合気体の絶対温度は \(T\) の何倍か。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac53\) 倍</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>弁 1 を開いても、気体は容器 A と B の外へは出られません。装置は断熱材でできていて、ヒーターのスイッチも切れています。熱の出入りと、気体が外部にする仕事がどうなっているかを確かめ、内部エネルギーの和に注目すればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>混合の間、容器は断熱材でできているので、熱の出入りはない。また、容器の壁は動かないので、気体全体は外部に仕事をしない。</p>
+<p>内部エネルギーの変化を \(\varDelta U\)、気体が吸収した熱量を \(Q\)、気体が外部にした仕事を \(W\) とすると</p>
+<p class="law">熱力学第一法則</p>
+$$\varDelta U=Q-W=0-0=0$$
+<p>よって、\(\mathrm{G_A}\) と \(\mathrm{G_B}\) の内部エネルギーの和は、混合の前後で変わらない。混合気体の物質量は \(3n\) である。混合後の絶対温度を \(T_1\) とすると</p>
+$$\frac32\cdot3n\cdot RT_1=\frac32nRT+\frac32\cdot2n\cdot R\cdot2T$$
+$$3T_1=T+4T\qquad\therefore\ T_1=\frac53T$$
+<p>よって \(\cfic{\dfrac53}\) 倍である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="混合の前の内部エネルギーは G_A が 3/2 PV、G_B が 6PV。混合の後の内部エネルギーはその和の 15/2 PV" style="width:330px;height:164px"><svg width="330" height="164" viewBox="0 0 330 164"><rect x="36" y="34" width="51" height="30" rx="0" style="fill:var(--fic);opacity:0.45"/><rect x="87" y="34" width="204" height="30" rx="0" style="fill:var(--fr);opacity:0.45"/><polyline points="36,34 291,34 291,64 36,64 36,34" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="87,34 87,64" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><rect x="36" y="112" width="255" height="30" rx="0" style="fill:var(--grav);opacity:0.4"/><polyline points="36,112 291,112 291,142 36,142 36,112" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="291,64 291,112" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="36,64 36,112" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/></svg><span class="lab" style="left:42px;top:21px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">混合の前</span><span class="lab" style="left:61.5px;top:49px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(\frac32PV\)</span><span class="lab" style="left:189px;top:49px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(6PV\)</span><span class="lab" style="left:61.5px;top:76px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">\(\mathrm{G_A}\)</span><span class="lab" style="left:189px;top:76px;transform:translate(-50%,-50%);font-size:12px;color:var(--fr)">\(\mathrm{G_B}\)</span><span class="lab" style="left:42px;top:99px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">混合の後</span><span class="lab" style="left:163.5px;top:127px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(\tfrac32\cdot3n\cdot RT_1=\tfrac{15}{2}PV\)</span></div><figcaption>内部エネルギーの和は、混合の前後で変わらない</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<b>なぜ内部エネルギーの和が変わらないか</b>
+<p>気体のエネルギーを変える方法は、熱のやりとりと仕事の 2 つだけです。「断熱材でできている」「ヒーターはオフ」から熱は 0、「容器の壁は動かない」から仕事も 0 です。そこで、熱力学第一法則から内部エネルギーの和が保たれると分かります。</p>
+<br><b>2 つの気体の間では何が起きているか</b>
+<p>\(\mathrm{G_A}\) と \(\mathrm{G_B}\) の間では、分子の衝突を通じてエネルギーが移ります。温度の高い \(\mathrm{G_B}\) がエネルギーを失い、\(\mathrm{G_A}\) がそれと同じだけ受け取ります。気体全体で見れば、やりとりは内部で打ち消し合い、和は変わりません。</p></div>
+<div class="box"><b>補足</b>
+<b>温度は「物質量の重みを付けた平均」</b>
+<p>上の式を整理すると</p>
+$$T_1=\frac{n\cdot T+2n\cdot2T}{n+2n}$$
+<p>です。物質量の多い \(\mathrm{G_B}\) の温度 \(2T\) の方に寄った値になります。物質量が同じなら、ちょうど真ん中の \(\dfrac32T\) です。</p>
+<br><b>種類の違う気体なら</b>
+<p>この形になるのは、どちらも単原子分子で、1 mol あたりの内部エネルギーが同じ \(\dfrac32RT\) だからです。一方が二原子分子（\(\dfrac52RT\)）なら、重みは物質量ではなく、物質量 × 定積モル比熱になります。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>\(T\) と \(2T\) の真ん中をとって \(\dfrac32T\) としてはいけません。足して変わらないのは温度ではなく、内部エネルギーです。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>場面「問3・4」では、弁 1 が開くと、紫の粒（\(\mathrm{G_A}\)）とオレンジの粒（\(\mathrm{G_B}\)）が混ざり合います。初めは B の粒の方が速く動いていますが、衝突を繰り返すうちに、どちらも同じ速さの程度になります。右上の棒は内部エネルギーで、初めの 2 つを足した長さと、混合後の長さが等しくなっています。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-d"><summary><span class="qn">問4</span><span class="qt">混合気体の圧力は \(P\) の何倍か。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac52\) 倍</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>混合気体の物質量・体積・温度は、もう分かっています。3 つがそろえば、圧力は状態方程式で決まります。体積は、容器 A と B を合わせた大きさになることに気を付ければよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>混合気体は、物質量 \(3n\)、体積 \(2V\)、絶対温度 \(\dfrac53T\) である。圧力を \(P_1\) とする。</p>
+<p class="law">理想気体の状態方程式</p>
+$$P_1\cdot2V=3n\cdot R\cdot\frac53T=5nRT$$
+<p>\(nRT=PV\) なので</p>
+$$2P_1V=5PV\qquad\therefore\ P_1=\frac52P$$
+<p>よって \(\cfic{\dfrac52}\) 倍である。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<b>3 つ分かれば残りは状態方程式</b>
+<p>問3 で温度が決まったので、分からないのは圧力だけです。弁 2 は閉じたままなので、気体が広がれるのは容器 A と B の中（体積 \(2V\)）だけです。</p></div>
+<div class="box"><b>別解</b>
+<b>内部エネルギーの式から直接求める</b>
+<p>\(U=\dfrac32pV\) を使うと、内部エネルギーの和が変わらないことは</p>
+$$\frac32P_1\cdot2V=\frac32PV+\frac32\cdot4P\cdot V$$
+<p>と書ける。両辺を \(\dfrac32V\) で割って</p>
+$$2P_1=P+4P\qquad\therefore\ P_1=\frac52P$$
+<p>となる。温度を求めなくても、圧力だけ先に分かる。</p></div>
+<div class="box"><b>補足</b>
+<b>圧力はちょうど真ん中になる</b>
+<p>\(P\) と \(4P\) の真ん中は \(\dfrac52P\) で、答えと一致します。これは、2 つの容器の体積が等しいからです。体積が \(V_{\mathrm A}\)、\(V_{\mathrm B}\) と違う場合は、別解の式が</p>
+$$P_1(V_{\mathrm A}+V_{\mathrm B})=P_{\mathrm A}V_{\mathrm A}+P_{\mathrm B}V_{\mathrm B}$$
+<p>となり、圧力は体積の重みを付けた平均になります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>場面「問3・4」の右下の棒は、温度です。混合後の温度は、初めの 2 つの温度の間で、物質量の多い方に寄った位置に来ます。スライダーで B の圧力や温度を変えると、寄り方が変わります。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<p class="qlead">続いて，図3のように弁 2 も開き，混合気体をシリンダー内に膨張させた。十分時間が経過し，熱平衡に達した状況を考える。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="図3。弁 1 と弁 2 がどちらも開いている。ピストンはストッパーで固定されている" style="width:200px;height:276px"><svg width="200" height="276" viewBox="0 0 200 276"><polyline points="56,26 56,146 94,146 94,164 56,164 56,204 94,204 94,222 56,222 56,262 144,262 144,262 144,222 106,222 106,204 144,204 144,164 106,164 106,146 144,146 144,26" style="fill:none;stroke:var(--ink);stroke-width:2.4"/><rect x="96" y="14" width="8" height="90" rx="0" style="fill:var(--mute);opacity:0.95"/><rect x="57" y="102" width="86" height="5" rx="0" style="fill:var(--mute);opacity:0.95"/><rect x="49" y="100" width="6" height="8" rx="0" style="fill:var(--ink)"/><rect x="145" y="100" width="6" height="8" rx="0" style="fill:var(--ink)"/><rect x="83" y="254" width="34" height="5" rx="0" style="fill:var(--bg)"/><polyline points="83,254 117,254 117,259 83,259 83,254" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="77,270 77,257 83,257" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="123,270 123,257 117,257" style="fill:none;stroke:var(--ink);stroke-width:1"/></svg></div><figcaption>図3</figcaption></figure>
+
+<details id="d-e"><summary><span class="qn">問5</span><span class="qt">混合気体の絶対温度は \(T\) の何倍か。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac53\) 倍</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>気体が広がる先は「真空」で、ピストンはストッパーで固定されています。気体は膨張しますが、何かを押して動かしているでしょうか。ここでも、熱の出入りと仕事を 1 つずつ確かめればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>ピストンより下のシリンダー内は真空で、ピストンはストッパーで固定されている。気体は広がるが、押して動かす相手がないので、外部に仕事をしない。断熱材でできているので、熱の出入りもない。</p>
+<p>内部エネルギーの変化を \(\varDelta U\)、気体が吸収した熱量を \(Q\)、気体が外部にした仕事を \(W\) とすると</p>
+<p class="law">熱力学第一法則</p>
+$$\varDelta U=Q-W=0-0=0$$
+<p>理想気体の内部エネルギーは、物質量と絶対温度だけで決まる。物質量は \(3n\) のままなので、絶対温度も変わらない。</p>
+$$T_2=T_1=\frac53T$$
+<p>よって \(\cfic{\dfrac53}\) 倍である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="弁 2 を開く前は気体が容器 A と B にあり、シリンダーの下の部分は真空。開いた後は気体がシリンダーの下の部分まで広がる" style="width:336px;height:276px"><svg width="336" height="276" viewBox="0 0 336 276"><rect x="46" y="184" width="76" height="32" rx="0" style="fill:var(--fic);opacity:0.34"/><rect x="46" y="138" width="76" height="32" rx="0" style="fill:var(--fic);opacity:0.34"/><rect x="78" y="170" width="12" height="14" rx="0" style="fill:var(--fic);opacity:0.34"/><polyline points="46,28 46,124 78,124 78,138 46,138 46,170 78,170 78,184 46,184 46,216 122,216 122,216 122,184 90,184 90,170 122,170 122,138 90,138 90,124 122,124 122,28" style="fill:none;stroke:var(--ink);stroke-width:2.4"/><rect x="80" y="16" width="8" height="74" rx="0" style="fill:var(--mute);opacity:0.95"/><rect x="47" y="88" width="74" height="5" rx="0" style="fill:var(--mute);opacity:0.95"/><rect x="39" y="86" width="6" height="8" rx="0" style="fill:var(--ink)"/><rect x="123" y="86" width="6" height="8" rx="0" style="fill:var(--ink)"/><polyline points="66,131 98,131" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="98,124 98,138" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><rect x="214" y="184" width="76" height="32" rx="0" style="fill:var(--fic);opacity:0.22"/><rect x="214" y="138" width="76" height="32" rx="0" style="fill:var(--fic);opacity:0.22"/><rect x="246" y="170" width="12" height="14" rx="0" style="fill:var(--fic);opacity:0.22"/><rect x="214" y="92" width="76" height="32" rx="0" style="fill:var(--fic);opacity:0.22"/><rect x="246" y="124" width="12" height="14" rx="0" style="fill:var(--fic);opacity:0.22"/><polyline points="214,28 214,124 246,124 246,138 214,138 214,170 246,170 246,184 214,184 214,216 290,216 290,216 290,184 258,184 258,170 290,170 290,138 258,138 258,124 290,124 290,28" style="fill:none;stroke:var(--ink);stroke-width:2.4"/><rect x="248" y="16" width="8" height="74" rx="0" style="fill:var(--mute);opacity:0.95"/><rect x="215" y="88" width="74" height="5" rx="0" style="fill:var(--mute);opacity:0.95"/><rect x="207" y="86" width="6" height="8" rx="0" style="fill:var(--ink)"/><rect x="291" y="86" width="6" height="8" rx="0" style="fill:var(--ink)"/><line x1="146" y1="150" x2="184" y2="150" style="stroke:var(--ink);stroke-width:1.6"/><path d="M190,150 L182,154 L182,146 Z" style="fill:var(--ink)"/></svg><span class="lab" style="left:84px;top:109px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute)">真空</span><span class="lab" style="left:84px;top:240px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(2V,\ \dfrac52P,\ \dfrac53T\)</span><span class="lab" style="left:252px;top:240px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(3V,\ \dfrac53P,\ \dfrac53T\)</span><span class="lab" style="left:168px;top:136px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">弁 2 を開く</span><span class="lab" style="left:84px;top:264px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute)">開く前</span><span class="lab" style="left:252px;top:264px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute)">開いた後</span></div><figcaption>真空への膨張。色の濃さは気体の密度を表す。ピストンは動かないので、気体は仕事をしない</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<b>「膨張すれば温度が下がる」とは限らない</b>
+<p>断熱膨張で温度が下がるのは、気体がピストンなどを押して仕事をし、その分だけ内部エネルギーを失うからです。真空に向かって広がるときは、仕事をする相手がありません。使ったエネルギーがないので、温度は下がりません。</p>
+<br><b>判断の決め手</b>
+<p>問題文の「真空であった」と「ストッパーで固定されていた」の 2 つです。ピストンが動かないので、気体を囲む壁はどこも動いていません。</p></div>
+<div class="box"><b>補足</b>
+<b>分子の動きで見る</b>
+<p>分子は、止まっている壁に当たっても速さが変わりません。遠ざかっていくピストンに当たると、跳ね返った後の速さが小さくなり、これが「仕事をして温度が下がる」ことに当たります。ここでは動く壁がないので、分子の運動エネルギーの合計は変わりません。</p>
+<br><b>途中の状態はグラフに描けない</b>
+<p>弁 2 を開いた直後、気体は勢いよくシリンダーに流れ込み、場所によって圧力も密度も違います。途中は熱平衡ではないので、\(p\)–\(V\) グラフの上に 1 本の曲線として描くことはできません。分かるのは、初めと終わりの状態だけです。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>断熱変化の式 \(pV^{\frac53}=\text{一定}\) は、ピストンをゆっくり動かして、いつも熱平衡を保ったまま変化させるときの式です。真空への膨張には使えません。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>場面「問5・6」では、弁 2 が開くと、粒が真空のシリンダーへ飛び込んでいきます。粒の速さは変わりません。「真空だった部分の容積」のスライダーで広がる先の大きさを変えても、温度は変わらず、圧力だけが変わります。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-f"><summary><span class="qn">問6</span><span class="qt">混合気体の圧力は \(P\) の何倍か。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac53\) 倍</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>膨張の前後で、物質量と温度が変わっていません。変わったのは体積だけです。温度が同じ 2 つの状態を比べる式を使えばよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>膨張の前は圧力 \(\dfrac52P\)、体積 \(2V\) である。膨張の後は、容器 A、B と、シリンダーのピストンより下の部分を合わせて、体積 \(3V\) になる。圧力を \(P_2\) とする。温度と物質量が同じなので</p>
+<p class="law">ボイルの法則</p>
+$$\frac52P\cdot2V=P_2\cdot3V\qquad\therefore\ P_2=\frac53P$$
+<p>よって \(\cfic{\dfrac53}\) 倍である。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<b>ボイルの法則が使える理由</b>
+<p>ボイルの法則は、同じ気体の、温度が等しい 2 つの状態の間に成り立つ関係です。途中がどんな変化であっても、初めと終わりがそれぞれ熱平衡で、温度が同じなら使えます。問5 で温度が変わらないと分かったので、ここで使えます。</p></div>
+<div class="box"><b>別解</b>
+<b>内部エネルギーから求める</b>
+<p>内部エネルギーは、最初の \(\mathrm{G_A}\) と \(\mathrm{G_B}\) の和 \(\dfrac32PV+6PV=\dfrac{15}{2}PV\) のままである。\(U=\dfrac32pV\) から</p>
+$$\frac32P_2\cdot3V=\frac{15}{2}PV\qquad\therefore\ P_2=\frac53P$$
+<p>となる。</p></div>
+<div class="box"><b>補足</b>
+<b>温度と圧力がどちらも \(\dfrac53\) 倍</b>
+<p>問5 と 問6 の答えが同じ数になるのは、体積が \(3V\)、物質量が \(3n\) で、\(P_2\cdot3V=3nRT_2\) の両辺の 3 が消えるからです。気体全体が、最初の \(\mathrm{G_A}\)（\(P\)、\(V\)、\(n\)、\(T\)）を 3 つ分集めて、温度と圧力を \(\dfrac53\) 倍にした状態になっています。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>場面「問5・6」の右上のグラフでは、弁 2 を開く前と後の 2 つの状態が、同じ等温線（点線）の上にあります。途中は熱平衡ではないので、2 点を結ぶ線は描いていません。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<p class="qlead">続いて，図4のようにシリンダー内に液体をシリンダーの上端まで注いだ。その後，ピストンを固定しているストッパーをはずしたところ，ピストンは止まったままであった。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="図4。ピストンの上に液体がシリンダーの上端まで入っている。ストッパーは外されている" style="width:200px;height:276px"><svg width="200" height="276" viewBox="0 0 200 276"><rect x="56" y="26" width="88" height="80" rx="0" style="fill:var(--mute);opacity:0.38"/><polyline points="56,26 56,146 94,146 94,164 56,164 56,204 94,204 94,222 56,222 56,262 144,262 144,262 144,222 106,222 106,204 144,204 144,164 106,164 106,146 144,146 144,26" style="fill:none;stroke:var(--ink);stroke-width:2.4"/><rect x="96" y="14" width="8" height="90" rx="0" style="fill:var(--mute);opacity:0.95"/><rect x="57" y="102" width="86" height="5" rx="0" style="fill:var(--mute);opacity:0.95"/><rect x="83" y="254" width="34" height="5" rx="0" style="fill:var(--bg)"/><polyline points="83,254 117,254 117,259 83,259 83,254" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="77,270 77,257 83,257" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="123,270 123,257 117,257" style="fill:none;stroke:var(--ink);stroke-width:1"/></svg><span class="lab" style="left:124px;top:60px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">液体</span></div><figcaption>図4</figcaption></figure>
+
+<details id="d-g"><summary><span class="qn">問7</span><span class="qt">液体の密度を答えよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac{PS}{3Vg}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>「ストッパーをはずしても、ピストンは止まったままであった」が手がかりです。ピストンにはたらく力がつり合っています。ピストンを上から押す力と、下から押す力を 1 つずつ挙げればよいでしょう。液体の量は、シリンダーの容積から分かります。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>シリンダーの容積は \(3V\) で、ピストンより下が \(V\) なので、ピストンより上の容積は \(2V\) である。液体は上端まで入っているので、液体の体積は \(2V\)、密度を \(\rho\) とすると質量は \(2\rho V\) である。</p>
+<p>ピストンは質量が無視でき、止まっている。ピストンと液体をまとめて 1 つの物体と見ると、はたらく力は次の 3 つである。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="ピストンの上に高さ 2V/S の液体が載っている。下の気体が上向きに 5/3 PS の力で押し、大気が下向きに PS の力で押し、液体の重さ 2ρVg が下向きにはたらく" style="width:330px;height:262px"><svg width="330" height="262" viewBox="0 0 330 262"><rect x="80" y="44" width="170" height="120" rx="0" style="fill:var(--mute);opacity:0.38"/><rect x="80" y="164" width="170" height="62" rx="0" style="fill:var(--fic);opacity:0.2"/><polyline points="80,44 80,226 156,226 156,248" style="fill:none;stroke:var(--ink);stroke-width:2.4"/><polyline points="250,44 250,226 174,226 174,248" style="fill:none;stroke:var(--ink);stroke-width:2.4"/><rect x="161" y="30" width="8" height="132" rx="0" style="fill:var(--mute);opacity:0.95"/><rect x="81" y="160" width="168" height="5" rx="0" style="fill:var(--mute);opacity:0.95"/><line x1="165" y1="218" x2="165" y2="173" style="stroke:var(--frc);stroke-width:3"/><path d="M165,166 L169.5,175 L160.5,175 Z" style="fill:var(--frc)"/><line x1="205" y1="10" x2="205" y2="36" style="stroke:var(--acc);stroke-width:3"/><path d="M205,43 L200.5,34 L209.5,34 Z" style="fill:var(--acc)"/><line x1="133" y1="92" x2="133" y2="127" style="stroke:var(--grav);stroke-width:3"/><path d="M133,134 L128.5,125 L137.5,125 Z" style="fill:var(--grav)"/><circle cx="133" cy="92" r="2.6" style="fill:var(--grav);stroke:none;stroke-width:1.5"/><line x1="272" y1="104" x2="272" y2="49" style="stroke:var(--ink);stroke-width:1.1"/><path d="M272,44 L275.5,51 L268.5,51 Z" style="fill:var(--ink)"/><line x1="272" y1="104" x2="272" y2="159" style="stroke:var(--ink);stroke-width:1.1"/><path d="M272,164 L268.5,157 L275.5,157 Z" style="fill:var(--ink)"/><polyline points="250,44 278,44" style="fill:none;stroke:var(--mute);stroke-width:0.8;stroke-dasharray:2 3"/><polyline points="250,164 278,164" style="fill:none;stroke:var(--mute);stroke-width:0.8;stroke-dasharray:2 3"/></svg><span class="lab" style="left:175px;top:196px;transform:translate(0,-50%);font-size:12px;color:var(--frc)">\(\dfrac53PS\)</span><span class="lab" style="left:215px;top:22px;transform:translate(0,-50%);font-size:12px;color:var(--acc)">\(PS\)</span><span class="lab" style="left:125px;top:116px;transform:translate(-100%,-50%);font-size:12px;color:var(--grav)">\(2\rho Vg\)</span><span class="lab" style="left:72px;top:68px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">液体</span><span class="lab" style="left:72px;top:85px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">体積 \(2V\)</span><span class="lab" style="left:279px;top:104px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">\(\dfrac{2V}{S}\)</span><span class="lab" style="left:88px;top:213px;transform:translate(0,-50%);font-size:11px;color:var(--fic)">気体</span><span class="lab" style="left:72px;top:162px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">ピストン</span></div><figcaption>ピストンと液体をまとめて見たときの力。赤は気体が押す力、青は大気が押す力、緑は液体の重さ</figcaption></figure>
+<p>上向きを正とすると</p>
+<p class="law">力のつり合い</p>
+$$\cfrc{\frac53PS}-\cacc{PS}-\cgrav{2\rho Vg}=0$$
+$$2\rho Vg=\frac23PS\qquad\therefore\ \rho=\cfic{\frac{PS}{3Vg}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<b>「止まったまま」を式にする</b>
+<p>ストッパーを外すと、ピストンを支えるものは、下の気体の圧力だけになります。それでも動かなかったので、力がつり合っています。未知数は密度 \(\rho\) の 1 つだけなので、つり合いの式 1 つで決まります。</p>
+<br><b>ピストンと液体をまとめる理由</b>
+<p>ピストンだけに注目すると、上からは液体が押す力がはたらきます。この力を求めるには、液体の底での圧力が必要です。ピストンと液体をまとめれば、上から押すのは大気だけになり、液体の分は重さとして数えられます。</p></div>
+<div class="box"><b>別解</b>
+<b>ピストンだけに注目する</b>
+<p>液体の高さは \(\dfrac{2V}{S}\) である。液体の底（ピストンの上面）での圧力は、大気圧に液体の重さによる圧力を加えた</p>
+$$P+\rho g\cdot\frac{2V}{S}$$
+<p>である。ピストンの上下の面にはたらく圧力が等しいので</p>
+$$\frac53P=P+\frac{2\rho gV}{S}\qquad\therefore\ \rho=\frac{PS}{3Vg}$$
+<p>となる。問8 以降では、この「深さ \(h\) の点の圧力は \(P+\rho gh\)」の形が使いやすい。</p></div>
+<div class="box"><b>補足</b>
+<b>液体の高さと圧力の関係</b>
+<p>求めた密度を使うと、\(\rho g\cdot\dfrac{V}{S}=\dfrac13P\) です。液体の体積 \(V\) あたり（高さ \(\dfrac VS\) あたり）、圧力が \(\dfrac13P\) だけ増えます。初めは体積 \(2V\) の液体が載っているので、気体の圧力は \(P+\dfrac23P=\dfrac53P\) です。</p>
+<br><b>単位の確かめ</b>
+<p>\(PS\) は力（N）、\(Vg\) は m³·m/s² です。\(\dfrac{\text{N}}{\text{m}^4/\text{s}^2}=\dfrac{\text{kg·m/s}^2}{\text{m}^4/\text{s}^2}=\text{kg/m}^3\) で、密度の単位になっています。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>場面「問7」では、液体が上端まで注がれたあと、ストッパーが外れます。赤の矢印が気体が押す力、青の矢印が大気が押す力、緑の矢印が液体の重さです。「液体の密度」のスライダーを動かすと、つり合う密度は 1 つだけだと分かります。右下のグラフは、液体の中の圧力が深さとともに増える様子です。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+<p class="qlead">この状態からヒーターのスイッチを入れ，混合気体をゆっくりと温めたところ，ピストンは徐々に上昇し，それとともに液体がシリンダーの上端からゆっくりとこぼれはじめた。</p>
+
+<details id="d-h"><summary><span class="qn">問8</span><span class="qt">シリンダーに残っている液体の体積が \(V\) となった瞬間の混合気体の絶対温度は \(T\) の何倍か。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac{16}{9}\) 倍</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>温度を求めるには、その瞬間の気体の圧力と体積が必要です。体積は、ピストンがどこまで上がったかを図から読み取ります。圧力は、「ゆっくりと」温めているので、ピストンにはたらく力がいつもつり合っていると考えればよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>液体は上端からこぼれるので、液面はいつもシリンダーの上端にある。残った液体の体積が \(V\) のとき、ピストンより上の容積は \(V\) で、ピストンより下の容積は \(3V-V=2V\) である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="温める前は液体の体積が 2V、気体の体積が 3V。液体が V になった瞬間は、ピストンが上がって気体の体積が 4V になっている" style="width:336px;height:276px"><svg width="336" height="276" viewBox="0 0 336 276"><rect x="39" y="192" width="78" height="34" rx="0" style="fill:var(--fic);opacity:0.2"/><rect x="39" y="144" width="78" height="34" rx="0" style="fill:var(--fic);opacity:0.2"/><rect x="72" y="178" width="12" height="14" rx="0" style="fill:var(--fic);opacity:0.2"/><rect x="39" y="96" width="78" height="34" rx="0" style="fill:var(--fic);opacity:0.2"/><rect x="72" y="130" width="12" height="14" rx="0" style="fill:var(--fic);opacity:0.2"/><rect x="39" y="28" width="78" height="68" rx="0" style="fill:var(--mute);opacity:0.38"/><polyline points="39,28 39,130 72,130 72,144 39,144 39,178 72,178 72,192 39,192 39,226 117,226 117,226 117,192 84,192 84,178 117,178 117,144 84,144 84,130 117,130 117,28" style="fill:none;stroke:var(--ink);stroke-width:2.4"/><rect x="74" y="16" width="8" height="78" rx="0" style="fill:var(--mute);opacity:0.95"/><rect x="40" y="92" width="76" height="5" rx="0" style="fill:var(--mute);opacity:0.95"/><rect x="61" y="218" width="34" height="5" rx="0" style="fill:var(--bg)"/><polyline points="61,218 95,218 95,223 61,223 61,218" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="55,234 55,221 61,221" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="101,234 101,221 95,221" style="fill:none;stroke:var(--ink);stroke-width:1"/><rect x="199" y="192" width="78" height="34" rx="0" style="fill:var(--fic);opacity:0.2"/><rect x="199" y="144" width="78" height="34" rx="0" style="fill:var(--fic);opacity:0.2"/><rect x="232" y="178" width="12" height="14" rx="0" style="fill:var(--fic);opacity:0.2"/><rect x="199" y="62" width="78" height="68" rx="0" style="fill:var(--fic);opacity:0.2"/><rect x="232" y="130" width="12" height="14" rx="0" style="fill:var(--fic);opacity:0.2"/><rect x="199" y="28" width="78" height="34" rx="0" style="fill:var(--mute);opacity:0.38"/><polyline points="199,28 199,130 232,130 232,144 199,144 199,178 232,178 232,192 199,192 199,226 277,226 277,226 277,192 244,192 244,178 277,178 277,144 244,144 244,130 277,130 277,28" style="fill:none;stroke:var(--ink);stroke-width:2.4"/><rect x="234" y="16" width="8" height="44" rx="0" style="fill:var(--mute);opacity:0.95"/><rect x="200" y="58" width="76" height="5" rx="0" style="fill:var(--mute);opacity:0.95"/><rect x="221" y="218" width="34" height="5" rx="0" style="fill:var(--bg)"/><polyline points="221,218 255,218 255,223 221,223 221,218" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="215,234 215,221 221,221" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="261,234 261,221 255,221" style="fill:none;stroke:var(--ink);stroke-width:1"/><line x1="136" y1="130" x2="170" y2="130" style="stroke:var(--ink);stroke-width:1.6"/><path d="M176,130 L168,134 L168,126 Z" style="fill:var(--ink)"/><rect x="191.5" y="32" width="3" height="8" rx="0" style="fill:var(--mute);opacity:0.8"/><rect x="191.5" y="47" width="3" height="8" rx="0" style="fill:var(--mute);opacity:0.8"/><rect x="191.5" y="62" width="3" height="8" rx="0" style="fill:var(--mute);opacity:0.8"/><rect x="281.5" y="32" width="3" height="8" rx="0" style="fill:var(--mute);opacity:0.8"/><rect x="281.5" y="47" width="3" height="8" rx="0" style="fill:var(--mute);opacity:0.8"/><rect x="281.5" y="62" width="3" height="8" rx="0" style="fill:var(--mute);opacity:0.8"/></svg><span class="lab" style="left:99px;top:53px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">液体</span><span class="lab" style="left:99px;top:70px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(2V\)</span><span class="lab" style="left:99px;top:113px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">\(V\)</span><span class="lab" style="left:99px;top:161px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">\(V\)</span><span class="lab" style="left:99px;top:206px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">\(V\)</span><span class="lab" style="left:259px;top:37px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">液体</span><span class="lab" style="left:259px;top:53px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(V\)</span><span class="lab" style="left:259px;top:96px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">\(2V\)</span><span class="lab" style="left:259px;top:161px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">\(V\)</span><span class="lab" style="left:259px;top:206px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">\(V\)</span><span class="lab" style="left:156px;top:116px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">温める</span><span class="lab" style="left:290px;top:48px;transform:translate(0,-50%);font-size:10px;color:var(--mute)">こぼれる</span><span class="lab" style="left:78px;top:246px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">気体 \(3V\)，圧力 \(\frac53P\)</span><span class="lab" style="left:238px;top:246px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">気体 \(4V\)，圧力 \(\frac43P\)</span><span class="lab" style="left:78px;top:265px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute)">温める前</span><span class="lab" style="left:238px;top:265px;transform:translate(-50%,-50%);font-size:11px;color:var(--mute)">液体が \(V\) になった瞬間</span></div><figcaption>液面はいつも上端にあるので、液体が減った分だけピストンが上がる</figcaption></figure>
+<p>気体の体積は、容器 A、B を合わせて</p>
+$$V+V+2V=4V$$
+<p>である。液体の高さは \(\dfrac VS\) なので、気体の圧力を \(p\) とすると、ピストンの上下の圧力が等しいことから</p>
+<p class="law">力のつり合い</p>
+$$p=P+\rho g\cdot\frac VS=P+\frac13P=\frac43P$$
+<p>このときの絶対温度を \(T_3\) とする。</p>
+<p class="law">理想気体の状態方程式</p>
+$$\frac43P\cdot4V=3nRT_3$$
+<p>\(PV=nRT\) を使うと</p>
+$$\frac{16}{3}nRT=3nRT_3\qquad\therefore\ T_3=\frac{16}{9}T$$
+<p>よって \(\cfic{\dfrac{16}{9}}\) 倍である。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<b>圧力はつり合いから、体積は図から</b>
+<p>状態方程式には圧力・体積・温度の 3 つが入っています。温度を知りたいので、残りの 2 つを別の方法で決めます。圧力は、ピストンにはたらく力のつり合いで決まります。体積は、液体が減った分だけピストンが上がることから決まります。</p>
+<br><b>「ゆっくりと」の意味</b>
+<p>ゆっくり変化させると、ピストンは加速せず、どの瞬間も力がつり合っているとみなせます。気体の中の圧力や温度も、場所によらず一様です。そのため、途中のどの瞬間にも状態方程式が使えます。</p></div>
+<div class="box"><b>補足</b>
+<b>圧力は下がり、温度は上がる</b>
+<p>温める前は圧力 \(\dfrac53P\)、体積 \(3V\)、温度 \(\dfrac53T=\dfrac{15}{9}T\) でした。温めた後は圧力 \(\dfrac43P\)、体積 \(4V\)、温度 \(\dfrac{16}{9}T\) です。液体が減るので圧力は下がりますが、体積の増え方の方が大きく、温度は少しだけ上がります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>場面「問8〜10」では、ヒーターが気体を温め、ピストンが上がって液体が上端からこぼれます。「温めるのをやめるときの液体の体積」のスライダーが \(V\) のとき、問8 の状態で止まります。</p></div></div>
+<button class="goto" data-q="e">▶ Play</button>
+</div></details>
+
+<details id="d-i"><summary><span class="qn">問9</span><span class="qt">ピストンが上昇しはじめてから残っている液体の体積が \(V\) となった瞬間までに混合気体が外部にした仕事は，最初に気体 \(\mathrm{G_A}\) がもっていた内部エネルギーの何倍か。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　1 倍</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>液体がこぼれていくので、気体の圧力は一定ではありません。圧力が変わるときの仕事は、\(p\)–\(V\) グラフの面積で求めます。まず、気体の体積が \(v\) のときの圧力を、問8 と同じ考え方で \(v\) の式に表せばよいでしょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>気体の体積が \(v\) のとき、ピストンより下のシリンダーの容積は \(v-2V\)、ピストンより上の容積（液体の体積）は \(3V-(v-2V)=5V-v\) である。液体の高さは \(\dfrac{5V-v}{S}\) なので、気体の圧力 \(p\) は</p>
+<p class="law">力のつり合い</p>
+$$p=P+\rho g\cdot\frac{5V-v}{S}=P+\frac{P}{3V}(5V-v)$$
+$$\therefore\ p=\frac83P-\frac{P}{3V}v$$
+<p>である。\(p\) は \(v\) の 1 次式なので、\(p\)–\(V\) グラフは右下がりの直線になる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="圧力と体積のグラフ。体積 3V、圧力 5/3 P の点から、体積 4V、圧力 4/3 P の点まで右下がりの直線で、その下の台形の面積が仕事" style="width:330px;height:236px"><svg width="330" height="236" viewBox="0 0 330 236"><line x1="52" y1="196" x2="281" y2="196" style="stroke:var(--ink);stroke-width:1.3"/><path d="M286,196 L279,199.5 L279,192.5 Z" style="fill:var(--ink)"/><line x1="52" y1="196" x2="52" y2="37" style="stroke:var(--ink);stroke-width:1.3"/><path d="M52,32 L55.5,39 L48.5,39 Z" style="fill:var(--ink)"/><polygon points="172,196 172,71 212,96 212,196" style="fill:var(--fic);stroke:none;stroke-width:1.5;opacity:0.28"/><polyline points="172,71 212,96" style="fill:none;stroke:var(--fic);stroke-width:2.6"/><polyline points="212,96 252,121" style="fill:none;stroke:var(--fic);stroke-width:1.2;stroke-dasharray:4 3"/><polyline points="172,196 172,71" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="212,196 212,96" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="52,71 172,71" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:2 3"/><polyline points="52,96 212,96" style="fill:none;stroke:var(--mute);stroke-width:0.9;stroke-dasharray:2 3"/><circle cx="172" cy="71" r="4" style="fill:var(--fic);stroke:var(--ink);stroke-width:1"/><circle cx="212" cy="96" r="4" style="fill:var(--fic);stroke:var(--ink);stroke-width:1"/></svg><span class="lab" style="left:302px;top:197px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">体積</span><span class="lab" style="left:52px;top:24px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">圧力</span><span class="lab" style="left:172px;top:209px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(3V\)</span><span class="lab" style="left:212px;top:209px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(4V\)</span><span class="lab" style="left:46px;top:66px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(\frac53P\)</span><span class="lab" style="left:46px;top:103px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(\frac43P\)</span><span class="lab" style="left:44px;top:206px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">0</span><span class="lab" style="left:192px;top:142px;transform:translate(-50%,-50%);font-size:14px;color:var(--fic)">\(W\)</span><span class="lab" style="left:168px;top:57px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">温める前</span><span class="lab" style="left:220px;top:84px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">問8 の瞬間</span></div><figcaption>圧力は体積の 1 次式で下がる。仕事 \(W\) は台形の面積</figcaption></figure>
+<p>気体が外部にした仕事 \(W\) は、\(v=3V\) から \(v=4V\) までの、グラフと横軸の間の面積（台形）である。</p>
+$$W=\frac12\left(\frac53P+\frac43P\right)(4V-3V)=\frac32PV$$
+<p>最初に \(\mathrm{G_A}\) がもっていた内部エネルギーは \(U_{\mathrm A}=\dfrac32PV\) なので、\(\cfic{1}\) 倍である。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<b>なぜ面積で求めるか</b>
+<p>圧力が一定なら、仕事は（圧力）×（体積の増加）です。ここでは液体が減るにつれて圧力が下がるので、この式は使えません。体積が少し増える間の仕事を足し合わせたものが、\(p\)–\(V\) グラフの面積です。</p>
+<br><b>圧力を体積の式にする</b>
+<p>液面がいつも上端にあるので、液体の高さはピストンの位置だけで決まり、ピストンの位置は気体の体積で決まります。こうして圧力が体積の式になります。1 次式になるのは、液体の高さが体積とともに一定の割合で減るからです。</p></div>
+<div class="box"><b>別解</b>
+<b>仕事の行き先から求める</b>
+<p>気体がした仕事は、大気を押しのける仕事と、液体を持ち上げる仕事に使われる。</p>
+<p>ピストンより上の体積は \(V\) だけ減り、その分の液体が大気圧 \(P\) の外へ押し出される。大気を押しのける仕事は \(PV\) である。</p>
+<p>液体については、初めの液体（体積 \(2V\)）のうち下半分（体積 \(V\)、質量 \(\rho V\)）が、上端まで持ち上げられてこぼれたとみなせる。下半分の重心は、初めピストンから \(\dfrac{V}{2S}\) の高さにあり、上端はピストンの初めの位置から \(\dfrac{2V}{S}\) の高さにある。位置エネルギーの増加は</p>
+$$\rho Vg\left(\frac{2V}{S}-\frac{V}{2S}\right)=\frac{3\rho gV^2}{2S}=\frac12PV$$
+<p>である（\(\rho g\dfrac VS=\dfrac13P\) を使った）。合わせて</p>
+$$W=PV+\frac12PV=\frac32PV$$
+<p>となり、面積から求めた値と一致する。確かめにはなるが、試験では面積で求める方が早い。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>大気圧だけを考えて \(W=P\times V\) とすると、液体を持ち上げる分が抜けます。気体が押しているのは、大気と液体の両方です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>場面「問8〜10」の右上が \(p\)–\(V\) グラフです。ピストンが上がるにつれて点が直線の上を右下へ進み、通った部分の下の面積（仕事）が塗られていきます。</p></div></div>
+<button class="goto" data-q="e">▶ Play</button>
+</div></details>
+
+<details id="d-j"><summary><span class="qn">問10</span><span class="qt">ピストンが上昇しはじめてから残っている液体の体積が \(V\) となった瞬間までに混合気体が吸収した熱量は，最初に気体 \(\mathrm{G_A}\) がもっていた内部エネルギーの何倍か。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac43\) 倍</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>この変化は、定積変化でも定圧変化でもありません。熱量を直接求める式はないので、内部エネルギーの変化と、問9 の仕事から求めます。内部エネルギーの変化は、問8 の温度から分かります。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>内部エネルギーの変化 \(\varDelta U\) は、絶対温度が \(\dfrac53T\) から \(\dfrac{16}{9}T\) になったことから</p>
+$$\varDelta U=\frac32\cdot3n\cdot R\left(\frac{16}{9}T-\frac{15}{9}T\right)\nobreak=\frac12nRT=\frac12PV$$
+<p>である。気体が吸収した熱量を \(Q\) とする。</p>
+<p class="law">熱力学第一法則</p>
+$$Q=\varDelta U+W=\frac12PV+\frac32PV=2PV$$
+<p>\(U_{\mathrm A}=\dfrac32PV\) なので</p>
+$$\frac{Q}{U_{\mathrm A}}=\frac{2PV}{\frac32PV}=\frac43$$
+<p>よって \(\cfic{\dfrac43}\) 倍である。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<b>なぜ熱力学第一法則か</b>
+<p>熱量をモル比熱で求められるのは、定積変化（\(\dfrac32R\)）や定圧変化（\(\dfrac52R\)）のように、変化の仕方が決まっているときです。今回は圧力も体積も変わります。こういうときは、内部エネルギーの変化（温度で決まる）と仕事（面積で決まる）を別々に求め、熱力学第一法則で足します。</p>
+<br><b>内部エネルギーの変化の求め方</b>
+<p>\(U=\dfrac32pV\) を使えば、\(\varDelta U=\dfrac32\left(\dfrac43P\cdot4V-\dfrac53P\cdot3V\right)=\dfrac32\cdot\dfrac13PV=\dfrac12PV\) と、温度を使わずに求めることもできます。</p></div>
+<div class="box"><b>補足</b>
+<b>熱の使われ方</b>
+<p>吸収した熱量 \(2PV\) のうち、\(\dfrac32PV\)（4 分の 3）が仕事になり、\(\dfrac12PV\)（4 分の 1）が内部エネルギーの増加になりました。定圧変化では仕事になる割合は 5 分の 2 なので、それよりずっと大きな割合です。圧力が下がっていくので膨張しやすく、温度があまり上がらないためです。</p>
+<br><b>問8 の瞬間に温度が最大になる</b>
+<figure class="fig"><div class="fg" role="img" aria-label="圧力と体積のグラフ。変化を表す直線は、体積 4V の点で温度 16/9 T の等温線に接し、体積 3V と 5V の点で温度 5/3 T の等温線と交わる" style="width:330px;height:244px"><svg width="330" height="244" viewBox="0 0 330 244"><line x1="50" y1="204" x2="279" y2="204" style="stroke:var(--ink);stroke-width:1.3"/><path d="M284,204 L277,207.5 L277,200.5 Z" style="fill:var(--ink)"/><line x1="50" y1="204" x2="50" y2="35" style="stroke:var(--ink);stroke-width:1.3"/><path d="M50,30 L53.5,37 L46.5,37 Z" style="fill:var(--ink)"/><polyline points="55.8,55.4 58.7,59.9 61.6,64.2 64.5,68.4 67.4,72.4 70.3,76.2 73.2,79.9 76.1,83.5 78.9,87 81.8,90.3 84.7,93.5 87.6,96.6 90.5,99.7 93.4,102.6 96.3,105.4 99.2,108.2 102.1,110.8 105,113.4 107.9,115.9 110.8,118.4 113.7,120.7 116.6,123 119.5,125.3 122.4,127.4 125.3,129.6 128.2,131.6 131.1,133.6 133.9,135.6 136.8,137.5 139.7,139.3 142.6,141.1 145.5,142.9 148.4,144.6 151.3,146.3 154.2,147.9 157.1,149.5 160,151.1 162.9,152.6 165.8,154.1 168.7,155.6 171.6,157 174.5,158.4 177.4,159.8 180.3,161.1 183.2,162.4 186.1,163.7 188.9,165 191.8,166.2 194.7,167.4 197.6,168.6 200.5,169.7 203.4,170.8 206.3,172 209.2,173 212.1,174.1 215,175.2 217.9,176.2 220.8,177.2 223.7,178.2 226.6,179.2 229.5,180.1 232.4,181 235.3,182 238.2,182.9 241.1,183.7 243.9,184.6" style="fill:none;stroke:var(--mute);stroke-width:1.4;stroke-dasharray:4 3"/><polyline points="58.7,45 61.6,49.6 64.5,54 67.4,58.3 70.3,62.4 73.2,66.3 76.1,70.1 78.9,73.8 81.8,77.4 84.7,80.8 87.6,84.2 90.5,87.4 93.4,90.5 96.3,93.5 99.2,96.5 102.1,99.3 105,102.1 107.9,104.7 110.8,107.3 113.7,109.9 116.6,112.3 119.5,114.7 122.4,117 125.3,119.3 128.2,121.5 131.1,123.6 133.9,125.7 136.8,127.7 139.7,129.7 142.6,131.6 145.5,133.5 148.4,135.3 151.3,137.1 154.2,138.9 157.1,140.6 160,142.3 162.9,143.9 165.8,145.5 168.7,147 171.6,148.6 174.5,150 177.4,151.5 180.3,152.9 183.2,154.3 186.1,155.7 188.9,157 191.8,158.3 194.7,159.6 197.6,160.9 200.5,162.1 203.4,163.3 206.3,164.5 209.2,165.6 212.1,166.8 215,167.9 217.9,169 220.8,170.1 223.7,171.1 226.6,172.2 229.5,173.2 232.4,174.2 235.3,175.2 238.2,176.1 241.1,177.1 243.9,178" style="fill:none;stroke:var(--frc);stroke-width:1.4;stroke-dasharray:4 3"/><polyline points="84.7,93.5 200.5,169.7" style="fill:none;stroke:var(--fic);stroke-width:2.6"/><circle cx="84.7" cy="93.5" r="4" style="fill:var(--fic);stroke:var(--ink);stroke-width:1"/><circle cx="142.6" cy="131.6" r="4.6" style="fill:var(--frc);stroke:var(--ink);stroke-width:1"/><circle cx="200.5" cy="169.7" r="4" style="fill:var(--bg);stroke:var(--fic);stroke-width:1.6"/><polyline points="84.7,204 84.7,199" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="142.6,204 142.6,199" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="200.5,204 200.5,199" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="50,169.7 55,169.7" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="50,131.6 55,131.6" style="fill:none;stroke:var(--ink);stroke-width:1"/><polyline points="50,93.5 55,93.5" style="fill:none;stroke:var(--ink);stroke-width:1"/></svg><span class="lab" style="left:300px;top:205px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">体積</span><span class="lab" style="left:50px;top:22px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">圧力</span><span class="lab" style="left:84.7px;top:217px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(3V\)</span><span class="lab" style="left:142.6px;top:217px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(4V\)</span><span class="lab" style="left:200.5px;top:217px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(5V\)</span><span class="lab" style="left:44px;top:169.7px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(P\)</span><span class="lab" style="left:44px;top:131.6px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(\frac43P\)</span><span class="lab" style="left:44px;top:93.5px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(\frac53P\)</span><span class="lab" style="left:92.7px;top:81.5px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">温める前</span><span class="lab" style="left:148.6px;top:117.6px;transform:translate(0,-50%);font-size:11px;color:var(--frc)">問8 の瞬間（温度が最大）</span><span class="lab" style="left:208.5px;top:184.7px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">液体がなくなる</span><span class="lab" style="left:246.8px;top:169.7px;transform:translate(0,-50%);font-size:12px;color:var(--frc)">\(\frac{16}{9}T\)</span><span class="lab" style="left:246.8px;top:192.6px;transform:translate(0,-50%);font-size:12px;color:var(--mute)">\(\frac53T\)</span></div><figcaption>変化を表す直線（紫）と等温線（点線）。軸は一部分だけを描いている</figcaption></figure>
+<p>途中の温度は \(pv=3nRT'\) から \(T'=\dfrac{pv}{3nR}\) で、\(pv=\left(\dfrac83P-\dfrac{P}{3V}v\right)v\) は \(v=4V\) で最大になります。\(p\)–\(V\) グラフでは、変化を表す直線が、ちょうど \(v=4V\) で温度 \(\dfrac{16}{9}T\) の等温線に接しています。もしこの先も温め続けると、液体がなくなる \(v=5V\) まで、気体は熱を吸収しながら温度が下がっていきます。吸収した熱よりも多くの仕事をするからです。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>場面「問8〜10」の右下の棒は、吸収した熱量と、その内訳（内部エネルギーの増加と仕事）です。「温めるのをやめるときの液体の体積」を \(V\) より小さくすると、右上のグラフで点が等温線の内側へ入り、温度が下がっていく様子が見られます。</p></div></div>
+<button class="goto" data-q="e">▶ Play</button>
+</div></details>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:700px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+/* HALO > 0: draw labels with a background outline (labels over field marks) */
+let HALO=0;function halo(c2,t,x,y){if(!HALO)return;c2.lineWidth=HALO;c2.lineJoin="round";c2.strokeStyle=CL.bg;c2.setLineDash([]);c2.strokeText(t,x,y)}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";halo(c2,t,x,y);c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);const yy=yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0);halo(c2,r.t,cx,yy);c2.fillText(r.t,cx,yy);cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0+(o.xlb||-14),CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線付きの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?|\\nobreak ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared scene control (2002 kit): each page defines QS, SL, init(), adv(dt) ---- */
+const DEG=PI/180;let S=null;
+function setSl(k,v){const a=SL.find(x=>x[0]===k);st[k]=v;const el=$("#s_"+k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?` ${a[3]==="倍"?a[3]:`<span class="u">${mhtml(a[3])}</span>`}`:"")}}
+function restart(){S={t:0,T:0,hold:0,end:0,man:0};init()}
+function onParam(k){const m=S.man;restart();S.man=1;if(typeof onP==="function")onP(k,m)}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(!S.end){S.end=1;S.hold=h}}
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(S.end){S.hold-=dt;if(S.hold<=0){if(PMODE.c()&&!S.man&&!(typeof more==="function"&&more()))nextQ();else if(!(typeof again==="function"&&again())){const m=S.man;restart();S.man=m}}return}if(S.hold>0){S.hold-=dt;return}adv(dt)}
+const lg=(c,B,y,L)=>{const n=cv.narrow;let x=B.x+12;L.forEach(([col,t])=>{const w=mwid(c,t,{s:n?10:12});if(x+w+18>B.x+B.w){x=B.x+12;y+=n?15:18}line(c,[[x,y],[x+12,y]],col,3);txt(c,t,x+16,y,CL.ink,{s:n?10:12,m:1});x+=w+(n?24:32)})};
+const V0=r`\vphantom{\frac{L}{2}}`;
+/* 3 panels: main (left) + two graphs (right) */
+const DIM3=n=>n?[480,840]:[1000,580];
+function P3(c,a,b,d){panels(c,[[[0,0,560,580],[0,0,480,360],a],[[560,0,440,290],[0,360,480,240],b],[[560,290,440,290],[0,600,480,240],d]])}
+const EQ1=(t,tex,num)=>narrowEq({title:t,list:[{t:V0+tex,n:num}]});
+
+/* 早稲田大2025 理工 第3問 気体の混合と液体を載せたピストン. 圧力は P、体積は V、温度は T、エネルギーは U_A=3PV/2 を単位にする */
+const QS=["a","b","c","d","e"];
+const st={q:"a",pb:4,tb:2,vx:1,rh:1,lv:1,spd:1};
+const SL=[["pb","","容器 B の圧力（P を 1 とした値）","",1,6,0.1,1,"a b"],["tb","","容器 B の温度（T を 1 とした値）","",1,4,0.1,1,"a b"],["vx","","真空だった部分の容積（V を 1 とした値）","",0.5,2.5,0.1,1,"c"],["rh","","液体の密度（PS/(3Vg) を 1 とした値）","",0.5,1.5,0.05,2,"d"],["lv","","温めるのをやめるときの液体の体積（V を 1 とした値）","",0,1.8,0.1,1,"e"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const DEF={a:[["pb",4],["tb",2]],b:[["pb",4],["tb",2]],c:[["vx",1]],d:[["rh",1]],e:[["lv",1]]};
+const NAMES={A:"気体 ‹G›_‹A›",B:"気体 ‹G›_‹B›",M:"混合気体",g:"気体が押す力",a:"大気が押す力",w:"液体の重さ",W:"気体がした仕事",U:"内部エネルギーの増加",Q:"吸収した熱量"};
+const cv=mkCv($("#cv"),DIM3),nn=()=>cv.narrow;let lastQ="",manD=0;
+/* ---- 物理量 ---- */
+const nB=()=>st.pb/st.tb,T1=()=>(1+st.pb)/(1+nB()),P1=()=>(1+st.pb)/2;
+const pE=v=>8/3-v/3,WE=v=>(8/3)*(v-3)-(v*v-9)/6,dUE=v=>1.5*(pE(v)*v-5),TE=v=>pE(v)*v/3;
+/* ---- 粒 ---- */
+const AR=2.3,GAP=0.42,C0=3.6;let PT=[];
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function mk(n,sp,regs,hs,seed){const r=rng(seed),o=[];const tot=regs.reduce((s,k)=>s+hs[k],0);for(let i=0;i<n;i++){let u=r()*tot,k=regs[0];for(const g of regs){if(u<hs[g]){k=g;break}u-=hs[g]}const a=r()*2*PI;o.push({r:k,x:r()*AR,y:r()*hs[k],dx:Math.cos(a),dy:Math.sin(a),f:0.75+0.5*r(),sp,tr:null,px:r()})}return o}
+const cnt=(k,sp)=>PT.reduce((s,p)=>s+(p.sp===sp&&(p.tr?p.tr.to:p.r)===k?1:0),0);
+function pstep(p,dt,v,H,open,vol){const LPm=0.32;if(p.tr){p.tr.s+=v*Math.max(Math.abs(p.dy),0.55)*dt/LPm;if(p.tr.s>=1){p.r=p.tr.to;p.y=p.tr.dir>0?0.01:H[p.r]-0.01;p.x=AR/2+(p.px-0.5)*GAP*0.7;p.tr=null}return}
+ p.x+=p.dx*v*dt;p.y+=p.dy*v*dt;if(p.x<0){p.x=-p.x;p.dx=-p.dx}if(p.x>AR){p.x=2*AR-p.x;p.dx=-p.dx}
+ const h=H[p.r],inG=Math.abs(p.x-AR/2)<GAP/2,N=PT.reduce((s,q)=>s+(q.sp===p.sp?1:0),0);
+ const ok=(k,up)=>{if(!open[k])return false;let reach=[0,1,2].filter(i=>i<=k?open.slice(i,k).every(Boolean):open.slice(k+1,i).every(Boolean));const tv=reach.reduce((s,i)=>s+vol[i],0),side=reach.filter(i=>up?i>k:i<=k),tg=N*side.reduce((s,i)=>s+vol[i],0)/tv,cc=side.reduce((s,i)=>s+cnt(i,p.sp),0);return cc<tg+0.5};
+ if(p.y>h){if(p.r<2&&inG&&p.dy>0&&ok(p.r,true))p.tr={to:p.r+1,dir:1,s:0};else{p.y=Math.max(0.01,2*h-p.y);p.dy=-Math.abs(p.dy)}}
+ else if(p.y<0){if(p.r>0&&inG&&ok(p.r-1,false))p.tr={to:p.r-1,dir:-1,s:0};else{p.y=-p.y;p.dy=Math.abs(p.dy)}}}
+function psim(dt,H,open,vol,th){let r=dt;while(r>1e-9){const h=Math.min(0.006,r);r-=h;PT.forEach(p=>pstep(p,h,C0*p.f*Math.sqrt(th(p)),H,open,vol))}}
+/* ---- 配置 ---- */
+function LAY(B){const n=nn(),hh=n?44:74,bw=n?102:170,lp=n?14:24,pw=n?18:31,cx=B.x+(n?72:122),yA0=B.y+B.h-(n?12:20),yA1=yA0-hh,yB0=yA1-lp,yB1=yB0-hh,yC0=yB1-lp,ytop=yC0-3*hh;return{n,hh,bw,lp,pw,cx,xl:cx-bw/2,xr:cx+bw/2,yA0,yA1,yB0,yB1,yC0,ytop,tx:cx+bw/2+(n?20:30)}}
+function app(c,L,o){const{xl,xr,cx,pw,hh,bw,n}=L,yp=L.yC0-o.c*hh;
+ if(o.liq>0){const top=yp-4-(yp-4-L.ytop)*o.liq;rect(c,xl,top,bw,yp-4-top,alpha(CL.mute,0.42))}
+ if(o.heat)rect(c,xl+2,L.yA0-(n?14:20),bw-4,n?12:18,alpha(CL.frc,0.22));
+ const base=[L.yA0,L.yB0,L.yC0];PT.forEach(p=>{let X,Y;if(p.tr){const lo=Math.min(p.r,p.tr.to),y0=lo===0?L.yA1:L.yB1,s=p.tr.dir>0?p.tr.s:1-p.tr.s;X=cx+(p.px-0.5)*pw*0.6;Y=y0-s*L.lp}else{X=xl+p.x/AR*bw;Y=base[p.r]-p.y*hh}dot(c,X,Y,n?2.4:3.3,p.sp?CL.fr:CL.fic)});
+ const P=[[xl,L.ytop],[xl,L.yC0],[cx-pw/2,L.yC0],[cx-pw/2,L.yB1],[xl,L.yB1],[xl,L.yB0],[cx-pw/2,L.yB0],[cx-pw/2,L.yA1],[xl,L.yA1],[xl,L.yA0],[xr,L.yA0]];line(c,P.concat(P.slice(0,-1).reverse().map(([x,y])=>[2*cx-x,y])),CL.ink,n?2:2.6);
+ rect(c,cx-(n?3:4),L.ytop-(n?10:14),n?6:8,yp-L.ytop+(n?8:10),CL.mute);rect(c,xl+1,yp-4,bw-2,5,CL.mute);
+ if(o.stop){rect(c,xl-7,yp-6,6,8,CL.ink);rect(c,xr+1,yp-6,6,8,CL.ink)}
+ [[o.v1,(L.yA1+L.yB0)/2],[o.v2,(L.yB1+L.yC0)/2]].forEach(([op,ym])=>{const sh=op*(pw+8);line(c,[[cx-pw/2-8+sh,ym],[cx+pw/2+10+sh,ym]],CL.ink,2);line(c,[[cx+pw/2+10+sh,ym-6],[cx+pw/2+10+sh,ym+6]],CL.ink,2)});
+ rect(c,cx-(n?12:18),L.yA0-(n?7:9),n?24:36,n?4:5,o.heat?CL.frc:CL.bg,CL.ink,1);return yp}
+function tag(c,L,y,l1,l2,col){const n=L.n;line(c,[[L.xr+(n?5:8),y],[L.tx-(n?4:6),y]],CL.mute,1,[2,3]);txt(c,l1,L.tx,l2?y-(n?8:10):y,col||CL.ink,{m:1,b:1,s:n?12:14});if(l2)txt(c,l2,L.tx,y+(n?8:10),CL.ink,{m:1,s:n?12:14})}
+function hbars(c,B,y,R,hi,marks){const n=nn(),xl=B.x+(n?96:118),wd=B.w-(n?170:210),X=v=>xl+wd*cl(v,0,hi)/hi,h=n?16:20,gp=n?9:12,y0=y;
+ (marks||[]).forEach(([v,l,col])=>{line(c,[[X(v),y0-3],[X(v),y0+R.length*(h+gp)-gp+3]],col,1.4,[5,4]);txt(c,l,X(v),y0+R.length*(h+gp)+(n?4:6),col,{m:1,b:1,s:n?11:13,al:"center"})});
+ line(c,[[xl,y0-3],[xl,y0+R.length*(h+gp)-gp+3]],CL.ink,1.5);
+ R.forEach(([l,v,col,ky,tx],i)=>{const yy=y0+i*(h+gp);txt(c,l,B.x+12,yy+h/2,col,{b:1,m:1,s:n?11:13});glow(c,ky,col);rect(c,xl,yy,X(v)-xl,h,alpha(col,0.55));noglow(c);txt(c,tx,xl+wd+(n?6:8),yy+h/2,CL.ink,{m:1,b:1,s:n?12:14})});return y0+R.length*(h+gp)}
+/* ---- 場面の進行 ---- */
+function init(){if(lastQ!==st.q){lastQ=st.q;manD=0;DEF[st.q].forEach(([k,v])=>setSl(k,v))}const b=$("#vw");if(b)b.hidden=true;const q=st.q;S.t=0;S.v=0;
+ if(q==="a"||q==="b"){const NB=Math.max(1,Math.round(8*nB()));PT=mk(8,0,[0],[1,1,1],11).concat(mk(NB,1,[1],[1,1,1],23))}
+ if(q==="c")PT=mk(8,0,[0,1],[1,1,st.vx],5).concat(mk(16,1,[0,1],[1,1,st.vx],7));
+ if(q==="d"||q==="e")PT=mk(8,0,[0,1,2],[1,1,1],5).concat(mk(16,1,[0,1,2],[1,1,1],7));
+ if(q==="e")S.c=1;S.liq=q==="d"?0:1}
+onParam=function(){manD=1;restart();S.man=1};
+const mixF=()=>1-Math.exp(-Math.max(0,S.t-1)/1.6),thA=()=>1+(T1()-1)*mixF(),thB=()=>st.tb+(T1()-st.tb)*mixF(),cEnd=()=>3-st.lv;
+function adv(dt){const q=st.q;S.t+=dt;
+ if(q==="a"){psim(dt,[1,1,1],[false,false],[1,1,1],p=>p.sp?st.tb:1);if(S.t>4.2)fin(1.6);return}
+ if(q==="b"){S.v=cl((S.t-0.7)/0.3,0,1);psim(dt,[1,1,1],[S.t>1,false],[1,1,1],p=>p.sp?thB():thA());if(S.t>7.6)fin(2.2);return}
+ if(q==="c"){S.v=cl((S.t-0.7)/0.3,0,1);psim(dt,[1,1,st.vx],[true,S.t>1],[1,1,st.vx],()=>5/3);if(S.t>6.6)fin(2.2);return}
+ if(q==="d"){S.liq=cl((S.t-0.8)/2.4,0,1);psim(dt,[1,1,1],[true,true],[1,1,1],()=>5/3);if(S.t>6.2)fin(2.4);return}
+ if(S.t>1)S.c=Math.min(cEnd(),S.c+dt*0.2);const hC=S.c;PT.forEach(p=>{if(p.r===2&&p.y>hC)p.y=hC-0.01});psim(dt,[1,1,hC],[true,true],[1,1,hC],()=>TE(2+hC));if(S.c>=cEnd()-1e-9&&S.t>1.2)fin(2.6)}
+/* ---- 描画 ---- */
+function mainA(c,B){const n=nn(),L=LAY(B),b=st.q==="b",mixed=b&&S.t>1,done=b&&S.end;
+ ttl(c,B,!b?"容器 ‹A› と ‹B› に、別々の気体が入っている":!mixed?"弁 1 を開く前":done?"熱平衡に達した。温度も圧力も一様になる":"弁 1 を開くと、2 つの気体が混ざり合う",b?"熱の出入りはなく、気体は外部に仕事をしない":"粒の数が物質量、粒の速さが温度の高さを表す");lg(c,B,B.y+(n?54:64),[[CL.fic,"気体 ‹G›_‹A›"],[CL.fr,"気体 ‹G›_‹B›"]]);
+ app(c,L,{c:1,v1:b?S.v:0,v2:0,stop:1,liq:0});HALO=4;
+ tag(c,L,(L.yC0+L.yC0-L.hh)/2,"真空","",CL.mute);
+ if(mixed){tag(c,L,(L.yA1+L.yB0)/2,done?"混合気体":"混合中",done?"温度 "+nf(T1())+" ‹›T，圧力 "+nf(P1())+" ‹›P":"‹G›_‹A› "+nf(thA())+" ‹›T，‹G›_‹B› "+nf(thB())+" ‹›T")}
+ else{tag(c,L,(L.yB0+L.yB1)/2,"容器 ‹B›：‹G›_‹B›","圧力 "+nf(st.pb,1)+" ‹›P，温度 "+nf(st.tb,1)+" ‹›T",CL.fr);tag(c,L,(L.yA0+L.yA1)/2,"容器 ‹A›：‹G›_‹A›","圧力 ‹›P，温度 ‹›T",CL.fic)}HALO=0}
+function gA1(c,B){const n=nn();ttl(c,B,"物質量（‹G›_‹A› を 1 とした値）");hbars(c,B,B.y+(n?50:62),[["‹G›_‹A›",1,CL.fic,"A",nf(1)],["‹G›_‹B›",nB(),CL.fr,"B",nf(nB())]],6.2);
+ txt(c,"物質量は（圧力 × 体積）÷ 温度に比例する",B.x+12,B.y+B.h-(n?40:52),CL.ink,{s:n?12:14});txt(c,"‹G›_‹B›：圧力 "+nf(st.pb,1)+" 倍 ÷ 温度 "+nf(st.tb,1)+" 倍 ＝ "+nf(nB())+" 倍",B.x+12,B.y+B.h-(n?20:26),CL.fr,{m:1,b:1,s:n?12:14})}
+function gA2(c,B){const n=nn();ttl(c,B,"内部エネルギー（‹G›_‹A› を 1 とした値）");hbars(c,B,B.y+(n?50:62),[["‹G›_‹A›",1,CL.fic,"A",nf(1)],["‹G›_‹B›",st.pb,CL.fr,"B",nf(st.pb)]],6.2);
+ txt(c,"内部エネルギーは 物質量 × 温度 に比例する",B.x+12,B.y+B.h-(n?40:52),CL.ink,{s:n?12:14});txt(c,"‹G›_‹B›：物質量 "+nf(nB())+" 倍 × 温度 "+nf(st.tb,1)+" 倍 ＝ "+nf(st.pb)+" 倍",B.x+12,B.y+B.h-(n?20:26),CL.fr,{m:1,b:1,s:n?12:14})}
+function gB1(c,B){const n=nn(),x=B.x+12,w=B.w-24,h=n?18:22,tot=1+st.pb,uA=thA(),uB=nB()*thB();ttl(c,B,"内部エネルギー（‹G›_‹A› の初めの値を 1 とする）");
+ let y=B.y+(n?62:76);txt(c,"初め　‹G›_‹A› 1.00 ＋ ‹G›_‹B› "+nf(st.pb)+" ＝ "+nf(tot),x,y-(n?12:14),CL.ink,{m:1,b:1,s:n?12:13});bar(c,x,y,w,h,[[1,CL.fic,"A"],[st.pb,CL.fr,"B"]],tot);
+ y+=n?70:88;txt(c,"今　‹G›_‹A› "+nf(uA)+" ＋ ‹G›_‹B› "+nf(uB)+" ＝ "+nf(uA+uB),x,y-(n?12:14),CL.ink,{m:1,b:1,s:n?12:13});bar(c,x,y,w,h,[[uA,CL.fic,"A"],[uB,CL.fr,"B"]],tot);
+ txt(c,"‹G›_‹B› から ‹G›_‹A› へエネルギーが移る。和は変わらない",x,y+h+(n?14:18),CL.ink,{m:1,s:n?12:13})}
+function gB2(c,B){const n=nn(),hi=Math.max(2.4,st.tb*1.15);ttl(c,B,"温度（T を 1 とした値）");hbars(c,B,B.y+(n?50:62),[["‹G›_‹A›",thA(),CL.fic,"A",nf(thA())],["‹G›_‹B›",thB(),CL.fr,"B",nf(thB())]],hi,[[T1(),"熱平衡 "+nf(T1()),CL.grav]]);
+ txt(c,"物質量の多い方の温度に寄った値になる",B.x+12,B.y+B.h-(n?18:24),CL.ink,{s:n?12:14})}
+function mainC(c,B){const n=nn(),L=LAY(B),op=S.t>1,done=S.end,x=st.vx;
+ ttl(c,B,!op?"弁 2 を開く前。シリンダーの下の部分は真空":done?"熱平衡に達した。温度は変わらない":"弁 2 を開くと、気体が真空へ広がる","ピストンは固定されている。気体は何も押さない");lg(c,B,B.y+(n?54:64),[[CL.fic,"気体 ‹G›_‹A›"],[CL.fr,"気体 ‹G›_‹B›"]]);
+ const yp=app(c,L,{c:x,v1:1,v2:S.v,stop:1,liq:0});HALO=4;
+ if(!op)tag(c,L,(L.yC0+yp)/2,"真空","体積 "+nf(x,1)+" ‹›V",CL.mute);else tag(c,L,(L.yC0+yp)/2,done?"混合気体":"広がる途中",done?"体積 "+nf(2+x,1)+" ‹›V，圧力 "+nf(5/(2+x))+" ‹›P":"");
+ tag(c,L,(L.yA1+L.yB0)/2,op?"温度 1.67 ‹›T のまま":"混合気体",op?"":"体積 2 ‹›V，圧力 2.50 ‹›P，温度 1.67 ‹›T");HALO=0}
+function gC1(c,B){const n=nn(),g=gbox(B,n?40:46,n?40:48,n?44:50,n?30:34),x=st.vx,A=axes(c,g,[0,5],[0,3.2],{xl:"体積",yt:[[1,"P"],[2,"2P"],[3,"3P"]],xt:[[2,"2V"],[4,"4V"]]});ttl(c,B,"圧力と体積。2 つの状態は同じ等温線の上");
+ clipG(c,g,()=>plot(c,A,v=>5/v,1.4,5,CL.mute,1.6,80,[5,4]));HALO=4;dot(c,A.X(2),A.Y(2.5),6,CL.fic,CL.ink,1);txt(c,"開く前",A.X(2)+(n?8:10),A.Y(2.5)-(n?8:10),CL.ink,{b:1,s:n?11:13});
+ const v2=2+x,p2=5/v2;dot(c,A.X(v2),A.Y(p2),6,S.end?CL.fic:CL.bg,CL.fic,2);txt(c,"開いた後",A.X(v2)+(n?6:8),A.Y(p2)-(n?12:14),CL.ink,{b:1,s:n?11:13});txt(c,"等温線（1.67 ‹›T）",A.X(1.5)+(n?8:10),A.Y(3.05),CL.mute,{m:1,s:n?11:12});HALO=0}
+function gC2(c,B){const n=nn();ttl(c,B,"内部エネルギー（‹G›_‹A› の初めの値を 1 とする）");hbars(c,B,B.y+(n?50:62),[["開く前",5,CL.fic,"M",nf(5)],["開いた後",5,CL.fic,"M",nf(5)]],6.2);
+ txt(c,"吸収した熱量 0，外部にした仕事 0",B.x+12,B.y+B.h-(n?40:52),CL.ink,{b:1,s:n?12:14});txt(c,"内部エネルギーが同じなので、温度も同じ",B.x+12,B.y+B.h-(n?20:26),CL.ink,{s:n?12:14})}
+const fUp=5/3,fW=()=>2/3*st.rh;
+function mainD(c,B){const n=nn(),L=LAY(B),full=S.liq>=1,off=S.t>4,sh=S.t>4.3,d=fUp-1-fW();
+ ttl(c,B,!full?"液体をシリンダーの上端まで注ぐ":!off?"液体が上端まで入った":Math.abs(d)<0.01?"ストッパーを外しても、ピストンは止まったまま":d>0?"上向きの力の方が大きい。ピストンは上がり始める":"下向きの力の方が大きい。ピストンは下がり始める","ピストンと液体をまとめて見たときの力");lg(c,B,B.y+(n?54:64),[[CL.frc,"気体が押す力"],[CL.acc,"大気が押す力"],[CL.grav,"液体の重さ"]]);
+ const yp=app(c,L,{c:1,v1:1,v2:1,stop:!off,liq:S.liq});HALO=4;const k=n?25:42,cx=L.cx;
+ if(sh){karrow(c,"g",cx-L.bw*0.27,yp+2+fUp*k,cx-L.bw*0.27,yp+2,CL.frc,4);karrow(c,"a",cx+L.bw*0.27,L.ytop-k-2,cx+L.bw*0.27,L.ytop-2,CL.acc,4);const ym=(L.ytop+yp)/2-(n?14:20);dot(c,cx+L.bw*0.27,ym,3,CL.grav);karrow(c,"w",cx+L.bw*0.27,ym,cx+L.bw*0.27,ym+fW()*k,CL.grav,4)}
+ if(full)tag(c,L,(L.ytop+yp)/2,"液体","体積 2 ‹›V，高さ 2‹›V/S");tag(c,L,(L.yA1+L.yB0)/2,"混合気体","体積 3 ‹›V，圧力 1.67 ‹›P");HALO=0}
+function gD1(c,B){const n=nn(),x=B.x+12,w=B.w-24,h=n?18:22,tot=2.2;ttl(c,B,"ピストンと液体にはたらく力（PS を 1 とした値）");
+ let y=B.y+(n?62:76);txt(c,"上向き　気体が押す力 "+nf(fUp),x,y-(n?12:14),CL.frc,{m:1,b:1,s:n?12:13});bar(c,x,y,w,h,[[fUp,CL.frc,"g"]],tot);
+ y+=n?66:84;txt(c,"下向き　大気 1.00 ＋ 液体の重さ "+nf(fW())+" ＝ "+nf(1+fW()),x,y-(n?12:14),CL.ink,{m:1,b:1,s:n?12:13});bar(c,x,y,w,h,[[1,CL.acc,"a"],[fW(),CL.grav,"w"]],tot);
+ const d=fUp-1-fW();txt(c,Math.abs(d)<0.01?"つり合っている":d>0?"上向きの力の方が大きい":"下向きの力の方が大きい",x,y+h+(n?14:18),CL.ink,{b:1,s:n?12:14})}
+function gD2(c,B){const n=nn(),g=gbox(B,n?46:54,n?44:52,n?46:52,n?16:20),X=v=>g.x+g.w*v/2.4,Y=d=>g.y+g.h*d/2.15,pb=1+fW();ttl(c,B,"液体の中の圧力（縦は液面からの深さ）");
+ arrow(c,g.x,g.y,g.x+g.w+(n?10:14),g.y,CL.ink,1.4);arrow(c,g.x,g.y,g.x,g.y+g.h+(n?4:6),CL.ink,1.4);txt(c,"圧力",g.x+g.w+(n?14:18),g.y,CL.ink,{s:n?11:12});txt(c,"深さ",g.x-(n?6:8),g.y+g.h*0.45,CL.ink,{s:n?11:12,al:"right"});
+ [[1,"P"],[2,"2P"]].forEach(([v,l])=>{line(c,[[X(v),g.y-4],[X(v),g.y]],CL.ink,1);txt(c,l,X(v),g.y-(n?11:13),CL.ink,{m:1,s:n?11:13,al:"center"})});line(c,[[g.x-4,Y(2)],[g.x,Y(2)]],CL.ink,1);txt(c,"2‹›V/S",g.x-(n?6:8),Y(2),CL.ink,{m:1,s:n?11:12,al:"right"});
+ line(c,[[g.x,Y(2)],[g.x+g.w,Y(2)]],CL.mute,1.6);line(c,[[X(fUp),g.y],[X(fUp),Y(2)]],CL.frc,1.4,[5,4]);line(c,[[X(1),Y(0)],[X(pb),Y(2)]],CL.acc,2.6);HALO=4;dot(c,X(1),Y(0),5,CL.acc,CL.ink,1);glow(c,"w",CL.grav);dot(c,X(pb),Y(2),6,CL.grav,CL.ink,1);noglow(c);
+ txt(c,"気体の圧力 1.67 ‹›P",X(fUp)+(n?6:8),Y(0.55),CL.frc,{m:1,b:1,s:n?11:13});txt(c,"液体の底 "+nf(pb)+" ‹›P",cl(X(pb)-30,g.x+(n?86:102),g.x+g.w-(n?46:58)),Y(2)+(n?13:16),CL.grav,{m:1,b:1,s:n?11:13});txt(c,"ピストンの上面",g.x+(n?6:8),Y(2)+(n?13:16),CL.mute,{s:n?10:12});HALO=0}
+function mainE(c,B){const n=nn(),L=LAY(B),v=2+S.c,on=S.t>0.8&&!S.end,mov=S.t>1&&S.c<cEnd()-1e-9;
+ ttl(c,B,S.t<=1?"ヒーターのスイッチを入れる":mov?"ピストンがゆっくり上がり、液体が上端からこぼれる":"温めるのをやめた。残った液体の体積 "+nf(3-S.c,1)+" ‹›V","液面はいつも上端にある。液体が減ると、圧力は下がる");lg(c,B,B.y+(n?54:64),[[CL.fic,"気体 ‹G›_‹A›"],[CL.fr,"気体 ‹G›_‹B›"]]);
+ if(mov)[-1,1].forEach(sd=>{const x=L.cx+sd*(L.bw/2+4);for(let i=0;i<4;i++){const yy=L.ytop+((S.t*(n?50:80)+i*(n?14:22))%(n?56:88));rect(c,x-1.5,yy,3,n?6:9,alpha(CL.mute,0.75))}});
+ const yp=app(c,L,{c:S.c,v1:1,v2:1,stop:0,liq:S.c<2.999?1:0,heat:on});HALO=4;
+ if(3-S.c>0.25)tag(c,L,(L.ytop+yp)/2,"液体","体積 "+nf(3-S.c)+" ‹›V");tag(c,L,(L.yA1+L.yB0)/2,"混合気体 "+nf(v)+" ‹›V","圧力 "+nf(pE(v))+" ‹›P，温度 "+nf(TE(v),3)+" ‹›T");if(on)tag(c,L,L.yA0-(n?8:12),"ヒーター","",CL.frc);HALO=0}
+function gE1(c,B){const n=nn(),g=gbox(B,n?40:46,n?40:48,n?44:50,n?30:34),v=2+S.c,A=axes(c,g,[0,5.6],[0,2.2],{xl:"体積",yt:[[1,"P"],[2,"2P"]],xt:[[3,"3V"],[4,"4V"],[5,"5V"]]});ttl(c,B,"圧力と体積。塗った面積が仕事");
+ c.beginPath();c.moveTo(A.X(3),A.Y(0));c.lineTo(A.X(3),A.Y(pE(3)));c.lineTo(A.X(v),A.Y(pE(v)));c.lineTo(A.X(v),A.Y(0));c.closePath();glow(c,"W",CL.frc);c.fillStyle=alpha(CL.frc,0.3);c.fill();noglow(c);
+ clipG(c,g,()=>plot(c,A,x=>pE(v)*v/x,1.5,5.6,CL.mute,1.4,80,[5,4]));line(c,[[A.X(3),A.Y(pE(3))],[A.X(5),A.Y(pE(5))]],alpha(CL.fic,0.35),2);line(c,[[A.X(3),A.Y(pE(3))],[A.X(v),A.Y(pE(v))]],CL.fic,3);
+ HALO=4;dot(c,A.X(3),A.Y(pE(3)),4.5,CL.bg,CL.fic,2);dot(c,A.X(v),A.Y(pE(v)),6,CL.fic,CL.ink,1);txt(c,"等温線（今の温度 "+nf(TE(v),3)+" ‹›T）",g.x+g.w,g.y+(n?6:8),CL.mute,{m:1,s:n?11:12,al:"right"});HALO=0}
+function gE2(c,B){const n=nn(),x=B.x+12,w=B.w-24,h=n?18:22,v=2+S.c,W=WE(v)/1.5,dU=dUE(v)/1.5,tot=2;ttl(c,B,"エネルギー（‹G›_‹A› の初めの内部エネルギーを 1 とする）");
+ let y=B.y+(n?62:76);txt(c,"吸収した熱量 "+nf(W+dU),x,y-(n?12:14),CL.ink,{m:1,b:1,s:n?12:13});glow(c,"Q",CL.ink);bar(c,x,y,w,h,[[dU,CL.fic,"U"],[W,CL.frc,"W"]],tot);noglow(c);
+ txt(c,"内部エネルギーの増加 "+nf(dU),x,y+h+(n?12:14),CL.fic,{m:1,b:1,s:n?12:13});txt(c,"気体がした仕事 "+nf(W),x,y+h+(n?30:36),CL.frc,{m:1,b:1,s:n?12:13});
+ txt(c,"温度 "+nf(TE(v),3)+" ‹›T（最大は体積 4 ‹›V のときの 1.778 ‹›T）",x,B.y+B.h-(n?16:22),CL.ink,{m:1,s:n?11:13})}
+function drawAll(){const c=begin(cv);if(!S)restart();const q=st.q;P3(c,{a:mainA,b:mainA,c:mainC,d:mainD,e:mainE}[q],{a:gA1,b:gB1,c:gC1,d:gD1,e:gE1}[q],{a:gA2,b:gB2,c:gC2,d:gD2,e:gE2}[q])}
+function eqs(){const q=st.q;
+ if(q==="a")return EQ1("状態方程式と、単原子分子の理想気体の内部エネルギー",r`pV=nRT,\quad U=\frac32nRT=\frac32pV`,`‹G›_‹B› は ‹G›_‹A› の：物質量 ${NS(nf(nB()),"fr")} 倍，内部エネルギー ${NS(nf(st.pb),"fr")} 倍`);
+ if(q==="b")return EQ1("内部エネルギーの和が変わらない（両辺を 3R/2 で割った形）",TK("A","fic",r`n_{\mathrm A}T_{\mathrm A}`)+"+"+TK("B","fr",r`n_{\mathrm B}T_{\mathrm B}`)+r`=(n_{\mathrm A}+n_{\mathrm B})T_1`,`熱平衡の温度 ${NS(nf(T1()),"grav")} ‹›T，圧力 ${nf(P1())} ‹›P（今：‹G›_‹A› ${NS(nf(thA()),"fic")} ‹›T，‹G›_‹B› ${NS(nf(thB()),"fr")} ‹›T）`);
+ if(q==="c")return EQ1("熱力学第一法則と、温度が同じ 2 つの状態",r`\varDelta U=Q-W=0,\quad p_1V_1=p_2V_2`,`2.50 ‹›P × 2 ‹›V ＝ ${NS(nf(5/(2+st.vx)),"fic")} ‹›P × ${nf(2+st.vx,1)} ‹›V，温度は 1.67 ‹›T のまま`);
+ if(q==="d")return EQ1("ピストンと液体にはたらく力のつり合い",TK("g","frc",r`\frac53PS`)+"="+TK("a","acc","PS")+"+"+TK("w","grav",r`2\rho Vg`),`上向き ${NS(nf(fUp),"frc")} ‹›PS，下向き ${NS(nf(1),"acc")} ＋ ${NS(nf(fW()),"grav")} ＝ ${nf(1+fW())} ‹›PS`);
+ const v=2+S.c;return EQ1("熱力学第一法則",TK("Q","ink","Q")+"="+TK("U","fic",r`\varDelta U`)+"+"+TK("W","frc","W"),`${nf((WE(v)+dUE(v)))} ‹›PV ＝ ${NS(nf(dUE(v)),"fic")} ‹›PV ＋ ${NS(nf(WE(v)),"frc")} ‹›PV（体積 ${nf(v)} ‹›V，圧力 ${nf(pE(v))} ‹›P）`)}
+function note(){const q=st.q;return q==="d"?"力の矢印の長さは、力の大きさに比例させている。ピストンが動き出した後の運動は描いていない。":"粒の数と動きは様子を表すためのもので、実際の分子の数や速さとは違う。粒同士の衝突は描いていない。"}
+function readout(){const q=st.q;$("#rnote").textContent="";
+ if(q==="a")return[["‹G›_‹B› の物質量",NS(nf(nB()),"fr")+" 倍","‹G›_‹A› を 1 として"],["‹G›_‹B› の内部エネルギー",NS(nf(st.pb),"fr")+" 倍","‹G›_‹A› を 1 として"],["粒の数","‹G›_‹A› 8 個，‹G›_‹B› "+(PT.length-8)+" 個",""]];
+ if(q==="b")return[["熱平衡の温度",NS(nf(T1()),"grav")+" ‹›T","(1＋"+nf(st.pb,1)+")÷(1＋"+nf(nB())+")"],["熱平衡の圧力",nf(P1())+" ‹›P","体積 2 ‹›V"],["今の温度","‹G›_‹A› "+nf(thA())+" ‹›T，‹G›_‹B› "+nf(thB())+" ‹›T",""]];
+ if(q==="c")return[["温度","1.67 ‹›T","変わらない"],["開いた後の体積",nf(2+st.vx,1)+" ‹›V",""],["開いた後の圧力",NS(nf(5/(2+st.vx)),"fic")+" ‹›P","5 ÷ "+nf(2+st.vx,1)]];
+ if(q==="d")return[["気体が押す力",NS(nf(fUp),"frc")+" ‹›PS","上向き"],["大気が押す力 ＋ 液体の重さ",nf(1+fW())+" ‹›PS","下向き"],["つり合う密度","PS/(3Vg)","今はその "+nf(st.rh)+" 倍"]];
+ const v=2+S.c;return[["気体の体積と圧力",nf(v)+" ‹›V，"+nf(pE(v))+" ‹›P",""],["温度",nf(TE(v),3)+" ‹›T",""],["仕事 ÷ ‹G›_‹A› の初めの内部エネルギー",NS(nf(WE(v)/1.5),"frc"),""],["熱量 ÷ ‹G›_‹A› の初めの内部エネルギー",nf((WE(v)+dUE(v))/1.5),""]]}
+PMODE.onChange(()=>syncUI());initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>
