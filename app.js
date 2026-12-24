@@ -43,6 +43,7 @@ const ICONS = {
   "数学": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M8 14h12M14 8v12M28 14h12M9.5 29.5l9 9M18.5 29.5l-9 9M28 34h12"/><circle cx="34" cy="28.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="34" cy="39.5" r="1.6" fill="currentColor" stroke="none"/></svg>`,
   "化学": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h12M20.5 6v13L9.5 38.5A3.5 3.5 0 0 0 12.6 43.5h22.8a3.5 3.5 0 0 0 3.1-5L27.5 19V6"/><path d="M14.5 30h19L38.5 38.5a3.5 3.5 0 0 1-3.1 5H12.6a3.5 3.5 0 0 1-3.1-5z" fill="currentColor" fill-opacity=".18" stroke="none"/><path d="M15 30h18"/></svg>`,
   "大学の物理": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18 24 9l20 9-20 9z" fill="currentColor" fill-opacity=".14"/><path d="M12 22v9.5c0 3 5.4 6 12 6s12-3 12-6V22M44 18v11"/></svg>`,
+  "S2026": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13a3 3 0 0 1 3-3h10l4 5h18a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="currentColor" fill-opacity=".14"/><path d="M5 20h38"/></svg>`,
   // 大学の物理の分野（力学・電磁気学・熱力学は上のものを使う）
   "量子力学": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M24 7v34M11 11v8a13 13 0 0 0 26 0v-8"/></svg>`,
   "統計力学": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 40h38"/><path d="M7 38c9 0 10-27 17-27s8 27 17 27" fill="currentColor" fill-opacity=".14"/></svg>`,
@@ -51,7 +52,7 @@ const ICONS = {
   "相対論": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9 39 39M39 9 9 39"/><ellipse cx="24" cy="9" rx="15" ry="4" fill="currentColor" fill-opacity=".14"/><ellipse cx="24" cy="39" rx="15" ry="4" fill="currentColor" fill-opacity=".14"/></svg>`,
 };
 const COLORS = { "力学": "#3b82f6", "電磁気学": "#8b5cf6", "熱力学": "#f97316", "波動": "#14b8a6", "原子": "#ec4899",
-  "英語": "#0ea5e9", "数学": "#eab308", "化学": "#22c55e", "大学の物理": "#7c3aed",
+  "英語": "#0ea5e9", "数学": "#eab308", "化学": "#22c55e", "大学の物理": "#7c3aed", "S2026": "#f43f5e",
   "量子力学": "#ec4899", "統計力学": "#14b8a6", "解析力学": "#0ea5e9", "素粒子物理学": "#f43f5e", "相対論": "#6366f1" };
 const EXTRA_COLORS = ["#0ea5e9", "#84cc16", "#eab308", "#f43f5e", "#6366f1"];
 
@@ -121,7 +122,7 @@ const NAV_TEXT = {
   other: ["その他", "Other"], admin: ["管理", "Admin"],
 };
 const CATEGORY_EN = { "力学": "Mechanics", "電磁気学": "Electromagnetism", "熱力学": "Thermodynamics", "波動": "Waves", "原子": "Atomic Physics", "その他": "Other",
-  "英語": "English", "数学": "Mathematics", "化学": "Chemistry", "大学の物理": "University Physics",
+  "英語": "English", "数学": "Mathematics", "化学": "Chemistry", "大学の物理": "University Physics", "S2026": "S2026",
   "量子力学": "Quantum Mechanics", "統計力学": "Statistical Mechanics", "解析力学": "Analytical Mechanics", "素粒子物理学": "Particle Physics", "相対論": "Relativity", "国語": "Japanese", "現代文": "Modern Japanese", "古文": "Classical Japanese", "漢文": "Classical Chinese",
   "生物": "Biology", "地学": "Earth Science", "情報": "Informatics", "日本史": "Japanese History", "世界史": "World History", "地理": "Geography",
   "公民": "Civics", "倫理": "Ethics", "政治・経済": "Politics & Economics", "政治経済": "Politics & Economics" };
