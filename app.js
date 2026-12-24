@@ -19,8 +19,8 @@ const COLUMNS = {
   solution: ["解答解説", "解答・解説", "solution"],
   similar: ["類題", "similar"],
 };
-// 英語表示のときに使う列（なくてもOK）：「タイトル_en」のように、見出しの後ろに _en をつけた列
-const EN_KEYS = ["title", "category", "type", "university", "description", "links", "tags"];
+// 英語表示のときに使う列（なくてもOK）：「タイトル_en」のように、見出しの後ろに _en をつけた列（「画像_en」＝英語のときのサムネ）
+const EN_KEYS = ["title", "category", "type", "university", "description", "links", "tags", "image"];
 
 // 分野の書き方のゆれをそろえる（「電磁気」と書いても「電磁気学」に入ります）
 const CATEGORY_ALIAS = {
@@ -1320,7 +1320,7 @@ function card(item, hideUni) {
   if (item.videoId) {
     media = `<img class="thumb" loading="lazy" alt="" onerror="this.style.visibility='hidden'" src="https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg"><span class="play">${PLAY}</span>`;
   } else if (item.image) {
-    media = `<img class="thumb" loading="lazy" alt="" src="${esc(imageUrl(item.image))}">`;
+    media = `<img class="thumb" loading="lazy" alt="" src="${esc(imageUrl(tx(item, "image")))}">`;
   } else {
     media = `<span class="placeholder">${ICONS[fieldOfItem(item)] || ICONS[item.category] || ICONS.other}</span>`;
   }
@@ -1365,7 +1365,7 @@ function openModal(item, from) {
     media = `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${item.videoId}?autoplay=1&rel=0"
       title="${esc(tx(item, "title"))}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
   } else if (item.image && !item.linkList.length) {
-    media = `<img class="modal-img" alt="" src="${esc(imageUrl(item.image))}">`;
+    media = `<img class="modal-img" alt="" src="${esc(imageUrl(tx(item, "image")))}">`;
   }
   // ボタン：アニメーションを開く（リンク列）＋ 解答解説（「解答解説」列。空なら準備中）
   const newTab = (u) => (/^https?:|\.pdf(?:[?#]|$)/i.test(u) ? ' target="_blank" rel="noopener"' : "");
