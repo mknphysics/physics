@@ -49,10 +49,23 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-lang-go]"), function (a) {
       a.addEventListener("click", function () {
         // サイトの「大学の物理」の一覧も同じ言語で出すために覚えておく（app.js の UNIV_LANG_KEY と同じ名前）
-        try { localStorage.setItem("physics-hp-univ-lang", /-ja\.html$/.test(a.getAttribute("href")) ? "ja" : "en"); } catch (e) {}
+        try { localStorage.setItem("physics-hp-univ-lang2", /-ja\.html$/.test(a.getAttribute("href")) ? "ja" : "en"); } catch (e) {}
         try { sessionStorage.setItem(KEY, JSON.stringify({ open: !sec.hidden, y: scrollY / Math.max(1, document.documentElement.scrollHeight) })); } catch (e) {}
       });
     });
+    // 切りかえのリンク（.langsw）は見せない（2026-12-24 光さん「英語だけでいい、日本語は隠し要素に」）。
+    // 見出し（h1）を続けて5回タップ（間が0.7秒以内）すると、もう一方の言語のページへ移る
+    var other = document.querySelector("[data-lang-go]"), h1 = document.querySelector("h1");
+    if (other && h1) {
+      h1.style.touchAction = "manipulation";
+      var n = 0, last = 0;
+      h1.addEventListener("click", function () {
+        var now = Date.now();
+        n = now - last < 700 ? n + 1 : 1;
+        last = now;
+        if (n >= 5) { n = 0; other.click(); }
+      });
+    }
     try {
       var pos = JSON.parse(sessionStorage.getItem(KEY) || "null");
       sessionStorage.removeItem(KEY);

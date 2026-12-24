@@ -95,14 +95,16 @@ const commentDraft = {}; // 書きかけのコメントと返信 { 日記のID�
 const LANG_KEY = "physics-hp-lang";
 let lang = "ja";
 try { if (localStorage.getItem(LANG_KEY) === "en") lang = "en"; } catch (e) {}
-// 大学の物理は、サイトの言語とは別に「English / 日本語」で切りかえる。ふだんは英語（光さん 2026-12-16）
+// 大学の物理は、サイトの言語とは別に英語と日本語を切りかえる。ふだんは英語（光さん 2026-12-16）。
+// 2026-12-24 光さん「英語だけでいい、日本語に切り替わるのは隠し要素に」→ ボタンは出さない。
+// 大学の物理のページの見出し（h1）を続けて5回タップすると日本語、もう5回で英語（bindUnivLangTap）
 // forceLang は withLang() の中だけ入る（"en" か "ja"）
 let forceLang = "";
 const en = () => (forceLang || lang) === "en";
 const L = (ja, english) => (en() ? english : ja); // 日本語と英語のどちらかを返す
 function withLang(l, fn) { const was = forceLang; forceLang = l; try { return fn(); } finally { forceLang = was; } }
 const ENGLISH_SUBJECT = "大学の物理";
-const UNIV_LANG_KEY = "physics-hp-univ-lang"; // univ/ex.js でも同じ名前で書く
+const UNIV_LANG_KEY = "physics-hp-univ-lang2"; // univ/ex.js でも同じ名前で書く（2026-12-24 に名前を変えて、前に日本語を選んだ人も英語から）
 function univLang() { try { return localStorage.getItem(UNIV_LANG_KEY) === "ja" ? "ja" : "en"; } catch (e) { return "en"; } }
 // 英語版と日本語版のページがある行（シートの リンク と リンク_en のページがちがう）は、大学の物理の切りかえにしたがう。
 // それ以外（素粒子物理学の Ex 1 など日本語のページだけのもの）は、ふつうにサイトの言語にしたがう
@@ -110,10 +112,20 @@ function langOfItem(item) {
   const bi = !!item && item.isOther && item.category === ENGLISH_SUBJECT && item.linkList.length && item.en.linkList.length && item.linkList[0].url !== item.en.linkList[0].url;
   return bi ? univLang() : lang;
 }
-function univLangSwitch() {
-  const u = univLang();
-  return `<div class="subj-btns" style="--c:#7c3aed">${[["en", "English"], ["ja", "日本語"]].map(([k, t]) =>
-    `<button type="button" class="subj-btn${u === k ? " on" : ""}" data-univ-lang="${k}" aria-pressed="${u === k}">${t}</button>`).join("")}</div>`;
+// 見出しを続けて5回タップ（間が0.7秒以内）で、英語 ⇔ 日本語
+function bindUnivLangTap(el, onToggle) {
+  if (!el) return;
+  el.style.touchAction = "manipulation";
+  let n = 0, last = 0;
+  el.addEventListener("click", () => {
+    const now = Date.now();
+    n = now - last < 700 ? n + 1 : 1;
+    last = now;
+    if (n < 5) return;
+    n = 0;
+    try { localStorage.setItem(UNIV_LANG_KEY, univLang() === "ja" ? "en" : "ja"); } catch (e) {}
+    onToggle();
+  });
 }
 
 const NAV_TEXT = {
@@ -349,9 +361,7 @@ function route() {
   else if (page === "admin") { view.innerHTML = adminPage(); bindAdmin(); }
   else view.innerHTML = homePage();
   bindCards(view);
-  view.querySelectorAll("[data-univ-lang]").forEach((b) => {
-    b.onclick = () => { try { localStorage.setItem(UNIV_LANG_KEY, b.dataset.univLang); } catch (e) {} route.keep = true; route(); };
-  });
+  if (page === "other" && rest[0] === ENGLISH_SUBJECT) bindUnivLangTap(view.querySelector(".page-head h1"), () => { route.keep = true; route(); });
   if ($("ov-body")) loadOverview($("ov-body"));
   const heroAnim = view.querySelector(".hero-anim");
   if (heroAnim && typeof HeroAnim !== "undefined") HeroAnim.mount(heroAnim);
@@ -1054,7 +1064,7 @@ function otherFieldsPage(c, fcfg, base, parts, otherSubs) {
     items: c.items.filter((i) => i.tagList.some((t) => tabKey(t) === tabKey(name))),
   }));
   const f = fields.find((x) => x.name === parts[0]);
-  const sw = c.name === ENGLISH_SUBJECT ? univLangSwitch() : "";
+  const sw = "";
   if (!f) {
     // 分野のボタン。分野名のタグがない行は、下にまとめて出す
     const loose = c.items.filter((i) => !fieldOfItem(i));
