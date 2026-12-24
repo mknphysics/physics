@@ -137,7 +137,7 @@ function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL
 function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
  const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
 function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
-function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\[6pt]\\Rightarrow ").replace(/,\\quad ?/g,"\\\\[6pt]").replace(/\\qquad ?/g,"\\\\[6pt]");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
 function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
 function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
 
@@ -282,3 +282,83 @@ function hpipe(c,B,o){const n=cv.narrow,X=v=>B.x+o.pl+(B.w-o.pl-o.pr)*(v-o.a)/(o
  pipe(c,X(o.a),X(o.b),y0,y1,o.clo?"c":"o",o.rc?"c":"o");if(o.p!=null){rect(c,X(e),y0+1,n?8:11,y1-y0-2,CL.mute);rect(c,X(e)+(n?8:11),ym-4,X(o.b)-X(e)+(n?14:34),8,CL.mute)}return X}
 /* 1 本の直線上の目印 */
 const tick=(c,x,y,l,col,o={})=>{line(c,[[x,y],[x,y+10]],col,o.w||2);txt(c,l,x,y+(cv.narrow?20:22),col,{m:1,s:cv.narrow?11.5:14,b:1,al:"center"})};
+
+
+/* ===== 光波の部品 ===== */
+/* 暗い地（光を見やすくする）の上の色。明るいテーマでも暗いテーマでも同じ */
+const LC={acc:"#8db4ff",frc:"#ff8a72",grav:"#6fe0a8",fic:"#d6a8fa",fr:"#ffc95c",ink:"#eef3fb",mute:"#93a4be",line:"#33425c",sun:"#ffe08a"};
+function night(c,B){const g=c.createLinearGradient(0,B.y,0,B.y+B.h);g.addColorStop(0,"#101d38");g.addColorStop(1,"#080f1e");c.fillStyle=g;c.fillRect(B.x,B.y,B.w,B.h)}
+/* 暗い地の上の文字（うしろをうすく暗くする） */
+function nt(c,t,x,y,col,o={}){const s=o.s||(cv.narrow?12.5:15),W=mwid(c,t,{...o,s}),x0=o.al==="center"?x-W/2:o.al==="right"?x-W:x;if(!o.nb){c.fillStyle="rgba(9,16,32,.62)";c.beginPath();c.roundRect(x0-4,y-s*.75,W+8,s*1.5,5);c.fill()}txt(c,t,x,y,col||LC.ink,{m:1,...o,s})}
+const nti=(c,B,t,s)=>{nt(c,t,B.x+12,B.y+(cv.narrow?16:19),LC.ink,{b:1,s:cv.narrow?12.5:14.5,nb:1});if(s)nt(c,s,B.x+12,B.y+(cv.narrow?34:41),LC.mute,{s:cv.narrow?11:12.5,nb:1})};
+/* 媒質：屈折率が大きいほど濃い */
+function medi(c,P,n,o={}){c.beginPath();P.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fillStyle=o.f||`rgba(${o.rgb||"120,178,240"},${(o.a0==null?.06:o.a0)+.36*Math.max(0,n-1)})`;c.fill();if(o.e!==0){c.strokeStyle=o.e||"rgba(200,224,255,.75)";c.lineWidth=o.lw||1.6;c.stroke()}}
+const medR=(c,x0,y0,x1,y1,n,o)=>medi(c,[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],n,o);
+/* 光線。pts：折れ線（px）、v：区間ごとの速さ（1 が真空）、t：時刻（px 単位の光路）、to：先端の時刻（省くと全部） */
+function beamL(c,pts,o={}){const col=o.c||LC.sun,w=o.w||(cv.narrow?2.4:3),k=o.k,seg=[];let T=0;for(let i=1;i<pts.length;i++){const d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]),v=(o.v&&o.v[i-1])||1;seg.push([T,d/v,pts[i-1],pts[i]]);T+=d/v}
+ const at=q=>{if(q<=0)return pts[0];for(const s of seg)if(q<=s[0]+s[1]){const u=s[1]?(q-s[0])/s[1]:1;return[s[2][0]+(s[3][0]-s[2][0])*u,s[2][1]+(s[3][1]-s[2][1])*u]}return pts[pts.length-1]};
+ const cut=(a,b)=>{a=Math.max(0,a);b=Math.min(T,b);if(b<=a)return[];const L=[at(a)];seg.forEach(s=>{if(s[0]>a&&s[0]<b)L.push(s[2])});L.push(at(b));return L};
+ const E=o.to==null?T:Math.min(T,o.to),A=o.a==null?1:o.a,F=cut(0,E),hl=k&&HL(k);if(F.length<2)return T;c.save();c.lineCap="round";c.lineJoin="round";c.globalCompositeOperation="lighter";
+ if(o.d){line(c,F,alpha(col,.75*A),w*.62,[7,6]);c.restore();return T}
+ line(c,F,alpha(col,(hl?.3:.13)*A),w*(hl?5.5:4));line(c,F,alpha(col,.28*A),w*2);line(c,F,alpha(col,.62*A),w*(hl?1.3:.85));
+ if(o.t!=null){const sp=o.sp||(cv.narrow?46:64),l=o.l||sp*.36;for(let q=((o.t%sp)+sp)%sp-sp;q<E;q+=sp){const Q=cut(q,Math.min(E,q+l));if(Q.length>1){line(c,Q,alpha(col,.3*A),w*3);line(c,Q,alpha("#ffffff",.5*A),w*.95)}}}
+ c.restore();return T}
+/* 光の通り道の途中に、向きの矢じり */
+function chev(c,p,q,u,col,s){s=s||(cv.narrow?7:9);const dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,x=p[0]+dx*u+ux*s*.6,y=p[1]+dy*u+uy*s*.6;c.fillStyle=col||LC.sun;c.beginPath();c.moveTo(x,y);c.lineTo(x-ux*s*1.5-uy*s*.75,y-uy*s*1.5+ux*s*.75);c.lineTo(x-ux*s*1.05,y-uy*s*1.05);c.lineTo(x-ux*s*1.5+uy*s*.75,y-uy*s*1.5-ux*s*.75);c.closePath();c.fill()}
+/* 角の弧と名前。a0,a1：上向きが正の角（rad） */
+function angN(c,x,y,R,a0,a1,col,l,k,dr){const w=W_(k,2);glow(c,k,col);c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.arc(x,y,R,-Math.max(a0,a1),-Math.min(a0,a1));c.stroke();noglow(c);if(l){const m=(a0+a1)/2,q=R+(dr||(cv.narrow?13:17));nt(c,l,x+q*Math.cos(m),y-q*Math.sin(m),col,{al:"center",b:1,nb:1,s:cv.narrow?13:16})}}
+/* 色：波長（nm）→ [r,g,b] */
+function wlc(l){let r=0,g=0,b=0;if(l<440){r=(440-l)/60;b=1}else if(l<490){g=(l-440)/50;b=1}else if(l<510){g=1;b=(510-l)/20}else if(l<580){r=(l-510)/70;g=1}else if(l<645){r=1;g=(645-l)/65}else r=1;const f=l<420?.35+.65*(l-380)/40:l>680?.35+.65*(740-l)/60:1;return[r,g,b].map(v=>Math.round(255*Math.pow(Math.max(0,v*f),.8)))}
+const rgbS=(a,k=1)=>`rgba(${a[0]},${a[1]},${a[2]},${k})`,hexC=a=>"#"+a.map(v=>v.toString(16).padStart(2,"0")).join("");
+/* 光の波の面：山が明るい */
+const _lc=document.createElement("canvas");
+function lfield(c,X0,Y0,W,H,xr,yr,fn,rgb,m=1,N){N=N||(cv.narrow?210:330);const nx=N,ny=Math.max(8,Math.round(N*H/W));if(_lc.width!==nx||_lc.height!==ny){_lc.width=nx;_lc.height=ny}const k=_lc.getContext("2d"),I=k.createImageData(nx,ny),d=I.data;for(let j=0,o=0;j<ny;j++){const y=yr[1]-(j+.5)/ny*(yr[1]-yr[0]);for(let i=0;i<nx;i++,o+=4){const v=fn(xr[0]+(i+.5)/nx*(xr[1]-xr[0]),y);if(v!==v)continue;const u=Math.max(0,Math.min(1,.5+.5*v/m)),s=u*u*(3-2*u),q=Math.max(0,s-.72)*1.6;d[o]=9+(rgb[0]-9)*s*.92+(255-rgb[0])*q*.5;d[o+1]=16+(rgb[1]-16)*s*.92+(255-rgb[1])*q*.5;d[o+2]=32+(rgb[2]-32)*s*.92+(255-rgb[2])*q*.5;d[o+3]=255}}k.putImageData(I,0,0);c.imageSmoothingEnabled=true;c.imageSmoothingQuality="high";c.drawImage(_lc,X0,Y0,W,H)}
+/* 干渉縞：I(u)（0〜1）を長さの向き（u：0〜1、v=1 で上→下）に並べる。rgb は配列か、u → [r,g,b] */
+const _fc=document.createElement("canvas");
+function fringe(c,x,y,w,h,I,rgb,vert){const N=512;_fc.width=vert?1:N;_fc.height=vert?N:1;const k=_fc.getContext("2d"),D=k.createImageData(_fc.width,_fc.height),d=D.data,f=typeof rgb==="function";for(let i=0;i<N;i++){const u=(i+.5)/N,q=f?rgb(u):null,v=f?1:Math.max(0,Math.min(1,I(u))),z=f?q:rgb,hot=f?0:Math.max(0,v-.8)*.9;for(let j=0;j<3;j++)d[4*i+j]=6+(z[j]-6)*v+(255-z[j])*hot;d[4*i+3]=255}k.putImageData(D,0,0);c.imageSmoothingEnabled=true;c.drawImage(_fc,x,y,w,h)}
+/* 白色光：波長ごとの強さ I(l,u) を足して色にする */
+const whiteRGB=(()=>{const L=[];for(let l=400;l<=700;l+=10)L.push([l,wlc(l)]);const S=[0,1,2].map(j=>L.reduce((s,q)=>s+q[1][j],0));return f=>{const o=[0,0,0];L.forEach(([l,q])=>{const v=f(l);for(let j=0;j<3;j++)o[j]+=q[j]*v});return o.map((v,j)=>Math.min(255,255*Math.pow(v/S[j],.8)))}})();
+/* 直線にそった正弦波：P から向き u（単位）へ長さ L。ph：P での位相（回） */
+function wline(c,P,u,L,lam,ph,A,col,o={}){const N=Math.max(24,Math.round(L/2.5)),p=[],s0=o.s0||0;for(let i=0;i<=N;i++){const s=s0+(L-s0)*i/N,v=A*Math.sin(W2*(ph-s/lam))*(o.env?o.env(s):1);p.push([P[0]+u[0]*s-u[1]*v,P[1]+u[1]*s+u[0]*v])}c.save();c.lineJoin="round";c.globalCompositeOperation="lighter";const w=W_(o.k,o.w||2.4);line(c,p,alpha(col,.22),w*2.8);line(c,p,col,w,o.d);c.restore()}
+/* 平行な光の束：しま模様（波面）を、媒質の範囲 clip（多角形）の中に描く。P を通り向き u（単位、px）、半幅 hw、ph：P での位相 */
+const _st=(()=>{const e=document.createElement("canvas");e.width=64;e.height=1;return e})();
+function lstrip(c,clip,P,u,hw,lam,ph,rgb,a,s0,s1){const k=_st.getContext("2d"),I=k.createImageData(64,1);for(let i=0;i<64;i++){const v=.5+.5*Math.cos(W2*(i+.5)/64),h=Math.max(0,v-.75)*1.2;for(let j=0;j<3;j++)I.data[4*i+j]=rgb[j]+(255-rgb[j])*h;I.data[4*i+3]=255*(.10+.9*v*v)}k.putImageData(I,0,0);c.save();if(clip){c.beginPath();clip.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.clip()}c.globalAlpha=a==null?1:a;c.globalCompositeOperation="lighter";c.transform(u[0],u[1],-u[1],u[0],P[0],P[1]);const f=((ph%1)+1)%1;c.imageSmoothingEnabled=true;c.beginPath();c.rect(s0,-hw,s1-s0,2*hw);c.clip();for(let s=(Math.floor(s0/lam-f)-1+f)*lam;s<s1+lam;s+=lam)c.drawImage(_st,s,-hw,lam+.6,2*hw);c.restore()}
+/* ---- レンズと鏡（x と y の縮尺は別） ---- */
+const LV=(B,xr,yr,p=[14,14,14,14])=>{const X=v=>B.x+p[3]+(B.w-p[1]-p[3])*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+p[0]+(B.h-p[0]-p[2])*(yr[1]-v)/(yr[1]-yr[0]);return{X,Y,xr,yr}};
+function lensC(c,x,y0,y1,kind,w){w=w||(cv.narrow?11:16);const m=(y0+y1)/2;c.beginPath();if(kind>0){c.moveTo(x,y0);c.quadraticCurveTo(x+2*w,m,x,y1);c.quadraticCurveTo(x-2*w,m,x,y0)}else{const g=w*1.05;c.moveTo(x-g,y0);c.lineTo(x+g,y0);c.quadraticCurveTo(x-g*.6,m,x+g,y1);c.lineTo(x-g,y1);c.quadraticCurveTo(x+g*.6,m,x-g,y0)}c.closePath();const G=c.createLinearGradient(x-w,0,x+w,0);G.addColorStop(0,"rgba(150,205,255,.42)");G.addColorStop(.5,"rgba(190,225,255,.16)");G.addColorStop(1,"rgba(150,205,255,.42)");c.fillStyle=G;c.fill();c.strokeStyle="rgba(205,228,255,.85)";c.lineWidth=1.5;c.stroke()}
+const axisL=(c,V,x0,x1)=>{line(c,[[V.X(x0==null?V.xr[0]:x0),V.Y(0)],[V.X(x1==null?V.xr[1]:x1),V.Y(0)]],"rgba(170,190,220,.5)",1.3)};
+function mkA(c,V,x,l,o={}){dot(c,V.X(x),V.Y(0),cv.narrow?3.2:4,o.c||LC.mute);if(l)nt(c,l,V.X(x)+(o.dx||0),V.Y(0)+(o.dy||(cv.narrow?15:19)),o.c||LC.mute,{al:"center",s:cv.narrow?12:14.5,nb:1})}
+/* 物体・像の矢印：(x,0) から (x,h) */
+function objA(c,V,x,h,col,l,o={}){const X=V.X(x),Y0=V.Y(o.y0||0),Y1=V.Y((o.y0||0)+h),w=W_(o.k,cv.narrow?4:5.5),s=Y1<Y0?-1:1,hd=Math.min(cv.narrow?11:15,Math.abs(Y1-Y0)*.55);glow(c,o.k||"_",col);c.save();c.globalAlpha=o.a==null?1:o.a;line(c,[[X,Y0],[X,Y1-s*hd*.8]],col,w,o.v?[6,4]:null);c.fillStyle=col;c.beginPath();c.moveTo(X,Y1);c.lineTo(X-hd*.62,Y1-s*hd);c.lineTo(X+hd*.62,Y1-s*hd);c.closePath();if(o.v){c.fillStyle="rgba(10,18,36,.9)";c.fill();c.strokeStyle=col;c.lineWidth=2;c.stroke()}else c.fill();c.restore();noglow(c);if(l)nt(c,l,X+(o.dx||0),Y1+s*(o.dy||(cv.narrow?12:16)),col,{al:o.al||"center",s:cv.narrow?12:14.5,b:1,nb:1})}
+/* 物体の先 (−a,h) から出てレンズ（鏡）の高さ y に当たる光。mir：鏡（光は左へもどる）、f：焦点距離（符号つき）。戻り値は像の位置 */
+const imgB=(a,f)=>Math.abs(1/f-1/a)<1e-9?Infinity:1/(1/f-1/a);
+function lray(c,V,o){const {a,h,f,y,t}=o,s1=(y-h)/a,s2=s1-y/f,b=imgB(a,f),D=o.mir?-1:1,x1=D>0?V.xr[1]:V.xr[0],L=D*x1,xm=o.mir?(o.sag||0)*y*y/(4*f):0;
+ const xe=o.xe!=null?Math.min(L,o.xe):L,A=[V.X(-a),V.Y(h)],M=[V.X(-xm),V.Y(y)];const E=[V.X(D*xe),V.Y(y+s2*xe)],vx=[Math.hypot(M[0]-A[0],M[1]-A[1])/Math.abs(M[0]-A[0]),Math.hypot(E[0]-M[0],E[1]-M[1])/Math.max(1,Math.abs(E[0]-M[0]))];
+ beamL(c,[A,M,E],{c:o.c,k:o.k,w:o.w,a:o.al,v:vx,t});if(o.bk!==0&&b<0)beamL(c,[M,[V.X(D*b),V.Y(y+s2*b)]],{c:o.c,d:1,a:o.al,w:o.w});return b}
+/* 鏡の曲面。f>0：凹面鏡 */
+function mirC(c,V,f,H,sag=1){const P=[],n=24,w=cv.narrow?10:15;for(let i=0;i<=n;i++){const y=-H+2*H*i/n;P.push([V.X(-sag*y*y/(4*f)),V.Y(y)])}c.beginPath();P.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));P.slice().reverse().forEach(p=>c.lineTo(p[0]+w,p[1]));c.closePath();c.fillStyle="rgba(150,170,200,.32)";c.fill();line(c,P,"#e6eefb",cv.narrow?2.6:3.4)}
+/* 目（向きは左が -1） */
+function eyeL(c,x,y,s,dir=1,rot=0){c.save();c.translate(x,y);c.rotate(rot);c.scale(dir,1);c.strokeStyle=LC.ink;c.fillStyle=LC.ink;c.lineWidth=s*.09;c.lineCap="round";c.beginPath();c.moveTo(-s*.55,0);c.quadraticCurveTo(0,-s*.55,s*.45,-s*.02);c.moveTo(-s*.55,0);c.quadraticCurveTo(0,s*.45,s*.4,s*.12);c.stroke();c.beginPath();c.ellipse(s*.2,-s*.02,s*.13,s*.21,0,0,2*PI);c.fill();c.restore()}
+/* 寸法線（暗い地） */
+function dimN(c,x1,y1,x2,y2,l,col,k,o={}){col=col||LC.mute;const w=W_(k,1.7),L=Math.hypot(x2-x1,y2-y1)||1,ux=(x2-x1)/L,uy=(y2-y1)/L;glow(c,k||"_",col);line(c,[[x1,y1],[x2,y2]],col,w);[[x1,y1],[x2,y2]].forEach(p=>line(c,[[p[0]-uy*6,p[1]+ux*6],[p[0]+uy*6,p[1]-ux*6]],col,w));noglow(c);if(l){const s=o.s||(cv.narrow?12.5:15),d=o.d==null?(Math.abs(ux)>.5?s*1.05:mwid(c,l,{s,b:1})/2+9):o.d;nt(c,l,(x1+x2)/2-uy*d*(o.side||1),(y1+y2)/2+ux*d*(o.side||1),col,{al:"center",b:1,s})}}
+const deg=v=>v*PI/180,rad2=v=>v*180/PI;
+/* 平行な層を通る光。o：{ys:境界の y（光が当たる順）, n:層の屈折率（1 つ多い）, th:最初の角, x0:最初の境界に当たる x, dn:1 で下向き, V, t, c, names:角の名前, ks:強調のかぎ} */
+function strat(c,V,o){const d=o.dn?-1:1,P=[],A=[],v=[];let x=o.x0,s=Math.sin(o.th)*o.n[0],tir=-1;const y0=o.ys[0],Lp=o.L0||3;P.push([x-Lp*Math.tan(o.th),y0-d*Lp]);let th=o.th;v.push(1/o.n[0]);
+ for(let i=0;i<o.ys.length;i++){P.push([x,o.ys[i]]);const q=s/o.n[i+1];if(q>=1){tir=i;A.push([th,null]);const h=i?Math.abs(o.ys[i]-o.ys[i-1]):Lp;P.push([x+h*Math.tan(th),o.ys[i]-d*h]);v.push(1/o.n[i]);break}const t2=Math.asin(q);A.push([th,t2]);th=t2;const h=i+1<o.ys.length?Math.abs(o.ys[i+1]-o.ys[i]):(o.L1||3);v.push(1/o.n[i+1]);x+=h*Math.tan(t2);if(i+1===o.ys.length)P.push([x,o.ys[i]+d*h])}
+ const Q=P.map(p=>[V.X(p[0]),V.Y(p[1])]);(o.nr===0?[]:P.slice(1,1+A.length)).forEach(p=>line(c,[[V.X(p[0]),V.Y(p[1])-(cv.narrow?48:64)],[V.X(p[0]),V.Y(p[1])+(cv.narrow?48:64)]],"rgba(210,225,250,.55)",1.2,[5,5]));
+ beamL(c,Q,{c:o.c,v,t:o.t,to:o.to,k:o.k});return{P,Q,A,tir}}
+/* レンズ・球面鏡の作図の場面。o：{f,a,h,t,xr,yr,H,mir,rays:[1 平行,2 中心,3 焦点,4 球面の中心],fn:焦点の名前,lo,li:物体と像の名前,cb} */
+function lensSc(c,B,o){const n=cv.narrow,D=o.mir?-1:1,f=o.f,a=o.a,h=o.h,sag=o.mir?(o.sag==null?.5:o.sag):0;if(!o.nobg)night(c,B);const V=LV(B,o.xr,o.yr,[0,0,0,0]),b=imgB(a,f),hi=-h*b/a;axisL(c,V);
+ if(o.pre)o.pre(V);
+ const K={1:[h,LC.fr],2:[0,LC.grav],3:[h*f/(f-a),LC.fic],4:[h*2*f/(2*f-a),LC.acc]};
+ (o.rays||[1,2,3]).forEach(q=>{const [y,col]=K[q];if(!isFinite(y)||Math.abs(y)>o.H*.97)return;if((q===3&&Math.abs(a-f)<Math.abs(f)*.02)||(q===4&&Math.abs(a-2*f)<Math.abs(f)*.02))return;lray(c,V,{a,h,f,y,t:o.t,c:col,mir:o.mir,sag,k:"r"+q});if(o.aux!==0&&q===3&&f>0&&a<f)beamL(c,[[V.X(-f),V.Y(0)],[V.X(-a),V.Y(h)]],{c:col,d:1,a:.6});if(o.aux!==0&&q===3&&f<0){const e=o.mir?-1:1;beamL(c,[[V.X(0),V.Y(y)],[V.X(-f),V.Y(0)]],{c:col,d:1,a:.6})}if(q===4&&o.mir&&(f<0||a<2*f)&&f<0)beamL(c,[[V.X(0),V.Y(y)],[V.X(-2*f),V.Y(0)]],{c:col,d:1,a:.6})});
+ if(o.mir)mirC(c,V,f,o.H,sag);else lensC(c,V.X(0),V.Y(o.H),V.Y(-o.H),f>0?1:-1,o.lw);
+ (o.fn||[[Math.abs(f),"‹F›"],[-Math.abs(f),"‹F›′"]]).forEach(q=>mkA(c,V,q[0],q[1],q[2]||{}));
+ objA(c,V,-a,h,LC.ink,o.lo==null?"物体":o.lo,{k:"o",...(o.oo||{})});
+ const xi=D*b,vis=isFinite(b)&&xi>o.xr[0]&&xi<o.xr[1];if(vis&&o.im!==0)objA(c,V,xi,hi,LC.frc,o.li==null?"像":o.li,{k:"i",v:b<0,...(o.oi||{})});
+ if(!vis&&o.im!==0)nt(c,isFinite(b)&&Math.abs(b)<1e4?"像は図の外":"光が平行になり、像はできない",B.x+B.w-12,B.y+(n?16:20),LC.frc,{al:"right",b:1});
+ return{V,b,hi}}
+const kindT=b=>!isFinite(b)||Math.abs(b)>1e4?"できない":b>0?"実像・倒立":"虚像・正立";
+const mixH=(a,b,u)=>{const h=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16)),A=h(a),B=h(b);return hexC(A.map((v,i)=>Math.round(v+(B[i]-v)*cl(u))))};
+/* 太い矢印 */
+function fatA(c,x,y,dx,dy,w,col,k){const L=Math.hypot(dx,dy);if(L<2)return;const u=dx/L,v=dy/L,h=Math.min(L*.5,w*2),W=W_(k||"_",w)/2;glow(c,k||"_",col);c.fillStyle=col;c.beginPath();[[0,W],[L-h,W],[L-h,W*2.1],[L,0],[L-h,-W*2.1],[L-h,-W],[0,-W]].forEach(([a,b],i)=>{const p=[x+a*u-b*v,y+a*v+b*u];i?c.lineTo(...p):c.moveTo(...p)});c.closePath();c.fill();noglow(c)}
