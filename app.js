@@ -136,6 +136,8 @@ const NAV_TEXT = {
 const CATEGORY_EN = { "力学": "Mechanics", "電磁気学": "Electromagnetism", "熱力学": "Thermodynamics", "波動": "Waves", "原子": "Atomic Physics", "その他": "Other",
   "英語": "English", "数学": "Mathematics", "化学": "Chemistry", "大学の物理": "University Physics", "S2026": "S2026",
   "量子力学": "Quantum Mechanics", "統計力学": "Statistical Mechanics", "解析力学": "Analytical Mechanics", "素粒子物理学": "Particle Physics", "相対論": "Relativity", "国語": "Japanese", "現代文": "Modern Japanese", "古文": "Classical Japanese", "漢文": "Classical Chinese",
+  "序章": "Prologue", "第Ⅰ章 力学Ⅰ": "I. Mechanics I", "第Ⅱ章 力学Ⅱ": "II. Mechanics II", "第Ⅲ章 熱力学": "III. Thermodynamics", "第Ⅳ章 波動": "IV. Waves",
+  "第Ⅴ章 電気": "V. Electricity", "第Ⅵ章 磁気": "VI. Magnetism", "第Ⅶ章 原子": "VII. Atomic Physics", "巻末": "Appendix",
   "生物": "Biology", "地学": "Earth Science", "情報": "Informatics", "日本史": "Japanese History", "世界史": "World History", "地理": "Geography",
   "公民": "Civics", "倫理": "Ethics", "政治・経済": "Politics & Economics", "政治経済": "Politics & Economics" };
 // 「その他」の教科の中のタブ（config.js の otherTabs）の英語名。最初のページ表示で使うので、ここ（上のほう）に置く
@@ -997,7 +999,14 @@ function tabHas(t, tag) { return tabKey(tag) === tabKey(t) || String(t).split(/[
 function fieldOfItem(item) {
   if (!item.isOther) return "";
   const f = (CONFIG.otherFields || {})[subjectOf(item)];
-  return (f && (f.fields || []).find((x) => item.tagList.some((t) => tabKey(t) === tabKey(x)))) || "";
+  return (f && (f.fields || []).find((x) => fieldHas(x, item.tagList))) || "";
+}
+
+// タグにその分野があるか。「第Ⅰ章 力学Ⅰ」のように空白のある名前は、先頭の「第Ⅰ章」だけでも入る（タグは空白でも区切られるため）
+function fieldHas(name, tags) { return tags.some((t) => [name, name.split(/\s/)[0]].some((x) => tabKey(x) === tabKey(t))); }
+// 分野ボタンの絵と色に使う名前（config.js の otherFields の looks。書いていない分野は分野名のまま）
+function fieldLook(subject, field) {
+  return (((CONFIG.otherFields || {})[subject] || {}).looks || {})[field] || field;
 }
 
 // タブとタグのしぼりこみがついた一覧。base はこのページの #…、parts はその後ろ（タブ/タグ）、
@@ -1057,22 +1066,23 @@ function otherSubjectPage(arg) {
 // どの分野・どのタブに入るかは、シートの「タグ」に分野名とタブ名を書いて決めます（例：「量子力学、基礎知識」）
 function otherFieldsPage(c, fcfg, base, parts, otherSubs) {
   const eyebrow = CATEGORY_EN[c.name] || "Other Subjects";
+  const unit = fcfg.unit || ["分野", "field"];
   const fields = fcfg.fields.map((name, n) => ({
     name,
-    color: COLORS[name] || EXTRA_COLORS[n % EXTRA_COLORS.length],
-    icon: ICONS[name] || ICONS.other,
-    items: c.items.filter((i) => i.tagList.some((t) => tabKey(t) === tabKey(name))),
+    color: COLORS[fieldLook(c.name, name)] || EXTRA_COLORS[n % EXTRA_COLORS.length],
+    icon: ICONS[fieldLook(c.name, name)] || ICONS.other,
+    items: c.items.filter((i) => fieldHas(name, i.tagList)),
   }));
   const f = fields.find((x) => x.name === parts[0]);
   const sw = "";
   if (!f) {
     // 分野のボタン。分野名のタグがない行は、下にまとめて出す
     const loose = c.items.filter((i) => !fieldOfItem(i));
-    return pageHead(eyebrow, catName(c.name), "", { href: "#other", label: L(...NAV_TEXT.other) }, "", sw) + `
+    return pageHead(eyebrow === c.name ? "Other Subjects" : eyebrow, catName(c.name), "", { href: "#other", label: L(...NAV_TEXT.other) }, "", sw) + `
   <section class="section"><div class="wrap">
     ${data.error ? errorHtml() : ""}
-    <div class="cats four">${fields.map((x) => catTile(x, false, base, "件")).join("")}</div>
-    ${loose.length ? `<div class="section-title" style="margin-top:56px"><h2>${L("分野が決まっていないもの", "Not in a field yet")}</h2></div>
+    <div class="cats${fields.length > 8 ? "" : " four"}">${fields.map((x) => catTile(x, false, base, "件")).join("")}</div>
+    ${loose.length ? `<div class="section-title" style="margin-top:56px"><h2>${L(`${unit[0]}が決まっていないもの`, `Not in a ${unit[1]} yet`)}</h2></div>
     <div class="grid">${loose.map((i) => card(i)).join("")}</div>` : ""}
     ${otherSubs}
   </div></section>`;
@@ -1090,8 +1100,8 @@ function otherFieldsPage(c, fcfg, base, parts, otherSubs) {
   return pageHead(eyebrow, catName(f.name), "", { href: base, label: catName(c.name) }, "", sw) + `
   <section class="section"><div class="wrap">
     ${groupTiles}
-    ${groups.length && !loose.length ? (data.error ? errorHtml() : "") : loadingOr(otherListHtml(loose, fcfg.tabs || [], fbase, parts.slice(1), f.name, [...fcfg.fields, ...groups.map((x) => x.name), ...groups.flatMap((x) => (x.chapters || []).map((ch) => ch[0]))]))}
-    <div class="section-title" style="margin-top:56px"><h2>${L("ほかの分野", "Other fields")}</h2></div>
+    ${groups.length && !loose.length ? (data.error ? errorHtml() : "") : loadingOr(otherListHtml(loose, fcfg.tabs || [], fbase, parts.slice(1), f.name, [...fcfg.fields.flatMap((x) => [x, ...x.split(/\s/)]), ...groups.map((x) => x.name), ...groups.flatMap((x) => (x.chapters || []).map((ch) => ch[0]))]))}
+    <div class="section-title" style="margin-top:56px"><h2>${L(`ほかの${unit[0]}`, `Other ${unit[1]}s`)}</h2></div>
     <div class="cats four">${rest.map((x) => catTile(x, true, base)).join("")}</div>
   </div></section>`;
 }
@@ -1312,7 +1322,7 @@ function bindAsk() {
 
 // ---------- カード ----------
 function colorOf(item) {
-  const f = fieldOfItem(item);
+  const f = fieldLook(item.category, fieldOfItem(item));
   if (f && COLORS[f]) return COLORS[f];
   if (item.isOther && !COLORS[item.category]) { const s = otherSubjects().find((x) => x.name === subjectOf(item)); if (s) return s.color; }
   return COLORS[item.category] || "#64748b";
@@ -1367,7 +1377,7 @@ function card(item, hideUni) {
   } else if (item.image) {
     media = `<img class="thumb" loading="lazy" alt="" src="${esc(imageUrl(tx(item, "image")))}">`;
   } else {
-    media = `<span class="placeholder">${ICONS[fieldOfItem(item)] || ICONS[item.category] || ICONS.other}</span>`;
+    media = `<span class="placeholder">${ICONS[fieldLook(item.category, fieldOfItem(item))] || ICONS[item.category] || ICONS.other}</span>`;
   }
   if (item.linkList.length) {
     media += `<span class="badge">${linksOf(item).map((l) => esc(l.label)).join(" / ")}</span>`;
