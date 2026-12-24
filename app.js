@@ -1079,11 +1079,46 @@ function otherFieldsPage(c, fcfg, base, parts, otherSubs) {
   }
   const fbase = base + "/" + encodeURIComponent(f.name);
   const rest = fields.filter((x) => x !== f);
+  // 分野の中のボタン（config.js の groups。例：相対論 →「LC」→ 章ごと）。タグにボタン名を書いた行が入る
+  const groups = ((fcfg.groups || {})[f.name] || []).map((g) => ({ ...g, items: f.items.filter((i) => i.tagList.some((t) => tabKey(t) === tabKey(g.name))) }));
+  const g = groups.find((x) => x.name === parts[1]);
+  if (g) return otherGroupPage(f, g, fbase, parts.slice(2), eyebrow);
+  const loose = groups.length ? f.items.filter((i) => !groups.some((x) => x.items.includes(i))) : f.items;
+  const groupTiles = groups.length ? `<div class="cats four"${loose.length ? ` style="margin-bottom:32px"` : ""}>${groups.map((x) => `<a class="cat" style="--c:${f.color}" href="${fbase}/${encodeURIComponent(x.name)}">
+      <span class="cat-icon">${f.icon}</span><h3>${esc(x.name)}</h3>
+      <span class="num">${data.loaded ? L(`${x.items.length} 件`, `${x.items.length} item${x.items.length === 1 ? "" : "s"}`) : ""}</span></a>`).join("")}</div>` : "";
   return pageHead(eyebrow, catName(f.name), "", { href: base, label: catName(c.name) }, "", sw) + `
   <section class="section"><div class="wrap">
-    ${loadingOr(otherListHtml(f.items, fcfg.tabs || [], fbase, parts.slice(1), f.name, fcfg.fields))}
+    ${groupTiles}
+    ${groups.length && !loose.length ? (data.error ? errorHtml() : "") : loadingOr(otherListHtml(loose, fcfg.tabs || [], fbase, parts.slice(1), f.name, [...fcfg.fields, ...groups.map((x) => x.name), ...groups.flatMap((x) => (x.chapters || []).map((ch) => ch[0]))]))}
     <div class="section-title" style="margin-top:56px"><h2>${L("ほかの分野", "Other fields")}</h2></div>
     <div class="cats four">${rest.map((x) => catTile(x, true, base)).join("")}</div>
+  </div></section>`;
+}
+
+// 分野の中のボタンのページ（例：#other/大学の物理/相対論/LC … 章のボタン、…/LC/第2章 … その章の一覧）
+// どの章に入るかは、シートの「タグ」に章（config.js の chapters の 1 つ目。例：第2章）を書いて決めます
+function otherGroupPage(f, g, fbase, parts, eyebrow) {
+  const gbase = fbase + "/" + encodeURIComponent(g.name);
+  const chapters = (g.chapters || []).map(([tag, ja, english]) => ({
+    tag, no: (tag.match(/\d+/) || [""])[0], name: L(ja, english),
+    items: g.items.filter((i) => i.tagList.some((t) => tabKey(t) === tabKey(tag)))
+      .sort((a, b) => a.title.localeCompare(b.title, "ja", { numeric: true })),
+  }));
+  const ch = chapters.find((x) => x.tag === parts[0]);
+  if (!ch) {
+    return pageHead(eyebrow, g.name, "", { href: fbase, label: catName(f.name) }) + `
+  <section class="section"><div class="wrap">
+    ${data.error ? errorHtml() : ""}
+    <div class="cats chaps">${chapters.map((x) => `<a class="cat small" style="--c:${f.color}" href="${gbase}/${encodeURIComponent(x.tag)}">
+      <span class="chap-no">${esc(x.no)}</span><h3>${esc(x.name)}</h3>
+      <span class="num">${data.loaded ? x.items.length : ""}</span></a>`).join("")}</div>
+  </div></section>`;
+  }
+  return pageHead(eyebrow, L(`${ch.tag}　${ch.name}`, `${ch.no}  ${ch.name}`), "", { href: gbase, label: g.name }) + `
+  <section class="section"><div class="wrap">
+    ${loadingOr(ch.items.length ? `<div class="grid">${ch.items.map((i) => card(i)).join("")}</div>`
+      : `<p class="empty">${L("まだ何もありません。", "Nothing here yet.")}</p>`)}
   </div></section>`;
 }
 
