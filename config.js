@@ -208,7 +208,7 @@ const CONFIG = {
   // ↓↓↓ その他（メニューの「その他」）：物理以外の教科のストック ↓↓↓
   // ここに書いた教科が、この順番で「その他」のページに並びます。足したいときは "国語" のように足すだけ。
   // 中身は、スプレッドシートに1行足して「分野」にこの教科名（英語・数学・化学 など）を書くと、その教科に入ります。
-  otherSubjects: ["英語", "数学", "化学", "大学の物理"],
+  otherSubjects: ["英語", "数学", "化学", "大学の物理", "S2026"],
   // 教科の中のタブ。スプレッドシートの「タグ」にタブ名（例：単語）を書いた行が、そのタブに入ります。
   // どのタブ名も書いていない行は「その他」に入ります。ほかの教科にもタブを作るときは "数学": ["…", "…"], の行を足します。
   otherTabs: {
@@ -227,6 +227,26 @@ const CONFIG = {
     "大学の物理": {
       fields: ["量子力学", "力学", "電磁気学", "熱力学", "統計力学", "解析力学", "素粒子物理学", "相対論"],
       tabs: ["基礎知識", "問題"],
+      // 分野の中をさらに分けるボタン（例：相対論 →「LC」→ 章ごと）。
+      // シートの「タグ」に、ボタン名（LC）と章（第2章）を書いた行が入ります（例：相対論、LC、第2章、問題）。
+      // chapters は [タグに書く名前, 章の名前, 英語の名前]。
+      groups: {
+        "相対論": [{
+          name: "LC",
+          chapters: [
+            ["第1章", "はじめに", "Introduction"],
+            ["第2章", "特殊相対性理論", "Special Relativity"],
+            ["第3章", "ローレンツ変換", "The Lorentz Transformation"],
+            ["第4章", "ローレンツ変換の「見える化」", "Visualizing the Lorentz Transformation"],
+            ["第5章", "相対性理論に基づく諸現象", "Phenomena Based on Relativity"],
+            ["第6章", "相対性理論に必要な数学ツール", "Mathematical Tools for Relativity"],
+            ["第7章", "相対論的な電磁気学", "Relativistic Electromagnetism"],
+            ["第8章", "相対論的な電磁気学に基づく諸現象", "Phenomena Based on Relativistic Electromagnetism"],
+            ["第9章", "相対論的な力学", "Relativistic Mechanics"],
+            ["第10章", "相対論的な力学に基づく諸現象", "Phenomena Based on Relativistic Mechanics"],
+          ],
+        }],
+      },
     },
   },
 

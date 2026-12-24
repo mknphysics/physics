@@ -19,8 +19,8 @@ const COLUMNS = {
   solution: ["解答解説", "解答・解説", "solution"],
   similar: ["類題", "similar"],
 };
-// 英語表示のときに使う列（なくてもOK）：「タイトル_en」のように、見出しの後ろに _en をつけた列
-const EN_KEYS = ["title", "category", "type", "university", "description", "links", "tags"];
+// 英語表示のときに使う列（なくてもOK）：「タイトル_en」のように、見出しの後ろに _en をつけた列（「画像_en」＝英語のときのサムネ）
+const EN_KEYS = ["title", "category", "type", "university", "description", "links", "tags", "image"];
 
 // 分野の書き方のゆれをそろえる（「電磁気」と書いても「電磁気学」に入ります）
 const CATEGORY_ALIAS = {
@@ -43,6 +43,7 @@ const ICONS = {
   "数学": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M8 14h12M14 8v12M28 14h12M9.5 29.5l9 9M18.5 29.5l-9 9M28 34h12"/><circle cx="34" cy="28.5" r="1.6" fill="currentColor" stroke="none"/><circle cx="34" cy="39.5" r="1.6" fill="currentColor" stroke="none"/></svg>`,
   "化学": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6h12M20.5 6v13L9.5 38.5A3.5 3.5 0 0 0 12.6 43.5h22.8a3.5 3.5 0 0 0 3.1-5L27.5 19V6"/><path d="M14.5 30h19L38.5 38.5a3.5 3.5 0 0 1-3.1 5H12.6a3.5 3.5 0 0 1-3.1-5z" fill="currentColor" fill-opacity=".18" stroke="none"/><path d="M15 30h18"/></svg>`,
   "大学の物理": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18 24 9l20 9-20 9z" fill="currentColor" fill-opacity=".14"/><path d="M12 22v9.5c0 3 5.4 6 12 6s12-3 12-6V22M44 18v11"/></svg>`,
+  "S2026": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 13a3 3 0 0 1 3-3h10l4 5h18a3 3 0 0 1 3 3v19a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="currentColor" fill-opacity=".14"/><path d="M5 20h38"/></svg>`,
   // 大学の物理の分野（力学・電磁気学・熱力学は上のものを使う）
   "量子力学": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M24 7v34M11 11v8a13 13 0 0 0 26 0v-8"/></svg>`,
   "統計力学": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 40h38"/><path d="M7 38c9 0 10-27 17-27s8 27 17 27" fill="currentColor" fill-opacity=".14"/></svg>`,
@@ -51,7 +52,7 @@ const ICONS = {
   "相対論": `<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9 39 39M39 9 9 39"/><ellipse cx="24" cy="9" rx="15" ry="4" fill="currentColor" fill-opacity=".14"/><ellipse cx="24" cy="39" rx="15" ry="4" fill="currentColor" fill-opacity=".14"/></svg>`,
 };
 const COLORS = { "力学": "#3b82f6", "電磁気学": "#8b5cf6", "熱力学": "#f97316", "波動": "#14b8a6", "原子": "#ec4899",
-  "英語": "#0ea5e9", "数学": "#eab308", "化学": "#22c55e", "大学の物理": "#7c3aed",
+  "英語": "#0ea5e9", "数学": "#eab308", "化学": "#22c55e", "大学の物理": "#7c3aed", "S2026": "#f43f5e",
   "量子力学": "#ec4899", "統計力学": "#14b8a6", "解析力学": "#0ea5e9", "素粒子物理学": "#f43f5e", "相対論": "#6366f1" };
 const EXTRA_COLORS = ["#0ea5e9", "#84cc16", "#eab308", "#f43f5e", "#6366f1"];
 
@@ -94,14 +95,16 @@ const commentDraft = {}; // 書きかけのコメントと返信 { 日記のID�
 const LANG_KEY = "physics-hp-lang";
 let lang = "ja";
 try { if (localStorage.getItem(LANG_KEY) === "en") lang = "en"; } catch (e) {}
-// 大学の物理は、サイトの言語とは別に「English / 日本語」で切りかえる。ふだんは英語（光さん 2026-12-16）
+// 大学の物理は、サイトの言語とは別に英語と日本語を切りかえる。ふだんは英語（光さん 2026-12-16）。
+// 2026-12-24 光さん「英語だけでいい、日本語に切り替わるのは隠し要素に」→ ボタンは出さない。
+// 大学の物理のページの見出し（h1）を続けて5回タップすると日本語、もう5回で英語（bindUnivLangTap）
 // forceLang は withLang() の中だけ入る（"en" か "ja"）
 let forceLang = "";
 const en = () => (forceLang || lang) === "en";
 const L = (ja, english) => (en() ? english : ja); // 日本語と英語のどちらかを返す
 function withLang(l, fn) { const was = forceLang; forceLang = l; try { return fn(); } finally { forceLang = was; } }
 const ENGLISH_SUBJECT = "大学の物理";
-const UNIV_LANG_KEY = "physics-hp-univ-lang"; // univ/ex.js でも同じ名前で書く
+const UNIV_LANG_KEY = "physics-hp-univ-lang2"; // univ/ex.js でも同じ名前で書く（2026-12-24 に名前を変えて、前に日本語を選んだ人も英語から）
 function univLang() { try { return localStorage.getItem(UNIV_LANG_KEY) === "ja" ? "ja" : "en"; } catch (e) { return "en"; } }
 // 英語版と日本語版のページがある行（シートの リンク と リンク_en のページがちがう）は、大学の物理の切りかえにしたがう。
 // それ以外（素粒子物理学の Ex 1 など日本語のページだけのもの）は、ふつうにサイトの言語にしたがう
@@ -109,10 +112,20 @@ function langOfItem(item) {
   const bi = !!item && item.isOther && item.category === ENGLISH_SUBJECT && item.linkList.length && item.en.linkList.length && item.linkList[0].url !== item.en.linkList[0].url;
   return bi ? univLang() : lang;
 }
-function univLangSwitch() {
-  const u = univLang();
-  return `<div class="subj-btns" style="--c:#7c3aed">${[["en", "English"], ["ja", "日本語"]].map(([k, t]) =>
-    `<button type="button" class="subj-btn${u === k ? " on" : ""}" data-univ-lang="${k}" aria-pressed="${u === k}">${t}</button>`).join("")}</div>`;
+// 見出しを続けて5回タップ（間が0.7秒以内）で、英語 ⇔ 日本語
+function bindUnivLangTap(el, onToggle) {
+  if (!el) return;
+  el.style.touchAction = "manipulation";
+  let n = 0, last = 0;
+  el.addEventListener("click", () => {
+    const now = Date.now();
+    n = now - last < 700 ? n + 1 : 1;
+    last = now;
+    if (n < 5) return;
+    n = 0;
+    try { localStorage.setItem(UNIV_LANG_KEY, univLang() === "ja" ? "en" : "ja"); } catch (e) {}
+    onToggle();
+  });
 }
 
 const NAV_TEXT = {
@@ -121,7 +134,7 @@ const NAV_TEXT = {
   other: ["その他", "Other"], admin: ["管理", "Admin"],
 };
 const CATEGORY_EN = { "力学": "Mechanics", "電磁気学": "Electromagnetism", "熱力学": "Thermodynamics", "波動": "Waves", "原子": "Atomic Physics", "その他": "Other",
-  "英語": "English", "数学": "Mathematics", "化学": "Chemistry", "大学の物理": "University Physics",
+  "英語": "English", "数学": "Mathematics", "化学": "Chemistry", "大学の物理": "University Physics", "S2026": "S2026",
   "量子力学": "Quantum Mechanics", "統計力学": "Statistical Mechanics", "解析力学": "Analytical Mechanics", "素粒子物理学": "Particle Physics", "相対論": "Relativity", "国語": "Japanese", "現代文": "Modern Japanese", "古文": "Classical Japanese", "漢文": "Classical Chinese",
   "生物": "Biology", "地学": "Earth Science", "情報": "Informatics", "日本史": "Japanese History", "世界史": "World History", "地理": "Geography",
   "公民": "Civics", "倫理": "Ethics", "政治・経済": "Politics & Economics", "政治経済": "Politics & Economics" };
@@ -348,9 +361,7 @@ function route() {
   else if (page === "admin") { view.innerHTML = adminPage(); bindAdmin(); }
   else view.innerHTML = homePage();
   bindCards(view);
-  view.querySelectorAll("[data-univ-lang]").forEach((b) => {
-    b.onclick = () => { try { localStorage.setItem(UNIV_LANG_KEY, b.dataset.univLang); } catch (e) {} route.keep = true; route(); };
-  });
+  if (page === "other" && rest[0] === ENGLISH_SUBJECT) bindUnivLangTap(view.querySelector(".page-head h1"), () => { route.keep = true; route(); });
   if ($("ov-body")) loadOverview($("ov-body"));
   const heroAnim = view.querySelector(".hero-anim");
   if (heroAnim && typeof HeroAnim !== "undefined") HeroAnim.mount(heroAnim);
@@ -1053,7 +1064,7 @@ function otherFieldsPage(c, fcfg, base, parts, otherSubs) {
     items: c.items.filter((i) => i.tagList.some((t) => tabKey(t) === tabKey(name))),
   }));
   const f = fields.find((x) => x.name === parts[0]);
-  const sw = c.name === ENGLISH_SUBJECT ? univLangSwitch() : "";
+  const sw = "";
   if (!f) {
     // 分野のボタン。分野名のタグがない行は、下にまとめて出す
     const loose = c.items.filter((i) => !fieldOfItem(i));
@@ -1068,11 +1079,46 @@ function otherFieldsPage(c, fcfg, base, parts, otherSubs) {
   }
   const fbase = base + "/" + encodeURIComponent(f.name);
   const rest = fields.filter((x) => x !== f);
+  // 分野の中のボタン（config.js の groups。例：相対論 →「LC」→ 章ごと）。タグにボタン名を書いた行が入る
+  const groups = ((fcfg.groups || {})[f.name] || []).map((g) => ({ ...g, items: f.items.filter((i) => i.tagList.some((t) => tabKey(t) === tabKey(g.name))) }));
+  const g = groups.find((x) => x.name === parts[1]);
+  if (g) return otherGroupPage(f, g, fbase, parts.slice(2), eyebrow);
+  const loose = groups.length ? f.items.filter((i) => !groups.some((x) => x.items.includes(i))) : f.items;
+  const groupTiles = groups.length ? `<div class="cats four"${loose.length ? ` style="margin-bottom:32px"` : ""}>${groups.map((x) => `<a class="cat" style="--c:${f.color}" href="${fbase}/${encodeURIComponent(x.name)}">
+      <span class="cat-icon">${f.icon}</span><h3>${esc(x.name)}</h3>
+      <span class="num">${data.loaded ? L(`${x.items.length} 件`, `${x.items.length} item${x.items.length === 1 ? "" : "s"}`) : ""}</span></a>`).join("")}</div>` : "";
   return pageHead(eyebrow, catName(f.name), "", { href: base, label: catName(c.name) }, "", sw) + `
   <section class="section"><div class="wrap">
-    ${loadingOr(otherListHtml(f.items, fcfg.tabs || [], fbase, parts.slice(1), f.name, fcfg.fields))}
+    ${groupTiles}
+    ${groups.length && !loose.length ? (data.error ? errorHtml() : "") : loadingOr(otherListHtml(loose, fcfg.tabs || [], fbase, parts.slice(1), f.name, [...fcfg.fields, ...groups.map((x) => x.name), ...groups.flatMap((x) => (x.chapters || []).map((ch) => ch[0]))]))}
     <div class="section-title" style="margin-top:56px"><h2>${L("ほかの分野", "Other fields")}</h2></div>
     <div class="cats four">${rest.map((x) => catTile(x, true, base)).join("")}</div>
+  </div></section>`;
+}
+
+// 分野の中のボタンのページ（例：#other/大学の物理/相対論/LC … 章のボタン、…/LC/第2章 … その章の一覧）
+// どの章に入るかは、シートの「タグ」に章（config.js の chapters の 1 つ目。例：第2章）を書いて決めます
+function otherGroupPage(f, g, fbase, parts, eyebrow) {
+  const gbase = fbase + "/" + encodeURIComponent(g.name);
+  const chapters = (g.chapters || []).map(([tag, ja, english]) => ({
+    tag, no: (tag.match(/\d+/) || [""])[0], name: L(ja, english),
+    items: g.items.filter((i) => i.tagList.some((t) => tabKey(t) === tabKey(tag)))
+      .sort((a, b) => a.title.localeCompare(b.title, "ja", { numeric: true })),
+  }));
+  const ch = chapters.find((x) => x.tag === parts[0]);
+  if (!ch) {
+    return pageHead(eyebrow, g.name, "", { href: fbase, label: catName(f.name) }) + `
+  <section class="section"><div class="wrap">
+    ${data.error ? errorHtml() : ""}
+    <div class="cats chaps">${chapters.map((x) => `<a class="cat small" style="--c:${f.color}" href="${gbase}/${encodeURIComponent(x.tag)}">
+      <span class="chap-no">${esc(x.no)}</span><h3>${esc(x.name)}</h3>
+      <span class="num">${data.loaded ? x.items.length : ""}</span></a>`).join("")}</div>
+  </div></section>`;
+  }
+  return pageHead(eyebrow, L(`${ch.tag}　${ch.name}`, `${ch.no}  ${ch.name}`), "", { href: gbase, label: g.name }) + `
+  <section class="section"><div class="wrap">
+    ${loadingOr(ch.items.length ? `<div class="grid">${ch.items.map((i) => card(i)).join("")}</div>`
+      : `<p class="empty">${L("まだ何もありません。", "Nothing here yet.")}</p>`)}
   </div></section>`;
 }
 
@@ -1319,7 +1365,7 @@ function card(item, hideUni) {
   if (item.videoId) {
     media = `<img class="thumb" loading="lazy" alt="" onerror="this.style.visibility='hidden'" src="https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg"><span class="play">${PLAY}</span>`;
   } else if (item.image) {
-    media = `<img class="thumb" loading="lazy" alt="" src="${esc(imageUrl(item.image))}">`;
+    media = `<img class="thumb" loading="lazy" alt="" src="${esc(imageUrl(tx(item, "image")))}">`;
   } else {
     media = `<span class="placeholder">${ICONS[fieldOfItem(item)] || ICONS[item.category] || ICONS.other}</span>`;
   }
@@ -1364,7 +1410,7 @@ function openModal(item, from) {
     media = `<div class="video"><iframe src="https://www.youtube-nocookie.com/embed/${item.videoId}?autoplay=1&rel=0"
       title="${esc(tx(item, "title"))}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>`;
   } else if (item.image && !item.linkList.length) {
-    media = `<img class="modal-img" alt="" src="${esc(imageUrl(item.image))}">`;
+    media = `<img class="modal-img" alt="" src="${esc(imageUrl(tx(item, "image")))}">`;
   }
   // ボタン：アニメーションを開く（リンク列）＋ 解答解説（「解答解説」列。空なら準備中）
   const newTab = (u) => (/^https?:|\.pdf(?:[?#]|$)/i.test(u) ? ' target="_blank" rel="noopener"' : "");
