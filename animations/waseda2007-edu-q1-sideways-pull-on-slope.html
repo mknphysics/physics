@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>斜面上の物体を横向きに引く</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1;display:inline-block}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;padding-bottom:5px;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E5%8A%9B%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>斜面上の物体を横向きに引く（早稲田大学 教育学部 2007年 第1問）</h1>
+<p class="lead">摩擦のある斜面に置いた物体を、上、下、斜め、横の向きに引き、動き始める条件と動く向きを調べます。</p>
+
+<style>#eqlive{min-height:194px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:340px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="斜面の上の物体とはたらく力。横に摩擦力のグラフや、斜面を真上から見た力の図"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">(1)(2)</button>
+<button class="qb" data-q="b">(3)(4)</button>
+<button class="qb" data-q="c">(5)</button>
+<button class="qb" data-q="d">(6)(7)</button>
+<button class="qb" data-q="e">(8)</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>いまの値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>摩擦のある斜面の上の物体を、上向き、下向き、斜め上向き、横向きに引く問題です。</p>
+<p>静止摩擦力は、<b>物体が動かないように、向きも大きさも変わる力</b>です。動き始める直前に最大の値 \(\mu N\) になることと、いつも「動こうとする向き」と逆を向くことを、それぞれの引き方で使います。</p></div>
+<p class="qlead">以下の問題の答を記しなさい。</p>
+<p class="qlead">図 1 に示すように，水平面から \(\theta\) だけ傾いた斜面上に，質量 \(m\) の物体を置いたが，滑り落ちなかった。ただし，静止摩擦係数を <span class="nb">\(\mu\)，</span>動摩擦係数を \(\mu'\) とする。静止摩擦係数と動摩擦係数は，それぞれ，2 物体が互いに平らな面を接触させて相対的に運動をする際，動き始めるときと，動いているときに物体間に働く摩擦力の大きさの，2 物体間の接触面に関する垂直抗力に対する比である。</p>
+
+<details id="d-n1"><summary><span class="qn">(1)</span><span class="qt">物体が斜面から受ける垂直抗力を求めなさい。ただし，重力加速度を \(g\) とする。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(mg\cos\theta\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>物体は斜面に垂直な方向には動きません。この方向の力だけを取り出してみましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>垂直抗力の大きさを \(N\) とする。重力 \(mg\) を、斜面に平行な成分と垂直な成分に分ける。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="斜面上の物体にはたらく重力と垂直抗力" style="width:340px;height:206px"><svg width="340" height="206" viewBox="0 0 340 206"><polyline points="40,176 284.4,176" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="40,176 278.4,49.2" style="fill:none;stroke:var(--ink);stroke-width:2.2"/><polyline points="80,176 80,175.2 80,174.4 79.9,173.6 79.9,172.7 79.8,171.9 79.7,171.1 79.6,170.3 79.5,169.5 79.3,168.7 79.2,167.9 79,167.1 78.8,166.3 78.6,165.5 78.4,164.8 78.1,164 77.9,163.2 77.6,162.4 77.3,161.7 77,160.9 76.7,160.2 76.4,159.4 76.1,158.7 75.7,157.9 75.3,157.2" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polygon points="152.1,116.4 192.7,94.8 178.7,68.3 138.1,89.9" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.16"/><polyline points="152.1,116.4 192.7,94.8 178.7,68.3 138.1,89.9 152.1,116.4" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><line x1="172.4" y1="105.6" x2="141.3" y2="47.1" style="stroke:var(--fic);stroke-width:2.8"/><path d="M138,40.9 L146.2,46.7 L138.3,50.9 Z" style="fill:var(--fic)"/><line x1="165.4" y1="92.3" x2="165.4" y2="151.3" style="stroke:var(--grav);stroke-width:2.8"/><path d="M165.4,158.3 L160.9,149.3 L169.9,149.3 Z" style="fill:var(--grav)"/><line x1="165.4" y1="92.3" x2="144.2" y2="103.6" style="stroke:var(--grav);stroke-width:1.8" stroke-dasharray="5 4"/><path d="M138,106.9 L143.9,98.7 L148.1,106.6 Z" style="fill:var(--grav)"/><line x1="165.4" y1="92.3" x2="189.5" y2="137.6" style="stroke:var(--grav);stroke-width:1.8" stroke-dasharray="5 4"/><path d="M192.8,143.8 L184.6,138 L192.5,133.7 Z" style="fill:var(--grav)"/><polyline points="138,106.9 165.4,158.3 192.8,143.8" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:3 3"/><circle cx="165.4" cy="92.3" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:91.4px;top:163.2px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">\(\theta\)</span><span class="lab" style="left:124.8px;top:32.7px;transform:translate(-50%,-50%);font-size:14px;color:var(--fic)">\(N\)</span><span class="lab" style="left:151.4px;top:160.3px;transform:translate(-100%,-50%);font-size:13px;color:var(--grav)">\(mg\)</span><span class="lab" style="left:132px;top:93.9px;transform:translate(-100%,-50%);font-size:12px;color:var(--grav)">\(mg\sin\theta\)</span><span class="lab" style="left:200.8px;top:143.8px;transform:translate(0,-50%);font-size:12px;color:var(--grav)">\(mg\cos\theta\)</span></div><figcaption>重力を、斜面に平行な成分と垂直な成分に分ける</figcaption></figure>
+<p class="law">力のつり合い（斜面に垂直な方向）</p>
+$$\cfic{N}-\cgrav{mg\cos\theta}=0\qquad\therefore\ \cfic{N}=mg\cos\theta$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>斜面の問題では、<b>斜面に平行な方向と垂直な方向</b>に分けて考えます。物体は斜面から離れることも、めり込むこともないので、垂直な方向の力はつり合っています。未知の垂直抗力がこの方向だけに現れるので、1 本の式で求められます。</p></div>
+<div class="box"><b>補足</b>
+<b>つり合いは動いていても成り立つ</b>
+<p>物体が斜面に沿ってすべっているときも、斜面に垂直な方向には動きません。だから、垂直な方向の力のつり合いは、いつでも使えます。(8) でもこの \(N\) を使います。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>傾きを大きくしていくと、垂直抗力の矢印が短くなっていきます。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-n2"><summary><span class="qn">(2)</span><span class="qt">滑り落ちないために，傾斜角 \(\theta\) の満たすべき条件を書きなさい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\tan\theta\leqq\mu\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>物体を支えるのに必要な摩擦力と、摩擦力が出せる最大の大きさを、別々に求めてから比べましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>物体が静止しているとき、静止摩擦力の大きさを \(f\) とする。</p>
+<p class="law">力のつり合い（斜面に平行な方向）</p>
+$$\cfrc{f}-\cgrav{mg\sin\theta}=0\qquad\therefore\ \cfrc{f}=mg\sin\theta$$
+<p>静止摩擦力は最大摩擦力 \(\mu N\) を超えられないので</p>
+$$mg\sin\theta\leqq\mu mg\cos\theta$$
+<p>\(\cos\theta\gt0\) なので、両辺を \(mg\cos\theta\) で割って</p>
+$$\tan\theta\leqq\mu$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>静止摩擦力は、はじめから \(\mu N\) と決まっているわけではありません。まず<b>つり合いの式から必要な大きさを求め、それが最大値以下かどうかを調べます</b>。この順番は、静止摩擦力が出てくる問題でいつも同じです。</p></div>
+<div class="box"><b>補足</b>
+<b>質量によらない</b>
+<p>条件の式に \(m\) は残りません。重い物体は下へ引く力も大きくなりますが、垂直抗力も同じ割合で大きくなるので、すべり始める角度は変わりません。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>条件に \(\mu'\) を使わないように気をつけてください。止まっている物体には、静止摩擦係数を使います。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>2 本の曲線は、必要な摩擦力 \(mg\sin\theta\) と最大摩擦力 \(\mu mg\cos\theta\) です。交わったところで物体がすべり始めます。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-n3"><summary><span class="qn">(3)</span><span class="qt">斜面に平行，上向きに力を加え，物体を引き上げようとした。次第に力を強くしていったところ，あるところで物体が動き始めた。そのときの力の大きさはいくらか。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(mg(\sin\theta+\mu\cos\theta)\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>「あるところで物体が動き始めた」瞬間、摩擦力の大きさはいくらでしょうか。また、上へ動こうとする物体に、摩擦力はどちら向きにはたらくでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>加えた力の大きさを \(F_1\) とする。動き始める直前には、摩擦力は斜面に平行で下向き、大きさは最大摩擦力 \(\mu N=\mu mg\cos\theta\) である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="斜面に平行に引かれる物体にはたらく力" style="width:340px;height:186px"><svg width="340" height="186" viewBox="0 0 340 186"><polyline points="40,160 302.1,160" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="40,160 296.1,23.9" style="fill:none;stroke:var(--ink);stroke-width:2.2"/><polyline points="80,160 80,159.2 80,158.4 79.9,157.6 79.9,156.7 79.8,155.9 79.7,155.1 79.6,154.3 79.5,153.5 79.3,152.7 79.2,151.9 79,151.1 78.8,150.3 78.6,149.5 78.4,148.8 78.1,148 77.9,147.2 77.6,146.4 77.3,145.7 77,144.9 76.7,144.2 76.4,143.4 76.1,142.7 75.7,141.9 75.3,141.2" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polygon points="159.2,96.6 199.8,75 185.7,48.5 145.1,70.1" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.16"/><polyline points="159.2,96.6 199.8,75 185.7,48.5 145.1,70.1 159.2,96.6" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><line x1="192.8" y1="61.8" x2="251.9" y2="30.3" style="stroke:var(--fr);stroke-width:2.8"/><path d="M258.1,27 L252.3,35.2 L248.1,27.3 Z" style="fill:var(--fr)"/><line x1="178.6" y1="84.1" x2="145.9" y2="101.4" style="stroke:var(--frc);stroke-width:2.8"/><path d="M139.7,104.7 L145.6,96.5 L149.8,104.5 Z" style="fill:var(--frc)"/><line x1="148.9" y1="77.2" x2="128.6" y2="88" style="stroke:var(--grav);stroke-width:2.8"/><path d="M122.4,91.3 L128.2,83.1 L132.4,91 Z" style="fill:var(--grav)"/></svg><span class="lab" style="left:91.4px;top:147.2px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">\(\theta\)</span><span class="lab" style="left:268.1px;top:17px;transform:translate(0,-50%);font-size:14px;color:var(--fr)">\(F_1\)</span><span class="lab" style="left:145.7px;top:121.7px;transform:translate(0,-50%);font-size:12px;color:var(--frc)">\(\mu mg\cos\theta\)</span><span class="lab" style="left:121.4px;top:76.5px;transform:translate(-100%,-50%);font-size:12px;color:var(--grav)">\(mg\sin\theta\)</span></div><figcaption>上へ動こうとするので、摩擦力は下向き</figcaption></figure>
+<p class="law">力のつり合い（斜面に平行な方向、上向きが正）</p>
+$$\cfr{F_1}-\cgrav{mg\sin\theta}-\cfrc{\mu mg\cos\theta}=0$$
+$$\therefore\ \cfr{F_1}=mg(\sin\theta+\mu\cos\theta)$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>「動き始めた」は、<b>つり合いが成り立つぎりぎりの瞬間</b>を表す言葉です。そのとき静止摩擦力は最大の \(\mu N\) になっています。</p>
+<p>力は斜面に平行なので、垂直な方向のつり合いは変わらず、\(N=mg\cos\theta\) のままです。</p></div>
+<div class="box"><b>補足</b>
+<b>摩擦力の向きは途中で変わる</b>
+<p>力を加えないとき、摩擦力は上向きに物体を支えています。力を強くしていくと摩擦力は小さくなり、加えた力が \(mg\sin\theta\) になったところで 0 になります。その後、摩擦力は下向きに変わります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右上のグラフは、加えた力と摩擦力の関係です。摩擦力が正から負へ変わり、\(-\mu N\) に達したところで物体が動き始めます。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-n4"><summary><span class="qn">(4)</span><span class="qt">同様に斜面に平行，下向きに力を加え，物体を引き下げようとした。物体が動き始めたときの力の大きさはいくらか。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(mg(\mu\cos\theta-\sin\theta)\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>(3) と比べて、向きが変わる力はどれで、変わらない力はどれでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>加えた力の大きさを \(F_2\) とする。物体は下へ動こうとするので、摩擦力は上向きで、大きさは最大摩擦力 \(\mu mg\cos\theta\) である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="斜面に平行に引かれる物体にはたらく力" style="width:340px;height:186px"><svg width="340" height="186" viewBox="0 0 340 186"><polyline points="40,160 302.1,160" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="40,160 296.1,23.9" style="fill:none;stroke:var(--ink);stroke-width:2.2"/><polyline points="80,160 80,159.2 80,158.4 79.9,157.6 79.9,156.7 79.8,155.9 79.7,155.1 79.6,154.3 79.5,153.5 79.3,152.7 79.2,151.9 79,151.1 78.8,150.3 78.6,149.5 78.4,148.8 78.1,148 77.9,147.2 77.6,146.4 77.3,145.7 77,144.9 76.7,144.2 76.4,143.4 76.1,142.7 75.7,141.9 75.3,141.2" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polygon points="159.2,96.6 199.8,75 185.7,48.5 145.1,70.1" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.16"/><polyline points="159.2,96.6 199.8,75 185.7,48.5 145.1,70.1 159.2,96.6" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><line x1="152.2" y1="83.4" x2="130.1" y2="95.1" style="stroke:var(--fr);stroke-width:2.8"/><path d="M123.9,98.4 L129.7,90.2 L134,98.1 Z" style="fill:var(--fr)"/><line x1="178.6" y1="84.1" x2="211.2" y2="66.7" style="stroke:var(--frc);stroke-width:2.8"/><path d="M217.4,63.4 L211.6,71.6 L207.4,63.7 Z" style="fill:var(--frc)"/><line x1="168.2" y1="64.6" x2="127.6" y2="86.2" style="stroke:var(--grav);stroke-width:2.8"/><path d="M121.4,89.5 L127.3,81.3 L131.5,89.3 Z" style="fill:var(--grav)"/></svg><span class="lab" style="left:91.4px;top:147.2px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">\(\theta\)</span><span class="lab" style="left:113.9px;top:96.4px;transform:translate(-100%,-50%);font-size:14px;color:var(--fr)">\(F_2\)</span><span class="lab" style="left:223.4px;top:75.4px;transform:translate(0,-50%);font-size:12px;color:var(--frc)">\(\mu mg\cos\theta\)</span><span class="lab" style="left:121.4px;top:76.5px;transform:translate(-100%,-50%);font-size:12px;color:var(--grav)">\(mg\sin\theta\)</span></div><figcaption>下へ動こうとするので、摩擦力は上向き</figcaption></figure>
+<p class="law">力のつり合い（斜面に平行な方向、下向きが正）</p>
+$$\cfr{F_2}+\cgrav{mg\sin\theta}-\cfrc{\mu mg\cos\theta}=0$$
+$$\therefore\ \cfr{F_2}=mg(\mu\cos\theta-\sin\theta)$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>加える力と摩擦力の向きは (3) と逆になりますが、<b>重力の成分だけはいつも下向き</b>です。上へ引くときはじゃまをし、下へ引くときは助けになります。</p></div>
+<div class="box"><b>補足</b>
+<b>(2) とのつながり</b>
+<p>\(F_2\geqq0\) となる条件は \(\tan\theta\leqq\mu\) で、(2) の条件と一致します。\(\tan\theta=\mu\) のときは \(F_2=0\) となり、力を加えなくてもすべり始めます。</p>
+<br><b>(3) との差と和</b>
+<p><span class="nb">\(F_1-F_2=2mg\sin\theta\)、</span>\(F_1+F_2=2\mu mg\cos\theta\) です。2 つの力を測れば、\(\theta\) と \(\mu\) の両方が求められます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>上へ引く動きの後に、下へ引く動きが続きます。動き始めるときの力の矢印の長さを比べてください。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-n5"><summary><span class="qn">(5)</span><span class="qt">図 2 に示すように，物体の重心に上向きの力を加え，引き上げようとした。加えた力の方向と斜面とのなす角は \(\alpha\) であった。物体が斜面に沿って上向きに動き始めたときの力の大きさはいくらか。ただし，この操作で，物体は斜面から浮き上がることはなかったものとする。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac{\sin\theta+\mu\cos\theta}{\cos\alpha+\mu\sin\alpha}mg\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>加えた力には、斜面に垂直な成分もあります。このとき、垂直抗力は (1) と同じ大きさでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>加えた力の大きさを <span class="nb">\(F_3\)、</span>このときの垂直抗力の大きさを \(N_3\) とする。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="斜め上に引かれる物体にはたらく力" style="width:340px;height:216px"><svg width="340" height="216" viewBox="0 0 340 216"><polyline points="40,186 302.1,186" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="40,186 296.1,49.9" style="fill:none;stroke:var(--ink);stroke-width:2.2"/><polyline points="80,186 80,185.2 80,184.4 79.9,183.6 79.9,182.7 79.8,181.9 79.7,181.1 79.6,180.3 79.5,179.5 79.3,178.7 79.2,177.9 79,177.1 78.8,176.3 78.6,175.5 78.4,174.8 78.1,174 77.9,173.2 77.6,172.4 77.3,171.7 77,170.9 76.7,170.2 76.4,169.4 76.1,168.7 75.7,167.9 75.3,167.2" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polygon points="148.6,128.3 189.2,106.7 175.1,80.2 134.5,101.8" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.16"/><polyline points="148.6,128.3 189.2,106.7 175.1,80.2 134.5,101.8 148.6,128.3" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="161.9,104.2 274.9,44.1" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><polyline points="232.2,66.8 210.6,26.2 140.3,63.6" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:3 3"/><line x1="161.9" y1="104.2" x2="226" y2="70.1" style="stroke:var(--fr);stroke-width:1.8" stroke-dasharray="5 4"/><path d="M232.2,66.8 L226.4,75 L222.2,67.1 Z" style="fill:var(--fr)"/><line x1="161.9" y1="104.2" x2="143.6" y2="69.8" style="stroke:var(--fr);stroke-width:1.8" stroke-dasharray="5 4"/><path d="M140.3,63.6 L148.5,69.4 L140.5,73.7 Z" style="fill:var(--fr)"/><line x1="161.9" y1="104.2" x2="206.9" y2="32.1" style="stroke:var(--fr);stroke-width:3"/><path d="M210.6,26.2 L209.7,36.2 L202,31.4 Z" style="fill:var(--fr)"/><polyline points="197.2,85.4 196.8,84.7 196.3,83.9 195.9,83.2 195.4,82.4 194.9,81.7 194.4,81 193.9,80.3 193.4,79.6 192.8,78.9 192.3,78.2 191.7,77.6 191.1,76.9 190.5,76.3 189.9,75.7 189.3,75.1 188.6,74.5 188,73.9 187.3,73.3 186.6,72.8 185.9,72.3 185.2,71.7 184.5,71.2 183.8,70.8 183.1,70.3" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><line x1="157.4" y1="123.6" x2="140.1" y2="90.9" style="stroke:var(--fic);stroke-width:2.8"/><path d="M136.8,84.7 L145,90.5 L137,94.8 Z" style="fill:var(--fic)"/><line x1="168" y1="115.7" x2="138.8" y2="131.2" style="stroke:var(--frc);stroke-width:2.8"/><path d="M132.7,134.5 L138.5,126.3 L142.7,134.2 Z" style="fill:var(--frc)"/><circle cx="161.9" cy="104.2" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:91.4px;top:173.2px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">\(\theta\)</span><span class="lab" style="left:220.6px;top:18.2px;transform:translate(0,-50%);font-size:13px;color:var(--fr)">\(F_3\)</span><span class="lab" style="left:242.2px;top:100.8px;transform:translate(0,-50%);font-size:12px;color:var(--fr)">\(F_3\cos\alpha\)</span><span class="lab" style="left:132.3px;top:49.6px;transform:translate(-50%,-50%);font-size:12px;color:var(--fr)">\(F_3\sin\alpha\)</span><span class="lab" style="left:122.8px;top:82.7px;transform:translate(-50%,-50%);font-size:14px;color:var(--fic)">\(N_3\)</span><span class="lab" style="left:136.7px;top:151.5px;transform:translate(0,-50%);font-size:12px;color:var(--frc)">\(\mu N_3\)</span><span class="lab" style="left:201.4px;top:67.4px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">\(\alpha\)</span></div><figcaption>引く力の垂直な成分の分だけ、垂直抗力が小さくなる</figcaption></figure>
+<p class="law">力のつり合い（斜面に垂直な方向）</p>
+$$\cfic{N_3}+\cfr{F_3\sin\alpha}-\cgrav{mg\cos\theta}=0$$
+$$\therefore\ \cfic{N_3}=mg\cos\theta-F_3\sin\alpha$$
+<p>動き始める直前なので、摩擦力は下向きで大きさは \(\mu N_3\) である。</p>
+<p class="law">力のつり合い（斜面に平行な方向）</p>
+$$\cfr{F_3\cos\alpha}-\cgrav{mg\sin\theta}-\cfrc{\mu N_3}=0$$
+<p>\(N_3\) を代入して整理する。</p>
+$$F_3(\cos\alpha+\mu\sin\alpha)\nobreak=mg(\sin\theta+\mu\cos\theta)$$
+$$\therefore\ \cfr{F_3}=\frac{\sin\theta+\mu\cos\theta}{\cos\alpha+\mu\sin\alpha}mg$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>斜めに引く力は、<b>物体を引き上げるだけでなく、斜面から浮かせる向きにもはたらきます</b>。垂直抗力が小さくなり、最大摩擦力も小さくなるので、(1) の \(N\) をそのまま使ってはいけません。</p>
+<p>未知数は \(F_3\) と \(N_3\) の 2 つなので、2 方向のつり合いの式を連立します。</p></div>
+<div class="box"><b>補足</b>
+<b>力が最も小さくてすむ角度</b>
+<p>分母を合成すると \(\cos\alpha+\mu\sin\alpha=\sqrt{1+\mu^2}\cos(\alpha-\beta)\)<span class="nb">（\(\tan\beta=\mu\)）</span>となります。\(\tan\alpha=\mu\) の向きに引くと、力は最小で \(\dfrac{\sin\theta+\mu\cos\theta}{\sqrt{1+\mu^2}}mg\) です。少し持ち上げるように引くと楽なのは、このためです。</p>
+<br><b>\(\alpha=0\) のとき</b>
+<p>\(\alpha=0\) とすると \(F_3=mg(\sin\theta+\mu\cos\theta)\) となり、(3) の答えと一致します。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>角度 \(\alpha\) のつまみを動かすと、必要な力が \(\tan\alpha=\mu\) のところで最小になります。垂直抗力の棒は、力を強くするほど短くなります。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<p class="qlead">今度は，図 3 に示すように，物体の重心に斜面の等高線に平行な横向きの力を加えた。このときの物体の斜面上の運動を調べよう。</p>
+<p class="qlead"><figure class="fig"><div class="fg" role="img" aria-label="斜面の等高線に平行な力を加えた物体" style="width:340px;height:200px"><svg width="340" height="200" viewBox="0 0 340 200"><polygon points="112.6,41.4 289.3,92.7 221.7,173.3 45,122" style="fill:var(--mute);stroke:none;stroke-width:1.5;opacity:0.12"/><polyline points="112.6,41.4 289.3,92.7 221.7,173.3 45,122 112.6,41.4" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="221.7,173.3 305.7,149.3" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="96,61.2 272.7,112.5" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 4"/><polyline points="78.8,81.7 255.5,133" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 4"/><polyline points="61.6,102.2 238.3,153.5" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 4"/><polygon points="146.8,65.5 174.7,73.7 159.1,92.3 131.2,84.1" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><polygon points="146.8,65.5 174.7,73.7 159.1,92.3 131.2,84.1" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.15"/><polyline points="146.8,65.5 174.7,73.7 159.1,92.3 131.2,84.1 146.8,65.5" style="fill:none;stroke:var(--acc);stroke-width:1.6"/><polygon points="131.2,106.1 159.1,114.3 159.1,92.3 131.2,84.1" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><polygon points="131.2,106.1 159.1,114.3 159.1,92.3 131.2,84.1" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.32"/><polyline points="131.2,106.1 159.1,114.3 159.1,92.3 131.2,84.1 131.2,106.1" style="fill:none;stroke:var(--acc);stroke-width:1.6"/><polygon points="174.7,95.7 159.1,114.3 159.1,92.3 174.7,73.7" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><polygon points="174.7,95.7 159.1,114.3 159.1,92.3 174.7,73.7" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.5"/><polyline points="174.7,95.7 159.1,114.3 159.1,92.3 174.7,73.7 174.7,95.7" style="fill:none;stroke:var(--acc);stroke-width:1.6"/><line x1="152.9" y1="89.9" x2="215" y2="107.9" style="stroke:var(--fr);stroke-width:3"/><path d="M221.7,109.9 L211.8,111.7 L214.3,103 Z" style="fill:var(--fr)"/><circle cx="152.9" cy="89.9" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><polyline points="248.6,165.6 248.4,164.9 248.2,164.3 248,163.6 247.7,163 247.5,162.3 247.2,161.7 246.9,161.1 246.6,160.4 246.2,159.8 245.9,159.2 245.6,158.6 245.2,158.1 244.8,157.5 244.4,156.9 244,156.4 243.6,155.8 243.1,155.3 242.7,154.7 242.2,154.2 241.7,153.7 241.2,153.2 240.7,152.8 240.2,152.3 239.7,151.9" style="fill:none;stroke:var(--mute);stroke-width:1.3"/></svg><span class="lab" style="left:234.7px;top:113.9px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">力</span><span class="lab" style="left:261.7px;top:146.3px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">\(\theta\)</span><span class="lab" style="left:52.6px;top:99.2px;transform:translate(-100%,-50%);font-size:12px;color:var(--mute)">等高線</span></div><figcaption>破線は等高線。力は等高線に平行に加える</figcaption></figure></p>
+
+<details id="d-n6"><summary><span class="qn">(6)</span><span class="qt">動き始めたときの，加えた力の大きさはいくらか。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(mg\sqrt{\mu^2\cos^2\theta-\sin^2\theta}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>斜面を垂直に見下ろした図をかきましょう。摩擦力は、横向きの力だけでなく、斜面を下る向きの力とも同時につり合っています。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>加えた力の大きさを \(F_4\) とする。斜面に平行な面内で、物体には横向きの \(F_4\) と、斜面を下る向きの \(mg\sin\theta\) と、静止摩擦力がはたらく。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="斜面に平行な面内ではたらく力" style="width:340px;height:226px"><svg width="340" height="226" viewBox="0 0 340 226"><polyline points="12,30 328,30" style="fill:none;stroke:var(--line);stroke-width:1.1"/><polyline points="12,71 328,71" style="fill:none;stroke:var(--line);stroke-width:1.1"/><polyline points="12,112 328,112" style="fill:none;stroke:var(--line);stroke-width:1.1"/><polyline points="12,153 328,153" style="fill:none;stroke:var(--line);stroke-width:1.1"/><polyline points="12,194 328,194" style="fill:none;stroke:var(--line);stroke-width:1.1"/><circle cx="150" cy="112" r="99.6" style="fill:none;stroke:var(--fic);stroke-width:1.3;stroke-dasharray:5 4"/><rect x="133" y="95" width="34" height="34" rx="0" style="fill:var(--acc);opacity:0.16"/><polyline points="133,95 167,95 167,129 133,129 133,95" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="228,112 228,174 150,174" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><line x1="150" y1="112" x2="221" y2="112" style="stroke:var(--fr);stroke-width:3"/><path d="M228,112 L219,116.5 L219,107.5 Z" style="fill:var(--fr)"/><line x1="150" y1="112" x2="150" y2="167" style="stroke:var(--grav);stroke-width:3"/><path d="M150,174 L145.5,165 L154.5,165 Z" style="fill:var(--grav)"/><line x1="150" y1="112" x2="222.5" y2="169.6" style="stroke:var(--ink);stroke-width:2.6"/><path d="M228,174 L218.2,171.9 L223.8,164.9 Z" style="fill:var(--ink)"/><line x1="150" y1="112" x2="77.5" y2="54.4" style="stroke:var(--frc);stroke-width:3"/><path d="M72,50 L81.8,52.1 L76.2,59.1 Z" style="fill:var(--frc)"/><circle cx="150" cy="112" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:202px;top:99px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(F_4\)</span><span class="lab" style="left:142px;top:178px;transform:translate(-100%,-50%);font-size:12px;color:var(--grav)">\(mg\sin\theta\)</span><span class="lab" style="left:235px;top:182px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">合力</span><span class="lab" style="left:322px;top:20px;transform:translate(-100%,-50%);font-size:11px;color:var(--mute)">等高線</span><span class="lab" style="left:64px;top:42px;transform:translate(-100%,-50%);font-size:12px;color:var(--frc)">\(\mu mg\cos\theta\)</span></div><figcaption>斜面を垂直に見下ろした図。円の半径が最大摩擦力</figcaption></figure>
+<p>2 つの力 \(F_4\) と \(mg\sin\theta\) は垂直なので、合力の大きさは \(\sqrt{F_4^2+(mg\sin\theta)^2}\) である。動き始める直前には、摩擦力は合力と逆向きで、大きさは \(\mu N=\mu mg\cos\theta\) である。</p>
+<p class="law">力のつり合い（斜面に平行な面内）</p>
+$$\sqrt{\cfr{F_4}^2+(\cgrav{mg\sin\theta})^2}\nobreak=\cfrc{\mu mg\cos\theta}$$
+$$\therefore\ \cfr{F_4}=mg\sqrt{\mu^2\cos^2\theta-\sin^2\theta}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>静止摩擦力は 1 本の力です。横向き用と下向き用に分かれてはいないので、<b>「動こうとする向き」、つまり合力の向きを 1 つ決めて、その逆向きに \(\mu N\) とします</b>。</p>
+<p>横向きの力は斜面に平行なので、垂直抗力は \(mg\cos\theta\) のままです。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>\(F_4=\mu mg\cos\theta\) とする間違いに注意しましょう。摩擦力の一部は、重力の成分を支えるために使われています。そのため、横向きには \(\mu mg\cos\theta\) より小さい力で動き始めます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>破線の円の半径が、最大摩擦力の大きさです。摩擦力の矢印の先が円に届いたとき、物体が動き始めます。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+<details id="d-n7"><summary><span class="qn">(7)</span><span class="qt">上記 (6) で動き始めるときの力を物体の重心に加え続ける。物体が動き出した瞬間に摩擦係数が静止摩擦係数から動摩擦係数に変わるとして，物体の運動する方向はどうなるか。運動方向と等高線とのなす角の正接（タンジェント）の大きさを書きなさい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac{\sin\theta}{\sqrt{\mu^2\cos^2\theta-\sin^2\theta}}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>静止していた物体は、受ける力の合計の向きに動き出します。動摩擦力は、動く向きに対してどちら向きでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>静止していた物体は、加えた力と重力の成分の合力の向きに動き出す。動摩擦力は動く向きと逆向きなので、動く向きを変えない。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="斜面に平行な面内ではたらく力" style="width:340px;height:226px"><svg width="340" height="226" viewBox="0 0 340 226"><polyline points="12,30 328,30" style="fill:none;stroke:var(--line);stroke-width:1.1"/><polyline points="12,71 328,71" style="fill:none;stroke:var(--line);stroke-width:1.1"/><polyline points="12,112 328,112" style="fill:none;stroke:var(--line);stroke-width:1.1"/><polyline points="12,153 328,153" style="fill:none;stroke:var(--line);stroke-width:1.1"/><polyline points="12,194 328,194" style="fill:none;stroke:var(--line);stroke-width:1.1"/><rect x="133" y="95" width="34" height="34" rx="0" style="fill:var(--acc);opacity:0.16"/><polyline points="133,95 167,95 167,129 133,129 133,95" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="228,112 228,174 150,174" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><line x1="150" y1="112" x2="221" y2="112" style="stroke:var(--fr);stroke-width:3"/><path d="M228,112 L219,116.5 L219,107.5 Z" style="fill:var(--fr)"/><line x1="150" y1="112" x2="150" y2="167" style="stroke:var(--grav);stroke-width:3"/><path d="M150,174 L145.5,165 L154.5,165 Z" style="fill:var(--grav)"/><line x1="150" y1="112" x2="222.5" y2="169.6" style="stroke:var(--ink);stroke-width:2.6"/><path d="M228,174 L218.2,171.9 L223.8,164.9 Z" style="fill:var(--ink)"/><line x1="150" y1="112" x2="112.6" y2="82.3" style="stroke:var(--frc);stroke-width:3"/><path d="M107.1,77.9 L116.9,80 L111.3,87 Z" style="fill:var(--frc)"/><circle cx="150" cy="112" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><polyline points="178.2,134.4 178.8,133.6 179.4,132.8 180,132 180.5,131.1 181,130.3 181.5,129.4 182,128.5 182.5,127.6 182.9,126.7 183.3,125.7 183.6,124.8 184,123.9 184.3,122.9 184.6,121.9 184.9,121 185.1,120 185.3,119 185.5,118 185.6,117 185.8,116 185.9,115 185.9,114 186,113 186,112" style="fill:none;stroke:var(--ink);stroke-width:1.3"/></svg><span class="lab" style="left:202px;top:99px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(F_4\)</span><span class="lab" style="left:142px;top:178px;transform:translate(-100%,-50%);font-size:12px;color:var(--grav)">\(mg\sin\theta\)</span><span class="lab" style="left:235px;top:182px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">動く向き</span><span class="lab" style="left:322px;top:20px;transform:translate(-100%,-50%);font-size:11px;color:var(--mute)">等高線</span><span class="lab" style="left:200px;top:130px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\varphi\)</span><span class="lab" style="left:99.1px;top:69.9px;transform:translate(-100%,-50%);font-size:12px;color:var(--frc)">動摩擦力</span></div><figcaption>動摩擦力は、動く向きと同じ直線の上にある</figcaption></figure>
+<p>運動方向と等高線のなす角を \(\varphi\) とすると</p>
+$$\tan\varphi=\frac{\cgrav{mg\sin\theta}}{\cfr{F_4}}\nobreak=\frac{\sin\theta}{\sqrt{\mu^2\cos^2\theta-\sin^2\theta}}$$
+<p>物体は、等高線から斜面を下る側へ、この角 \(\varphi\) だけ傾いた向きに進む。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p><b>動き出した直後の速度の向きは、加速度の向き、つまり合力の向き</b>です。動摩擦力は速度と逆向きにはたらくので、合力と同じ直線の上にあります。大きさが \(\mu\) から \(\mu'\) に変わっても、向きには影響しません。</p></div>
+<div class="box"><b>補足</b>
+<b>角度の別の表し方</b>
+<p>合力の大きさは \(\mu mg\cos\theta\) なので、\(\sin\varphi=\dfrac{mg\sin\theta}{\mu mg\cos\theta}=\dfrac{\tan\theta}{\mu}\) とも書けます。\(\tan\theta\) が \(\mu\) に近いほど、\(\varphi\) は 90° に近づき、ほとんどまっすぐ斜面を下ります。摩擦が大きいほど、横向きに近づきます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>横向きに引いているのに、物体は斜め下へ動きます。つまみの \(\mu\) を小さくすると、下向きに近い動きになります。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+<details id="d-n8"><summary><span class="qn">(8)</span><span class="qt">加えた力をそのまま持続するとき，加えた瞬間から時間が \(t\) だけ経過した間に物体が斜面上を進んだ距離はいくらか。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac12(\mu-\mu')g\cos\theta\cdot t^2\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>加えた力と重力の成分の合力の大きさは、(6) ですでに分かっています。動摩擦力との差から、運動方程式を立てましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>動き出した後、加えた力と重力の成分の合力は、大きさが \(\mu mg\cos\theta\) のまま一定である。動摩擦力は、その逆向きに \(\mu'mg\cos\theta\) である。物体の加速度の大きさを \(a\) とする。</p>
+<p class="law">運動方程式（物体の動く向き）</p>
+$$ma=\mu mg\cos\theta-\cfrc{\mu'mg\cos\theta}$$
+$$\therefore\ a=(\mu-\mu')g\cos\theta$$
+<p>初速度 0 の等加速度直線運動なので、進んだ距離は</p>
+$$\frac12at^2=\frac12(\mu-\mu')g\cos\theta\cdot t^2$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>力の向きも大きさも変わらないので、物体は一直線上を一定の加速度で進みます。<b>動く向きに 1 本だけ座標軸をとる</b>と、横向きと下向きに分けずに、1 本の運動方程式で済みます。</p></div>
+<div class="box"><b>別解</b>
+<b>2 方向に分けて考える</b>
+<p>等高線の方向と斜面を下る方向に分けても解けます。加速度の成分はそれぞれ <span class="nb">\(a\cos\varphi\)、</span>\(a\sin\varphi\) となり、進んだ距離を三平方の定理で合成すると、同じ \(\dfrac12at^2\) になります。</p></div>
+<div class="box"><b>補足</b>
+<b>加速する理由</b>
+<p>動き始める直前は、合力と最大摩擦力がつり合っていました。動き出すと、摩擦力が \(\mu mg\cos\theta\) から \(\mu'mg\cos\theta\) に減ります。その差の分だけ力が余るので、同じ力で引き続けても加速していきます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>斜面を斜めから見た図です。赤い点は等しい時間ごとの位置で、間隔がだんだん広がっていきます。</p></div></div>
+<button class="goto" data-q="e">▶ Play</button>
+</div></details>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+/* 別行立ての式が枠より広いときは、その式だけ少し縮める */
+addEventListener("load",()=>document.fonts.ready.then(()=>{const ro=new ResizeObserver(es=>es.forEach(({target:d})=>{const w=d.clientWidth;if(!w||d._w===w)return;d._w=w;d.style.fontSize="";const s=d.scrollWidth;if(s>w+1)d.style.fontSize=Math.max(0.7,w/s*0.985).toFixed(3)+"em"}));document.querySelectorAll("#kaisetsu .katex-display").forEach(d=>ro.observe(d))}));
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+/* HALO > 0: draw labels with a background outline (labels over field marks) */
+let HALO=0;function halo(c2,t,x,y){if(!HALO)return;c2.lineWidth=HALO;c2.lineJoin="round";c2.strokeStyle=CL.bg;c2.setLineDash([]);c2.strokeText(t,x,y)}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";halo(c2,t,x,y);c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|keV|MeV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns|mT|Wb|mg|cd|nW|nA|GΩ|atm|GHz|THz)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1||(window.UPN||"").includes(w))push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i))||(/[（、]$/.test(s.slice(0,i))&&/^[）\/、]/.test(s.slice(j))&&!(window.NOUP||"").includes(w)));
+   if(FNW.test(w)||rom||br||isU||(/^([IV]+|i+)$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,(window.UPN||"").includes(c)?"N":"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="μ"&&/[msFCAHgV]/.test(s[i+1]||"")&&!/[A-Za-z]/.test(s[i+2]||"")){push("μ"+s[i+1],"N",0);i+=2;unit=1;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);const yy=yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0);halo(c2,r.t,cx,yy);c2.fillText(r.t,cx,yy);cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3||/[ぁ-んァ-ヶ一-龠]/.test(o.xl)){let xr=B.x+B.w+6;const lw=mwid(c,o.xl,{s:14});if(o.xm!=null&&X(o.xm)>xr-lw-9)xr=X(o.xm)-12;txt(c,o.xl,xr,y0-14,CL.ink,{m:1,s:14,al:"right"})}else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl){if(o.yl.length<=2)txt(c,o.yl,x0-7,B.y-6,CL.ink,{m:1,s:15,al:"right"});else txt(c,o.yl,x0+6,B.y-7,CL.ink,{m:1,s:14})}
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),o.xb?B.y+B.h+14:y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* text kept inside the panel B (left edge given by x and al, shifted when it would be cut) */
+function txk(c,B,s,x,y,col,o={}){const w=mwid(c,s,o),x0=o.al==="right"?x-w:o.al==="center"?x-w/2:x;txt(c,s,cl(x0,B.x+5,B.x+B.w-7-w),y,col,{...o,m:1,al:"left"})}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線つきの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  el.querySelectorAll(".tk").forEach(t=>{const r=t.getBoundingClientRect();let a=0,b=0;t.querySelectorAll(".mord,.mopen,.mclose,.mop").forEach(s=>{if(s.children.length||!s.textContent.trim())return;const q=s.getBoundingClientRect(),h=q.height*.12;b=Math.max(b,q.bottom-h-r.bottom);a=Math.max(a,r.top-q.top-h)});if(b>1)t.style.paddingBottom=(b+2).toFixed(1)+"px";if(a>1)t.style.paddingTop=(a+1).toFixed(1)+"px"});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?|\\nobreak ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared scene control (2002 kit): each page defines QS, SL, init(), adv(dt) ---- */
+const DEG=PI/180;let S=null;
+function setSl(k,v){const a=SL.find(x=>x[0]===k);st[k]=v;const el=$("#s_"+k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?` ${a[3]==="倍"?a[3]:`<span class="u">${mhtml(a[3])}</span>`}`:"")}}
+function restart(){S={t:0,T:0,hold:0,end:0,man:0};init()}
+let PK=null;function onParam(k){const m=S.man;PK=k;restart();PK=null;S.man=1;if(typeof onP==="function")onP(k,m)}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(!S.end){S.end=1;S.hold=h}}
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(S.end){S.hold-=dt;if(S.hold<=0){if(PMODE.c()&&!S.man&&!(typeof more==="function"&&more()))nextQ();else if(!(typeof again==="function"&&again())){const m=S.man;restart();S.man=m}}return}if(S.hold>0){S.hold-=dt;return}adv(dt)}
+const lg=(c,B,y,L)=>{const n=cv.narrow;let x=B.x+12;L.forEach(([col,t])=>{const w=mwid(c,t,{s:n?10:12});if(x+w+18>B.x+B.w){x=B.x+12;y+=n?15:18}line(c,[[x,y],[x+12,y]],col,3);txt(c,t,x+16,y,CL.ink,{s:n?10:12,m:1});x+=w+(n?24:32)})};
+const V0=r`\vphantom{\frac{L}{2}}`;
+
+/* ---- 早稲田・慶應 2002 kit ---- */
+/* capacitor with vertical plates; q>0 : right plate is + . signs are drawn on both plates */
+function capQ(c,x,y,h,g,q,qmax,k,col){glow(c,k,col);line(c,[[x-g,y-h/2],[x-g,y+h/2]],col,W_(k,4));line(c,[[x+g,y-h/2],[x+g,y+h/2]],col,W_(k,4));noglow(c);
+ const m=Math.min(6,Math.round(6*Math.abs(q)/qmax));for(let i=0;i<m;i++){const yy=m===1?y-h*.28:y-h/2+h*(i+.5)/m+(m%2&&i===(m-1)/2?-h*.13:0),p=q>0?1:-1;sgn(c,x+p*(g+9),yy,1);sgn(c,x-p*(g+9),yy,-1)}}
+function sgn(c,x,y,s,r=5){const col=s>0?CL.frc:CL.acc;line(c,[[x-r,y],[x+r,y]],col,2);if(s>0)line(c,[[x,y-r],[x,y+r]],col,2)}
+function gnd(c,x,y){line(c,[[x,y],[x,y+14]],CL.ink,2);[12,8,4].forEach((w,i)=>line(c,[[x-w,y+14+i*5],[x+w,y+14+i*5]],CL.ink,2))}
+/* light text box */
+function tag(c,t,x,y,col,o={}){const s=o.s||13,w=mwid(c,t,{s})+12,al=o.al||"center",x0=al==="center"?x-w/2:al==="right"?x-w:x;c.fillStyle=CL.bg;c.strokeStyle=alpha(col,.5);c.lineWidth=1;c.beginPath();c.roundRect(x0,y-s*.85,w,s*1.7,6);c.fill();c.stroke();txt(c,t,x0+w/2,y,col,{m:1,s,al:"center",b:o.b})}
+
+function vtag(c,t,x,y,col,o={}){txt(c,t,x,y,col,{m:1,s:o.s||14,b:1,al:o.al||"center"})}
+function ground(c,x0,x1,y){line(c,[[x0,y],[x1,y]],CL.ink,2);for(let x=x0+4;x<x1;x+=11)line(c,[[x,y],[x-7,y+8]],CL.mute,1)}
+function boxAt(c,x,y,s,phi,col){c.save();c.translate(x,y);c.rotate(phi);rect(c,-s/2,-s,s,s,alpha(col,.55),CL.ink,1.6);c.restore()}
+/* 3 panels: main (left) + two graphs (right) */
+const DIM3=n=>n?[480,840]:[1000,580];
+function P3(c,a,b,d){panels(c,[[[0,0,560,580],[0,0,480,360],a],[[560,0,440,290],[0,360,480,240],b],[[560,290,440,290],[0,600,480,240],d]])}
+const EQ1=(t,tex,num)=>narrowEq({title:t,list:[{t:V0+tex,n:num}]});
+
+/* ---- 2007 kit ---- */
+/* graph panel: title + axes. o: axes options + {t,l,r,b} */
+function gp(c,B,title,xr,yr,o={}){const n=cv.narrow;ttl(c,B,title);const g=gbox(B,o.l??(n?46:58),o.r??28,o.t??(n?50:58),o.b??(n?28:34));const A=axes(c,g,xr,yr,o);A.g=g;return A}
+/* faint whole curve, bold up to now, dot at now */
+function cur(c,A,f,a,b,now,col,k,o={}){const w=W_(k||"-",o.w||3);plot(c,A,f,a,b,alpha(col,.28),2,o.n||200,o.dash);if(now>a){glow(c,k||"-",col);plot(c,A,f,a,Math.min(now,b),col,w,o.n||200);noglow(c)}const t=cl(now,a,b);dot(c,A.X(t),A.Y(f(t)),o.r||5.5,col,CL.ink,1)}
+/* signed horizontal bars: rows [label,value,col,text,key] ; x0 = zero line */
+function sbars(c,B,y,rows,o={}){const n=cv.narrow,h=o.h||(n?24:30),gap=o.gap||(n?14:18),xl=B.x+(o.l||(n?96:112)),W=B.w-(o.l||(n?96:112))-(o.r||(n?62:70)),mn=o.min??0,mx=o.max,X=v=>xl+W*(v-mn)/(mx-mn);
+ line(c,[[X(0),y-8],[X(0),y+rows.length*(h+gap)-gap+8]],CL.ink,1.3);
+ rows.forEach(([l,v,col,t,k],i)=>{const yy=y+i*(h+gap);txt(c,l,B.x+(n?10:14),yy+h/2,col,{m:1,b:1,s:n?12:14});const x1=X(Math.max(mn,Math.min(mx,v)));if(Math.abs(x1-X(0))>.8){glow(c,k||"-",col);rect(c,Math.min(X(0),x1),yy,Math.abs(x1-X(0)),h,alpha(col,HL(k||"-")?.85:.55));noglow(c)}
+  if(t)txk(c,B,t,v>=0?x1+7:X(0)+7,yy+h/2,CL.ink,{b:1,s:n?12:14})});return{X,h,y1:y+rows.length*(h+gap)-gap}}
+const ease=u=>{u=cl(u);return u*u*(3-2*u)};
+
+/* 早稲田大2007 教育 第1問 斜面上の物体を横向きに引く。mg=1 */
+const QS=["a","b","c","d","e"];
+const st={q:"a",th:28,mu:0.8,mk:0.5,al:30,spd:1};
+const SL=[["mu","μ","静止摩擦係数","",0.6,1,0.02,2,"a b c d e"],["mk","μ′","動摩擦係数","",0.1,0.55,0.01,2,"d e"],["th","θ","斜面の傾き","°",15,30,1,0,"b c d e"],["al","α","力と斜面のなす角","°",0,50,1,0,"c"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={N:"垂直抗力",f:"摩擦力",F:"加えた力",G:"重力の斜面に平行な成分",g:"重力",R:"加えた力と重力の成分の合力"};
+const DEF={a:[["mu",0.7]],b:[["mu",0.8],["th",28]],c:[["mu",0.8],["th",28],["al",30]],d:[["mu",0.8],["mk",0.5],["th",28]],e:[["mu",0.8],["mk",0.5],["th",28]]};
+const cv=mkCv($("#cv"),DIM3),nn=()=>cv.narrow;let lastQ="";const g0=9.8;
+function init(){if(lastQ!==st.q){lastQ=st.q;DEF[st.q].forEach(([k,v])=>setSl(k,v))}S.ph=0}
+const TH=()=>st.th*DEG,sn=()=>Math.sin(TH()),cs=()=>Math.cos(TH());
+const Fup=()=>sn()+st.mu*cs(),Fdn=()=>st.mu*cs()-sn(),Fal=a=>(sn()+st.mu*cs())/(Math.cos(a)+st.mu*Math.sin(a)),Fsd=()=>Math.sqrt(st.mu**2*cs()**2-sn()**2);
+const TR=3.6;/* ramp time */
+function adv(dt){const q=st.q;S.t+=dt;
+ if(q==="a"){const tc=Math.atan(st.mu)/DEG;const thn=()=>Math.min(tc,S.t*9);if(!S.mv&&thn()>=tc){S.mv=1;S.t0=S.t;S.hold=PMODE.h(1.1)}if(S.mv&&S.t-S.t0>1.5)fin(1.4);return}
+ if(q==="b"){if(!S.mv&&S.t>=TR+.4){S.mv=1;S.t0=S.t;S.hold=PMODE.h(1.1)}if(S.mv&&S.t-S.t0>1.2){if(!S.ph){S.ph=1;S.t=0;S.mv=0;S.hold=PMODE.h(0.5)}else fin(1.4)}return}
+ if(q==="c"||q==="d"){if(!S.mv&&S.t>=TR+.4){S.mv=1;S.t0=S.t;S.hold=PMODE.h(1.3)}if(S.mv&&S.t-S.t0>1.5)fin(1.6);return}
+ if(S.t>=0.5+Math.min(2.6,Math.sqrt(18/acc())))fin(1.6)}
+const ramp=()=>cl((S.t-.4)/TR),mt=()=>S.mv?Math.max(0,S.t-S.t0):0;
+const thA=()=>S.mv?Math.atan(st.mu):Math.min(Math.atan(st.mu),S.t*9*DEG);
+/* side view: slope up to the right from (x0,y0), block at distance s */
+function side(c,B,th,s,o={}){const n=nn(),x0=B.x+(n?50:60),y0=B.y+(o.y||(n?232:330)),L=o.L||(n?370:430);const ux=Math.cos(th),uy=-Math.sin(th),nx=-Math.sin(th),ny=-Math.cos(th);const P=(a,b)=>[x0+ux*a+nx*b,y0+uy*a+ny*b];
+ line(c,[[x0,y0],[x0+Math.min(L*1.02,B.w-(n?70:90)),y0]],CL.ink,2);const Lm=Math.min(L,(B.w-(n?70:90))/Math.max(ux,.1));line(c,[[x0,y0],P(Lm,0)],CL.ink,3);if(th>0.06){arc(c,x0,y0,n?44:60,-th,0,CL.mute,1.6);txt(c,"θ",x0+(n?58:78)*Math.cos(th/2),y0-(n?58:78)*Math.sin(th/2),CL.mute,{m:1,s:n?16:20,al:"center"})}
+ const bw=n?56:76,bh=n?36:48;c.fillStyle=alpha(CL.acc,.22);c.strokeStyle=CL.acc;c.lineWidth=2.4;c.beginPath();[[s-bw/2,1.5],[s+bw/2,1.5],[s+bw/2,bh],[s-bw/2,bh]].forEach(([a,b],i)=>{const p=P(a,b);i?c.lineTo(...p):c.moveTo(...p)});c.closePath();c.fill();c.stroke();return{P,G:P(s,bh/2),s,bh,bw,ux,uy,nx,ny,x0,y0}}
+/* arrow of force: from point, along (a,b) in slope coordinates (up-slope, normal) */
+function fr(c,F,k,p,a,b,col,lab,B,o={}){const u=nn()?82:118,L=Math.hypot(a,b)*u;if(L<4)return;const x2=p[0]+(F.ux*a+F.nx*b)*u,y2=p[1]+(F.uy*a+F.ny*b)*u;karrow(c,k,p[0],p[1],x2,y2,col,3.6);if(lab){const dx=(x2-p[0])/L,dy=(y2-p[1])/L;txk(c,B,lab,x2+dx*(o.d||13)+(o.dx||0),y2+dy*(o.d||13)+(o.dy||0),col,{b:1,s:nn()?14:17,al:"center"})}}
+const L2=(c,B,a,b)=>{const n=nn(),y=B.y+(n?292:446);txt(c,a,B.x+(n?12:20),y,CL.ink,{m:1,b:1,s:n?13:16});if(b)txt(c,b,B.x+(n?12:20),y+(n?24:34),CL.ink,{m:1,s:n?12:15})};
+function forces(c,B,F,th,Fv,Fa,fv,o={}){/* Fv: applied, angle Fa from up-slope; fv: friction (up +) */const Nn=Math.cos(th)-Fv*Math.sin(Fa);HALO=4;
+ if(o.g){const u=nn()?82:118;karrow(c,"g",F.G[0],F.G[1],F.G[0],F.G[1]+u,CL.grav,3.2);txk(c,B,"mg",F.G[0]+(nn()?16:20),F.G[1]+u-4,CL.grav,{b:1,s:nn()?14:17})}
+ fr(c,F,"N",F.P(F.s,0),0,Nn,CL.fic,"N",B);fr(c,F,"G",F.P(F.s,F.bh/2),-Math.sin(th),0,CL.grav,o.g?"":"",B);
+ if(Fv>0.02)fr(c,F,"F",F.G,Fv*Math.cos(Fa),Fv*Math.sin(Fa),CL.fr,"F",B);if(Math.abs(fv)>0.02)fr(c,F,"f",F.P(F.s,3),fv,0,CL.frc,"f",B,{dy:nn()?13:17,d:6});HALO=0;dot(c,F.G[0],F.G[1],3.5,CL.ink)}
+function mainA(c,B){const n=nn(),th=thA(),t=mt(),a=Math.sin(th)-0.55*Math.cos(th)*st.mu/0.7*0.9;const s=(n?205:270)-Math.min(n?120:150,(n?46:64)*t*t);ttl(c,B,S.mv?(t>0?"すべり落ちた":"すべり始める直前"):"斜面の傾きを少しずつ大きくする");const F=side(c,B,th,s);const f=t>0?0.75*st.mu*Math.cos(th):Math.sin(th);HALO=4;const u=Math.min(n?82:118,B.y+(n?284:430)-F.G[1]);karrow(c,"g",F.G[0],F.G[1],F.G[0],F.G[1]+u,CL.grav,3.2);txk(c,B,"mg",F.G[0]+(n?10:12),F.G[1]+u-6,CL.grav,{b:1,s:n?14:17});fr(c,F,"N",F.P(F.s,0),0,Math.cos(th),CL.fic,"N",B);if(f>0.03)fr(c,F,"f",F.P(F.s,3),f,0,CL.frc,"f",B,{dy:n?13:17,d:6});HALO=0;dot(c,F.G[0],F.G[1],3.5,CL.ink);
+ L2(c,B,S.mv?"最大摩擦力でも支えきれなくなる傾きである。":"傾けると N は小さくなり、必要な摩擦力は大きくなる。",`θ ＝ ${(th/DEG).toFixed(1)}°`)}
+function gA1(c,B){const n=nn(),th=thA(),tc=Math.atan(st.mu),A=gp(c,B,"摩擦力と傾き〔mg〕",[0,50],[0,1.15],{xl:"θ",xt:[[tc/DEG,"限界"]],yt:[[0.5,"0.5"],[1,"1"]]});plot(c,A,x=>st.mu*Math.cos(x*DEG),0,50,CL.fic,2.6);plot(c,A,x=>Math.sin(x*DEG),0,50,alpha(CL.frc,.3),2);plot(c,A,x=>Math.sin(x*DEG),0,th/DEG,CL.frc,3.6);dot(c,A.X(th/DEG),A.Y(Math.sin(th)),6,CL.frc,CL.ink,1);line(c,[[A.X(tc/DEG),A.Y(0)],[A.X(tc/DEG),A.Y(Math.sin(tc))]],CL.mute,1.2,[4,4]);txt(c,"最大摩擦力 μN",A.X(2),A.Y(st.mu)-(n?13:15),CL.fic,{m:1,b:1,s:n?12:14});txt(c,"必要な摩擦力",A.X(13),A.Y(0.12),CL.frc,{b:1,s:n?12:14})}
+function gA2(c,B){const n=nn(),th=thA(),f=v=>v.toFixed(2);ttl(c,B,"垂直抗力と摩擦力〔mg〕");sbars(c,B,B.y+(n?54:66),[["N",Math.cos(th),CL.fic,f(Math.cos(th)),"N"],["μN",st.mu*Math.cos(th),CL.fic,f(st.mu*Math.cos(th))],["必要な f",Math.sin(th),CL.frc,f(Math.sin(th)),"f"]],{min:0,max:1.15,l:n?76:90,r:n?50:56,h:n?26:34})}
+function mainB(c,B){const n=nn(),up=!S.ph,Fm=up?Fup():Fdn(),u=ramp(),Fv=Fm*u,t=mt(),s=(n?205:235)+(up?1:-1)*Math.min(n?90:110,(n?60:80)*t*t),th=TH();ttl(c,B,(up?"上向きに引く":"下向きに引く")+(S.mv?(t>0?"：動き始めた":"：動き始める直前"):""));const F=side(c,B,th,s);const f=t>0?(up?-1:1)*st.mu*.75*cs():(up?sn()-Fv:sn()+Fv);HALO=4;fr(c,F,"N",F.P(F.s,0),0,cs(),CL.fic,"N",B);fr(c,F,"G",F.P(F.s-F.bw/2+0,F.bh*.75),-sn(),0,CL.grav,"",B);if(Fv>0.02)fr(c,F,"F",F.P(F.s+(up?1:-1)*F.bw/2,F.bh*.45),(up?1:-1)*Fv,0,CL.fr,"F",B);if(Math.abs(f)>0.02)fr(c,F,"f",F.P(F.s,3),f,0,CL.frc,"f",B,{dy:n?14:18,d:4});HALO=0;
+ lg(c,B,B.y+(n?256:384),[[CL.grav,"重力の成分 mg sinθ"],[CL.fr,"加えた力"],[CL.frc,"摩擦力"]]);L2(c,B,up?(f>0.02?"初め、摩擦力は上向きに物体を支えている。":f<-0.02?"摩擦力は、上へ動くのをさまたげる向きに変わった。":"摩擦力が 0 になる瞬間がある。"):"重力の成分も下向きなので、上に引くより小さい力で動く。",`加えた力：${Fv.toFixed(2)} ‹›mg`)}
+function gB1(c,B){const n=nn(),up=!S.ph,m=st.mu*cs(),lo=-Fdn(),hi=Fup(),x=(up?1:-1)*(up?Fup():Fdn())*ramp(),A=gp(c,B,"静止摩擦力と加えた力〔mg〕",[-1.0,1.55],[-1.05,1.05],{y0:0,x0:0,xt:[[hi,"(3)"],[lo,"(4)"]],yt:[],b:14,l:n?20:24,r:n?20:24});txt(c,"加えた力（上向きが正）",A.g.x+A.g.w+6,A.Y(0.4),CL.ink,{s:n?11:13,al:"right"});txt(c,"f",A.X(0)+9,A.g.y-5,CL.ink,{m:1,s:15});[m,-m].forEach(v=>line(c,[[A.g.x,A.Y(v)],[A.g.x+A.g.w,A.Y(v)]],CL.fic,1.4,[5,4]));txt(c,"μN",A.g.x+A.g.w,A.Y(m)-10,CL.fic,{m:1,b:1,s:n?12:14,al:"right"});txt(c,"−μN",A.g.x+4,A.Y(-m)-10,CL.fic,{m:1,b:1,s:n?12:14});line(c,[[A.X(lo),A.Y(m)],[A.X(hi),A.Y(-m)]],alpha(CL.frc,.3),2.4);line(c,[[A.X(0),A.Y(sn())],[A.X(x),A.Y(sn()-x)]],CL.frc,3.6);dot(c,A.X(x),A.Y(sn()-x),6,CL.frc,CL.ink,1)}
+function gB2(c,B){const n=nn(),up=!S.ph,F=(up?Fup():Fdn())*ramp(),f=v=>v.toFixed(2),fv=up?sn()-F:sn()+F;ttl(c,B,"斜面方向の力（上向きが正）〔mg〕");sbars(c,B,B.y+(n?54:66),[["重力の成分",-sn(),CL.grav,nf(-sn()),"G"],["加えた力",up?F:-F,CL.fr,nf(up?F:-F),"F"],["摩擦力",fv,CL.frc,nf(fv),"f"]],{min:-1.0,max:1.5,l:n?82:98,r:n?46:52,h:n?26:34})}
+function mainC(c,B){const n=nn(),a=st.al*DEG,Fm=Fal(a),Fv=Fm*ramp(),t=mt(),s=(n?150:180)+Math.min(n?60:80,(n?50:66)*t*t),th=TH();ttl(c,B,S.mv?(t>0?"上向きに動き始めた":"動き始める直前"):"斜めに引く力を強くしていく");const F=side(c,B,th,s);const need=sn()-Fv*Math.cos(a),N=cs()-Fv*Math.sin(a),f=t>0?-st.mu*.75*N:need;HALO=4;fr(c,F,"N",F.P(F.s-(n?14:18),0),0,N,CL.fic,"N",B);fr(c,F,"G",F.P(F.s-F.bw/2,F.bh*.75),-sn(),0,CL.grav,"",B);if(Fv>0.02)fr(c,F,"F",F.G,Fv*Math.cos(a),Fv*Math.sin(a),CL.fr,"F",B);if(Math.abs(f)>0.02)fr(c,F,"f",F.P(F.s,3),f,0,CL.frc,"f",B,{dy:n?14:18,d:4});HALO=0;dot(c,F.G[0],F.G[1],3.5,CL.ink);
+ if(st.al>8){const e=F.P(F.s+(n?120:160),F.bh/2);line(c,[F.G,e],CL.mute,1.2,[4,4]);arc(c,F.G[0],F.G[1],n?58:80,-(th+a),-th,CL.mute,1.4);const r=n?72:98;txt(c,"α",F.G[0]+r*Math.cos(th+a/2),F.G[1]-r*Math.sin(th+a/2),CL.mute,{m:1,s:n?15:18,al:"center"})}
+ lg(c,B,B.y+(n?256:384),[[CL.grav,"重力の成分 mg sinθ"],[CL.fr,"加えた力"],[CL.frc,"摩擦力"]]);L2(c,B,st.al>0?"斜めに引くと N が小さくなり、最大摩擦力も小さくなる。":"α ＝ 0 は、(3) の引き方と同じである。",`N ＝ ${N.toFixed(2)} ‹›mg，動かすのに必要な力：${Fm.toFixed(2)} ‹›mg`)}
+function gC1(c,B){const n=nn(),A=gp(c,B,"動かすのに必要な力と α〔mg〕",[0,62],[0.6,1.5],{xl:"α",xt:[[30,"30°"],[60,"60°"]],yt:[[1,"1"]]});clipG(c,A.g,()=>plot(c,A,x=>Fal(x*DEG),0,62,CL.fr,3));const am=Math.atan(st.mu)/DEG,ym=Fal(am*DEG);line(c,[[A.X(am),A.Y(0.6)],[A.X(am),A.Y(ym)]],CL.mute,1.2,[4,4]);txt(c,"最小：tanα ＝ μ",A.X(am)+(am>36?-8:8),A.Y(0.6)-(n?12:14),CL.mute,{m:1,s:n?12:14,al:am>36?"right":"left"});dot(c,A.X(st.al),A.Y(Fal(st.al*DEG)),6.5,CL.frc,CL.ink,1)}
+function gC2(c,B){const n=nn(),a=st.al*DEG,Fv=Fal(a)*ramp(),N=cs()-Fv*Math.sin(a),f=v=>v.toFixed(2);ttl(c,B,"力の大きさ〔mg〕");sbars(c,B,B.y+(n?54:66),[["N",N,CL.fic,f(N),"N"],["μN",st.mu*N,CL.fic,f(st.mu*N)],["必要な f",Math.abs(sn()-Fv*Math.cos(a)),CL.frc,f(Math.abs(sn()-Fv*Math.cos(a))),"f"]],{min:0,max:1.1,l:n?76:90,r:n?50:56,h:n?26:34})}
+/* plane view (seen perpendicular to the slope): x to the right = contour line, y down = down-slope */
+function mainD(c,B){const n=nn(),Fm=Fsd(),t=mt(),X0=B.x+(n?150:180),Y0=B.y+(n?130:200),u=n?120:170,R=st.mu*cs()*u;const Fv=Fm*ramp(),G=sn(),R0=Math.hypot(Fm,G),dx=Fm/R0,dy=G/R0,s=Math.min(n?90:120,(n?56:76)*t*t);const X=X0+dx*s,Y=Y0+dy*s;ttl(c,B,S.mv?(t>0?"合力の向きに動き始めた":"動き始める直前"):"斜面を垂直に見下ろした図");
+ for(let k=0;k<(n?6:8);k++){const y=B.y+(n?44:64)+k*(n?36:44);line(c,[[B.x+10,y],[B.x+B.w-10,y]],alpha(CL.mute,.28),1)}txt(c,"等高線",B.x+B.w-14,B.y+(n?34:52),CL.mute,{s:n?11:13,al:"right"});
+ if(!t){c.save();c.setLineDash([5,5]);dot(c,X,Y,R,null,CL.fic,1.6);c.restore();c.setLineDash([]);HALO=4;txk(c,B,"最大摩擦力 μN",X,Y+R+(n?11:14),CL.fic,{b:1,s:n?12:14,al:"center"});HALO=0}
+ const b=n?34:46;rect(c,X-b/2,Y-b/2,b,b,alpha(CL.acc,.22),CL.acc,2.4);HALO=4;const Fr=Math.hypot(Fv,G);line(c,[[X+Fv*u,Y],[X+Fv*u,Y+G*u],[X,Y+G*u]],CL.mute,1.2,[4,4]);karrow(c,"G",X,Y,X,Y+G*u,CL.grav,3.6);txt(c,"mg sinθ",X-8,Y+G*u+2,CL.grav,{m:1,b:1,s:n?12:15,al:"right"});if(Fv>0.02){karrow(c,"F",X,Y,X+Fv*u,Y,CL.fr,3.6);txk(c,B,"F",X+Fv*u+12,Y-6,CL.fr,{b:1,s:n?14:17})}
+ karrow(c,"R",X,Y,X+Fv*u,Y+G*u,CL.ink,3);txk(c,B,"合力",X+Fv*u+10,Y+G*u+8,CL.ink,{b:1,s:n?13:15});const fm=t>0?st.mk*cs()/Fr:1;karrow(c,"f",X,Y,X-Fv*u*fm,Y-G*u*fm,CL.frc,3.6);txk(c,B,"f",X-Fv*u*fm-10,Y-G*u*fm-10,CL.frc,{b:1,s:n?14:17,al:"center"});HALO=0;dot(c,X,Y,3.5,CL.ink);
+ L2(c,B,S.mv?"合力が μN に等しくなり、合力の向きへ動く。":"摩擦力は、いつも合力と逆向きで同じ大きさ。",`加えた力：${Fv.toFixed(2)} ‹›mg，合力と等高線のなす角：${(Math.atan2(G,Fv)/DEG).toFixed(0)}°`)}
+function gD1(c,B){const n=nn(),Fm=Fsd(),x=Fm*ramp(),A=gp(c,B,"合力の大きさと加えた力〔mg〕",[0,1.05],[0,1.15],{xl:"F",xt:[[Fm,"(6)"]],yt:[[sn(),"mg sinθ"]],l:n?66:76});line(c,[[A.g.x,A.Y(st.mu*cs())],[A.g.x+A.g.w,A.Y(st.mu*cs())]],CL.fic,1.6,[5,4]);txt(c,"最大摩擦力 μN",A.g.x+6,A.Y(st.mu*cs())-(n?11:13),CL.fic,{m:1,b:1,s:n?12:14});plot(c,A,v=>Math.hypot(v,sn()),0,1.05,alpha(CL.ink,.3),2);glow(c,"R",CL.ink);plot(c,A,v=>Math.hypot(v,sn()),0,x,CL.ink,W_("R",3.4));noglow(c);dot(c,A.X(x),A.Y(Math.hypot(x,sn())),6,CL.frc,CL.ink,1);line(c,[[A.X(Fm),A.Y(0)],[A.X(Fm),A.Y(st.mu*cs())]],CL.mute,1.2,[4,4])}
+function gD2(c,B){const n=nn(),A=gp(c,B,"動く向きと等高線のなす角",[0.6,1.02],[0,95],{xl:"μ",xt:[[0.6,"0.6"],[0.8,"0.8"],[1,"1"]],yt:[[45,"45°"],[90,"90°"]],l:n?46:54});const f=m=>{const d=m*m*cs()**2-sn()**2;return d>0?Math.atan2(sn(),Math.sqrt(d))/DEG:90};plot(c,A,f,0.6,1.02,CL.frc,3);dot(c,A.X(st.mu),A.Y(f(st.mu)),6.5,CL.fr,CL.ink,1);txt(c,"μ が大きいほど、横向きに近づく",A.g.x+A.g.w,A.Y(84),CL.mute,{m:1,s:n?12:13,al:"right"})}
+/* oblique view for e */
+const DL=9;const acc=()=>(st.mu-st.mk)*g0*cs();
+function mainE(c,B){const n=nn(),t=Math.max(0,S.t-.5),k=n?1:1.32,O=[B.x+(n?118:150),B.y+(n?48:78)],ex=[0.95*k,0.24*k],ey=[-0.34*k,0.72*k];const P=(x,y,z=0)=>[O[0]+ex[0]*x+ey[0]*y,O[1]+ex[1]*x+ey[1]*y-z*k];ttl(c,B,S.t<.5?"動き始める瞬間":"一定の加速度で、まっすぐ進む");const W=n?290:300,H=n?200:215;
+ c.fillStyle=alpha(CL.mute,.12);c.beginPath();[P(0,0),P(W,0),P(W,H),P(0,H)].forEach((p,i)=>i?c.lineTo(...p):c.moveTo(...p));c.closePath();c.fill();line(c,[P(0,0),P(W,0),P(W,H),P(0,H),P(0,0)],CL.ink,2);for(let i=1;i<5;i++)line(c,[P(0,H*i/5),P(W,H*i/5)],alpha(CL.mute,.45),1);
+ const R0=Math.hypot(Fsd(),sn()),dx=Fsd()/R0,dy=sn()/R0,lim=Math.min((W-76)/Math.max(dx,.05),(H-54)/dy),sc=lim/DL;const d=acc()*t*t/2*sc,x0=36,y0=26;line(c,[P(x0,y0),P(x0+dx*d,y0+dy*d)],CL.frc,3);[0.65,1.3,1.95,2.6].forEach(tt=>{if(tt<=t+1e-6){const q=acc()*tt*tt/2*sc,p=P(x0+dx*q,y0+dy*q);dot(c,p[0],p[1],4,CL.frc)}});
+ const b=15,h=22,x=x0+dx*d,y=y0+dy*d;const f=(L,col)=>{c.fillStyle=col;c.strokeStyle=CL.acc;c.lineWidth=2;c.beginPath();L.forEach((p,i)=>{const z=P(...p);i?c.lineTo(...z):c.moveTo(...z)});c.closePath();c.fill();c.stroke()};const bg=alpha(CL.acc,.45);f([[x-b,y-b,h],[x+b,y-b,h],[x+b,y+b,h],[x-b,y+b,h]],CL.bg);f([[x-b,y-b,h],[x+b,y-b,h],[x+b,y+b,h],[x-b,y+b,h]],alpha(CL.acc,.25));f([[x-b,y+b,0],[x+b,y+b,0],[x+b,y+b,h],[x-b,y+b,h]],CL.bg);f([[x-b,y+b,0],[x+b,y+b,0],[x+b,y+b,h],[x-b,y+b,h]],bg);f([[x+b,y-b,0],[x+b,y+b,0],[x+b,y+b,h],[x+b,y-b,h]],CL.bg);f([[x+b,y-b,0],[x+b,y+b,0],[x+b,y+b,h],[x+b,y-b,h]],alpha(CL.acc,.6));
+ const g=P(x,y,h/2),u=n?70:94,V=(vx,vy)=>[g[0]+(ex[0]*vx+ey[0]*vy)*u/k,g[1]+(ex[1]*vx+ey[1]*vy)*u/k];HALO=4;const eF=V(Fsd(),0),eG=V(0,sn());karrow(c,"F",g[0],g[1],...eF,CL.fr,3.4);txk(c,B,"F",eF[0]+10,eF[1],CL.fr,{b:1,s:n?14:17});karrow(c,"G",g[0],g[1],...eG,CL.grav,3.4);const m=st.mk*cs(),ef=V(-dx*m,-dy*m);karrow(c,"f",g[0],g[1],...ef,CL.frc,3.4);HALO=0;
+ lg(c,B,B.y+(n?262:394),[[CL.fr,"加えた力"],[CL.grav,"重力の成分"],[CL.frc,"動摩擦力"]]);L2(c,B,"どの力も一定なので、等加速度直線運動になる。",`加速度：${acc().toFixed(2)} m/s²，進んだ距離：${(acc()*t*t/2).toFixed(2)} m`)}
+function gE1(c,B){const A=gp(c,B,"速さ",[0,2.6],[0,12.5],{xl:"t〔‹s›〕",yt:[[5,"5"],[10,"10"]],xt:[[1,"1"],[2,"2"]]});txt(c,"〔‹m/s›〕",A.g.x+8,A.g.y-4,CL.mute,{m:1,s:12});clipG(c,A.g,()=>cur(c,A,t=>acc()*t,0,2.6,Math.max(0,S.t-.5),CL.acc,"v"))}
+function gE2(c,B){const A=gp(c,B,"進んだ距離",[0,2.6],[0,16.5],{xl:"t〔‹s›〕",yt:[[5,"5"],[10,"10"],[15,"15"]],xt:[[1,"1"],[2,"2"]]});txt(c,"〔‹m›〕",A.g.x+8,A.g.y-4,CL.mute,{m:1,s:12});clipG(c,A.g,()=>cur(c,A,t=>acc()*t*t/2,0,2.6,Math.max(0,S.t-.5),CL.frc,"x"))}
+function drawAll(){const c=begin(cv);if(!S)restart();const q=st.q;P3(c,{a:mainA,b:mainB,c:mainC,d:mainD,e:mainE}[q],{a:gA1,b:gB1,c:gC1,d:gD1,e:gE1}[q],{a:gA2,b:gB2,c:gC2,d:gD2,e:gE2}[q])}
+const mG=(k="G")=>TK(k,"grav",r`mg\sin\theta`);
+function eqs(){const q=st.q,F2=v=>NS(v.toFixed(2),"fr");
+ if(q==="a")return EQ1("力のつり合いと、すべらない条件",TK("N","fic","N")+r`=mg\cos\theta,\quad `+TK("f","frc",r`mg\sin\theta`)+r`\leqq \mu `+TK("N","fic","N"),`限界の角：tanθ ＝ μ ＝ ${NS(st.mu.toFixed(2),"frc")}`);
+ if(q==="b")return EQ1("動き始める直前の力のつり合い",S.ph?TK("F","fr","F")+"+"+mG()+"-"+TK("f","frc",r`\mu N`)+"=0":TK("F","fr","F")+"-"+mG()+"-"+TK("f","frc",r`\mu N`)+"=0",`F ＝ ${F2(S.ph?Fdn():Fup())} ‹›mg`);
+ if(q==="c")return EQ1("動き始める直前の力のつり合い",TK("F","fr",r`F\cos\alpha`)+"-"+mG()+"-"+TK("f","frc",r`\mu N`)+r`=0,\quad `+TK("N","fic","N")+r`=mg\cos\theta-`+TK("F","fr",r`F\sin\alpha`),`F ＝ ${F2(Fal(st.al*DEG))} ‹›mg`);
+ if(q==="d")return EQ1("動き始める条件",r`\sqrt{`+TK("F","fr","F")+r`^2+(`+mG()+r`)^2}\nobreak=`+TK("f","frc",r`\mu mg\cos\theta`),`F ＝ ${F2(Fsd())} ‹›mg，tanφ ＝ ${NS((sn()/Fsd()).toFixed(2),"frc")}`);
+ return EQ1("運動方程式（動く向き）",r`ma=\mu mg\cos\theta-`+TK("f","frc",r`\mu'mg\cos\theta`),`a ＝ ${NS(acc().toFixed(2),"frc")} m/s²`)}
+function note(){const q=st.q;return q==="a"?"すべり出した後の動きは、見やすい速さにしてある。":q==="b"?"傾きは、手をはなしても物体がすべらない範囲にしてある。":q==="c"?"物体が斜面から浮き上がらない範囲で動かしている。":q==="d"?"等高線は、斜面上の同じ高さの点を結んだ線である。":"g ＝ 9.8 m/s² とした。"}
+function readout(){const q=st.q;$("#rnote").textContent="";if(q==="a")return[["傾き",(thA()/DEG).toFixed(1),"°"],["限界の角",(Math.atan(st.mu)/DEG).toFixed(1),"°"]];
+ if(q==="b")return[["(3) の力",Fup().toFixed(2),"mg"],["(4) の力",Fdn().toFixed(2),"mg"]];if(q==="c")return[["必要な力",Fal(st.al*DEG).toFixed(2),"mg"],["最小の力",Fal(Math.atan(st.mu)).toFixed(2),"mg"]];
+ if(q==="d")return[["(6) の力",Fsd().toFixed(2),"mg"],["(7) の正接",(sn()/Fsd()).toFixed(2),""]];return[["加速度",acc().toFixed(2),"m/s²"],["時間",Math.max(0,S.t-.5).toFixed(1),"s"]]}
+PMODE.onChange(()=>syncUI());initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>
