@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>飛行機の音のドップラー効果</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1;display:inline-block}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-ok{color:var(--ok)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E6%B3%A2%E5%8B%95">← 物理のHPに戻る</a></div>
+<h1>飛行機の音のドップラー効果（北海道大学 2014年 後期 第2問）</h1>
+<p class="lead">斜めに上昇する飛行機の音が、観測者にどんな高さで聞こえるかを調べます。</p>
+
+<style>#eqlive{min-height:194px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:340px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="地面から斜めに上昇する飛行機、広がる音の波面、地上の観測者。右は聞こえる振動数と時間のグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">問1(1)〜(3)</button>
+<button class="qb" data-q="b">問1(4)〜(6)</button>
+<button class="qb" data-q="c">問1(7)・問2(8)</button>
+<button class="qb" data-q="d">問2のグラフ</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>今の値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>離陸した飛行機の音が、地上の観測者にどう聞こえるかを調べる問題です。</p>
+<p>ドップラー効果の公式をそのまま使うのではなく、1 周期ずれた 2 つの波が<b>いつ届くか</b>を計算して、振動数の式を自分で作ります。最後に、その式を使って、聞こえる音の高さが時間とともにどう変わるかをグラフにします。</p></div>
+<p class="qlead">飛行機から発せられる音が地上の観測者にどのように聞こえるかを考えよう。図1のように，時刻0 sに点Pを離陸した飛行機が，水平な地面に対し角度\(\phi\)〔rad〕\(\left(0\lt\phi\lt\dfrac{\pi}{2}\right)\)で一定の速度を保ちながら上昇し，その後地上の点Oにいる観測者の真上を通過する。飛行機に取り付けられた音源が振動数\(f_0\)〔Hz〕の音波を発している。この飛行機の速さ\(v\)〔m/s〕は音速\(V\)〔m/s〕より小さい。飛行機は大きさが無視できる小物体として扱うものとし，以下の文章中の<span class="bl">(1)</span>〜<span class="bl">(8)</span>に適切な数式を入れよ。また，<span class="bl">(A)</span>ではグラフを完成させよ。</p>
+<p class="qlead">なお，図2の三角形に対して，正弦定理は\(\dfrac{a}{\sin\alpha}=\dfrac{b}{\sin\beta}=\dfrac{c}{\sin\gamma}\)，余弦定理は\(a^2=b^2+c^2-2bc\cos\alpha\)と表される。必要であれば，これらの関係式を用いよ。</p>
+<p class="qlead"><figure class="fig"><div class="fg" role="img" aria-label="地上の観測点 O と離陸地点 P、角 φ で上昇する飛行機の位置 Q と Q′。下は三角形の辺と角の記号" style="width:340px;height:330px"><svg width="340" height="330" viewBox="0 0 340 330"><polyline points="22,150 328,150" style="fill:none;stroke:var(--ink);stroke-width:1.7"/><polyline points="290,150 63.1,19" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><polyline points="70,150 160.1,75" style="fill:none;stroke:var(--acc);stroke-width:1.8;stroke-dasharray:5 4"/><circle cx="70" cy="150" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="290" cy="150" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="160.1" cy="75" r="4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="130.7" cy="58" r="3.4" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><polyline points="94,150 94,149.3 94,148.6 93.9,147.9 93.8,147.2 93.7,146.5 93.6,145.9 93.5,145.2 93.4,144.5 93.2,143.8 93,143.2 92.8,142.5 92.6,141.8 92.3,141.2 92.1,140.5 91.8,139.9 91.5,139.3 91.2,138.7 90.8,138.1 90.5,137.5 90.1,136.9 89.7,136.3 89.3,135.7 88.9,135.2 88.4,134.6" style="fill:none;stroke:var(--frc);stroke-width:1.7"/><polyline points="260.6,133 260.2,133.6 259.8,134.3 259.5,135 259.2,135.6 258.9,136.3 258.6,137 258.3,137.7 258.1,138.4 257.8,139.1 257.6,139.8 257.4,140.5 257.2,141.2 257,141.9 256.8,142.6 256.7,143.4 256.5,144.1 256.4,144.8 256.3,145.6 256.2,146.3 256.1,147 256.1,147.8 256,148.5 256,149.3 256,150" style="fill:none;stroke:var(--fic);stroke-width:1.7"/><line x1="190.1" y1="53" x2="152.2" y2="31.1" style="stroke:var(--fr);stroke-width:2.6"/><path d="M146.1,27.6 L156.1,28.2 L151.6,36 Z" style="fill:var(--fr)"/><polyline points="110,288 240,288 138,216 110,288" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="125,288 125,287.3 124.9,286.5 124.8,285.8 124.7,285 124.5,284.3 124.3,283.6 124.1,282.9 123.8,282.2 123.5,281.5 123.2,280.8 122.8,280.2 122.4,279.5 121.9,278.9 121.5,278.3 121,277.8 120.5,277.2 119.9,276.7 119.3,276.3 118.7,275.8 118.1,275.4 117.5,275 116.8,274.6 116.1,274.3 115.4,274" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polyline points="223.7,276.5 223.4,276.9 223.1,277.3 222.8,277.8 222.6,278.2 222.3,278.6 222.1,279.1 221.9,279.6 221.7,280 221.5,280.5 221.3,281 221.1,281.5 220.9,281.9 220.8,282.4 220.7,282.9 220.5,283.4 220.4,283.9 220.3,284.4 220.2,284.9 220.2,285.4 220.1,286 220.1,286.5 220,287 220,287.5 220,288" style="fill:none;stroke:var(--mute);stroke-width:1.3"/><polyline points="132.9,229 133.7,229.3 134.4,229.5 135.1,229.7 135.9,229.8 136.7,229.9 137.5,230 138.2,230 139,230 139.8,229.9 140.5,229.8 141.3,229.6 142,229.4 142.8,229.2 143.5,228.9 144.2,228.6 144.9,228.2 145.5,227.8 146.2,227.4 146.8,226.9 147.4,226.4 147.9,225.9 148.5,225.3 149,224.7 149.4,224.1" style="fill:none;stroke:var(--mute);stroke-width:1.3"/></svg><span class="lab" style="left:70px;top:168px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">O</span><span class="lab" style="left:70px;top:186px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">観測点</span><span class="lab" style="left:290px;top:168px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">P</span><span class="lab" style="left:290px;top:186px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">離陸地点</span><span class="lab" style="left:158.1px;top:92px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">Q</span><span class="lab" style="left:126.7px;top:74px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">Q′</span><span class="lab" style="left:108px;top:136px;transform:translate(-50%,-50%);font-size:14px;color:var(--frc)">\(\theta\)</span><span class="lab" style="left:243px;top:137px;transform:translate(-50%,-50%);font-size:14px;color:var(--fic)">\(\phi\)</span><span class="lab" style="left:100px;top:106px;transform:translate(-50%,-50%);font-size:14px;color:var(--acc)">\(l\)</span><span class="lab" style="left:186.1px;top:31px;transform:translate(-50%,-50%);font-size:14px;color:var(--fr)">\(v\)</span><span class="lab" style="left:170px;top:196px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">図1</span><span class="lab" style="left:112px;top:250px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(a\)</span><span class="lab" style="left:200px;top:244px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(b\)</span><span class="lab" style="left:175px;top:299px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(c\)</span><span class="lab" style="left:131px;top:275px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\beta\)</span><span class="lab" style="left:210px;top:279px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\alpha\)</span><span class="lab" style="left:144px;top:240px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\gamma\)</span><span class="lab" style="left:175px;top:318px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">図2</span></div><figcaption>飛行機は P から斜めに上昇し、O の真上を通る</figcaption></figure></p>
+
+<details id="d-q1"><summary><span class="qn">問1 (1)</span><span class="qt">時刻\(t\)〔s〕(\(t\gt0\))における飛行機の位置Qから観測点Oまでの距離\(l\)〔m〕は，\(\angle\mathrm{POQ}\)を\(\theta\)〔rad〕とすると<span class="bl">(1)</span>〔m〕である。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac{vt\sin\phi}{\sin\theta}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>三角形 OPQ で、長さや角のうち分かっているものを書き出してみましょう。問題文に正弦定理と余弦定理がわざわざ書かれていることも手がかりです。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>飛行機は速さ \(v\) で時間 \(t\) だけ進むので、\(\mathrm{PQ}=vt\) である。△OPQ に正弦定理を用いると</p>
+$$\frac{l}{\sin\phi}=\frac{vt}{\sin\theta}$$
+$$\therefore\ l=\frac{vt\sin\phi}{\sin\theta}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>等速度運動なので、進んだ距離 \(\mathrm{PQ}=vt\) はすぐに書けます。残りの分かっている量は角 \(\phi\) と \(\theta\) の 2 つです。<b>辺とその向かい側の角</b>の組が 2 つそろうので、正弦定理が合っています。</p>
+<p>\(l\) の向かい側は点 P の角 \(\phi\)、\(vt\) の向かい側は点 O の角 \(\theta\) です。</p></div>
+<div class="box"><b>別解</b>
+<b>高さを 2 通りに表す</b>
+<p>点 Q の高さは、P から見ると \(vt\sin\phi\)、O から見ると \(l\sin\theta\) です。この 2 つが等しいことから、同じ式が得られます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>左の図で、黄色が飛行機の進んだ距離 \(vt\)、青が距離 \(l\) です。音を発した瞬間に一度止まります。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-q2"><summary><span class="qn">問1 (2)</span><span class="qt">時刻\(t\)に発せられた音波が観測点に到達する時刻は，\(l\)を用いて表すと<span class="bl">(2)</span>〔s〕となる。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(t+\dfrac lV\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>音が発せられてから届くまでに、どれだけの時間がかかるでしょうか。求めるのは「時間」ではなく「時刻」です。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>音は距離 \(l\) を速さ \(V\) で進むので、かかる時間は \(\dfrac lV\) である。到達する時刻は</p>
+$$t+\frac lV$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>音速は、空気に対する速さで決まり、<b>飛行機（音源）の速さにはよりません</b>。動いている飛行機から出た音でも、点 Q を中心に速さ \(V\) で広がります。だから、発した位置 Q だけが分かれば、届く時刻が決まります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>点 Q を中心に緑の円（波面）が広がり、円が観測者に触れた瞬間が到達の時刻です。飛行機はその間も先へ進んでいますが、円の中心は動きません。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-q3"><summary><span class="qn">問1 (3)</span><span class="qt">音源が発する音波の周期は\(\dfrac{1}{f_0}\)〔s〕であり，この1周期の間に飛行機は<span class="bl">(3)</span>〔m〕進む。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac{v}{f_0}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>飛行機は一定の速さで飛んでいます。時間は問題文に書かれています。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>速さ \(v\) で \(\dfrac1{f_0}\) の時間進むので</p>
+$$v\times\frac1{f_0}=\frac v{f_0}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>1 周期ごとに発せられる波の先頭を追いかけると、先頭同士の間隔から、聞こえる音の周期が分かります。そのために、まず 1 周期の間の飛行機の移動距離を求めています。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>次の「問1(4)〜(6)」の場面で、Q から Q′ までがこの距離です。見やすいように、周期を実際よりずっと長くしています。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-q4"><summary><span class="qn">問1 (4)</span><span class="qt">時刻\(t+\dfrac{1}{f_0}\)〔s〕における飛行機の位置を点Q\('\)とする。\(\triangle\mathrm{OQQ'}\)に対して余弦定理を用い，点Q\('\)と観測点Oの間の距離を求めよう。ただし，辺QQ\('\)の長さは\(l\)よりも十分に小さいとする。大きさが1より十分に小さい\(\varDelta z\)に対して\((\varDelta z)^2\)の項は無視し，また\(\sqrt{1-\varDelta z}\fallingdotseq1-\dfrac12\varDelta z\)とすると，時刻\(t+\dfrac{1}{f_0}\)〔s〕における飛行機と観測点の間の距離は，\(l-\boxed{\text{(3)}}\times\boxed{\text{(4)}}\)〔m〕となる。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\cos(\theta+\phi)\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>余弦定理を使うには、2 辺とその間の角が必要です。角 OQQ′ が \(\theta\) と \(\phi\) でどう表されるかを、三角形 OPQ から考えましょう。近似の式を使うために、\(l\) でくくって「1 と小さい数」の形にするのがこつです。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\(\angle\mathrm{OQQ'}\) は △OPQ の点 Q における外角なので、\(\angle\mathrm{OQQ'}=\theta+\phi\) である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="点 Q と 1 周期後の点 Q′、観測点 O の三角形。Q′ から OQ に下ろした垂線の足が H" style="width:340px;height:226px"><svg width="340" height="226" viewBox="0 0 340 226"><polyline points="321.5,148.8 66.2,24.3" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><polyline points="53.7,205.8 246,112" style="fill:none;stroke:var(--acc);stroke-width:1.9;stroke-dasharray:5 4"/><polyline points="53.7,205.8 138.1,59.4" style="fill:none;stroke:var(--fr);stroke-width:1.8;stroke-dasharray:5 4"/><polyline points="138.1,59.4 179.6,144.4" style="fill:none;stroke:var(--mute);stroke-width:1.4;stroke-dasharray:3 3"/><polyline points="179.6,144.4 246,112" style="fill:none;stroke:var(--frc);stroke-width:4.5"/><circle cx="246" cy="112" r="4.2" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="138.1" cy="59.4" r="4.2" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="53.7" cy="205.8" r="3.4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><polyline points="224.4,101.5 224,102.3 223.7,103.1 223.4,104 223.1,104.8 222.8,105.7 222.6,106.6 222.4,107.5 222.3,108.4 222.2,109.3 222.1,110.2 222,111.1 222,112 222,112.9 222.1,113.8 222.2,114.7 222.3,115.6 222.4,116.5 222.6,117.4 222.8,118.3 223.1,119.2 223.4,120 223.7,120.9 224,121.7 224.4,122.5" style="fill:none;stroke:var(--fic);stroke-width:1.8"/><polyline points="172.4,147.9 168.9,140.7 176.1,137.2" style="fill:none;stroke:var(--mute);stroke-width:1.2"/></svg><span class="lab" style="left:252px;top:99px;transform:translate(0,-50%);font-size:14px;color:var(--ink)">Q</span><span class="lab" style="left:140.1px;top:45.4px;transform:translate(0,-50%);font-size:14px;color:var(--fr)">Q′</span><span class="lab" style="left:63.7px;top:209.8px;transform:translate(0,-50%);font-size:14px;color:var(--ink)">O</span><span class="lab" style="left:187.6px;top:157.4px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">H</span><span class="lab" style="left:204.1px;top:68.7px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(\dfrac{v}{f_0}\)</span><span class="lab" style="left:196px;top:112px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">\(\theta+\phi\)</span><span class="lab" style="left:122px;top:190px;transform:translate(-50%,-50%);font-size:14px;color:var(--acc)">\(l\)</span><span class="lab" style="left:206px;top:172px;transform:translate(0,-50%);font-size:13px;color:var(--frc)">\(\dfrac{v}{f_0}\cos(\theta+\phi)\)</span><span class="lab" style="left:325.5px;top:140.8px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">P</span></div><figcaption>赤い長さ QH の分だけ、観測者に近づく</figcaption></figure>
+<p>△OQQ′ に余弦定理を用いると</p>
+$$\mathrm{OQ'}^2=l^2+\left(\frac v{f_0}\right)^2-2l\cdot\frac v{f_0}\cos(\theta+\phi)$$
+<p>\(\dfrac{v}{f_0l}\) は 1 より十分に小さいので、その 2 乗の項を無視して</p>
+$$\begin{aligned}\mathrm{OQ'}&=l\sqrt{1-\frac{2v}{f_0l}\cos(\theta+\phi)+\left(\frac{v}{f_0l}\right)^2}\\&\fallingdotseq l\sqrt{1-\frac{2v}{f_0l}\cos(\theta+\phi)}\\&\fallingdotseq l\left\{1-\frac{v}{f_0l}\cos(\theta+\phi)\right\}\\&=l-\frac v{f_0}\cos(\theta+\phi)\end{aligned}$$
+<p>よって、(4) は \(\cos(\theta+\phi)\) である。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>近似の式 \(\sqrt{1-\varDelta z}\fallingdotseq1-\dfrac12\varDelta z\) を使うには、根号の中を<b>「1 − 小さい数」</b>の形にしなければなりません。\(l\) を根号の外に出すのは、そのためです。</p>
+<p>小さい数の 1 乗の項は残し、2 乗の項だけを捨てます。1 乗の項まで捨てると、距離の変化そのものが消えてしまい、ドップラー効果が表せなくなります。</p></div>
+<div class="box"><b>別解</b>
+<b>図形で考える</b>
+<p>QQ′ は \(l\) に比べてとても短いので、OQ と OQ′ はほとんど平行とみなせます。すると、距離の差は、Q′ から OQ に下ろした垂線の足を H としたときの QH の長さに等しくなります。</p>
+$$\mathrm{QH}=\frac v{f_0}\cos(\theta+\phi)$$
+<p>余弦定理を使わずに、結果の意味がひと目で分かる考え方です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>赤い線が QH です。1 周期の間に、この長さだけ観測者に近づいたことになります。スライダーで \(t\) を大きくすると、\(\theta+\phi\) が 90° を超え、赤い線が Q の反対側に出ます。このとき飛行機は遠ざかっています。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-q5"><summary><span class="qn">問1 (5)</span><span class="qt">また，時刻\(t+\dfrac{1}{f_0}\)に発せられた音波が観測点に到達する時刻は，\(l\)を用いて表すと<span class="bl">(5)</span>〔s〕となる。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(t+\dfrac1{f_0}+\dfrac lV-\dfrac{v}{f_0V}\cos(\theta+\phi)\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>(2) と同じ考え方です。発した時刻と、進む距離の 2 つを取り替えましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>距離 \(\mathrm{OQ'}\) を速さ \(V\) で進むので、到達する時刻は</p>
+$$\begin{aligned}&t+\frac1{f_0}+\frac{\mathrm{OQ'}}V\\&=t+\frac1{f_0}+\frac lV-\frac{v}{f_0V}\cos(\theta+\phi)\end{aligned}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>1 周期後の波は、発せられる時刻が \(\dfrac1{f_0}\) だけ遅く、一方で、進む距離は少しだけ短くなっています。<b>遅れる分と、近づいて早く着く分</b>の 2 つを、別々の項として書いておくと見通しがよくなります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>緑が 1 つ目、黄色が 2 つ目の波面です。黄色の円は、中心が観測者に近い側へずれています。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-q6"><summary><span class="qn">問1 (6)</span><span class="qt">これらの到達時刻の差(\(\boxed{\text{(5)}}-\boxed{\text{(2)}}\))が観測者に聞こえる音の1周期となるので，時刻\(t\)に飛行機の音源が発した振動数\(f_0\)〔Hz〕の音波は観測者には振動数<span class="bl">(6)</span>〔Hz〕の音として聞こえる。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac{f_0V}{V-v\cos(\theta+\phi)}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>問題文のとおりに引き算をすれば、聞こえる音の周期が得られます。周期と振動数の関係を思い出しましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>観測者に聞こえる音の周期を \(T\) とすると</p>
+$$\begin{aligned}T&=\left\{t+\frac1{f_0}+\frac lV-\frac{v}{f_0V}\cos(\theta+\phi)\right\}-\left(t+\frac lV\right)\\&=\frac1{f_0}\cdot\frac{V-v\cos(\theta+\phi)}{V}\end{aligned}$$
+<p>振動数は周期の逆数なので</p>
+$$\frac1T=\frac{V}{V-v\cos(\theta+\phi)}f_0$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>音源が出す波の数と、観測者が受け取る波の数は同じです。1 つの波を出すのに \(\dfrac1{f_0}\) かかり、同じ 1 つの波が<b>観測者を通り過ぎるのに \(T\)</b> かかると考えると、周期の比がそのまま振動数の比になります。これが、斜めに動く音源のドップラー効果の導き方です。</p></div>
+<div class="box"><b>別解</b>
+<b>ドップラー効果の公式で確かめる</b>
+<p>音源の速度を、観測者に向かう向きの成分に分けます。速度の向きと Q から O に向かう向きのなす角は \(\theta+\phi\) なので、観測者に近づく速さは \(v\cos(\theta+\phi)\) です。これを、近づく音源の公式 \(f=\dfrac{V}{V-v_{\mathrm S}}f_0\) に入れると、同じ式になります。答えの確かめに使えます。</p></div>
+<div class="box"><b>補足</b>
+<b>高い音と低い音の境目</b>
+<p>\(\theta+\phi\lt\dfrac\pi2\) なら高い音、\(\theta+\phi\gt\dfrac\pi2\) なら低い音になります。ちょうど \(\dfrac\pi2\) のとき、飛行機は観測者に最も近い位置にいて、その瞬間に発した音は \(f_0\) のまま聞こえます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右上の図で、発した時刻の間隔 \(\dfrac1{f_0}\) と、届いた時刻の間隔 \(\dfrac1f\) を比べてみてください。右下は、角 \(\theta+\phi\) と振動数の関係です。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-q7"><summary><span class="qn">問1 (7)</span><span class="qt">十分に時間が経過すると，\(\theta\)は\(\pi-\phi\)〔rad〕と近似できるので，このとき観測者に聞こえる音の振動数は<span class="bl">(7)</span>〔Hz〕になる。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac{V}{V+v}f_0\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>(6) の式に、問題文で与えられた角度を入れましょう。飛行機がどちらの向きに動いているかも、合わせて考えてみてください。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\(\theta+\phi=\pi\) なので、\(\cos(\theta+\phi)=-1\) となる。(6) の式より</p>
+$$\frac{f_0V}{V-v\cdot(-1)}=\frac{V}{V+v}f_0$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>飛行機がとても遠くにいると、P と O のずれは無視でき、飛行機は<b>観測者から真っすぐに遠ざかる</b>ように見えます。実際、答えは、音源が速さ \(v\) で遠ざかるときの公式と同じ形です。極端な場合を考えて、よく知っている式と一致するかを確かめるのは、よい検算になります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>12 秒まで進めると、青い破線 OQ が飛行機の道筋とほぼ平行になります。右上のグラフでは \(\theta\) が \(\pi-\phi\) に近づいていきます。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-q8"><summary><span class="qn">問2 (8)</span><span class="qt">飛行機が離陸した瞬間(時刻0 s)に発せられた音波が，時刻\(\sqrt3\) sに観測点に到達したとする。飛行機は角度\(\phi=\dfrac{\pi}{6}\)で上昇し，時刻4 sに観測点の真上を通過した。これらのことから，飛行機の速さは音速の<span class="bl">(8)</span>倍であることがわかる。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac12\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>同じ距離 OP を、音と飛行機の両方で表してみましょう。飛行機は斜めに進むので、水平方向の成分で考えます。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>点 P で発せられた音が \(\sqrt3\) s で O に届くので、\(\mathrm{OP}=\sqrt3\,V\) である。</p>
+<p>飛行機は 4 s 間に、水平方向に OP だけ進むので</p>
+<figure class="fig"><div class="fg" role="img" aria-label="4 秒間に斜めに 4v 進んで、観測点の真上に来る。OP の長さは音が √3 秒で進む距離" style="width:340px;height:212px"><svg width="340" height="212" viewBox="0 0 340 212"><polyline points="22,156 328,156" style="fill:none;stroke:var(--ink);stroke-width:1.7"/><polyline points="290,156 40,11.7" style="fill:none;stroke:var(--ink);stroke-width:1.3"/><line x1="290" y1="156" x2="83.9" y2="37.1" style="stroke:var(--fr);stroke-width:2.6"/><path d="M77,33.1 L88.2,33.8 L83.2,42.4 Z" style="fill:var(--fr)"/><polyline points="74,156 74,31.3" style="fill:none;stroke:var(--acc);stroke-width:1.8;stroke-dasharray:5 4"/><circle cx="74" cy="31.3" r="4.2" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="74" cy="156" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="290" cy="156" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><polyline points="258.8,138 258.4,138.7 258.1,139.4 257.7,140.1 257.4,140.8 257,141.5 256.7,142.2 256.4,143 256.2,143.7 255.9,144.4 255.7,145.2 255.4,145.9 255.2,146.7 255,147.4 254.9,148.2 254.7,149 254.5,149.7 254.4,150.5 254.3,151.3 254.2,152.1 254.1,152.9 254.1,153.6 254,154.4 254,155.2 254,156" style="fill:none;stroke:var(--fic);stroke-width:1.7"/><line x1="182" y1="188" x2="79" y2="188" style="stroke:var(--grav);stroke-width:1.6"/><path d="M74,188 L81,184.5 L81,191.5 Z" style="fill:var(--grav)"/><line x1="182" y1="188" x2="285" y2="188" style="stroke:var(--grav);stroke-width:1.6"/><path d="M290,188 L283,191.5 L283,184.5 Z" style="fill:var(--grav)"/><polyline points="74,146 84,146 84,156" style="fill:none;stroke:var(--mute);stroke-width:1.2"/></svg><span class="lab" style="left:66px;top:170px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">O</span><span class="lab" style="left:296px;top:170px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">P</span><span class="lab" style="left:204px;top:80px;transform:translate(-50%,-50%);font-size:15px;color:var(--fr)">\(4v\)</span><span class="lab" style="left:234px;top:141px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">\(\dfrac{\pi}{6}\)</span><span class="lab" style="left:182px;top:202px;transform:translate(-50%,-50%);font-size:14px;color:var(--grav)">\(\sqrt3\,V\)</span><span class="lab" style="left:80px;top:19.3px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">4 s 後の位置</span></div><figcaption>同じ距離 OP を、音と飛行機の両方で表す</figcaption></figure>
+$$v\cos\frac\pi6\times4=\sqrt3\,V$$
+$$\therefore\ \frac vV=\frac12$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>2 つの条件は、どちらも<b>距離 OP</b>についての情報です。OP を消去すると、\(v\) と \(V\) の比だけが残ります。</p>
+<p>「真上を通過した」という言葉から、水平方向の移動距離がちょうど OP に等しいと読み取ります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>スライダーで飛行機の速さを変えると、真上を通る時刻が変わります。ちょうど 4 s になるのは、音速の 0.50 倍のときだけです。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-q9"><summary><span class="qn">問2 (A)</span><span class="qt">この飛行機の音源から時刻2 sと時刻4 sに発せられた音波それぞれについて，観測点に到達する時刻と観測される音の振動数を求め，これらの結果を<span class="bl">(A)</span>のグラフに黒丸(●)で示せ。また，十分に時間が経過したときの振動数も考慮して，観測される音の振動数の時間変化の概略を時刻12 sまで<span class="bl">(A)</span>に図示せよ。ただし，このグラフ上の点Kは，時刻0 sに発せられた音波が観測される時刻と振動数を表している。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　（図の曲線）</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>横軸は、音を発した時刻ではなく「観測時刻」です。2 s と 4 s のそれぞれについて、飛行機の位置を図に描き、\(l\) と \(\theta\) を求めましょう。最後に、時間が経った後にどの値へ近づくかも考えます。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\(v=\dfrac V2\)、\(\phi=\dfrac\pi6\) である。</p>
+<br><b>時刻 2 s に発した音</b>
+<p>\(\mathrm{PQ}=2v=V\)、\(\mathrm{OP}=\sqrt3\,V\) なので、△OPQ に余弦定理を用いて</p>
+$$l^2=(\sqrt3V)^2+V^2-2\cdot\sqrt3V\cdot V\cos\frac\pi6=V^2$$
+<p>\(l=V=\mathrm{PQ}\) なので二等辺三角形となり、\(\theta=\phi=\dfrac\pi6\) である。</p>
+<p>到達する時刻は \(2+\dfrac{l}{V}=3\) s、振動数は</p>
+$$\frac{V}{V-\frac V2\cos\frac\pi3}f_0=\frac43f_0\fallingdotseq1.3f_0$$
+<br><b>時刻 4 s に発した音</b>
+<p>飛行機は O の真上にいるので \(\theta=\dfrac\pi2\)、\(l=4v\sin\dfrac\pi6=V\) である。</p>
+<p>到達する時刻は \(4+\dfrac lV=5\) s、振動数は</p>
+$$\frac{V}{V-\frac V2\cos\frac{2\pi}3}f_0=\frac45f_0=0.8f_0$$
+<br><b>十分に時間が経過したとき</b>
+<p>(7) より、振動数は \(\dfrac{V}{V+\frac V2}f_0=\dfrac23f_0\fallingdotseq0.67f_0\) に近づく。</p>
+<p>点 K から始めて、2 つの黒丸を通り、\(\dfrac23f_0\) に近づく曲線を描く。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="観測時刻と観測される振動数のグラフ。点 K、3 秒で 1.33 倍、5 秒で 0.8 倍を通り、3 分の 2 倍に近づく" style="width:340px;height:330px"><svg width="340" height="330" viewBox="0 0 340 330"><polyline points="58,18 58,280" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="79.8,18 79.8,280" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="101.7,18 101.7,280" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="123.5,18 123.5,280" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="145.3,18 145.3,280" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="167.2,18 167.2,280" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="189,18 189,280" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="210.8,18 210.8,280" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="232.7,18 232.7,280" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="254.5,18 254.5,280" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="276.3,18 276.3,280" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="298.2,18 298.2,280" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="320,18 320,280" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,280 320,280" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,266.9 320,266.9" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,253.8 320,253.8" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,240.7 320,240.7" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,227.6 320,227.6" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,214.5 320,214.5" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,201.4 320,201.4" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,188.3 320,188.3" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,175.2 320,175.2" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,162.1 320,162.1" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,149 320,149" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,135.9 320,135.9" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,122.8 320,122.8" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,109.7 320,109.7" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,96.6 320,96.6" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,83.5 320,83.5" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,70.4 320,70.4" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,57.3 320,57.3" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,44.2 320,44.2" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,31.1 320,31.1" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,18 320,18" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="58,18 58,280 320,280" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="58,192.7 320,192.7" style="fill:none;stroke:var(--fic);stroke-width:1.5;stroke-dasharray:6 4"/><polyline points="95.8,49 96.8,50.2 97.8,51.4 98.8,52.8 99.8,54.2 100.8,55.6 101.9,57.2 102.9,58.8 103.9,60.5 105,62.3 106,64.2 107.1,66.2 108.2,68.3 109.3,70.5 110.4,72.8 111.5,75.2 112.6,77.7 113.7,80.4 114.9,83.1 116.1,86 117.2,89 118.5,92 119.7,95.2 120.9,98.5 122.2,101.9 123.5,105.3 124.8,108.9 126.2,112.4 127.6,116.1 129,119.7 130.4,123.4 131.9,127 133.4,130.6 135,134.2 136.5,137.6 138.2,141 139.8,144.3 141.5,147.5 143.3,150.5 145.1,153.4 146.9,156.1 148.8,158.7 150.7,161.1 152.6,163.4 154.6,165.5 156.6,167.4 158.7,169.2 160.7,170.9 162.9,172.5 165,173.9 167.2,175.2 169.4,176.4 171.6,177.5 173.8,178.5 176.1,179.5 178.4,180.3 180.7,181.1 183,181.8 185.3,182.5 187.7,183.1 190.1,183.7 192.5,184.2 194.8,184.7 197.3,185.2 199.7,185.6 202.1,185.9 204.5,186.3 207,186.6 209.4,186.9 211.9,187.2 214.4,187.5 216.8,187.7 219.3,188 221.8,188.2 224.3,188.4 226.8,188.6 229.3,188.8 231.8,188.9 234.3,189.1 236.9,189.2 239.4,189.4 241.9,189.5 244.4,189.6 247,189.7 249.5,189.9 252.1,190 254.6,190.1 257.1,190.2 259.7,190.2 262.2,190.3 264.8,190.4 267.4,190.5 269.9,190.6 272.5,190.6 275,190.7 277.6,190.8 280.2,190.8 282.7,190.9 285.3,190.9 287.9,191 290.4,191 293,191.1 295.6,191.1 298.2,191.2 300.7,191.2 303.3,191.3 305.9,191.3 308.5,191.3 311,191.4 313.6,191.4 316.2,191.4 318.8,191.5" style="fill:none;stroke:var(--acc);stroke-width:2.8"/><circle cx="95.8" cy="49" r="4.6" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="123.5" cy="105.3" r="4.6" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="167.2" cy="175.2" r="4.6" style="fill:var(--ink);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:51px;top:280px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(0\)</span><span class="lab" style="left:51px;top:214.5px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(0.5f_0\)</span><span class="lab" style="left:51px;top:149px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(1.0f_0\)</span><span class="lab" style="left:51px;top:83.5px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(1.5f_0\)</span><span class="lab" style="left:51px;top:18px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(2.0f_0\)</span><span class="lab" style="left:58px;top:294px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(0\)</span><span class="lab" style="left:101.7px;top:294px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(2\)</span><span class="lab" style="left:145.3px;top:294px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(4\)</span><span class="lab" style="left:189px;top:294px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(6\)</span><span class="lab" style="left:232.7px;top:294px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(8\)</span><span class="lab" style="left:276.3px;top:294px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(10\)</span><span class="lab" style="left:320px;top:294px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(12\)</span><span class="lab" style="left:189px;top:314px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">観測時刻 [s]</span><span class="lab" style="left:104.8px;top:44.2px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">K</span><span class="lab" style="left:132.5px;top:99.2px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">2 s に発した音</span><span class="lab" style="left:175.2px;top:162.1px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">4 s に発した音</span><span class="lab" style="left:316px;top:207.9px;transform:translate(-100%,-50%);font-size:14px;color:var(--fic)">\(\tfrac23f_0\)</span></div><figcaption>観測される振動数の時間変化。黒丸を通って破線に近づく</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>グラフを描く問題では、<b>通る点</b>と、<b>最後に近づく値</b>を先に決めてから、間を曲線でつなぎます。</p>
+<p>横軸が観測時刻なので、発した時刻に「音が届くまでの時間 \(\dfrac lV\)」を足すのを忘れないようにします。K の時刻が 0 ではなく \(\sqrt3\) s になっているのが、その手本です。</p></div>
+<div class="box"><b>補足</b>
+<b>点 K の振動数</b>
+<p>離陸の瞬間は \(\theta=0\) なので、\(\dfrac{V}{V-\frac V2\cos\frac\pi6}f_0=\dfrac{4}{4-\sqrt3}f_0\fallingdotseq1.76f_0\) です。</p>
+<br><b>ちょうど \(f_0\) に聞こえるとき</b>
+<p>\(\theta+\phi=\dfrac\pi2\) になるのは、OQ が飛行機の道筋と垂直になるときです。\(vt=\mathrm{OP}\cos\phi=\dfrac32V\) より \(t=3\) s で、\(l=\mathrm{OP}\sin\phi=\dfrac{\sqrt3}2V\) なので、観測時刻は約 3.9 s です。曲線がこの点を通るようにすると、より正確に描けます。</p>
+<br><b>真上にいるときの音</b>
+<p>真上の飛行機が発した音は、\(f_0\) より低く聞こえます。上昇中の飛行機は、真上に来たときにはもう観測者から遠ざかり始めているからです。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>飛行機が真上に見えるときに聞こえている音は、真上で発せられた音ではありません。もっと手前で発せられた音が、遅れて届いています。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>薄い青の飛行機が、今聞こえている音を発した位置です。実際の飛行機は、いつもそれより先に進んでいます。円は 0.5 s ごとに発した波面で、近づくときは間隔が狭く、遠ざかるときは広くなっています。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:700px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+/* 別行立ての式が枠より広いときは、その式だけ少し縮める */
+addEventListener("load",()=>document.fonts.ready.then(()=>{const fit=(d,f)=>{const w=d.clientWidth;if(!w||(!f&&d._w===w))return;d._w=w;d.style.fontSize="";const s=d.scrollWidth;if(s>w+1)d.style.fontSize=Math.max(0.7,w/s*0.985).toFixed(3)+"em"},all=()=>document.querySelectorAll("#kaisetsu .katex-display"),ro=new ResizeObserver(es=>es.forEach(e=>fit(e.target)));all().forEach(d=>ro.observe(d));/* 記号用のフォントが後から届くと式の幅が変わるので、測り直す */document.fonts.addEventListener("loadingdone",()=>all().forEach(d=>fit(d,1)))}));
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+/* HALO > 0: draw labels with a background outline (labels over field marks) */
+let HALO=0;function halo(c2,t,x,y){if(!HALO)return;c2.lineWidth=HALO;c2.lineJoin="round";c2.strokeStyle=CL.bg;c2.setLineDash([]);c2.strokeText(t,x,y)}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";halo(c2,t,x,y);c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);const yy=yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0);halo(c2,r.t,cx,yy);c2.fillText(r.t,cx,yy);cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0+(o.xlb||-14),CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線付きの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\[5pt]").replace(/\\qquad ?|\\nobreak ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared scene control (2002 kit): each page defines QS, SL, init(), adv(dt) ---- */
+const DEG=PI/180;let S=null;
+function setSl(k,v){const a=SL.find(x=>x[0]===k);st[k]=v;const el=$("#s_"+k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?` ${a[3]==="倍"?a[3]:`<span class="u">${mhtml(a[3])}</span>`}`:"")}}
+function restart(){S={t:0,T:0,hold:0,end:0,man:0};init()}
+function onParam(k){const m=S.man;restart();S.man=1;if(typeof onP==="function")onP(k,m)}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(!S.end){S.end=1;S.hold=h}}
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(S.end){S.hold-=dt;if(S.hold<=0){if(PMODE.c()&&!S.man&&!(typeof more==="function"&&more()))nextQ();else if(!(typeof again==="function"&&again())){const m=S.man;restart();S.man=m}}return}if(S.hold>0){S.hold-=dt;return}adv(dt)}
+const lg=(c,B,y,L)=>{const n=cv.narrow;let x=B.x+12;L.forEach(([col,t])=>{const w=mwid(c,t,{s:n?10:12});if(x+w+18>B.x+B.w){x=B.x+12;y+=n?15:18}line(c,[[x,y],[x+12,y]],col,3);txt(c,t,x+16,y,CL.ink,{s:n?10:12,m:1});x+=w+(n?24:32)})};
+const V0=r`\vphantom{\frac{L}{2}}`;
+/* 3 panels: main (left) + two graphs (right) */
+const DIM3=n=>n?[480,840]:[1000,580];
+function P3(c,a,b,d){panels(c,[[[0,0,560,580],[0,0,480,360],a],[[560,0,440,290],[0,360,480,240],b],[[560,290,440,290],[0,600,480,240],d]])}
+const EQ1=(t,tex,num)=>narrowEq({title:t,list:[{t:V0+tex,n:num}]});
+
+/* 北海道大2014 後期 第2問：長さは「音が 1 秒に進む距離」を 1 とする（音速 1、OP=√3） */
+const QS=["a","b","c","d"];
+const st={q:"a",ph:30,r:0.5,ta:2.5,tb:1.8,T0:0.5,spd:1};
+const SL=[["r","","飛行機の速さ（音速の何倍か）","倍",0.2,0.8,0.05,2,"all"],["ph","ϕ","上昇する角度","°",20,40,1,0,"a b"],["ta","t","音を発する時刻","s",1,3.5,0.1,1,"a"],["tb","t","音を発する時刻","s",1,3.5,0.1,1,"b"],["T0","1/f_0","音の周期（大きくしてある）","s",0.2,0.6,0.05,2,"b"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={l:"飛行機と観測点の距離",vt:"飛行機が進んだ距離",th:"角 θ",ph:"角 ϕ",d:"1 周期に進む距離の、‹O› に近づく分",f:"観測される振動数",w:"音波の波面",ta:"到達する時刻"};
+const cv=mkCv($("#cv"),DIM3),nn=()=>cv.narrow,PO=Math.sqrt(3);
+const ph=()=>(st.q==="c"||st.q==="d"?30:st.ph)*DEG;
+const Qp=t=>[PO-st.r*t*Math.cos(ph()),st.r*t*Math.sin(ph())],ln=t=>Math.hypot(...Qp(t)),th=t=>{const[x,y]=Qp(t);return Math.atan2(y,x)},ar=t=>t+ln(t),fb=t=>1/(1-st.r*Math.cos(th(t)+ph()));
+function te(T){if(T<=ar(0))return 0;let a=0,b=T;for(let i=0;i<40;i++){const m=(a+b)/2;ar(m)<T?a=m:b=m}return(a+b)/2}
+const T2=()=>PO/(st.r*Math.cos(ph())),TEc=()=>Math.min(12,(PO+3.7)/(st.r*Math.cos(ph())));
+function init(){S.c=0;S.tm=0}
+const T0=.5,RA=()=>st.q==="a"||st.q==="b"?1.2:.95;
+function adv(dt){S.t+=dt;const q=st.q,k=RA(),X=(t,i,h)=>{if(S.c<i&&S.t>=T0+t*k){S.t=T0+t*k;S.c=i;S.hold=PMODE.h(h);return 1}},E=(t,h)=>{if(S.t>=T0+t*k){S.t=T0+t*k;fin(h)}};
+ if(q==="a"){if(X(st.ta,1,1.5))return;E(ar(st.ta),2.6)}
+ else if(q==="b"){const a=st.tb,b=a+st.T0;if(X(a,1,.7)||X(b,2,1.7)||X(ar(a),3,1.1))return;E(ar(b),2.8)}
+ else if(q==="c"){const L=[[ar(0),1],[T2(),2]].sort((a,b)=>a[0]-b[0]);if(X(L[0][0],1,1.6)||X(L[1][0],2,1.6))return;E(TEc(),2.8)}
+ else{for(let i=0;i<3;i++)if(X(ar(2*i),i+1,1.4))return;E(12,3)}}
+const now=()=>Math.max(0,(S.t-T0)/RA());
+/* 部品 */
+function plane(c,x,y,a,s,col,al=1){c.save();c.globalAlpha=al;c.translate(x,y);c.rotate(a);c.scale(-s,s);c.fillStyle=col;c.beginPath();c.moveTo(15,0);c.quadraticCurveTo(11,-4.5,3,-4.5);c.lineTo(-12,-3.4);c.lineTo(-17,-11);c.lineTo(-20.5,-11);c.lineTo(-17,0);c.quadraticCurveTo(-8,3.6,4,3.4);c.quadraticCurveTo(12,3.2,15,0);c.fill();c.beginPath();c.moveTo(4,0);c.lineTo(-7,9);c.lineTo(-11,9);c.lineTo(-5,0);c.fill();c.restore()}
+function man(c,x,y,s,col){c.fillStyle=col;c.beginPath();c.arc(x,y-20*s,4.5*s,0,7);c.fill();line(c,[[x,y-16*s],[x,y-7*s]],col,3.4*s);line(c,[[x-4*s,y],[x,y-7*s],[x+4*s,y]],col,2.4*s);line(c,[[x-5*s,y-9*s],[x,y-14*s],[x+5*s,y-9*s]],col,2.2*s)}
+function sky(c,V,g){hatch(c,g.x,g.x+g.w,V.Y(0),1)}
+function wave(c,V,t,T,col,w){const r=T-t;if(r<=0)return;const[x,y]=Qp(t),X=V.X(x),Y=V.Y(y),R=r*V.s;c.save();c.beginPath();c.rect(0,0,V.x1+400,V.Y(0));c.clip();c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.arc(X,Y,R,0,2*PI);c.stroke();c.restore()}
+const lab=(c,t,x,y,col,o={})=>{HALO=5;txt(c,t,x,y,col,{m:1,b:1,s:nn()?13:16,al:"center",...o});HALO=0};
+function geo(c,V,t,o={}){/* 三角形 OPQ */const n=nn(),[x,y]=Qp(t),X=V.X(x),Y=V.Y(y),OX=V.X(0),GY=V.Y(0),PX=V.X(PO),a=th(t),R=n?26:36;glow(c,"l",CL.acc);line(c,[[OX,GY],[X,Y]],CL.acc,W_("l",2),[6,4]);noglow(c);glow(c,"th",CL.frc);if(!o.not){arc(c,OX,GY,R,-a,0,CL.frc,W_("th",2));lab(c,"θ",OX+(R+(n?10:13))*Math.cos(a/2),GY-(R+(n?10:13))*Math.sin(a/2),CL.frc)}noglow(c);phi(c,V)}
+function phi(c,V){const n=nn(),PX=V.X(PO),GY=V.Y(0),p=ph(),R=n?34:46;glow(c,"ph",CL.fic);arc(c,PX,GY,R,-PI,-PI+p,CL.fic,W_("ph",2));noglow(c);lab(c,"ϕ",PX-(R+(n?11:14))*Math.cos(p/2),GY-(R+(n?11:14))*Math.sin(p/2),CL.fic)}
+function base(c,B,V,g,tEnd){const n=nn();sky(c,V,g);const e=Qp(tEnd);line(c,[[V.X(PO),V.Y(0)],[V.X(e[0]),V.Y(e[1])]],CL.mute,1.3);man(c,V.X(0),V.Y(0),n?.75:1.1,CL.ink);dot(c,V.X(PO),V.Y(0),n?3:4,CL.ink);txt(c,"‹O›",V.X(0),V.Y(0)+(n?19:24),CL.ink,{m:1,b:1,s:n?13:16,al:"center"});txt(c,"‹P›",V.X(PO),V.Y(0)+(n?19:24),CL.ink,{m:1,b:1,s:n?13:16,al:"center"})}
+/* a・b の主図 */
+function mainA(c,B){const n=nn(),q=st.q,g={x:B.x+10,y:B.y+(n?34:44),w:B.w-20,h:B.h-(n?62:84)},T=now(),a=q==="a"?st.ta:st.tb,b=a+st.T0,A=ar(a),E=Qp(q==="a"?a:b),V=view(g,[Math.min(-.42,E[0]-.3),2.02],[-.02,Math.max(n?1.5:1.72,E[1]+.3)]);
+ ttl(c,B,q==="a"?(T<a-1e-6?"点 ‹P› を離陸して、一定の速さで上昇する":S.end?"時刻 t に発した音が、観測点に届いた":S.c===1&&S.hold>0?"時刻 t に、点 ‹Q› で音を発した":"音は距離 l を進んで観測点へ向かう"):T<a-1e-6?"点 ‹P› を離陸して、一定の速さで上昇する":S.end?"1 周期後に発した音も届いた":S.c===3&&S.hold>0?"時刻 t に発した音が届いた":S.c===2&&S.hold>0?"1 周期後に、点 ‹Q′› で次の波を発した":T<b?"時刻 t に、点 ‹Q› で音を発した":"2 つの波面が観測点へ向かう");
+ base(c,B,V,g,30);const p=ph(),nx=Math.sin(p),ny=Math.cos(p);
+ glow(c,"w",CL.ok);if(T>a)wave(c,V,a,T,CL.ok,W_("w",2.4));if(q==="b"&&T>b)wave(c,V,b,T,CL.fr,W_("w",2.4));noglow(c);
+ const Q=Qp(a),X=V.X(Q[0]),Y=V.Y(Q[1]),pt=Qp(T);
+ if(T>=a-1e-6){geo(c,V,a);dot(c,X,Y,n?4:5,CL.ok);lab(c,"‹Q›",X+nx*(n?17:22),Y-ny*(n?17:22),CL.ok);
+  if(q==="a"){lab(c,"l",(X+V.X(0))/2-(n?11:15)*Math.sin(th(a)),(Y+V.Y(0))/2-(n?11:15)*Math.cos(th(a)),CL.acc);const o=n?15:20,x0=V.X(PO)+nx*o,y0=V.Y(0)-ny*o;karrow(c,"vt",x0,y0,X+nx*o+(n?12:16)*Math.cos(p),Y-ny*o+(n?12:16)*Math.sin(p),CL.fr,2.2);lab(c,"vt",(x0+X)/2+nx*(n?22:29),(y0+Y)/2-ny*(n?22:29),CL.fr)}
+  else if(T>=b-1e-6){const Q2=Qp(b),u=[Math.cos(th(a)),Math.sin(th(a))],s=Q2[0]*u[0]+Q2[1]*u[1],H=[s*u[0],s*u[1]],X2=V.X(Q2[0]),Y2=V.Y(Q2[1]);line(c,[[V.X(0),V.Y(0)],[X2,Y2]],CL.fr,1.8,[6,4]);line(c,[[X2,Y2],[V.X(H[0]),V.Y(H[1])]],CL.mute,1.3,[3,3]);glow(c,"d",CL.frc);line(c,[[X,Y],[V.X(H[0]),V.Y(H[1])]],CL.frc,W_("d",4.5));noglow(c);dot(c,X,Y,n?4:5,CL.ok);dot(c,X2,Y2,n?4:5,CL.fr);lab(c,"‹Q′›",X2+nx*(n?17:22),Y2-ny*(n?17:22),CL.fr)}}
+ plane(c,V.X(pt[0]),V.Y(pt[1]),p,n?.85:1.15,CL.ink,1)}
+/* a の右側：時刻の帯と距離 */
+function gBarA(c,B){const n=nn(),a=st.ta,A=ar(a),T=Math.min(now(),A),x0=B.x+(n?24:30),w=B.w-(n?56:70),mx=5,X=t=>x0+w*t/mx,y=B.y+B.h*.5,h=n?28:34;ttl(c,B,"音が観測点に届くまで","横は時刻");
+ rect(c,X(0),y,X(Math.min(T,a))-X(0),h,alpha(CL.fr,.45));if(T>a)rect(c,X(a),y,X(T)-X(a),h,alpha(CL.ok,.45));rect(c,X(0),y,X(a)-X(0),h,null,CL.ink,1.2);rect(c,X(a),y,X(A)-X(a),h,null,CL.ink,1.2);arrow(c,X(0),y+h,X(mx)+10,y+h,CL.ink,1.4);
+ txt(c,"飛行機が進む",(X(0)+X(a))/2,y-(n?12:14),CL.fr,{b:1,s:n?11:13,al:"center"});txt(c,"音が進む",Math.max((X(a)+X(A))/2,X(a)+4),y-(n?12:14),CL.ok,{b:1,s:n?11:13,al:"center"});txt(c,"t",(X(0)+X(a))/2,y+h/2,CL.ink,{m:1,b:1,s:n?14:16,al:"center"});txt(c,"l/V",(X(a)+X(A))/2,y+h/2,CL.ink,{m:1,b:1,s:n?13:15,al:"center"});
+ [0,1,2,3,4,5].forEach(v=>{line(c,[[X(v),y+h-3],[X(v),y+h+4]],CL.ink,1.2);txt(c,String(v),X(v),y+h+(n?14:17),CL.ink,{m:1,s:n?11:13,al:"center"})});txt(c,"[s]",X(mx)+(n?16:20),y+h+(n?14:17),CL.ink,{m:1,s:n?11:13,al:"center"});
+ glow(c,"ta",CL.acc);line(c,[[X(A),y-6],[X(A),y+h+6]],CL.acc,W_("ta",3));noglow(c)}
+function gL(c,B){const n=nn(),a=st.ta,T=Math.min(now(),a),g=gbox(B,n?46:56,n?34:42,n?34:42,n?30:36),A=axes(c,g,[0,4],[0,2],{y0:0,xl:"t",xt:[[1,"1"],[2,"2"],[3,"3"],[4,"4"]],yt:[[0,"0"],[1,"1"],[2,"2"]]});ttl(c,B,"飛行機と観測点の距離 l（音が 1 s に進む距離の何倍か）");plot(c,A,ln,0,4,alpha(CL.acc,.3),2);glow(c,"l",CL.acc);if(T>.01)plot(c,A,ln,0,T,CL.acc,W_("l",3));dot(c,A.X(T),A.Y(ln(T)),6,CL.acc,CL.ink,1);noglow(c)}
+/* b の右側：発した時刻と届いた時刻 */
+function gTwo(c,B){const n=nn(),a=st.tb,b=a+st.T0,A=ar(a),D=ar(b),T=now(),t0=a-.15,t1=Math.max(A,D)+.15,x0=B.x+(n?86:104),w=B.w-(n?110:136),X=t=>x0+w*(t-t0)/(t1-t0),y1=B.y+B.h*(n?.36:.36),y2=B.y+B.h*.74;ttl(c,B,"発した時刻と、届いた時刻");
+ [[y1,"発した"],[y2,"届いた"]].forEach(([y,l])=>{arrow(c,x0-6,y,x0+w+14,y,CL.ink,1.4);txt(c,l,x0-(n?16:20),y,CL.ink,{b:1,s:n?12:14,al:"right"})});
+ const mk=(s,e,col)=>{if(T<s-1e-6)return;const k=cl((T-s)/(e-s));line(c,[[X(s),y1],[X(s)+(X(e)-X(s))*k,y1+(y2-y1)*k]],alpha(col,.7),1.6,[4,3]);dot(c,X(s),y1,n?5:6,col);if(T>=e-1e-6)dot(c,X(e),y2,n?5:6,col)};mk(a,A,CL.ok);mk(b,D,CL.fr);
+ const br=(p,q,y,t,col,k)=>{glow(c,k,col);line(c,[[X(p),y-6],[X(p),y],[X(q),y],[X(q),y-6]].map(v=>[v[0],v[1]]),col,W_(k,1.8));noglow(c);txt(c,t,(X(p)+X(q))/2,y+(n?11:14),col,{m:1,b:1,s:n?12:14,al:"center"})};
+ if(T>=b-1e-6){const y=y1-(n?16:20);line(c,[[X(a),y+6],[X(a),y],[X(b),y],[X(b),y+6]],CL.mute,1.8);txt(c,"1/f_0",(X(a)+X(b))/2,y-(n?10:12),CL.mute,{m:1,b:1,s:n?12:14,al:"center"})}if(T>=D-1e-6)br(A,D,y2+(n?20:24),"1/f",CL.acc,"f")}
+function gAng(c,B){const n=nn(),T=now(),g=gbox(B,n?50:60,n?48:60,n?34:42,n?30:36),F=u=>1/(1-st.r*Math.cos(u)),mx=Math.max(2,F(0)*1.08),A=axes(c,g,[0,PI],[0,mx],{y0:0,xl:"θ+ϕ",xt:[[0,"0"],[PI/2,"π/2"],[PI,"π"]],yt:[[0,"0"],[1,"f_0"]]});ttl(c,B,"観測される振動数 f と角 θ+ϕ");line(c,[[g.x,A.Y(1)],[g.x+g.w,A.Y(1)]],alpha(CL.mute,.8),1.2,[4,3]);line(c,[[A.X(PI/2),g.y],[A.X(PI/2),g.y+g.h]],alpha(CL.mute,.5),1.1,[3,3]);glow(c,"f",CL.acc);plot(c,A,F,0,PI,CL.acc,W_("f",2.6));noglow(c);txt(c,"近づく",A.X(PI*.2),A.Y(0)-(n?10:14),CL.mute,{b:1,s:n?11:13,al:"center"});txt(c,"遠ざかる",A.X(PI*.78),g.y+(n?6:8),CL.mute,{b:1,s:n?11:13,al:"center"});const u=th(st.tb)+ph();dot(c,A.X(u),A.Y(F(u)),6.5,CL.acc,CL.ink,1)}
+/* c・d の主図 */
+function mainC(c,B){const n=nn(),q=st.q,g={x:B.x+10,y:B.y+(n?36:48),w:B.w-20,h:B.h-(n?(q==="c"?92:64):(q==="c"?130:88))},V=view(g,[-3.75,2.05],[-.05,n?3.1:3.6]),T=now(),p=ph();c.save();
+ if(q==="c"){const t2=T2(),nr=(a,b)=>Math.abs(a-b)<1e-6;ttl(c,B,S.end?(PI-p-th(T)<.3?"時間が経つと、‹OQ› は飛行機の進む向きと平行に近づく":"12 s 後の位置"):S.hold>0&&S.c&&nr(T,ar(0))?"時刻 0 に発した音が観測点に届いた（√3 s）":S.hold>0&&S.c&&nr(T,t2)?"観測点の真上を通過した（"+nf(t2,2)+" s）":T<=0?"時刻 0 に、点 ‹P› で音を発する":T<ar(0)?"音と飛行機が同時に出発する":"上昇を続ける");
+  base(c,B,V,g,60);glow(c,"w",CL.ok);if(T<4.2)wave(c,V,0,Math.max(T,.001),alpha(CL.ok,T<=ar(0)+.02?1:.35),W_("w",2.2));noglow(c);if(T>.3)geo(c,V,T);const Q=Qp(T);
+  if(T>=t2-1e-6)line(c,[[V.X(0),V.Y(0)],[V.X(0),V.Y(Qp(t2)[1])]],CL.mute,1.2,[3,3]);
+  const y=V.Y(0)+(n?38:50);line(c,[[V.X(0),y],[V.X(PO),y]],CL.ok,1.8);[0,PO].forEach(v=>line(c,[[V.X(v),y-5],[V.X(v),y+5]],CL.ok,1.8));txt(c,"√3 V",V.X(PO/2),y+(n?12:15),CL.ok,{m:1,b:1,s:n?12:15,al:"center"});plane(c,V.X(Q[0]),V.Y(Q[1]),p,n?.8:1.05,CL.ink)}
+ else{ttl(c,B,S.end?"12 s までに聞こえた音を、右のグラフにまとめた":T<ar(0)-1e-6?"時刻 0 の音が届くまでは、まだ聞こえない":S.hold>0&&S.c>0?"時刻 "+2*(S.c-1)+" s に発した音が届いた":"薄い飛行機は、今聞こえている音を発した位置");base(c,B,V,g,60);const e=te(T),hear=T>=ar(0)-1e-6;c.save();c.beginPath();c.rect(B.x,g.y-(n?8:10),B.w,B.h);c.clip();for(let t=0;t<=T;t+=.5)wave(c,V,t,T,alpha(CL.ok,cl(.75-.08*(T-t),.12)),1.4);glow(c,"w",CL.acc);if(hear)wave(c,V,e,T,CL.acc,W_("w",2.6));noglow(c);c.restore();
+  if(hear){const Q=Qp(e);line(c,[[V.X(0),V.Y(0)],[V.X(Q[0]),V.Y(Q[1])]],CL.acc,2,[6,4]);plane(c,V.X(Q[0]),V.Y(Q[1]),p,n?.8:1.05,CL.acc,.55)}const Q=Qp(T);plane(c,V.X(Q[0]),V.Y(Q[1]),p,n?.8:1.05,CL.ink)}c.restore()}
+function gTh(c,B){const n=nn(),T=now(),E=12,g=gbox(B,n?50:60,n?34:42,n?34:42,n?30:36),A=axes(c,g,[0,E],[0,PI],{y0:0,xl:"t",xt:[[4,"4"],[8,"8"],[12,"12"]],yt:[[0,"0"],[PI/2,"π/2"],[PI,"π"]]});ttl(c,B,"角 θ と時刻");const a=PI-ph();line(c,[[g.x,A.Y(a)],[g.x+g.w,A.Y(a)]],CL.fic,1.4,[5,3]);txt(c,"π−ϕ",g.x+(n?8:10),A.Y(a)-(n?9:11),CL.fic,{m:1,b:1,s:n?12:14});plot(c,A,th,0,E,alpha(CL.frc,.3),2);glow(c,"th",CL.frc);const t=Math.min(T,E);if(t>.01)plot(c,A,th,0,t,CL.frc,W_("th",3));dot(c,A.X(t),A.Y(th(t)),6,CL.frc,CL.ink,1);noglow(c)}
+const fmx=()=>Math.max(2,fb(0)*1.1);
+function gFt(c,B){const n=nn(),T=Math.min(now(),12),g=gbox(B,n?50:60,n?34:42,n?34:42,n?30:36),A=axes(c,g,[0,12],[0,fmx()],{y0:0,xl:"t",xt:[[4,"4"],[8,"8"],[12,"12"]],yt:[[0,"0"],[1,"f_0"]]});ttl(c,B,"時刻 t に発した音の、観測される振動数 f");const a=1/(1+st.r);line(c,[[g.x,A.Y(1)],[g.x+g.w,A.Y(1)]],alpha(CL.mute,.8),1.1,[4,3]);line(c,[[g.x,A.Y(a)],[g.x+g.w,A.Y(a)]],CL.fic,1.4,[5,3]);txt(c,"V/(V+v) 倍",g.x+(n?8:10),A.Y(a)+(n?11:13),CL.fic,{m:1,b:1,s:n?11:13});plot(c,A,fb,0,12,alpha(CL.acc,.3),2);glow(c,"f",CL.acc);if(T>.01)plot(c,A,fb,0,T,CL.acc,W_("f",3));dot(c,A.X(T),A.Y(fb(T)),6,CL.acc,CL.ink,1);noglow(c)}
+function gObs(c,B){const n=nn(),T=Math.min(now(),12),g=gbox(B,n?50:60,n?40:46,n?34:42,n?30:36),mx=fmx(),A=axes(c,g,[0,12],[0,mx],{y0:0,xl:"[s]",xt:[2,4,6,8,10,12].map(v=>[v,String(v)]),yt:[[0,"0"],[.5,"0.5f_0"],[1,"1.0f_0"],[1.5,"1.5f_0"],[2,"2.0f_0"]]});ttl(c,B,"観測時刻と、観測される振動数");const a=1/(1+st.r),F=u=>fb(te(u));line(c,[[g.x,A.Y(a)],[g.x+g.w,A.Y(a)]],CL.fic,1.4,[5,3]);plot(c,A,F,ar(0),12,alpha(CL.acc,.25),2,120);glow(c,"f",CL.acc);if(T>ar(0)+.01)plot(c,A,F,ar(0),T,CL.acc,W_("f",3),120);noglow(c);[0,2,4].forEach((t,i)=>{if(S.c>i||S.end){const x=A.X(ar(t)),y=A.Y(fb(t));dot(c,x,y,n?4.5:5.5,CL.ink);HALO=4;txt(c,i?"t = "+t+" s":"‹K›",x+(n?8:10),y+(i===2&&st.r<.4?1:-1)*(n?9:11),CL.ink,{m:1,b:1,s:n?11:13});HALO=0}});if(T>=ar(0)&&!S.end)dot(c,A.X(T),A.Y(F(T)),6,CL.acc,CL.ink,1)}
+function gTT(c,B){const n=nn(),T=Math.min(now(),12),g=gbox(B,n?50:60,n?34:42,n?50:58,n?30:36),A=axes(c,g,[0,9],[0,12],{y0:0,xl:"t",xt:[2,4,6,8].map(v=>[v,String(v)]),yt:[0,4,8,12].map(v=>[v,String(v)])});ttl(c,B,"発した時刻 t と、観測時刻","傾きが 1 より小さいと高い音、大きいと低い音になる");clipG(c,g,()=>{line(c,[[A.X(0),A.Y(0)],[A.X(9),A.Y(9)]],alpha(CL.mute,.8),1.2,[4,3]);plot(c,A,ar,0,9,alpha(CL.ok,.35),2);if(T>ar(0))plot(c,A,ar,0,Math.min(9,te(T)),CL.ok,3)});[0,2,4].forEach((t,i)=>{if(S.c>i||S.end)dot(c,A.X(t),A.Y(ar(t)),n?4.5:5.5,CL.ink)});if(T>ar(0)&&te(T)<9&&!S.end)dot(c,A.X(te(T)),A.Y(T),6,CL.ok,CL.ink,1)}
+function drawAll(){const c=begin(cv),q=st.q;if(!S)restart();if(q==="a")P3(c,mainA,gBarA,gL);else if(q==="b")P3(c,mainA,gTwo,gAng);else if(q==="c")P3(c,mainC,gTh,gFt);else P3(c,mainC,gObs,gTT)}
+function eqs(){const q=st.q;if(q==="a"){const a=st.ta;return EQ1("正弦定理と到達時刻",r`\frac{`+TK("l","acc","l")+r`}{\sin`+TK("ph","fic",r`\phi`)+r`}=\frac{`+TK("vt","fr","vt")+r`}{\sin`+TK("th","frc",r`\theta`)+r`},\quad `+TK("ta","acc",r`t+\frac lV`),`l/V ＝ ${NS(nf(ln(a),2),"acc")} s，到達時刻 ${nf(a,1)} ＋ ${nf(ln(a),2)} ＝ ${NS(nf(ar(a),2),"acc")} s`)}
+ if(q==="b"){const a=st.tb,D=ar(a+st.T0)-ar(a),u=th(a)+ph();return EQ1("観測される振動数",TK("f","acc","f")+r`=\frac{V}{V-v\cos(\theta+\phi)}f_0`,`f ＝ ${NS(nf(fb(a),2),"acc")} f_0（cos(θ+ϕ) ＝ ${nf(Math.cos(u),2)}）`)}
+ if(q==="c")return EQ1("真上を通る条件と、十分に時間が経った後",r`v\cdot t\cos\frac{\pi}{6}=\sqrt3\,V,\quad `+TK("f","acc",r`f\to\frac{V}{V+v}f_0`),`v ＝ ${nf(st.r,2)} ‹›V のとき，真上を通るのは ${NS(nf(T2(),2),"frc")} s，f は ${NS(nf(1/(1+st.r),2),"acc")} f_0 に近づく`);
+ return EQ1("観測時刻と振動数",r`t+\frac lV,\quad `+TK("f","acc",r`f=\frac{V}{V-v\cos(\theta+\phi)}f_0`),[0,2,4].map(t=>`t ＝ ${t} s：${nf(ar(t),2)} s，${NS(nf(fb(t),2),"acc")} f_0`).join("<br>"))}
+function note(){const q=st.q;return q==="a"?"長さは、音が 1 s に進む距離を 1 としている。":q==="b"?"音の周期を実際よりずっと長くして、2 つの波面を見分けられるようにしている。":q==="c"?"ϕ ＝ π/6、OP ＝ √3 V（音が √3 s で進む距離）に固定している。":"ϕ ＝ π/6 に固定している。円は 0.5 s ごとに発した音の波面である。"}
+function readout(){const q=st.q,T=now();$("#rnote").textContent="";if(q==="a")return[["時刻",nf(Math.min(T,ar(st.ta)),2),"s"],["距離 l",NS(nf(ln(Math.min(T,st.ta)),2),"acc"),""],["角 θ",NS(nf(th(Math.min(T,st.ta))/PI,2),"frc"),"π rad"]];
+ if(q==="b"){const a=st.tb;return[["時刻",nf(T,2),"s"],["発した時刻の差",nf(st.T0,2),"s"],["届いた時刻の差",NS(nf(ar(a+st.T0)-ar(a),2),"acc"),"s"]]}
+ if(q==="c")return[["時刻",nf(T,2),"s"],["角 θ",NS(nf(th(T)/PI,2),"frc"),"π rad"],["f/f_0",NS(nf(fb(T),2),"acc"),""]];
+ const h=T>=ar(0)-1e-6;return[["観測時刻",nf(T,2),"s"],["その音を発した時刻",h?nf(te(T),2):"まだ","s"],["f/f_0",h?NS(nf(fb(te(T)),2),"acc"):"まだ",""]]}
+PMODE.onChange(()=>syncUI());initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>
