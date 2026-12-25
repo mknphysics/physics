@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>大気の揺らぎと星の見え方</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1;display:inline-block}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E6%B3%A2%E5%8B%95">← 物理のHPに戻る</a></div>
+<h1>大気の揺らぎと星の見え方（東北大学 2004年 第2問）</h1>
+<p class="lead">2 つの層に分けた大気での光の屈折から、星の見える向きが時間とともに揺れる仕組みを調べます。</p>
+
+<style>#eqlive{min-height:194px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:340px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="左は 2 層の大気を通って望遠鏡に届く星の光。右は屈折の拡大図と、星の見える角度のグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">(1)</button>
+<button class="qb" data-q="b">(2)</button>
+<button class="qb" data-q="c">(3)(a)(b)</button>
+<button class="qb" data-q="d">(3)(c)</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>今の値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>星の光が、性質の違う 2 つの空気の層を通って地表に届くまでの、わずかな屈折を考える問題です。</p>
+<p>どの設問でも使うのは<b>屈折の法則</b>と、「曲がる角度はとても小さい」という近似だけです。前半で、屈折指数と曲がる角度の関係をつくります。後半では、波打つ境界が風で流れることで、<b>星の見える向きが時間とともに揺れる</b>ことを調べます。</p></div>
+<p class="qlead">天体観測における大気の影響を，図1に示すような単純化された大気モデルを用いて考察する。この大気モデルは，屈折率 \(n_1\) の理想気体からなる上層大気と，屈折率 \(n_2\) の理想気体からなる下層大気で構成されている。また，上層大気の上は真空である。地表は平面とし，真空と上層大気の境界面は平面で地表面に平行であるとする。また，上層大気と下層大気の境界面は図1のように大気の厚さに比べて小さな振幅で上下に波打っているものとする。</p>
+<p class="qlead">この大気を通して，天頂から角度 \(\alpha\) 方向の無限遠にある星Sを地表から観測することを考える。以下の問いに答えよ。また，結果だけでなく考え方や計算の過程も記せ。</p>
+<p class="qlead">ただし，以下では大気の屈折率を真空の屈折率 \(n_0=1\) との差である屈折指数を用いて表す。すなわち，上層大気の屈折指数 \(N_1\) と下層大気の屈折指数 \(N_2\) は，それぞれ \(N_1\equiv n_1-1\)，\(N_2\equiv n_2-1\) で定義される。また，解答においては，\(|\delta|\ll1\) が成り立つ場合の近似式，\(\sin\delta\fallingdotseq\delta\)，\(\cos\delta\fallingdotseq1\)，\(\tan\delta\fallingdotseq\delta\)，を用いてもよい。（\(N_1\equiv n_1-1\)，\(N_2\equiv n_2-1\) はそれぞれ \(N_1=n_1-1\)，\(N_2=n_2-1\) と同義である。）</p>
+
+<details id="d-n1"><summary><span class="qn">(1)</span><span class="qt">はじめに，真空と上層大気の境界での屈折を考えよう。いま，角度 \(\alpha\) で入射した星Sからの光は真空と上層大気の境界で屈折し，その角度が \(\delta_1\) だけ変化した。\(\delta_1\) を \(N_1\) と \(\alpha\) を用いて表せ。ただし，\(|\delta_1|\ll1\) とせよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\delta_1=\dfrac{N_1}{1+N_1}\tan\alpha\)（\(\fallingdotseq N_1\tan\alpha\)）</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>光が別の物質に入って曲がるときに成り立つ法則は何でしょうか。\(\delta_1\) は「変化した角度」なので、屈折角そのものではないことに注意しましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>境界面は水平なので、入射角は \(\alpha\) である。光は境界面の法線に近づくように曲がるので、屈折角は \(\alpha-\delta_1\) となる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="真空から上層大気へ入る光。入射角 α、屈折角 α−δ1 で、法線に近づくように曲がる" style="width:346px;height:268px"><svg width="346" height="268" viewBox="0 0 346 268"><rect x="0" y="118" width="346" height="150" rx="0" style="fill:var(--acc);opacity:0.1"/><polyline points="0,118 346,118" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="172,14 172,258" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:5 4"/><polyline points="244.6,25 172,118" style="fill:none;stroke:var(--fr);stroke-width:2.6"/><line x1="224.9" y1="50.2" x2="205.9" y2="74.7" style="stroke:var(--fr);stroke-width:2.6"/><path d="M201.6,80.2 L203.5,70.3 L210.6,75.9 Z" style="fill:var(--fr)"/><polyline points="172,118 88.3,225.2" style="fill:none;stroke:var(--fr);stroke-width:1.4;stroke-dasharray:5 4"/><line x1="172" y1="118" x2="117.5" y2="234.9" style="stroke:var(--fr);stroke-width:2.6"/><path d="M114.5,241.3 L114.2,231.2 L122.4,235 Z" style="fill:var(--fr)"/><polyline points="172,78 173.1,78 174.2,78.1 175.3,78.1 176.4,78.2 177.5,78.4 178.6,78.5 179.7,78.7 180.8,79 181.8,79.2 182.9,79.5 184,79.8 185,80.2 186.1,80.6 187.1,81 188.1,81.4 189.1,81.8 190.1,82.3 191.1,82.8 192.1,83.4 193,84 193.9,84.5 194.8,85.2 195.7,85.8 196.6,86.5" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><polyline points="172,168 171.1,168 170.2,168 169.3,167.9 168.4,167.9 167.5,167.8 166.6,167.7 165.7,167.6 164.8,167.5 163.9,167.3 163,167.2 162.1,167 161.2,166.8 160.3,166.6 159.4,166.4 158.5,166.2 157.7,165.9 156.8,165.6 155.9,165.3 155.1,165 154.2,164.7 153.4,164.4 152.5,164.1 151.7,163.7 150.9,163.3" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><polyline points="133.1,201.4 132.3,201 131.5,200.6 130.8,200.2 130,199.9 129.2,199.4 128.5,199 127.7,198.6 126.9,198.2 126.2,197.8 125.4,197.3 124.7,196.9 123.9,196.4 123.2,196 122.5,195.5 121.7,195 121,194.6 120.3,194.1 119.6,193.6 118.8,193.1 118.1,192.6 117.4,192.1 116.7,191.6 116,191 115.4,190.5" style="fill:none;stroke:var(--frc);stroke-width:2"/><polyline points="178,175 164,165" style="fill:none;stroke:var(--mute);stroke-width:1"/></svg><span class="lab" style="left:190.2px;top:65.1px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\alpha\)</span><span class="lab" style="left:181px;top:180px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(\alpha-\delta_1\)</span><span class="lab" style="left:114px;top:209.1px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(\delta_1\)</span><span class="lab" style="left:12px;top:26px;transform:translate(0,-50%);font-size:12px;color:var(--mute)">真空（屈折率 1）</span><span class="lab" style="left:336px;top:138px;transform:translate(-100%,-50%);font-size:12px;color:var(--mute)">上層大気（屈折率 \(1+N_1\)）</span><span class="lab" style="left:180px;top:20px;transform:translate(0,-50%);font-size:12px;color:var(--mute)">法線</span><span class="lab" style="left:250.6px;top:27px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">星 \(\mathrm S\) の光</span></div><figcaption>屈折角は \(\alpha-\delta_1\)（角度は大きく描いている）</figcaption></figure>
+<p class="law">屈折の法則（真空 → 上層大気）</p>
+$$1\cdot\sin\alpha=(1+N_1)\sin(\alpha-\delta_1)$$
+<p>加法定理と、\(\sin\delta_1\fallingdotseq\delta_1\)、\(\cos\delta_1\fallingdotseq1\) を用いると</p>
+$$\sin(\alpha-\delta_1)\fallingdotseq\sin\alpha-\delta_1\cos\alpha$$
+<p>これを代入して</p>
+$$\sin\alpha=(1+N_1)(\sin\alpha-\delta_1\cos\alpha)$$
+$$\therefore\ \delta_1=\frac{N_1}{1+N_1}\tan\alpha$$
+<p>大気では \(N_1\ll1\) なので、\(\delta_1\fallingdotseq N_1\tan\alpha\) としてよい。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>角度の変化は、媒質が変わる境界で起こります。そこで、境界面での<b>屈折の法則</b>を使います。入射角と屈折角は、どちらも<b>境界面の法線から測った角</b>です。</p>
+<p>曲がった角 \(\delta_1\) が問われているので、屈折角を \(\alpha-\delta_1\) と表して式に入れます。そのままでは \(\delta_1\) について解きにくいので、加法定理で分けてから、\(\delta_1\) が小さいことを使います。</p></div>
+<div class="box"><b>補足</b>
+<b>答えの形について</b>
+<p>上の導き方では \(\dfrac{N_1}{1+N_1}\tan\alpha\) が出ます。(2) で分かるように \(N_1\) は \(10^{-4}\) くらいの大きさなので、分母の \(1+N_1\) を 1 とした \(N_1\tan\alpha\) との差は、\(\delta_1\) の \(0.03\,\%\) ほどしかありません。</p>
+<br><b>どのくらい曲がるか</b>
+<p>\(\alpha=45^\circ\) で \(N_1=2.9\times10^{-4}\) のとき、\(\delta_1\fallingdotseq2.9\times10^{-4}\,\mathrm{rad}\) です。角度の 1 分（1 度の \(\dfrac1{60}\)）くらいで、目では分かりませんが、望遠鏡の観測では無視できません。</p>
+<br><b>星は実際より高く見える</b>
+<p>光は鉛直に近い向きに曲げられて届くので、地表から見ると、星は実際の向きより天頂に近い向きに見えます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>左の図では、曲がる角度が見えるように、屈折指数を約 1000 倍に大きくしています。\(\alpha\) を大きくすると、\(\delta_1\) が \(\tan\alpha\) に比例して大きくなることを、右下のグラフで確かめてください。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-n2"><summary><span class="qn">(2)</span><span class="qt">大気の屈折指数は大気の密度に比例することが知られている。今，下層大気の圧力，温度，屈折指数がそれぞれ \(P_2=1.0\times10^5\,\mathrm{N/m^2}\)，\(T_2=290\,\mathrm{K}\)，\(N_2=3.0\times10^{-4}\) であり，上層大気の圧力と温度が \(P_1=0.95\times10^5\,\mathrm{N/m^2}\)，\(T_1=285\,\mathrm{K}\) であるとき，上層大気の屈折指数 \(N_1\) を求めよ。ただし，上層大気と下層大気は同じ種類の理想気体であるとして考えよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(N_1=2.9\times10^{-4}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>「密度に比例する」とあります。理想気体の密度を、圧力と温度で表すとどうなるでしょうか。体積が分からなくても、比をとれば困りません。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>気体のモル質量を \(M\)、気体定数を \(R\) とする。質量 \(m\)、体積 \(V\) の気体について</p>
+<p class="law">理想気体の状態方程式</p>
+$$PV=\frac mMRT\qquad\therefore\ \rho=\frac mV=\frac{MP}{RT}$$
+<p>2 つの層は同じ種類の気体なので、密度は \(\dfrac PT\) に比例する。屈折指数は密度に比例するので</p>
+$$\frac{N_1}{N_2}=\frac{\rho_1}{\rho_2}=\frac{P_1T_2}{P_2T_1}$$
+$$\begin{aligned}\therefore\ N_1&=3.0\times10^{-4}\times\frac{0.95\times290}{1.0\times285}\\&=2.9\times10^{-4}\end{aligned}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>圧力、温度、密度を結びつけるのは<b>理想気体の状態方程式</b>です。「比例する」という関係は、比例定数が分からなくても、<b>2 つの状態の比</b>をとれば使えます。モル質量 \(M\) と気体定数 \(R\) は比をとると消えます。</p></div>
+<div class="box"><b>補足</b>
+<b>圧力と温度のどちらが効いているか</b>
+<p>圧力の比 \(0.95\) は密度を \(5\,\%\) 小さくし、温度の比 \(\dfrac{290}{285}\) は密度を約 \(1.8\,\%\) 大きくします。合わせて約 \(3.3\,\%\) 小さくなり、\(N_1\lt N_2\) です。</p>
+<br><b>次の設問への準備</b>
+<p>\(N_2-N_1\) は \(1.0\times10^{-5}\) という小さな値です。(3) では、このわずかな差が星の像を揺らします。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>左の 2 つの箱は、同じ体積の中の分子の数を表しています。圧力や温度を変えて、分子の混み具合と屈折指数がどう変わるかを見てください。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<p class="qlead">(3)　次に \(N_1\lt N_2\) の条件で，天頂にある星Sを観測する場合を考察しよう。図2はある時刻 \(t\) での上層大気と下層大気の境界の拡大図である。図2において，\(x\)，\(y\)，\(z\) 軸は，それぞれ東向き，紙面に垂直な北向き，天頂方向にとっており，その原点は地表にある。境界の形状は，図のように \(x\) 軸方向には振幅 \(A_0\) で波長 \(L\) の正弦波で表され，\(y\) 軸方向の位置にはよらないものとする。また，\(Z_0\) は地表から測った境界の高さの平均値であり，\(Z_0\gg A_0\) が成り立っている。さらに，境界付近では風が吹いており，境界は形状を保ったまま \(x\) 軸正方向に速度 \(v\) で水平に移動しているものとする。無限遠にある星Sからの光は平行光と考えられることに注意して，以下の問いに答えよ。</p>
+<p class="qlead">ただし，観測中に星の位置は動かないものとする。また，図2に示したように境界上のある点での境界面の地表面に対する傾き角を \(\beta\)，屈折による星Sからの光の角度のずれを \(\delta_2\) と表し，どちらも図2に示した向きを正とする。ただし \(|\delta_2|\ll1\) であり，さらに，星Sからの光が地表に達したときの屈折による \(x\) 方向のずれを \(\varDelta x\) とすると，\(\varDelta x\ll L\) が成り立つものとする。</p>
+
+<details id="d-n3"><summary><span class="qn">(3)(a)</span><span class="qt">\(|\delta_2|\ll1\) であることを使って，\(\delta_2\) を \(N_1\)，\(N_2\)，\(\beta\) を用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\delta_2=\dfrac{N_2-N_1}{1+N_2}\tan\beta\)（\(\fallingdotseq(N_2-N_1)\tan\beta\)）</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>光は鉛直に下りてきますが、境界面が傾いています。入射角は何から測る角だったかを思い出して、図に法線を描き入れてみましょう。あとは (1) と同じ考え方です。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>星は天頂にあるので、光は鉛直下向きに境界面へ入る。境界面が角 \(\beta\) だけ傾いているので、法線も鉛直方向から \(\beta\) だけ傾き、入射角は \(\beta\) である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="傾き β の境界面に鉛直下向きの光が入る。入射角は β、屈折角は β−δ2 で、光は東へ δ2 だけ曲がる" style="width:346px;height:292px"><svg width="346" height="292" viewBox="0 0 346 292"><polygon points="0,226.3 346,42.3 346,292 0,292" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.12"/><polyline points="0,226.3 346,42.3" style="fill:none;stroke:var(--acc);stroke-width:2"/><polyline points="166,138 336,138" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><polyline points="110.6,33.8 225.2,249.3" style="fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:5 4"/><line x1="166" y1="14" x2="166" y2="65" style="stroke:var(--fr);stroke-width:2.6"/><path d="M166,72 L161.5,63 L170.5,63 Z" style="fill:var(--fr)"/><polyline points="166,60 166,138" style="fill:none;stroke:var(--fr);stroke-width:2.6"/><polyline points="166,138 166,276" style="fill:none;stroke:var(--fr);stroke-width:1.4;stroke-dasharray:5 4"/><line x1="166" y1="138" x2="190.6" y2="264.6" style="stroke:var(--fr);stroke-width:2.6"/><path d="M192,271.5 L185.8,263.5 L194.7,261.8 Z" style="fill:var(--fr)"/><polyline points="145.3,99.2 146.1,98.7 146.9,98.3 147.8,98 148.6,97.6 149.4,97.3 150.2,96.9 151.1,96.6 151.9,96.3 152.8,96 153.6,95.8 154.5,95.5 155.4,95.3 156.2,95.1 157.1,94.9 158,94.7 158.9,94.6 159.7,94.4 160.6,94.3 161.5,94.2 162.4,94.1 163.3,94.1 164.2,94 165.1,94 166,94" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><polyline points="177.8,198.9 178.6,198.7 179.3,198.5 180.1,198.4 180.8,198.2 181.6,198 182.3,197.8 183,197.6 183.8,197.4 184.5,197.2 185.2,196.9 186,196.7 186.7,196.4 187.4,196.2 188.1,195.9 188.8,195.6 189.6,195.3 190.3,195.1 191,194.7 191.7,194.4 192.4,194.1 193.1,193.8 193.7,193.4 194.4,193.1 195.1,192.7" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><polyline points="184.7,234.2 183.9,234.3 183.2,234.5 182.4,234.6 181.6,234.7 180.8,234.9 180.1,235 179.3,235.1 178.5,235.2 177.7,235.3 177,235.4 176.2,235.5 175.4,235.5 174.6,235.6 173.8,235.7 173,235.7 172.3,235.8 171.5,235.8 170.7,235.9 169.9,235.9 169.1,235.9 168.4,236 167.6,236 166.8,236 166,236" style="fill:none;stroke:var(--frc);stroke-width:2"/><polyline points="228,138 228,136.7 227.9,135.5 227.9,134.2 227.8,133 227.7,131.7 227.5,130.4 227.4,129.2 227.2,127.9 227,126.7 226.7,125.5 226.5,124.2 226.2,123 225.8,121.8 225.5,120.6 225.1,119.4 224.7,118.2 224.3,117 223.9,115.8 223.4,114.6 222.9,113.4 222.4,112.3 221.9,111.1 221.3,110 220.7,108.9" style="fill:none;stroke:var(--acc);stroke-width:1.5"/><polyline points="186.8,198.5 224,201" style="fill:none;stroke:var(--mute);stroke-width:1"/><line x1="286" y1="278" x2="313" y2="278" style="stroke:var(--ink);stroke-width:1.3"/><path d="M318,278 L311,281.5 L311,274.5 Z" style="fill:var(--ink)"/></svg><span class="lab" style="left:152px;top:81.7px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\beta\)</span><span class="lab" style="left:240px;top:121px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(\beta\)</span><span class="lab" style="left:177.7px;top:249.4px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(\delta_2\)</span><span class="lab" style="left:228px;top:202px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(\beta-\delta_2\)</span><span class="lab" style="left:104.6px;top:45.8px;transform:translate(-100%,-50%);font-size:12px;color:var(--mute)">法線</span><span class="lab" style="left:176px;top:20px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">天頂からの光</span><span class="lab" style="left:336px;top:149px;transform:translate(-100%,-50%);font-size:12px;color:var(--mute)">水平</span><span class="lab" style="left:12px;top:30px;transform:translate(0,-50%);font-size:12px;color:var(--mute)">上層大気</span><span class="lab" style="left:12px;top:278px;transform:translate(0,-50%);font-size:12px;color:var(--mute)">下層大気</span><span class="lab" style="left:336px;top:278px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">東</span></div><figcaption>境界面が \(\beta\) 傾くと、入射角も \(\beta\) になる</figcaption></figure>
+<p>\(N_1\lt N_2\) なので、光は法線に近づくように曲がり、屈折角は \(\beta-\delta_2\) となる。</p>
+<p class="law">屈折の法則（上層大気 → 下層大気）</p>
+$$(1+N_1)\sin\beta=(1+N_2)\sin(\beta-\delta_2)$$
+<p>\(\sin(\beta-\delta_2)\fallingdotseq\sin\beta-\delta_2\cos\beta\) を用いて</p>
+$$(1+N_1)\sin\beta=(1+N_2)(\sin\beta-\delta_2\cos\beta)$$
+$$\therefore\ \delta_2=\frac{N_2-N_1}{1+N_2}\tan\beta$$
+<p>\(N_2\ll1\) なので、\(\delta_2\fallingdotseq(N_2-N_1)\tan\beta\) としてよい。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>(1) と同じく、境界面での<b>屈折の法則</b>を使います。違うのは、(1) では光が斜めで境界面が水平だったのに対し、ここでは<b>光が鉛直で、境界面が斜め</b>であることです。どちらも、法線と光のなす角が入射角です。</p>
+<p>真空と上層大気の境界面は水平なので、鉛直に入る光は、そこでは曲がりません。</p></div>
+<div class="box"><b>補足</b>
+<b>符号の意味</b>
+<p>境界面が東に向かって上がっている所（\(\beta>0\)）では \(\delta_2>0\) となり、光は東に曲がります。東に向かって下がっている所（\(\beta\lt0\)）では \(\delta_2\lt0\) で、西に曲がります。山と谷の頂点（\(\beta=0\)）では曲がりません。1 本の式が、すべての場合を表しています。</p>
+<br><b>2 つの層の差だけが効く</b>
+<p>\(N_1=N_2\) なら、境界面がどれだけ傾いていても \(\delta_2=0\) です。光を曲げるのは、2 つの層の屈折指数の<b>差</b>です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右上の拡大図に、光が通る点の境界面、法線、曲がった光を描いています。境界が流れると \(\beta\) が正と負に変わり、光の曲がる向きも入れ替わります。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-n4"><summary><span class="qn">(3)(b)</span><span class="qt">\(L=4.0\,\mathrm m\)，\(v=10\,\mathrm{m/s}\) の場合に，\(L\) に比べて十分小さい口径（対物レンズの直径）の望遠鏡を地表の \(x=0.0\,\mathrm m\) の位置に設置して星Sを観測した。この時，観測者から見える星Sの天頂方向から測った角度を \(\delta\) として，その時間変化を表す曲線の概略を右のグラフに記入せよ。ただし，\(xz\) 断面における境界の接線の傾きは，時刻 \(t\)，座標 \(x\) において \(-\dfrac{2\pi}LA_0\sin2\pi\left(\dfrac{x-vt}L\right)\) で表される。また，\(\delta\) は東側に見える場合を正とし，その最大値を \(\delta_{\max}\) とせよ。さらに，\(\varDelta x\ll L\) であるから，ずれ \(\varDelta x\) による境界の接線の傾きの違いは無視せよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\delta=-\delta_{\max}\sin5\pi t\)（グラフは解答の図）</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>「接線の傾き」は、(a) の式のどの部分に当たるでしょうか。また、観測者は「光がやって来た方向」に星があると感じます。光が東に曲がったとき、星はどちら側に見えるか、図で考えてみましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>接線の傾きは \(\tan\beta\) である。望遠鏡に入る光は、\(x=0\) の真上の境界を通ると考えてよいので</p>
+$$\begin{aligned}\tan\beta&=-\frac{2\pi}LA_0\sin\left(-\frac{2\pi vt}L\right)\\&=\frac{2\pi A_0}L\sin\frac{2\pi vt}L\end{aligned}$$
+<p>(a) より</p>
+$$\delta_2=\frac{N_2-N_1}{1+N_2}\cdot\frac{2\pi A_0}L\sin\frac{2\pi vt}L$$
+<p>光が東に曲がって届く（\(\delta_2>0\)）とき、観測者からは、星が<b>西側</b>にずれて見える。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="東へ曲がった光が望遠鏡に入り、その光を逆にたどった先、天頂より西側に星が見える" style="width:346px;height:266px"><svg width="346" height="266" viewBox="0 0 346 266"><polygon points="0,90.6 0,90.6 4,89.4 8,88.4 12,87.7 16,87.2 20,87 24,87.1 28,87.4 32,88 36,88.9 40,90 44,91.3 48,92.8 52,94.5 56,96.3 60,98.1 64,100 68,101.9 72,103.7 76,105.5 80,107.2 84,108.7 88,110 92,111.1 96,112 100,112.6 104,112.9 108,113 112,112.8 116,112.3 120,111.6 124,110.6 128,109.4 132,107.9 136,106.4 140,104.6 144,102.8 148,100.9 152,99.1 156,97.2 160,95.4 164,93.6 168,92.1 172,90.6 176,89.4 180,88.4 184,87.7 188,87.2 192,87 196,87.1 200,87.4 204,88 208,88.9 212,90 216,91.3 220,92.8 224,94.5 228,96.3 232,98.1 236,100 240,101.9 244,103.7 248,105.5 252,107.2 256,108.7 260,110 264,111.1 268,112 272,112.6 276,112.9 280,113 284,112.8 288,112.3 292,111.6 296,110.6 300,109.4 304,107.9 308,106.4 312,104.6 316,102.8 320,100.9 324,99.1 328,97.2 332,95.4 336,93.6 340,92.1 344,90.6 346,238 0,238" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.12"/><polyline points="0,90.6 4,89.4 8,88.4 12,87.7 16,87.2 20,87 24,87.1 28,87.4 32,88 36,88.9 40,90 44,91.3 48,92.8 52,94.5 56,96.3 60,98.1 64,100 68,101.9 72,103.7 76,105.5 80,107.2 84,108.7 88,110 92,111.1 96,112 100,112.6 104,112.9 108,113 112,112.8 116,112.3 120,111.6 124,110.6 128,109.4 132,107.9 136,106.4 140,104.6 144,102.8 148,100.9 152,99.1 156,97.2 160,95.4 164,93.6 168,92.1 172,90.6 176,89.4 180,88.4 184,87.7 188,87.2 192,87 196,87.1 200,87.4 204,88 208,88.9 212,90 216,91.3 220,92.8 224,94.5 228,96.3 232,98.1 236,100 240,101.9 244,103.7 248,105.5 252,107.2 256,108.7 260,110 264,111.1 268,112 272,112.6 276,112.9 280,113 284,112.8 288,112.3 292,111.6 296,110.6 300,109.4 304,107.9 308,106.4 312,104.6 316,102.8 320,100.9 324,99.1 328,97.2 332,95.4 336,93.6 340,92.1 344,90.6" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="6,238 340,238" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="15.7,238 10.1,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="29.7,238 24.1,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="43.6,238 38,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="57.5,238 51.9,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="71.4,238 65.8,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="85.3,238 79.7,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="99.2,238 93.6,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="113.2,238 107.6,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="127.1,238 121.5,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="141,238 135.4,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="154.9,238 149.3,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="168.8,238 163.2,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="182.7,238 177.1,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="196.7,238 191.1,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="210.6,238 205,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="224.5,238 218.9,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="238.4,238 232.8,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="252.3,238 246.7,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="266.2,238 260.6,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="280.2,238 274.6,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="294.1,238 288.5,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="308,238 302.4,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="321.9,238 316.3,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="335.8,238 330.2,243.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polygon points="161.6,197.9 179.2,194.1 181.7,220.2 169.9,222.7" style="fill:var(--ink);stroke:none;stroke-width:1.5;opacity:0.16"/><polyline points="161.6,197.9 179.2,194.1 181.7,220.2 169.9,222.7 161.6,197.9" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="159.4,197.3 181,192.7" style="fill:none;stroke:var(--ink);stroke-width:2.4"/><polyline points="173.3,209.7 160.4,236" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="173.3,209.7 180.4,236" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><line x1="150" y1="16" x2="150" y2="57" style="stroke:var(--fr);stroke-width:2.6"/><path d="M150,64 L145.5,55 L154.5,55 Z" style="fill:var(--fr)"/><polyline points="150,50 150,100" style="fill:none;stroke:var(--fr);stroke-width:2.6"/><line x1="150" y1="100" x2="167" y2="183.1" style="stroke:var(--fr);stroke-width:2.6"/><path d="M168.4,190 L162.2,182.1 L171,180.3 Z" style="fill:var(--fr)"/><polyline points="150,100 135.1,30" style="fill:none;stroke:var(--frc);stroke-width:1.5;stroke-dasharray:5 4"/><polyline points="133.1,12 135.3,17.9 141.7,18.2 136.7,22.2 138.4,28.3 133.1,24.8 127.8,28.3 129.5,22.2 124.6,18.2 130.9,17.9 133.1,12" style="fill:none;stroke:var(--frc);stroke-width:1.5"/></svg><span class="lab" style="left:119.1px;top:26px;transform:translate(-100%,-50%);font-size:12px;color:var(--frc)">見える位置</span><span class="lab" style="left:160px;top:22px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">天頂からの光</span><span class="lab" style="left:194.4px;top:206px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">望遠鏡</span><span class="lab" style="left:20px;top:256px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">西</span><span class="lab" style="left:326px;top:256px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">東</span><span class="lab" style="left:336px;top:74px;transform:translate(-100%,-50%);font-size:12px;color:var(--acc)">境界面</span></div><figcaption>光が東へ曲がると、星は西側に見える</figcaption></figure>
+<p>したがって \(\delta=-\delta_2\) である。\(\dfrac{2\pi v}L=\dfrac{2\pi\times10}{4.0}=5\pi\,\mathrm{rad/s}\) なので</p>
+$$\delta=-\delta_{\max}\sin5\pi t\qquad\delta_{\max}=\frac{N_2-N_1}{1+N_2}\cdot\frac{2\pi A_0}L$$
+<p>周期は \(\dfrac Lv=0.40\,\mathrm s\) で、グラフは次のようになる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="δ は 0 から負に動き始め、0.1 s で −δmax、0.3 s で δmax となる、周期 0.40 s の正弦曲線" style="width:372px;height:236px"><svg width="372" height="236" viewBox="0 0 372 236"><polyline points="93,34 93,190" style="fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3"/><polyline points="120,34 120,190" style="fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3"/><polyline points="147,34 147,190" style="fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3"/><polyline points="174,34 174,190" style="fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3"/><polyline points="201,34 201,190" style="fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3"/><polyline points="228,34 228,190" style="fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3"/><polyline points="255,34 255,190" style="fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3"/><polyline points="282,34 282,190" style="fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3"/><polyline points="309,34 309,190" style="fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3"/><polyline points="336,34 336,190" style="fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3"/><polyline points="66,54 336,54" style="fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3"/><polyline points="66,83 336,83" style="fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3"/><polyline points="66,141 336,141" style="fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3"/><polyline points="66,170 336,170" style="fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3"/><line x1="66" y1="196" x2="66" y2="22" style="stroke:var(--ink);stroke-width:1.4"/><path d="M66,16 L70,24 L62,24 Z" style="fill:var(--ink)"/><line x1="66" y1="112" x2="348" y2="112" style="stroke:var(--ink);stroke-width:1.4"/><path d="M354,112 L346,116 L346,108 Z" style="fill:var(--ink)"/><polyline points="66,112 67.3,116.6 68.7,121.1 70,125.5 71.4,129.9 72.8,134.2 74.1,138.3 75.5,142.3 76.8,146.1 78.2,149.7 79.5,153 80.8,156.1 82.2,158.9 83.5,161.5 84.9,163.7 86.2,165.6 87.6,167.2 89,168.4 90.3,169.3 91.7,169.8 93,170 94.3,169.8 95.7,169.3 97,168.4 98.4,167.2 99.8,165.6 101.1,163.7 102.5,161.5 103.8,158.9 105.2,156.1 106.5,153 107.8,149.7 109.2,146.1 110.6,142.3 111.9,138.3 113.2,134.2 114.6,129.9 116,125.5 117.3,121.1 118.7,116.6 120,112 121.3,107.4 122.7,102.9 124,98.5 125.4,94.1 126.8,89.8 128.1,85.7 129.4,81.7 130.8,77.9 132.2,74.3 133.5,71 134.8,67.9 136.2,65.1 137.6,62.5 138.9,60.3 140.2,58.4 141.6,56.8 142.9,55.6 144.3,54.7 145.6,54.2 147,54 148.3,54.2 149.7,54.7 151.1,55.6 152.4,56.8 153.8,58.4 155.1,60.3 156.4,62.5 157.8,65.1 159.1,67.9 160.5,71 161.8,74.3 163.2,77.9 164.6,81.7 165.9,85.7 167.2,89.8 168.6,94.1 169.9,98.5 171.3,102.9 172.7,107.4 174,112 175.4,116.6 176.7,121.1 178.1,125.5 179.4,129.9 180.8,134.2 182.1,138.3 183.4,142.3 184.8,146.1 186.2,149.7 187.5,153 188.9,156.1 190.2,158.9 191.6,161.5 192.9,163.7 194.2,165.6 195.6,167.2 196.9,168.4 198.3,169.3 199.7,169.8 201,170 202.3,169.8 203.7,169.3 205.1,168.4 206.4,167.2 207.8,165.6 209.1,163.7 210.5,161.5 211.8,158.9 213.2,156.1 214.5,153 215.9,149.7 217.2,146.1 218.5,142.3 219.9,138.3 221.2,134.2 222.6,129.9 223.9,125.5 225.3,121.1 226.7,116.6 228,112 229.3,107.4 230.7,102.9 232.1,98.5 233.4,94.1 234.8,89.8 236.1,85.7 237.4,81.7 238.8,77.9 240.2,74.3 241.5,71 242.8,67.9 244.2,65.1 245.6,62.5 246.9,60.3 248.2,58.4 249.6,56.8 251,55.6 252.3,54.7 253.6,54.2 255,54 256.4,54.2 257.7,54.7 259,55.6 260.4,56.8 261.8,58.4 263.1,60.3 264.4,62.5 265.8,65.1 267.1,67.9 268.5,71 269.9,74.3 271.2,77.9 272.6,81.7 273.9,85.7 275.2,89.8 276.6,94.1 278,98.5 279.3,102.9 280.6,107.4 282,112 283.4,116.6 284.7,121.1 286,125.5 287.4,129.9 288.8,134.2 290.1,138.3 291.4,142.3 292.8,146.1 294.1,149.7 295.5,153 296.9,156.1 298.2,158.9 299.6,161.5 300.9,163.7 302.2,165.6 303.6,167.2 304.9,168.4 306.3,169.3 307.6,169.8 309,170 310.4,169.8 311.7,169.3 313.1,168.4 314.4,167.2 315.8,165.6 317.1,163.7 318.5,161.5 319.8,158.9 321.1,156.1 322.5,153 323.8,149.7 325.2,146.1 326.6,142.3 327.9,138.3 329.2,134.2 330.6,129.9 331.9,125.5 333.3,121.1 334.6,116.6 336,112" style="fill:none;stroke:var(--frc);stroke-width:2.6"/><line x1="120" y1="220" x2="71" y2="220" style="stroke:var(--ink);stroke-width:1.2"/><path d="M66,220 L73,216.5 L73,223.5 Z" style="fill:var(--ink)"/><line x1="120" y1="220" x2="169" y2="220" style="stroke:var(--ink);stroke-width:1.2"/><path d="M174,220 L167,223.5 L167,216.5 Z" style="fill:var(--ink)"/></svg><span class="lab" style="left:59px;top:54px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(\delta_{\max}\)</span><span class="lab" style="left:59px;top:112px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(0\)</span><span class="lab" style="left:59px;top:170px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(-\delta_{\max}\)</span><span class="lab" style="left:75px;top:14px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(\delta\)（東側）</span><span class="lab" style="left:60px;top:192px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">西側</span><span class="lab" style="left:366px;top:99px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(t\,[\mathrm s]\)</span><span class="lab" style="left:120px;top:204px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(0.2\)</span><span class="lab" style="left:174px;top:204px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(0.4\)</span><span class="lab" style="left:228px;top:204px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(0.6\)</span><span class="lab" style="left:282px;top:204px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(0.8\)</span><span class="lab" style="left:336px;top:204px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(1.0\)</span><span class="lab" style="left:190.2px;top:220px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(\dfrac Lv=0.40\ \mathrm s\)</span></div><figcaption>初めに西側へ動き、周期 \(0.40\ \mathrm s\) で振動する</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>グラフを描くために必要なのは、<b>周期</b>、<b>振幅</b>、<b>\(t=0\) の直後の向き</b>の 3 つです。</p>
+<p>周期は、境界の波が 1 波長 \(L\) だけ流れる時間です。振幅は問題文で \(\delta_{\max}\) と決められているので、最初にどちらへ動くかを間違えないことが大切です。\(t=0\) では境界の山が \(x=0\) の真上にあり、その後、山は東へ流れます。そのため \(x=0\) の真上は、山の<b>西側の斜面</b>（東に向かって上がる斜面）になり、\(\beta>0\) です。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>「光が曲がった向き」と「星が見える向き」は逆です。光が東向きに進んで目に入ると、その光を逆にたどった先、つまり西側に星があるように見えます。</p></div>
+<div class="box"><b>補足</b>
+<b>どのくらい揺れるか</b>
+<p>\(N_2-N_1=1.0\times10^{-5}\)、\(\dfrac{A_0}L=0.10\) とすると、\(\delta_{\max}\fallingdotseq6.3\times10^{-6}\,\mathrm{rad}\) です。角度の 1 秒（1 度の \(\dfrac1{3600}\)）を少し超える大きさで、地上の大きな望遠鏡で星の像がぼやける程度と、ほぼ同じです。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>左の図の境界が東へ流れると、\(x=0\) の望遠鏡に入る光の向きが揺れます。点線は、観測者が感じる星の方向です。右下のグラフで、\(t=0\) の直後に西側（負）へ動くことを確かめてください。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-n5"><summary><span class="qn">(3)(c)</span><span class="qt">今度は \(L\) に比べて大きい口径の望遠鏡を使用して天頂の星Sを観測する場合を考える。この場合に観測される星Sの形状を考え方や理由とともに答えよ。ただし，望遠鏡の精度は十分高く，大気のない条件では星は大きさのない点として観測されるものとする。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　東西方向に延びた線分</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>口径が \(L\) より大きいと、望遠鏡には、境界のいろいろな場所を通った光が同時に入ります。それぞれの光がどの向きから来たように見えるか、東西方向と南北方向に分けて考えましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>口径が \(L\) より大きいので、対物レンズには、傾き \(\beta\) が違ういろいろな場所を通った光が<b>同時に</b>入る。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="左は波打つ境界面でいろいろな向きに曲がった光が大きな口径の望遠鏡に入る図。右は観測される星の形で、東西方向の線分" style="width:384px;height:236px"><svg width="384" height="236" viewBox="0 0 384 236"><polygon points="0,82.2 4,79.4 8,76.6 12,73.8 16,71.3 20,69.3 24,67.8 28,67.1 32,67.1 36,67.8 40,69.3 44,71.3 48,73.8 52,76.6 56,79.4 60,82.2 64,84.7 68,86.7 72,88.2 76,88.9 80,88.9 84,88.2 88,86.7 92,84.7 96,82.2 100,79.4 104,76.6 108,73.8 112,71.3 116,69.3 120,67.8 124,67.1 128,67.1 132,67.8 136,69.3 140,71.3 144,73.8 148,76.6 152,79.4 156,82.2 160,84.7 164,86.7 168,88.2 172,88.9 176,88.9 180,88.2 184,86.7 188,84.7 192,82.2 196,79.4 200,76.6 204,73.8 208,71.3 212,69.3 216,67.8 220,67.1 224,67.1 228,67.8 232,69.3 232,206 0,206" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.12"/><polyline points="0,82.2 4,79.4 8,76.6 12,73.8 16,71.3 20,69.3 24,67.8 28,67.1 32,67.1 36,67.8 40,69.3 44,71.3 48,73.8 52,76.6 56,79.4 60,82.2 64,84.7 68,86.7 72,88.2 76,88.9 80,88.9 84,88.2 88,86.7 92,84.7 96,82.2 100,79.4 104,76.6 108,73.8 112,71.3 116,69.3 120,67.8 124,67.1 128,67.1 132,67.8 136,69.3 140,71.3 144,73.8 148,76.6 152,79.4 156,82.2 160,84.7 164,86.7 168,88.2 172,88.9 176,88.9 180,88.2 184,86.7 188,84.7 192,82.2 196,79.4 200,76.6 204,73.8 208,71.3 212,69.3 216,67.8 220,67.1 224,67.1 228,67.8 232,69.3" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="0,206 232,206" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="9.6,206 4,211.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="23.2,206 17.6,211.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="36.8,206 31.2,211.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="50.5,206 44.9,211.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="64.1,206 58.5,211.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="77.8,206 72.2,211.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="91.4,206 85.8,211.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="105.1,206 99.5,211.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="118.7,206 113.1,211.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="132.4,206 126.8,211.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="146,206 140.4,211.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="159.7,206 154.1,211.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="173.3,206 167.7,211.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="187,206 181.4,211.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="200.6,206 195,211.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="214.3,206 208.7,211.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="227.9,206 222.3,211.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="22,26 22,68.5" style="fill:none;stroke:var(--fr);stroke-width:1.6"/><line x1="22" y1="68.5" x2="28.5" y2="174" style="stroke:var(--fr);stroke-width:1.6"/><path d="M28.7,178 L25.3,172.2 L31.3,171.8 Z" style="fill:var(--fr)"/><polyline points="46,26 46,72.5" style="fill:none;stroke:var(--fr);stroke-width:1.6"/><line x1="46" y1="72.5" x2="35.2" y2="174" style="stroke:var(--fr);stroke-width:1.6"/><path d="M34.8,178 L32.4,171.7 L38.4,172.4 Z" style="fill:var(--fr)"/><polyline points="70,26 70,87.5" style="fill:none;stroke:var(--fr);stroke-width:1.6"/><line x1="70" y1="87.5" x2="64.7" y2="174" style="stroke:var(--fr);stroke-width:1.6"/><path d="M64.5,178 L61.8,171.8 L67.8,172.2 Z" style="fill:var(--fr)"/><polyline points="94,26 94,83.5" style="fill:none;stroke:var(--fr);stroke-width:1.6"/><line x1="94" y1="83.5" x2="103.6" y2="174" style="stroke:var(--fr);stroke-width:1.6"/><path d="M104.1,178 L100.4,172.4 L106.4,171.7 Z" style="fill:var(--fr)"/><polyline points="118,26 118,68.5" style="fill:none;stroke:var(--fr);stroke-width:1.6"/><line x1="118" y1="68.5" x2="124.5" y2="174" style="stroke:var(--fr);stroke-width:1.6"/><path d="M124.7,178 L121.3,172.2 L127.3,171.8 Z" style="fill:var(--fr)"/><polyline points="142,26 142,72.5" style="fill:none;stroke:var(--fr);stroke-width:1.6"/><line x1="142" y1="72.5" x2="131.2" y2="174" style="stroke:var(--fr);stroke-width:1.6"/><path d="M130.8,178 L128.4,171.7 L134.4,172.4 Z" style="fill:var(--fr)"/><polyline points="166,26 166,87.5" style="fill:none;stroke:var(--fr);stroke-width:1.6"/><line x1="166" y1="87.5" x2="160.7" y2="174" style="stroke:var(--fr);stroke-width:1.6"/><path d="M160.5,178 L157.8,171.8 L163.8,172.2 Z" style="fill:var(--fr)"/><polyline points="190,26 190,83.5" style="fill:none;stroke:var(--fr);stroke-width:1.6"/><line x1="190" y1="83.5" x2="199.6" y2="174" style="stroke:var(--fr);stroke-width:1.6"/><path d="M200.1,178 L196.4,172.4 L202.4,171.7 Z" style="fill:var(--fr)"/><polyline points="214,26 214,68.5" style="fill:none;stroke:var(--fr);stroke-width:1.6"/><line x1="214" y1="68.5" x2="220.5" y2="174" style="stroke:var(--fr);stroke-width:1.6"/><path d="M220.7,178 L217.3,172.2 L223.3,171.8 Z" style="fill:var(--fr)"/><polyline points="12,182 222,182" style="fill:none;stroke:var(--ink);stroke-width:3"/><line x1="150" y1="48" x2="179" y2="48" style="stroke:var(--ink);stroke-width:1.6"/><path d="M184,48 L177,51.5 L177,44.5 Z" style="fill:var(--ink)"/><line x1="78" y1="14" x2="35" y2="14" style="stroke:var(--ink);stroke-width:1.2"/><path d="M30,14 L37,10.5 L37,17.5 Z" style="fill:var(--ink)"/><line x1="78" y1="14" x2="121" y2="14" style="stroke:var(--ink);stroke-width:1.2"/><path d="M126,14 L119,17.5 L119,10.5 Z" style="fill:var(--ink)"/><circle cx="312" cy="104" r="54" style="fill:none;stroke:var(--mute);stroke-width:1.2"/><polyline points="258,104 366,104" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="312,50 312,158" style="fill:none;stroke:var(--line);stroke-width:1"/><polyline points="282,104 342,104" style="fill:none;stroke:var(--frc);stroke-width:4.5"/></svg><span class="lab" style="left:134px;top:14px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(L\)</span><span class="lab" style="left:190px;top:48px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(v\)</span><span class="lab" style="left:116px;top:195px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">大きい口径の望遠鏡</span><span class="lab" style="left:8px;top:222px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">西</span><span class="lab" style="left:226px;top:222px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">東</span><span class="lab" style="left:312px;top:40px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">北</span><span class="lab" style="left:312px;top:169px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">南</span><span class="lab" style="left:376px;top:104px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">東</span><span class="lab" style="left:248px;top:104px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">西</span><span class="lab" style="left:312px;top:121px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(2\delta_{\max}\)</span><span class="lab" style="left:312px;top:200px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">観測される星の形</span></div><figcaption>いろいろな向きの光が、同時に望遠鏡に入る</figcaption></figure>
+<p>・東西方向（\(x\) 方向）：接線の傾きは、最小値から最大値まで連続的に変わる。そのため、星は \(-\delta_{\max}\leqq\delta\leqq\delta_{\max}\) のすべての向きに同時に見える。</p>
+<p>・南北方向（\(y\) 方向）：境界の形は \(y\) によらないので、光は南北方向には曲がらない。</p>
+<p>したがって、星 S は、天頂を中心として<b>東西方向に延びた線分</b>の形に観測される。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>(b) との違いは、「時間とともに順番に見えていた向き」が、「同時に全部見える」ことです。小さい口径では、ある瞬間に 1 つの \(\beta\) の光だけが入るので、点が揺れて見えました。大きい口径では、1 波長分の \(\beta\) がすべてそろって入るので、<b>揺れの範囲全体が一度に見えます</b>。</p>
+<p>境界が流れても、口径の中に 1 波長分以上がいつも入っているので、線分の形はほとんど変わりません。</p></div>
+<div class="box"><b>補足</b>
+<b>線分の長さと明るさ</b>
+<p>線分の両端は \(\delta=\pm\delta_{\max}\) に当たり、広がりの角度は \(2\delta_{\max}\) です。正弦波では、傾きが最大に近い所で傾きの変化が緩やかになるので、線分は両端が明るくなります。</p>
+<br><b>実際の大気では</b>
+<p>本物の大気の境界は、東西にも南北にも不規則に波打っています。そのため、大きな望遠鏡で見た星は、線分ではなく丸くぼやけた形になります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>左の図で、口径の中に入る光の向きがばらばらになっている様子を見てください。口径のスライダーを小さくすると、右の星の像が、線分から、揺れる点に変わります。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:700px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+/* 別行立ての式が枠より広いときは、その式だけ少し縮める */
+addEventListener("load",()=>document.fonts.ready.then(()=>{const fit=(d,f)=>{const w=d.clientWidth;if(!w||(!f&&d._w===w))return;d._w=w;d.style.fontSize="";const s=d.scrollWidth;if(s>w+1)d.style.fontSize=Math.max(0.7,w/s*0.985).toFixed(3)+"em"},all=()=>document.querySelectorAll("#kaisetsu .katex-display"),ro=new ResizeObserver(es=>es.forEach(e=>fit(e.target)));all().forEach(d=>ro.observe(d));/* 記号用のフォントが後から届くと式の幅が変わるので、測り直す */document.fonts.addEventListener("loadingdone",()=>all().forEach(d=>fit(d,1)))}));
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+/* HALO > 0: draw labels with a background outline (labels over field marks) */
+let HALO=0;function halo(c2,t,x,y){if(!HALO)return;c2.lineWidth=HALO;c2.lineJoin="round";c2.strokeStyle=CL.bg;c2.setLineDash([]);c2.strokeText(t,x,y)}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";halo(c2,t,x,y);c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);const yy=yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0);halo(c2,r.t,cx,yy);c2.fillText(r.t,cx,yy);cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0+(o.xlb||-14),CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線付きの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?|\\nobreak ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared scene control (2002 kit): each page defines QS, SL, init(), adv(dt) ---- */
+const DEG=PI/180;let S=null;
+function setSl(k,v){const a=SL.find(x=>x[0]===k);st[k]=v;const el=$("#s_"+k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?` ${a[3]==="倍"?a[3]:`<span class="u">${mhtml(a[3])}</span>`}`:"")}}
+function restart(){S={t:0,T:0,hold:0,end:0,man:0};init()}
+function onParam(k){const m=S.man;restart();S.man=1;if(typeof onP==="function")onP(k,m)}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(!S.end){S.end=1;S.hold=h}}
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(S.end){S.hold-=dt;if(S.hold<=0){if(PMODE.c()&&!S.man&&!(typeof more==="function"&&more()))nextQ();else if(!(typeof again==="function"&&again())){const m=S.man;restart();S.man=m}}return}if(S.hold>0){S.hold-=dt;return}adv(dt)}
+const lg=(c,B,y,L)=>{const n=cv.narrow;let x=B.x+12;L.forEach(([col,t])=>{const w=mwid(c,t,{s:n?10:12});if(x+w+18>B.x+B.w){x=B.x+12;y+=n?15:18}line(c,[[x,y],[x+12,y]],col,3);txt(c,t,x+16,y,CL.ink,{s:n?10:12,m:1});x+=w+(n?24:32)})};
+const V0=r`\vphantom{\frac{L}{2}}`;
+/* 3 panels: main (left) + two graphs (right) */
+const DIM3=n=>n?[480,840]:[1000,580];
+function P3(c,a,b,d){panels(c,[[[0,0,560,580],[0,0,480,360],a],[[560,0,440,290],[0,360,480,240],b],[[560,290,440,290],[0,600,480,240],d]])}
+const EQ1=(t,tex,num)=>narrowEq({title:t,list:[{t:V0+tex,n:num}]});
+
+/* 東北大 2004 前期 第2問。図の角度は大きく描いている（数値は本当の大きさ） */
+const QS=["a","b","c","d"];
+const st={q:"a",al:40,P1:0.95,T1:285,v:10,A:0.10,D:2,spd:1};
+const SL=[["al","α","入射角","°",10,60,1,0,"a"],["P1","P_1","上層大気の圧力 ÷（10⁵ N/m²）","",0.6,1,0.01,2,"b"],["T1","T_1","上層大気の温度","K",250,310,1,0,"b"],["v","v","風の速さ","m/s",5,20,1,0,"c"],["A","","境界の振幅 A_0 ÷ L","",0.05,0.15,0.01,2,"c"],["D","","口径 ÷ L","",0.1,3,0.1,1,"d"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={al:"入射角",ga:"屈折角",d1:"曲がった角度",P:"圧力の比",Tt:"温度の比",rho:"密度の比",be:"境界面の傾き",d2:"光の曲がった角度",de:"星の見える角度"};
+const cv=mkCv($("#cv"),DIM3),nn=()=>cv.narrow,n_=(a,b)=>nn()?a:b;
+const N2=3.0e-4,L0=4.0,DN=1.0e-5,LT=()=>CL.fr,AP=()=>CL.frc;
+const N1=()=>N2*st.P1*(290/st.T1),NF=0.3;/* 場面 a の図だけに使う屈折指数 */
+const slope=(x,t,A=st.A,v=st.v)=>-2*PI*A*Math.sin(2*PI*(x/L0-v*t/L0));
+function init(){S.c=0;if(st.q==="b"){let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;const mk=n=>[...Array(n)].map(()=>{const a=rnd()*2*PI,u=0.6+rnd()*0.8;return{x:rnd(),y:rnd(),vx:Math.cos(a)*u,vy:Math.sin(a)*u}});S.g=[mk(Math.round(110*st.P1*290/st.T1)),mk(110)]}}
+function adv(dt){const q=st.q;S.t+=dt;if(q==="a"){if(S.t>=9)fin(0.3)}else if(q==="b"){[Math.sqrt(st.T1/290),1].forEach((k,i)=>S.g[i].forEach(p=>{p.x+=p.vx*k*dt*0.32;p.y+=p.vy*k*dt*0.32;for(const[a,b]of[["x","vx"],["y","vy"]]){if(p[a]<0){p[a]=-p[a];p[b]=-p[b]}if(p[a]>1){p[a]=2-p[a];p[b]=-p[b]}}}));if(S.t>=9)fin(0.3)}
+ else{if(q==="c"&&S.c<1&&S.T>0&&S.t>0.7){S.c=1}if(S.t>=12.7)fin(1.6)}}
+/* 場面 c・d の時刻 [s]：0.7 秒待ってから、1.0 s を 12 秒で見せる */
+const tm=()=>Math.max(0,Math.min(1,(S.t-0.7)/12));
+/* ---- 部品 ---- */
+function star(c,x,y,r,col,fill,dash){c.beginPath();for(let i=0;i<10;i++){const a=PI*i/5,q=i%2?r*0.42:r;c[i?"lineTo":"moveTo"](x+q*Math.sin(a),y-q*Math.cos(a))}c.closePath();if(fill){c.fillStyle=fill;c.fill()}c.strokeStyle=col;c.lineWidth=1.6;c.setLineDash(dash||[]);c.stroke();c.setLineDash([])}
+const dr=(x,y,L,a)=>[x+L*Math.sin(a),y-L*Math.cos(a)];/* a：真上から東向き */
+const arcV=(c,x,y,r,a0,a1,col,w,k)=>{glow(c,k,col);arc(c,x,y,r,Math.min(a0,a1)-PI/2,Math.max(a0,a1)-PI/2,col,W_(k,w||1.6));noglow(c)};
+const L_=(c,t,x,y,col,o={})=>txt(c,t,x,y,col||CL.ink,{m:1,s:n_(11,13),...o});
+function scope(c,x,y,a,s){const u=[Math.sin(a),-Math.cos(a)],P=(l,n)=>[x+(u[0]*l-u[1]*n)*s,y+(u[1]*l+u[0]*n)*s],p=[P(0,-9),P(0,9),P(-28,6),P(-28,-6)];const m=P(-15,0);line(c,[m,[x-12*s,y+44*s]],CL.ink,1.8);line(c,[m,[x+12*s,y+44*s]],CL.ink,1.8);c.beginPath();p.forEach((q,i)=>c[i?"lineTo":"moveTo"](...q));c.closePath();c.fillStyle=CL.bg;c.fill();c.fillStyle=alpha(CL.mute,0.3);c.fill();c.strokeStyle=CL.ink;c.lineWidth=1.6;c.stroke();line(c,[P(1,-11),P(1,11)],CL.ink,3)}
+/* ---- a ---- */
+function mainA(c,B){const al=st.al*DEG,ga=Math.asin(Math.sin(al)/(1+NF)),X=B.x+n_(214,250),Y=B.y+n_(178,286),R=n_(200,320);ttl(c,B,"真空と上層大気の境界での屈折","屈折指数を約 1000 倍に大きくして描いた図");
+ c.fillStyle=alpha(CL.acc,0.10);c.fillRect(B.x,Y,B.w,B.y+B.h-Y);line(c,[[B.x,Y],[B.x+B.w,Y]],CL.ink,1.8);
+ /* 波面 */const wd=n_(34,52),lam=n_(22,32),ph=(S.T*n_(22,32)*1.1)%lam;const band=(a,l,p,s0,s1,cp)=>{c.save();c.beginPath();cp();c.clip();const u=[-Math.sin(a),Math.cos(a)];for(let k=-20;k<=20;k++){const s=p+k*l;if(s<s0-l||s>s1+l)continue;const m=[X+u[0]*s,Y+u[1]*s];line(c,[[m[0]-u[1]*wd*1.0,m[1]+u[0]*wd],[m[0]+u[1]*wd*1.0,m[1]-u[0]*wd]],alpha(LT(),0.75),1.8)}c.restore()};
+ band(al,lam,ph,-R,wd*2,()=>c.rect(B.x,B.y+n_(42,56),B.w,Y-B.y-n_(42,56)));band(ga,lam/(1+NF),ph/(1+NF),-wd*2,R,()=>c.rect(B.x,Y,B.w,B.h));
+ line(c,[[X,Y-n_(116,196)],[X,Y+n_(158,264)]],CL.mute,1.2,[6,5]);const p=dr(X,Y,n_(150,232),al),q=dr(X,Y,-n_(150,240),ga),e=dr(X,Y,-n_(150,240),al);const p1=Math.min(1,(Y-B.y-n_(44,60))/(Y-p[1])),p0=[X+(p[0]-X)*p1,Y+(p[1]-Y)*p1];
+ line(c,[p0,[X,Y]],LT(),3);arrow(c,X+(p0[0]-X)*0.7,Y+(p0[1]-Y)*0.7,X+(p0[0]-X)*0.42,Y+(p0[1]-Y)*0.42,LT(),3);line(c,[[X,Y],e],LT(),1.5,[6,5]);arrow(c,X,Y,...q,LT(),3);
+ arcV(c,X,Y,n_(46,66),0,al,CL.ink,1.6,"al");arcV(c,X,Y,n_(58,82),PI,PI+ga,CL.acc,1.6,"ga");arcV(c,X,Y,n_(112,182),PI+ga,PI+al,AP(),2.4,"d1");
+ HALO=4;const l1=dr(X,Y,n_(59,82),al>0.45?al*0.5:al+n_(0.2,0.17));L_(c,"α",l1[0],l1[1],CL.ink,{b:1,s:n_(14,17),al:"center"});L_(c,"α−δ_1",X+n_(8,10),Y+n_(70,98),CL.acc,{b:1,s:n_(13,16)});const l3=dr(X,Y,-n_(112,182),al+n_(0.15,0.11));L_(c,"δ_1",l3[0],l3[1],AP(),{b:1,s:n_(14,17),al:"center"});HALO=0;
+ L_(c,"真空",B.x+n_(12,16),Y-n_(14,18),CL.mute);L_(c,"上層大気",B.x+n_(12,16),B.y+B.h-n_(14,20),CL.mute);L_(c,"法線",X-n_(8,10),Y-n_(108,186),CL.mute,{al:"right"});}
+function gA1(c,B){const al=st.al*DEG,ga=Math.asin(Math.sin(al)/(1+NF));ttl(c,B,"屈折の法則","上下の横の長さの比が、屈折率の比になる");const R=n_(74,98),X=B.x+B.w*0.46,Y=B.y+n_(138,174);circle_(c,X,Y,R);line(c,[[X-R-14,Y],[X+R+14,Y]],CL.ink,1.4);line(c,[[X,Y-R],[X,Y+R]],CL.mute,1.1,[4,4]);const p=dr(X,Y,R,al),q=dr(X,Y,-R,ga);line(c,[p,[X,Y]],LT(),2.6);line(c,[[X,Y],q],LT(),2.6);
+ glow(c,"al",CL.ink);line(c,[[X,p[1]],p],CL.ink,W_("al",3));noglow(c);glow(c,"ga",CL.acc);line(c,[q,[X,q[1]]],CL.acc,W_("ga",3));noglow(c);L_(c,"sin‹›α",p[0]+n_(6,8),p[1]-n_(3,4),CL.ink,{b:1});L_(c,"sin(α−δ_1)",q[0]-n_(8,10),q[1]+n_(5,6),CL.acc,{b:1,al:"right"})}
+const circle_=(c,x,y,r)=>arc(c,x,y,r,0,2*PI,CL.mute,1.2);
+function G(c,B,o){const g=gbox(B,o.l||n_(48,60),o.r||n_(34,38),n_(o.lt||44,o.lw||56),n_(o.b||28,o.bw||34)),A=axes(c,g,o.xr,o.yr,o);return{g,A}}
+function gA2(c,B){const{g,A}=G(c,B,{xr:[0,62],yr:[0,5.4],xl:"α",xt:[[20,"20°"],[40,"40°"],[60,"60°"]],yt:[[0,"0"],[2,"2"],[4,"4"]]});ttl(c,B,"δ_1（×10⁻⁴ rad）");const f=x=>2.9*Math.tan(x*DEG);plot(c,A,f,0,61,AP(),W_("d1",2.6));dot(c,A.X(st.al),A.Y(f(st.al)),n_(5,6),AP(),CL.ink,1.2);L_(c,"δ_1 ≒ N_1 tan‹›α",A.X(6),A.Y(4.3),AP(),{b:1,s:n_(12,14)})}
+/* ---- b ---- */
+function mainB(c,B){ttl(c,B,"同じ体積の中の分子の数を比べる");const w=n_(286,340),h=n_(118,196),x=B.x+n_(24,28);[["上層大気",B.y+n_(56,80),0,CL.fic,st.P1,st.T1,N1()],["下層大気",B.y+n_(216,340),1,CL.acc,1,290,N2]].forEach(([t,y,i,col,P,T,N])=>{rect(c,x,y,w,h,alpha(col,0.05+0.12*S.g[i].length/110),CL.ink,1.8);S.g[i].forEach(p=>dot(c,x+6+p.x*(w-12),y+6+p.y*(h-12),n_(2.6,3.6),col));L_(c,t,x,y-n_(11,14),CL.ink,{b:1,s:n_(12,14)});const X=x+w+n_(16,20),k=i+1;[[`P_${k} ＝ ${nf(P,2)}×10⁵`,0],[`T_${k} ＝ ${T} ‹K›`,1],[`N_${k} ＝ ${nf(N*1e4,1)}×10⁻⁴`,2]].forEach(([s,j])=>L_(c,s,X,y+n_(24,40)+j*n_(26,38),j===2?col:CL.ink,{s:n_(12,15),b:j===2}))})}
+function gB1(c,B){ttl(c,B,"上層と下層の比");const a=st.P1,b=290/st.T1,x=B.x+n_(118,120),w=B.w-n_(150,160),tot=1.25,h=n_(28,34);[["圧力の比 P_1/P_2",a,CL.frc,"P"],["温度の比 T_2/T_1",b,CL.fr,"Tt"],["密度の比（積）",a*b,CL.fic,"rho"]].forEach(([t,v,col,k],i)=>{const y=B.y+n_(56,74)+i*n_(46,58);L_(c,t,x-n_(8,10),y+h/2,CL.ink,{al:"right",s:n_(11,12)});glow(c,k,col);rect(c,x,y,w*v/tot,h,alpha(col,HL(k)?.85:.5),CL.ink,1.2);noglow(c);L_(c,nf(v,3),x+w*v/tot-n_(6,8),y+h/2,CL.ink,{al:"right",b:1})});line(c,[[x+w/tot,B.y+n_(46,62)],[x+w/tot,B.y+n_(188,234)]],CL.mute,1.2,[4,4]);L_(c,"1",x+w/tot,B.y+n_(198,246),CL.mute,{al:"center"})}
+function gB2(c,B){const{g,A}=G(c,B,{xr:[245,315],yr:[1.6,3.8],xl:"T_1",xt:[[250,"250"],[270,"270"],[290,"290"],[310,"310"]],yt:[[2,"2"],[3,"3"]]});ttl(c,B,"N_1（×10⁻⁴）と温度 T_1［‹K›］");line(c,[[g.x,A.Y(3)],[g.x+g.w,A.Y(3)]],CL.acc,1.4,[6,4]);L_(c,"N_2",g.x+g.w-n_(4,6),A.Y(3)-n_(9,12),CL.acc,{al:"right",b:1});const f=T=>3*st.P1*290/T;clipG(c,g,()=>plot(c,A,f,246,314,CL.fic,2.6));dot(c,A.X(st.T1),A.Y(f(st.T1)),n_(5,6),CL.fic,CL.ink,1.2)}
+/* ---- c・d ---- */
+const KD=0.13;/* 図に描く角度 ＝ KD × 傾き */
+function sky(c,B,t,o){const Yb=o.Yb,k=o.k,X0=o.X0,A=st.q==="c"?st.A:0.1,v=st.q==="c"?st.v:10,yb=x=>Yb-A*L0*k*Math.cos(2*PI*(x-v*t)/L0),X=x=>X0+x*k,p=[];const x0=(B.x-X0)/k,x1=(B.x+B.w-X0)/k;for(let i=0;i<=160;i++){const x=x0+(x1-x0)*i/160;p.push([X(x),yb(x)])}c.fillStyle=alpha(CL.acc,0.05);c.fillRect(B.x,B.y,B.w,o.G-B.y);c.beginPath();c.moveTo(B.x,o.G);p.forEach(q=>c.lineTo(...q));c.lineTo(B.x+B.w,o.G);c.closePath();c.fillStyle=alpha(CL.acc,0.13);c.fill();line(c,p,CL.acc,2.4);
+ line(c,[[B.x,o.G],[B.x+B.w,o.G]],CL.ink,2);for(let x=B.x+4;x<B.x+B.w+10;x+=n_(13,17))line(c,[[x,o.G],[x-n_(8,10),o.G+n_(8,10)]],CL.mute,1.1);L_(c,"西",B.x+n_(14,18),o.G+n_(20,26),CL.ink,{al:"center",b:1});L_(c,"東",B.x+B.w-n_(14,18),o.G+n_(20,26),CL.ink,{al:"center",b:1});L_(c,"上層大気",B.x+n_(10,14),Yb-n_(44,66),CL.mute);L_(c,"下層大気",B.x+n_(10,14),Yb+n_(46,74),CL.mute);
+ const wx=B.x+B.w-n_(84,108),wy=Yb-n_(46,68);arrow(c,wx,wy,wx+n_(44,58),wy,CL.ink,2.2);L_(c,"風 v",wx+n_(20,28),wy-n_(11,14),CL.ink,{al:"center"});return{X,yb}}
+function mainC(c,B){const t=tm(),T0=S.t<=0.7,s=slope(0,t),d=KD*s,X0=B.x+B.w*0.5,Yb=B.y+n_(166,268),k=n_(43,50),Gd=B.y+n_(328,536),ty=Gd-n_(40,57);const W=sky(c,B,t,{Yb,k,X0,G:Gd});ttl(c,B,T0?"t ＝ 0：境界の山が、望遠鏡の真上にある":Math.abs(s)<0.06?"真上の境界面は水平：光は曲がらない":s>0?"光は東へ曲がり、星は西側に見える":"光は西へ曲がり、星は東側に見える","角度は大きく描いている");
+ const xb=-(ty-Yb)*Math.tan(d)/k,yb=W.yb(xb),bx=W.X(xb),top=B.y+n_(62,84);[-3.2,-2.1,-1.05,1.05,2.1,3.2].forEach(x=>{const px=W.X(x),py=W.yb(x);line(c,[[px,top+n_(10,14)],[px,py]],alpha(LT(),0.35),1.4)});
+ line(c,[[bx,top+n_(10,14)],[bx,yb]],LT(),3);arrow(c,bx,top+n_(14,20),bx,top+n_(50,74),LT(),3);line(c,[[bx,yb],[X0,ty]],LT(),3);arrow(c,bx,yb,bx+(X0-bx)*0.55,yb+(ty-yb)*0.55,LT(),3);
+ const yt=top+n_(4,6),xt=X0-(ty-yt)*Math.tan(d);glow(c,"de",AP());line(c,[[bx,yb],[xt,yt+n_(9,12)]],AP(),W_("de",1.8),[6,5]);star(c,xt,yt,n_(8,11),AP(),CL.bg);noglow(c);scope(c,X0,ty,-d,n_(0.9,1.3));
+ const T=n_(34,50),e=Math.atan(s),q=[Math.cos(e),-Math.sin(e)];line(c,[[bx-q[0]*T,yb-q[1]*T],[bx+q[0]*T,yb+q[1]*T]],CL.fic,3);L_(c,"望遠鏡",X0+n_(24,34),Gd-n_(18,26),CL.ink);if(Math.abs(d)>0.02)L_(c,"見える方向",xt+(d>0?-1:1)*n_(14,18),yt+n_(1,2),AP(),{al:d>0?"right":"left",b:1})}
+function zoomC(c,B){const t=tm(),s=slope(0,t),be=Math.atan(s),d=0.35*s*0.7,X=B.x+B.w*0.46,Y=B.y+n_(136,168),R=n_(86,108);ttl(c,B,"光が通る点の拡大図","傾き β と、光の曲がった角度 δ_2");const y=x=>Y-(x-X)*Math.tan(be);c.save();c.beginPath();c.rect(B.x+n_(60,60),B.y+n_(44,52),B.w-n_(120,120),B.h-n_(52,62));c.clip();c.beginPath();c.moveTo(B.x,y(B.x));c.lineTo(B.x+B.w,y(B.x+B.w));c.lineTo(B.x+B.w,B.y+B.h+400);c.lineTo(B.x,B.y+B.h+400);c.closePath();c.fillStyle=alpha(CL.acc,0.13);c.fill();glow(c,"be",CL.fic);line(c,[[B.x,y(B.x)],[B.x+B.w,y(B.x+B.w)]],CL.fic,W_("be",2.4));noglow(c);c.restore();
+ line(c,[[X-R,Y],[X+R*1.05,Y]],CL.mute,1.2,[5,4]);line(c,[dr(X,Y,R,-be),dr(X,Y,-R,-be)],CL.mute,1.3,[5,4]);line(c,[[X,Y-R],[X,Y]],LT(),3);line(c,[[X,Y],[X,Y+R]],LT(),1.3,[5,4]);arrow(c,X,Y,...dr(X,Y,-R,-d),LT(),3);
+ if(Math.abs(be)>0.06){const r=n_(56,70);glow(c,"be",CL.fic);arc(c,X,Y,r,be>0?-be:0,be>0?0:-be,CL.fic,W_("be",1.8));noglow(c);const m=-be/2;if(Math.abs(be)>0.2)L_(c,"β",X+(r+n_(11,13))*Math.cos(m),Y+(r+n_(11,13))*Math.sin(m),CL.fic,{b:1,al:"center",s:n_(13,16)});arcV(c,X,Y,n_(62,78),PI-d,PI,AP(),2.2,"d2");if(Math.abs(d)>0.05){L_(c,"δ_2",X+(d>0?-1:1)*n_(14,17),Y+n_(66,82),AP(),{b:1,al:"center",s:n_(13,16)})}}
+ const x=B.x+n_(12,14);L_(c,"法線",dr(X,Y,R,-be)[0]+(be>=0?-n_(6,8):n_(6,8)),dr(X,Y,R,-be)[1]+n_(6,8),CL.mute,{al:be>=0?"right":"left",s:n_(10,12)})}
+function gC(c,B){const t=tm(),dm=2*PI*st.A,Y=1.05,{g,A}=G(c,B,{xr:[0,1],yr:[-Y,Y],y0:0,xl:"t",yt:[[0,"0"]],lt:52,lw:62,b:24,bw:30,l:n_(36,42),r:n_(42,50)});ttl(c,B,"星の見える角度 δ と時刻 t［‹s›］");for(let i=1;i<=10;i++)line(c,[[A.X(i/10),g.y],[A.X(i/10),g.y+g.h]],alpha(CL.mute,0.35),1,[3,4]);L_(c,"東側",g.x-n_(6,8),g.y+n_(8,10),CL.mute,{al:"right"});L_(c,"西側",g.x-n_(6,8),g.y+g.h-n_(8,10),CL.mute,{al:"right"});
+ const f=x=>-slope(0,x);[1,-1].forEach(s=>line(c,[[g.x,A.Y(s*dm)],[g.x+g.w,A.Y(s*dm)]],alpha(AP(),0.5),1.1,[5,4]));plot(c,A,f,0,1,alpha(AP(),0.25),2,240);if(t>0){glow(c,"de",AP());plot(c,A,f,0,t,AP(),W_("de",3),240);noglow(c)}dot(c,A.X(t),A.Y(f(t)),n_(4.5,6),AP(),CL.ink,1);[0.2,0.4,0.6,0.8,1].forEach(v=>L_(c,v.toFixed(1),A.X(v),g.y+g.h+n_(10,13),CL.mute,{al:"center",s:n_(10,12)}));L_(c,"δ_{max}",g.x+g.w+n_(3,4),A.Y(dm),AP(),{s:n_(10,12)});L_(c,"−δ_{max}",g.x+g.w+n_(2,3),A.Y(-dm),AP(),{s:n_(10,12)})}
+/* ---- d ---- */
+const sD=(x,t)=>slope(x,t,0.1,10);
+function mainD(c,B){const t=tm(),X0=B.x+B.w*0.5,Yb=B.y+n_(150,240),k=n_(33.5,39),Gd=B.y+n_(328,536),yl=Gd-n_(34,50),W=sky(c,B,t,{Yb,k,X0,G:Gd});ttl(c,B,st.D>=1?"いろいろな向きに曲がった光が、同時に入る":st.D>0.4?"口径が L より小さいと、一部の向きの光だけが入る":"口径がとても小さいと、1 つの向きの光だけが入る","角度は大きく描いている");
+ const top=B.y+n_(50,72),D=st.D*L0,n=Math.max(1,Math.round(st.D*8)),hw=Math.max(n_(8,10),D/2*k);for(let i=0;i<=n;i++){const x=n===1&&st.D<0.2?0:-D/2+D*i/n,s=sD(x,t),d=KD*1.3*s,xl=X0+x*k,xb=xl-(yl-Yb)*Math.tan(d),py=W.yb((xb-X0)/k);line(c,[[xb,top],[xb,py]],alpha(LT(),0.85),1.8);line(c,[[xb,py],[xl,yl]],s>0.05?CL.frc:s<-0.05?CL.grav:LT(),2)}
+ rect(c,X0-hw,yl,2*hw,n_(9,13),CL.bg);rect(c,X0-hw,yl,2*hw,n_(9,13),alpha(CL.mute,0.35),CL.ink,1.6);line(c,[[X0-hw-3,yl],[X0+hw+3,yl]],CL.ink,3.4);const lx=[X0-hw*0.7,X0+hw*0.7];lx.forEach(x=>line(c,[[x,yl+n_(9,13)],[x,Gd]],CL.ink,2));L_(c,"望遠鏡の口径",X0,Gd+n_(20,26),CL.ink,{al:"center"});
+}
+function img(c,B){const t=tm(),X=B.x+B.w*0.5,Y=B.y+n_(136,168),R=n_(76,94),k=R*0.72/(2*PI*0.1);ttl(c,B,"望遠鏡で見た星の形","東西南北は地図と同じ向き");circle_(c,X,Y,R);line(c,[[X-R,Y],[X+R,Y]],alpha(CL.mute,0.5),1,[3,4]);line(c,[[X,Y-R],[X,Y+R]],alpha(CL.mute,0.5),1,[3,4]);[["北",0,-1],["南",0,1],["東",1,0],["西",-1,0]].forEach(([s,a,b])=>L_(c,s,X+a*(R+n_(12,15)),Y+b*(R+n_(10,13)),CL.ink,{al:"center"}));
+ const D=st.D*L0,m=st.D<0.2?1:Math.max(3,Math.round(st.D*90));for(let i=0;i<m;i++){const x=m===1?0:-D/2+D*i/(m-1);dot(c,X-sD(x,t)*k,Y,n_(3,3.8),alpha(AP(),m===1?1:0.35))}}
+function gD(c,B){const t=tm(),{g,A}=G(c,B,{xr:[-1.6,1.6],yr:[-0.8,0.8],y0:0,xl:"x",xt:[],yt:[],lt:52,lw:62,b:24,bw:30,l:n_(36,42)});ttl(c,B,"レンズの位置 x と、星の見える角度 δ");L_(c,"東側",g.x-n_(6,8),g.y+n_(8,10),CL.mute,{al:"right"});L_(c,"西側",g.x-n_(6,8),g.y+g.h-n_(8,10),CL.mute,{al:"right"});const f=x=>-sD(x*L0,t);c.fillStyle=alpha(AP(),0.10);c.fillRect(A.X(-st.D/2),g.y,A.X(st.D/2)-A.X(-st.D/2),g.h);plot(c,A,f,-1.6,1.6,alpha(CL.mute,0.45),1.6,240);glow(c,"de",AP());plot(c,A,f,-st.D/2,st.D/2,AP(),W_("de",3),240);noglow(c);[[-1.5,"−1.5L"],[-1,"−L"],[0,"0"],[1,"L"],[1.5,"1.5L"]].forEach(([v,s])=>{line(c,[[A.X(v),A.Y(0)-4],[A.X(v),A.Y(0)+4]],CL.mute,1.2);L_(c,s,A.X(v),g.y+g.h+n_(10,13),CL.mute,{al:"center",s:n_(10,12)})});L_(c,"口径の中",A.X(0),g.y+n_(5,6),AP(),{al:"center",s:n_(10,12),b:1})}
+function drawAll(){const c=begin(cv);if(!S)restart();const q=st.q;q==="a"?P3(c,mainA,gA1,gA2):q==="b"?P3(c,mainB,gB1,gB2):q==="c"?P3(c,mainC,zoomC,gC):P3(c,mainD,img,gD)}
+const dmx=A=>DN/(1+N2)*2*PI*A;
+function eqs(){const q=st.q,t=tm();
+ if(q==="a")return EQ1("屈折の法則（真空 → 上層大気）",r`1\cdot`+TK("al","ink",r`\sin\alpha`)+r`=(1+N_1)`+TK("ga","acc",r`\sin(\alpha-\delta_1)`),`δ_1 ＝ ${NS(nf(2.9e-4/(1+2.9e-4)*Math.tan(st.al*DEG)*1e4,2),"frc")}×10⁻⁴ rad（N_1 ＝ 2.9×10⁻⁴ のとき）`);
+ if(q==="b")return EQ1("屈折指数の比（理想気体の密度は P/T に比例）",r`\frac{N_1}{N_2}=`+TK("P","frc",r`\frac{P_1}{P_2}`)+r`\times`+TK("Tt","fr",r`\frac{T_2}{T_1}`),`${NS(nf(st.P1*290/st.T1,3),"fic")} ＝ ${NS(nf(st.P1,2),"frc")} × ${NS(nf(290/st.T1,3),"fr")}`);
+ if(q==="c")return EQ1("星の見える角度",TK("de","frc",r`\delta`)+r`=-`+TK("d2","frc",r`\delta_2`)+r`=-\frac{N_2-N_1}{1+N_2}\,`+TK("be","fic",r`\tan\beta`),`tan‹›β ＝ ${NS(nf(slope(0,t),2),"fic")}，δ ＝ ${NS(nf(-DN/(1+N2)*slope(0,t)*1e6,1),"frc")}×10⁻⁶ rad`);
+ return EQ1("いろいろな場所を通った光の、見える角度の範囲",r`-\delta_{\max}\leqq`+TK("de","frc",r`\delta`)+r`\leqq\delta_{\max}`,`δ_{max} ＝ ${NS(nf(dmx(0.1)*1e6,1),"frc")}×10⁻⁶ rad（A_0 ÷ L ＝ 0.10 のとき）`)}
+function note(){const q=st.q;return q==="a"?"破線は、真っすぐ進んだときの道筋。":q==="b"?"下層大気は P_2 ＝ 1.0×10⁵ N/m²、T_2 ＝ 290 K。":q==="c"?"L ＝ 4.0 m。ゆっくり再生している。":"L ＝ 4.0 m、v ＝ 10 m/s、A_0 ÷ L ＝ 0.10。"}
+function readout(){const q=st.q,t=tm();$("#rnote").textContent="";
+ if(q==="a")return[["α",`${st.al}`,"°"],["δ_1",NS(nf(2.9*Math.tan(st.al*DEG),2),"frc"),"×10⁻⁴ rad"]];
+ if(q==="b")return[["N_1",NS(nf(N1()*1e4,2),"fic"),"×10⁻⁴"],["N_2","3.00","×10⁻⁴"]];
+ if(q==="c")return[["t",nf(t,2),"s"],["周期 L/v",nf(L0/st.v,2),"s"],["δ",NS(nf(-DN/(1+N2)*slope(0,t)*1e6,1),"frc"),"×10⁻⁶ rad"]];
+ return[["t",nf(t,2),"s"],["口径",nf(st.D*L0,1),"m"]]}
+PMODE.onChange(()=>syncUI());initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>
