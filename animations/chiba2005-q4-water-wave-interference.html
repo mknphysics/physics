@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>水面波の干渉</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1;display:inline-block}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+.fac{color:var(--mute);margin:0 0 6px;font-size:12.5px;line-height:1.5}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E6%B3%A2%E5%8B%95">← 物理のHPに戻る</a></div>
+<h1>水面波の干渉（千葉大学 2005年 第4問）</h1>
+<p class="fac">解答する学部：工</p>
+<p class="lead">2 つの波源から出る水面波が、離れた直線上でどのように干渉するかを調べます。</p>
+
+<style>#eqlive{min-height:194px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:340px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="2 つの波源から広がる水面波を上から見た図。右は経路差や振幅のグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">問1(1)・(2)</button>
+<button class="qb" data-q="b">問1(3)・(4)</button>
+<button class="qb" data-q="c">問2</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>今の値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>2 つの波源から出る水面波が、離れた直線（\(x\) 軸）の上で強め合ったり弱め合ったりする様子を調べます。光の<b>ヤングの実験</b>と同じ考え方が使えます。</p>
+<p>問1 では、強め合う条件を経路差で表し、近似を使って位置 \(r\) を求めます。問2 では、数値を入れて振幅のグラフを描き、波源の位相をずらしたときの変化を考えます。</p>
+<p>この大問は、工学部の問題です。</p></div>
+<p class="qlead">図のように大きな水槽の水面に2つの振動する波源A，Bがあり，それぞれ同じ振幅で波長\(\lambda\)の波を出している。ただし，波源A，Bの大きさは無視でき，水槽の壁からの反射波はないものとする。</p>
+<p class="qlead">2つの波源が同じ位相で振動しているとき，以下の問に答えなさい。</p>
+
+<details id="d-n1a"><summary><span class="qn">問1(1)</span><span class="qt">観察点Pにおいて，波源からの波が干渉して強め合う条件を，波源A，Bから点Pまでの距離\(l_{\mathrm{A}}\)，\(l_{\mathrm{B}}\)と，非負の整数\(n(=0,\ 1,\ 2,\ \cdots\cdots)\)，波長\(\lambda\)を用いて表しなさい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(|l_{\mathrm A}-l_{\mathrm B}|=n\lambda\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>「同じ位相で振動している」ことと「強め合う」ことに注目しましょう。点P に届いた 2 つの波がどのような関係のときに強め合うかを考え、それを波が進んだ距離の差で表します。A と B のどちらが遠いかは決まっていないことにも気を付けましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>2 つの波源は同じ位相で振動しているので、点P での位相の違いは、進んだ距離の差（経路差）だけで決まる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="波源 A と B から円形の波が出て、点 P まで lA と lB の距離を進む" style="width:320px;height:176px"><svg width="320" height="176" viewBox="0 0 320 176"><polyline points="195.2,30.8 196,32.7 197,34.5 198.1,36.2 199.5,37.7 200.9,39.1 202.5,40.4 204.3,41.5 206.1,42.4 208,43.1 210,43.6 212,43.9 214,44 216,43.9 218,43.6 220,43.1 221.9,42.4 223.7,41.5 225.5,40.4 227.1,39.1 228.5,37.7 229.9,36.2 231,34.5 232,32.7 232.8,30.8" style="fill:none;stroke:var(--fic);stroke-width:1"/><polyline points="180.2,36.3 181.6,39.7 183.4,42.9 185.4,45.9 187.8,48.7 190.5,51.2 193.4,53.5 196.5,55.4 199.7,57.1 203.2,58.3 206.7,59.3 210.3,59.8 214,60 217.7,59.8 221.3,59.3 224.8,58.3 228.3,57.1 231.5,55.4 234.6,53.5 237.5,51.2 240.2,48.7 242.6,45.9 244.6,42.9 246.4,39.7 247.8,36.3" style="fill:none;stroke:var(--fic);stroke-width:1"/><polyline points="165.1,41.8 167.2,46.7 169.7,51.3 172.7,55.7 176.2,59.7 180,63.3 184.2,66.6 188.7,69.4 193.4,71.7 198.4,73.6 203.5,74.9 208.7,75.7 214,76 219.3,75.7 224.5,74.9 229.6,73.6 234.6,71.7 239.3,69.4 243.8,66.6 248,63.3 251.8,59.7 255.3,55.7 258.3,51.3 260.8,46.7 262.9,41.8" style="fill:none;stroke:var(--fic);stroke-width:1"/><polyline points="67.2,30.8 68,32.7 69,34.5 70.1,36.2 71.5,37.7 72.9,39.1 74.5,40.4 76.3,41.5 78.1,42.4 80,43.1 82,43.6 84,43.9 86,44 88,43.9 90,43.6 92,43.1 93.9,42.4 95.7,41.5 97.5,40.4 99.1,39.1 100.5,37.7 101.9,36.2 103,34.5 104,32.7 104.8,30.8" style="fill:none;stroke:var(--fr);stroke-width:1"/><polyline points="52.2,36.3 53.6,39.7 55.4,42.9 57.4,45.9 59.8,48.7 62.5,51.2 65.4,53.5 68.5,55.4 71.7,57.1 75.2,58.3 78.7,59.3 82.3,59.8 86,60 89.7,59.8 93.3,59.3 96.8,58.3 100.3,57.1 103.5,55.4 106.6,53.5 109.5,51.2 112.2,48.7 114.6,45.9 116.6,42.9 118.4,39.7 119.8,36.3" style="fill:none;stroke:var(--fr);stroke-width:1"/><polyline points="37.1,41.8 39.2,46.7 41.7,51.3 44.7,55.7 48.2,59.7 52,63.3 56.2,66.6 60.7,69.4 65.4,71.7 70.4,73.6 75.5,74.9 80.7,75.7 86,76 91.3,75.7 96.5,74.9 101.6,73.6 106.6,71.7 111.3,69.4 115.8,66.6 120,63.3 123.8,59.7 127.3,55.7 130.3,51.3 132.8,46.7 134.9,41.8" style="fill:none;stroke:var(--fr);stroke-width:1"/><polyline points="214,24 196,150" style="fill:none;stroke:var(--fic);stroke-width:2"/><polyline points="86,24 196,150" style="fill:none;stroke:var(--fr);stroke-width:2"/><circle cx="196" cy="150" r="5" style="fill:var(--frc);stroke:var(--ink);stroke-width:1"/><circle cx="214" cy="24" r="10" style="fill:var(--fic);stroke:var(--ink);stroke-width:1.1"/><circle cx="86" cy="24" r="10" style="fill:var(--fr);stroke:var(--ink);stroke-width:1.1"/></svg><span class="lab" style="left:214px;top:24px;transform:translate(-50%,-50%);font-size:12px;color:var(--bg)">A</span><span class="lab" style="left:86px;top:24px;transform:translate(-50%,-50%);font-size:12px;color:var(--bg)">B</span><span class="lab" style="left:206px;top:154px;transform:translate(0,-50%);font-size:13px;color:var(--frc)">P</span><span class="lab" style="left:214px;top:104px;transform:translate(0,-50%);font-size:13px;color:var(--fic)">\(l_{\mathrm A}\)</span><span class="lab" style="left:136px;top:108px;transform:translate(-100%,-50%);font-size:13px;color:var(--fr)">\(l_{\mathrm B}\)</span></div><figcaption>点 P には、2 つの波が別々の距離を進んで届く</figcaption></figure>
+<p class="law">波の干渉条件（強め合い）</p>
+<p>経路差が波長の整数倍のとき、点P では 2 つの波が同じ位相で重なり、強め合う。</p>
+$$\therefore\ |l_{\mathrm A}-l_{\mathrm B}|=n\lambda$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>波は、1 波長 \(\lambda\) 進むごとに同じ状態を繰り返します。そのため、距離の差が \(\lambda\) の整数倍なら、<b>山と山、谷と谷</b>がいつもそろって届きます。</p>
+<p>\(n\) は「非負の整数」と指定されています。\(l_{\mathrm A}\) と \(l_{\mathrm B}\) のどちらが大きい場合も 1 つの式で表すために、絶対値を付けます。</p></div>
+<div class="box"><b>補足</b>
+<b>位相差で書くと</b>
+<p>点P での 2 つの波の位相差は</p>
+$$\frac{2\pi}\lambda\times|l_{\mathrm A}-l_{\mathrm B}|$$
+<p>です。これが \(2\pi\times n\) のときに強め合う、と言っても同じことです。問2(3) では、この位相差の考え方が必要になります。</p>
+<br><b>弱め合う条件</b>
+<p>経路差が \(\left(n+\dfrac12\right)\lambda\) のときは、山と谷が重なって弱め合います。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>点P を動かして、右上の帯で経路差が波長の何倍かを見てください。ちょうど整数倍になると、右下の 2 つの波がそろい、合成波の振幅が最も大きくなります。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-n1b"><summary><span class="qn">問1(2)</span><span class="qt">波源A，Bの間隔を\(d\)とする。また，図のように波源A，Bを結ぶ線分と平行で，距離\(L\)離れたところに\(x\)軸をとる。線分ABの垂直二等分線Mと\(x\)軸の交点を原点Oとする。点Pが，点Oから\(x\)軸上で正の方向の距離\(r\)のところにある時，\(l_{\mathrm{A}}\)と\(l_{\mathrm{B}}\)を\(d\)，\(r\)，\(L\)を用いて表しなさい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(l_{\mathrm A}=\sqrt{L^2+\left(r-\frac d2\right)^2},\ l_{\mathrm B}=\sqrt{L^2+\left(r+\frac d2\right)^2}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>図の中に直角三角形をつくりましょう。A と B から \(x\) 軸に垂線を下ろすと、垂線の足の座標はいくつになるでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>A、B から \(x\) 軸に下ろした垂線の足の座標は、それぞれ \(\dfrac d2\)、\(-\dfrac d2\) である。点P の座標は \(r\) だから、点P までの水平方向の距離は \(\left|r-\dfrac d2\right|\)、\(r+\dfrac d2\) となる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="A の真下から P までが r 引く 2 分の d、B の真下から P までが r 足す 2 分の d。高さはどちらも L" style="width:336px;height:228px"><svg width="336" height="228" viewBox="0 0 336 228"><line x1="24" y1="174" x2="310" y2="174" style="stroke:var(--ink);stroke-width:1.4"/><path d="M316,174 L308,178 L308,170 Z" style="fill:var(--ink)"/><polyline points="150,28 150,174" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:5 4"/><polyline points="88,42 212,42" style="fill:none;stroke:var(--mute);stroke-width:1.1"/><polyline points="212,42 262,174" style="fill:none;stroke:var(--fic);stroke-width:2.2"/><polyline points="88,42 262,174" style="fill:none;stroke:var(--fr);stroke-width:2.2"/><polyline points="212,42 212,174" style="fill:none;stroke:var(--ink);stroke-width:1.1;stroke-dasharray:4 3"/><polyline points="88,42 88,174" style="fill:none;stroke:var(--ink);stroke-width:1.1;stroke-dasharray:4 3"/><line x1="237" y1="190" x2="217" y2="190" style="stroke:var(--fic);stroke-width:1.5"/><path d="M212,190 L219,186.5 L219,193.5 Z" style="fill:var(--fic)"/><line x1="237" y1="190" x2="257" y2="190" style="stroke:var(--fic);stroke-width:1.5"/><path d="M262,190 L255,193.5 L255,186.5 Z" style="fill:var(--fic)"/><line x1="175" y1="208" x2="93" y2="208" style="stroke:var(--fr);stroke-width:1.5"/><path d="M88,208 L95,204.5 L95,211.5 Z" style="fill:var(--fr)"/><line x1="175" y1="208" x2="257" y2="208" style="stroke:var(--fr);stroke-width:1.5"/><path d="M262,208 L255,211.5 L255,204.5 Z" style="fill:var(--fr)"/><line x1="74" y1="108" x2="74" y2="47" style="stroke:var(--ink);stroke-width:1.3"/><path d="M74,42 L77.5,49 L70.5,49 Z" style="fill:var(--ink)"/><line x1="74" y1="108" x2="74" y2="169" style="stroke:var(--ink);stroke-width:1.3"/><path d="M74,174 L70.5,167 L77.5,167 Z" style="fill:var(--ink)"/><circle cx="262" cy="174" r="5" style="fill:var(--frc);stroke:var(--ink);stroke-width:1"/><line x1="182" y1="25" x2="157" y2="25" style="stroke:var(--ink);stroke-width:1.1"/><path d="M152,25 L159,21.5 L159,28.5 Z" style="fill:var(--ink)"/><line x1="182" y1="25" x2="207" y2="25" style="stroke:var(--ink);stroke-width:1.1"/><path d="M212,25 L205,28.5 L205,21.5 Z" style="fill:var(--ink)"/><circle cx="212" cy="42" r="10" style="fill:var(--fic);stroke:var(--ink);stroke-width:1.1"/><circle cx="88" cy="42" r="10" style="fill:var(--fr);stroke:var(--ink);stroke-width:1.1"/></svg><span class="lab" style="left:212px;top:42px;transform:translate(-50%,-50%);font-size:12px;color:var(--bg)">A</span><span class="lab" style="left:88px;top:42px;transform:translate(-50%,-50%);font-size:12px;color:var(--bg)">B</span><span class="lab" style="left:266px;top:161px;transform:translate(0,-50%);font-size:13px;color:var(--frc)">P</span><span class="lab" style="left:143px;top:164px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">O</span><span class="lab" style="left:322px;top:174px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(x\)</span><span class="lab" style="left:237px;top:189px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)"></span><span class="lab" style="left:269px;top:191px;transform:translate(0,-50%);font-size:12px;color:var(--fic)">\(r-\frac d2\)</span><span class="lab" style="left:82px;top:208px;transform:translate(-100%,-50%);font-size:12px;color:var(--fr)">\(r+\frac d2\)</span><span class="lab" style="left:67px;top:108px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(L\)</span><span class="lab" style="left:246px;top:100px;transform:translate(0,-50%);font-size:13px;color:var(--fic)">\(l_{\mathrm A}\)</span><span class="lab" style="left:124px;top:104px;transform:translate(-100%,-50%);font-size:13px;color:var(--fr)">\(l_{\mathrm B}\)</span><span class="lab" style="left:182px;top:15px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(\tfrac d2\)</span></div><figcaption>A、B から \(x\) 軸に下ろした垂線で、直角三角形をつくる</figcaption></figure>
+<p>三平方の定理より</p>
+$$\therefore\ l_{\mathrm A}=\sqrt{L^2+\left(r-\frac d2\right)^2}$$
+$$\therefore\ l_{\mathrm B}=\sqrt{L^2+\left(r+\frac d2\right)^2}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>聞かれているのは長さだけなので、物理法則ではなく<b>図形の関係</b>で決まります。波源と \(x\) 軸の距離 \(L\) を共通の 1 辺とする、2 つの直角三角形を見つけるのが目標です。</p>
+<p>\(r\lt\dfrac d2\) のときは \(r-\dfrac d2\) が負になりますが、2 乗するので式はそのまま使えます。</p></div>
+<div class="box"><b>補足</b>
+<b>式の確かめ</b>
+<p>\(r=0\) を代入すると、\(l_{\mathrm A}=l_{\mathrm B}\) となり、点O が 2 つの波源から等しい距離にあることと合います。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>点P を動かすと、2 本の線の長さが変わります。点P が正の側にあるときは、いつも \(l_{\mathrm B}\) の方が長いことを確かめてください。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-n1c"><summary><span class="qn">問1(3)</span><span class="qt">\(L\)が\(d\)，\(r\)に比べて十分大きいとする。このとき，問1(2)で求めた式に，\(|\,a\,|\)が1に対して十分小さいときに成り立つ近似式<br>\(\sqrt{1+a}\fallingdotseq1+\dfrac{a}{2}\)<br>を適用して，\(l_{\mathrm{A}}\)と\(l_{\mathrm{B}}\)を\(d\)，\(r\)，\(L\)を用いて表しなさい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(l_{\mathrm A}\fallingdotseq L+\dfrac{\left(r-\frac d2\right)^2}{2L},\ l_{\mathrm B}\fallingdotseq L+\dfrac{\left(r+\frac d2\right)^2}{2L}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>与えられた近似式は \(\sqrt{1+a}\) の形です。前の設問の式を、この形が現れるように変形してみましょう。根号の中で、最も大きい量は何でしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>根号の中を \(L^2\) でくくると</p>
+$$l_{\mathrm A}=L\sqrt{1+\frac{\left(r-\frac d2\right)^2}{L^2}}$$
+<p>\(L\) は \(d\)、\(r\) に比べて十分大きいので、根号の中の第 2 項は 1 に比べて十分小さい。近似式を適用すると</p>
+$$l_{\mathrm A}\fallingdotseq L\left\{1+\frac{\left(r-\frac d2\right)^2}{2L^2}\right\}$$
+$$\therefore\ l_{\mathrm A}\fallingdotseq L+\frac{\left(r-\frac d2\right)^2}{2L}$$
+<p>同様にして</p>
+$$\therefore\ l_{\mathrm B}\fallingdotseq L+\frac{\left(r+\frac d2\right)^2}{2L}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>近似式が使えるのは、<b>1 に対して十分小さい量</b>が足されているときだけです。そこで、大きい量 \(L\) を根号の外に出し、残りを \(1+(\text{小さい量})\) の形にします。</p>
+<p>\(L\) に対して小さいからといって、\(\left(r\pm\dfrac d2\right)^2\) の項をすべて捨ててはいけません。捨てると \(l_{\mathrm A}=l_{\mathrm B}=L\) となり、経路差が消えてしまいます。</p></div>
+<div class="box"><b>補足</b>
+<b>残した項の大きさ</b>
+<p>問2 の値で \(r=50\ \mathrm{cm}\) とすると、\(\dfrac{\left(r+\frac d2\right)^2}{2L}=\dfrac{1.5^2}{40}\fallingdotseq0.056\ \mathrm m\) です。\(L=20\ \mathrm m\) に比べると小さいですが、波長 \(5\ \mathrm{cm}\) と同じくらいの大きさなので、干渉では無視できません。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右下で、正確な式と近似した式による経路差を比べてください。問2 の値では、違いは 1 % もありません。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-n1d"><summary><span class="qn">問1(4)</span><span class="qt">問1(3)で求めた式を使って，2つの波源からの波が干渉して強め合う点と原点Oとの間の距離\(r\)を\(d\)，\(L\)，\(\lambda\)と\(n(=0,\ 1,\ 2,\ \cdots\cdots)\)を用いて表しなさい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(r=\dfrac{nL\lambda}d\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>前の設問の 2 つの式の差をとってみましょう。共通の項が消えて、簡単な形になるはずです。それを、問1(1) の強め合う条件に入れます。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\(r\geqq0\) では \(l_{\mathrm B}\geqq l_{\mathrm A}\) である。</p>
+$$l_{\mathrm B}-l_{\mathrm A}\fallingdotseq\frac{\left(r+\frac d2\right)^2-\left(r-\frac d2\right)^2}{2L}=\frac{rd}L$$
+<p class="law">波の干渉条件（強め合い）</p>
+$$\frac{rd}L=n\lambda$$
+$$\therefore\ r=\frac{nL\lambda}d$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>強め合うかどうかは、\(l_{\mathrm A}\) と \(l_{\mathrm B}\) そのものではなく<b>経路差</b>で決まります。差をとると \(L\)、\(r^2\)、\(\dfrac{d^2}4\) がすべて消え、\(r\) に比例する項だけが残ります。</p></div>
+<div class="box"><b>別解</b>
+<b>平行に近い 2 本の線で考える</b>
+<p>\(L\) が十分大きいとき、A と B から点P に向かう線はほぼ平行です。線と垂直二等分線M のなす角を \(\theta\) とすると、経路差は \(d\sin\theta\) と表されます。\(\theta\) は小さいので \(\sin\theta\fallingdotseq\tan\theta=\dfrac rL\) となり、同じ \(\dfrac{rd}L\) が得られます。</p></div>
+<div class="box"><b>補足</b>
+<b>等間隔に並ぶ</b>
+<p>強め合う点は \(\dfrac{L\lambda}d\) の等間隔で並びます。波長が長いほど、また波源の間隔 \(d\) が狭いほど、間隔は広くなります。ヤングの実験の明線の間隔と同じ式です。</p>
+<br><b>位相差で書くと</b>
+<p>点P での位相差は \(\dfrac{2\pi}\lambda\times\dfrac{rd}L\) です。これが \(2\pi\times n\) に等しい、とおいても同じ結果になります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右上のグラフで、経路差が \(r\) にほぼ比例することを確かめてください。点P が \(50\ \mathrm{cm}\) ごとに、経路差が波長の整数倍になります。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<p class="qlead">波長\(\lambda\)を5 cm，\(d\)を2 m，\(L\)を20 mとする。\(x\)軸上では2つの波源からの波が干渉し，強め合うところと弱め合うところが現れる。\(x\)軸上では2つの波源からの波の振幅は等しいとし，以下の問に答えなさい。</p>
+
+<details id="d-n2a"><summary><span class="qn">問2(1)</span><span class="qt">2つの波源が同じ位相で振動している。\(x\)軸上の各点で観測される水面の振動の振幅と座標\(x\)の関係をグラフに示しなさい。ただし，振幅は任意に定めてよい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(x=0,\pm50,\pm100\ \mathrm{cm},\cdots\) で最大、\(\pm25,\pm75\ \mathrm{cm},\cdots\) で 0</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>まず、問1(4) の式に数値を入れて、強め合う点の間隔を求めましょう。単位をそろえるのを忘れないようにします。「\(x\) 軸上では 2 つの波源からの波の振幅は等しい」という条件から、弱め合う点の振幅がいくらになるかも考えてください。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\(\lambda=5\ \mathrm{cm}=0.05\ \mathrm m\)、\(d=2\ \mathrm m\)、\(L=20\ \mathrm m\) より、強め合う点の位置は</p>
+$$\begin{aligned}|x|&=\frac{nL\lambda}d=n\times\frac{20\times0.05}2\\&=0.50n\ [\mathrm m]=50n\ [\mathrm{cm}]\end{aligned}$$
+<p>強め合う点は \(x=0,\pm50,\pm100\ \mathrm{cm},\cdots\) である。隣り合う強め合う点の中央では経路差が \(\left(n+\dfrac12\right)\lambda\) となり、弱め合う。2 つの波の振幅は等しいので、ここでの振幅は 0 である。</p>
+<p>よって、グラフは次のようになる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="x が 0、プラスマイナス 50、100 cm で振幅が最大、プラスマイナス 25、75 cm で 0 になる" style="width:336px;height:176px"><svg width="336" height="176" viewBox="0 0 336 176"><line x1="14" y1="134" x2="312" y2="134" style="stroke:var(--ink);stroke-width:1.4"/><path d="M318,134 L310,138 L310,130 Z" style="fill:var(--ink)"/><line x1="164" y1="134" x2="164" y2="32" style="stroke:var(--ink);stroke-width:1.4"/><path d="M164,26 L168,34 L160,34 Z" style="fill:var(--ink)"/><polyline points="20,118.3 21.2,113 22.4,107.9 23.6,102.8 24.8,97.9 26,93.1 27.2,88.5 28.4,84.1 29.6,79.9 30.8,75.9 32,72.2 33.2,68.7 34.4,65.4 35.6,62.5 36.8,59.8 38,57.4 39.2,55.4 40.4,53.7 41.6,52.3 42.8,51.2 44,50.5 45.2,50.1 46.4,50 47.6,50.3 48.8,51 50,51.9 51.2,53.2 52.4,54.9 53.6,56.8 54.8,59.1 56,61.7 57.2,64.6 58.4,67.7 59.6,71.2 60.8,74.9 62,78.8 63.2,82.9 64.4,87.3 65.6,91.8 66.8,96.6 68,101.4 69.2,106.5 70.4,111.6 71.6,116.8 72.8,122.1 74,127.4 75.2,132.8 76.4,129.9 77.6,124.5 78.8,119.2 80,114 81.2,108.8 82.4,103.7 83.6,98.8 84.8,94 86,89.4 87.2,84.9 88.4,80.7 89.6,76.6 90.8,72.8 92,69.3 93.2,66 94.4,63 95.6,60.3 96.8,57.8 98,55.7 99.2,53.9 100.4,52.5 101.6,51.4 102.8,50.6 104,50.1 105.2,50 106.4,50.2 107.6,50.8 108.8,51.7 110,53 111.2,54.6 112.4,56.5 113.6,58.7 114.8,61.2 116,64 117.2,67.1 118.4,70.5 119.6,74.2 120.8,78.1 122,82.2 123.2,86.5 124.4,91 125.6,95.7 126.8,100.6 128,105.5 129.2,110.6 130.4,115.8 131.6,121.1 132.8,126.4 134,131.8 135.2,130.8 136.4,125.5 137.6,120.2 138.8,114.9 140,109.7 141.2,104.6 142.4,99.7 143.6,94.8 144.8,90.2 146,85.7 147.2,81.4 148.4,77.3 149.6,73.5 150.8,69.9 152,66.6 153.2,63.5 154.4,60.7 155.6,58.3 156.8,56.1 158,54.2 159.2,52.7 160.4,51.5 161.6,50.7 162.8,50.2 164,50 165.2,50.2 166.4,50.7 167.6,51.5 168.8,52.7 170,54.2 171.2,56.1 172.4,58.3 173.6,60.7 174.8,63.5 176,66.6 177.2,69.9 178.4,73.5 179.6,77.3 180.8,81.4 182,85.7 183.2,90.2 184.4,94.8 185.6,99.7 186.8,104.6 188,109.7 189.2,114.9 190.4,120.2 191.6,125.5 192.8,130.8 194,131.8 195.2,126.4 196.4,121.1 197.6,115.8 198.8,110.6 200,105.5 201.2,100.6 202.4,95.7 203.6,91 204.8,86.5 206,82.2 207.2,78.1 208.4,74.2 209.6,70.5 210.8,67.1 212,64 213.2,61.2 214.4,58.7 215.6,56.5 216.8,54.6 218,53 219.2,51.7 220.4,50.8 221.6,50.2 222.8,50 224,50.1 225.2,50.6 226.4,51.4 227.6,52.5 228.8,53.9 230,55.7 231.2,57.8 232.4,60.3 233.6,63 234.8,66 236,69.3 237.2,72.8 238.4,76.6 239.6,80.7 240.8,84.9 242,89.4 243.2,94 244.4,98.8 245.6,103.7 246.8,108.8 248,114 249.2,119.2 250.4,124.5 251.6,129.9 252.8,132.8 254,127.4 255.2,122.1 256.4,116.8 257.6,111.6 258.8,106.5 260,101.4 261.2,96.6 262.4,91.8 263.6,87.3 264.8,82.9 266,78.8 267.2,74.9 268.4,71.2 269.6,67.7 270.8,64.6 272,61.7 273.2,59.1 274.4,56.8 275.6,54.9 276.8,53.2 278,51.9 279.2,51 280.4,50.3 281.6,50 282.8,50.1 284,50.5 285.2,51.2 286.4,52.3 287.6,53.7 288.8,55.4 290,57.4 291.2,59.8 292.4,62.5 293.6,65.4 294.8,68.7 296,72.2 297.2,75.9 298.4,79.9 299.6,84.1 300.8,88.5 302,93.1 303.2,97.9 304.4,102.8 305.6,107.9 306.8,113 308,118.3" style="fill:none;stroke:var(--acc);stroke-width:2.3"/><polyline points="46,131 46,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="75.5,131 75.5,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="105,131 105,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="134.5,131 134.5,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="164,131 164,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="193.5,131 193.5,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="223,131 223,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="252.5,131 252.5,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="282,131 282,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/></svg><span class="lab" style="left:46px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(-100\)</span><span class="lab" style="left:75.5px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(-75\)</span><span class="lab" style="left:105px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(-50\)</span><span class="lab" style="left:134.5px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(-25\)</span><span class="lab" style="left:164px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(0\)</span><span class="lab" style="left:193.5px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(25\)</span><span class="lab" style="left:223px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(50\)</span><span class="lab" style="left:252.5px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(75\)</span><span class="lab" style="left:282px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(100\)</span><span class="lab" style="left:172px;top:24px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">振幅</span><span class="lab" style="left:326px;top:164px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(x\,[\mathrm{cm}]\)</span></div><figcaption>同じ位相のとき（答えのグラフ）</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>グラフを描くには、<b>最大になる点と 0 になる点</b>を先に決めます。2 つの波の振幅が等しいので、強め合う点では 1 つの波の 2 倍、弱め合う点では 0 になります。</p>
+<p>\(d\) と \(L\) の単位は m、\(\lambda\) と答えの \(x\) は cm なので、どちらかにそろえて計算します。</p></div>
+<div class="box"><b>補足</b>
+<b>途中の形</b>
+<p>1 つの波の振幅を \(a\) とすると、位置 \(x\) での 2 つの波の位相差は \(\delta=\dfrac{2\pi}\lambda\times\dfrac{xd}L=\dfrac{2\pi x}{50\ \mathrm{cm}}\) です。同じ振幅で位相差 \(\delta\) の 2 つの振動を重ねると、振幅は \(2a\left|\cos\dfrac\delta2\right|\) となるので</p>
+$$(\text{振幅})=2a\left|\cos\frac{\pi x}{50\ \mathrm{cm}}\right|$$
+<p>です。振幅は負にならないので、0 の点ではグラフが折れ曲がります。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>グラフの縦軸は、ある瞬間の変位ではなく「振幅」です。弱め合う点で負の値になるようには描きません。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>\(\phi\) を 0 にすると、この設問の状況です。\(x\) を動かして、右下の 2 本の矢印の向きがそろう点と、逆向きになる点を探してください。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-n2b"><summary><span class="qn">問2(2)</span><span class="qt">次に，波源Bを，波源Aの振動と\(\pi\)だけ位相が異なるように振動させた。\(x\)軸上の各点で観測される振動の振幅と座標\(x\)の関係をグラフに示しなさい。ただし，振幅は任意に定めてよい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(x=0,\pm50,\pm100\ \mathrm{cm},\cdots\) で 0、\(\pm25,\pm75\ \mathrm{cm},\cdots\) で最大</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>経路差は前の設問と変わりません。B の振動の位相を \(\pi\) だけ変えると、波の山と谷はどうなるでしょうか。前の設問で強め合っていた点に、何が届くかを考えてみましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>B の振動の位相が \(\pi\) だけ変わると、B から届く波の山と谷が入れ替わる。したがって、強め合う条件と弱め合う条件が入れ替わる。</p>
+<p class="law">波の干渉条件（逆位相の波源）</p>
+$$|l_{\mathrm A}-l_{\mathrm B}|=n\lambda\quad\text{のとき弱め合う}$$
+<p>よって、\(x=0,\pm50,\pm100\ \mathrm{cm},\cdots\) で振幅が 0、それらの中央の \(x=\pm25,\pm75\ \mathrm{cm},\cdots\) で最大になる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="x が 0、プラスマイナス 50、100 cm で振幅が 0、プラスマイナス 25、75 cm で最大になる" style="width:336px;height:176px"><svg width="336" height="176" viewBox="0 0 336 176"><line x1="14" y1="134" x2="312" y2="134" style="stroke:var(--ink);stroke-width:1.4"/><path d="M318,134 L310,138 L310,130 Z" style="fill:var(--ink)"/><line x1="164" y1="134" x2="164" y2="32" style="stroke:var(--ink);stroke-width:1.4"/><path d="M164,26 L168,34 L160,34 Z" style="fill:var(--ink)"/><polyline points="20,51.5 21.2,52.7 22.4,54.2 23.6,56 24.8,58.1 26,60.6 27.2,63.4 28.4,66.4 29.6,69.7 30.8,73.3 32,77.1 33.2,81.2 34.4,85.5 35.6,90 36.8,94.6 38,99.4 39.2,104.4 40.4,109.5 41.6,114.6 42.8,119.9 44,125.2 45.2,130.6 46.4,132.1 47.6,126.7 48.8,121.4 50,116.1 51.2,110.9 52.4,105.8 53.6,100.8 54.8,95.9 56,91.2 57.2,86.7 58.4,82.4 59.6,78.3 60.8,74.4 62,70.7 63.2,67.3 64.4,64.2 65.6,61.3 66.8,58.8 68,56.6 69.2,54.6 70.4,53 71.6,51.8 72.8,50.9 74,50.3 75.2,50 76.4,50.1 77.6,50.5 78.8,51.3 80,52.4 81.2,53.9 82.4,55.6 83.6,57.7 84.8,60.1 86,62.8 87.2,65.8 88.4,69.1 89.6,72.6 90.8,76.4 92,80.5 93.2,84.7 94.4,89.1 95.6,93.8 96.8,98.6 98,103.5 99.2,108.5 100.4,113.7 101.6,119 102.8,124.3 104,129.6 105.2,133 106.4,127.7 107.6,122.3 108.8,117.1 110,111.8 111.2,106.7 112.4,101.7 113.6,96.8 114.8,92.1 116,87.5 117.2,83.1 118.4,79 119.6,75 120.8,71.3 122,67.9 123.2,64.7 124.4,61.8 125.6,59.2 126.8,56.9 128,55 129.2,53.3 130.4,52 131.6,51 132.8,50.3 134,50 135.2,50.1 136.4,50.4 137.6,51.1 138.8,52.2 140,53.6 141.2,55.3 142.4,57.3 143.6,59.7 144.8,62.3 146,65.3 147.2,68.5 148.4,72 149.6,75.7 150.8,79.7 152,83.9 153.2,88.3 154.4,92.9 155.6,97.7 156.8,102.6 158,107.6 159.2,112.8 160.4,118 161.6,123.3 162.8,128.6 164,134 165.2,128.6 166.4,123.3 167.6,118 168.8,112.8 170,107.6 171.2,102.6 172.4,97.7 173.6,92.9 174.8,88.3 176,83.9 177.2,79.7 178.4,75.7 179.6,72 180.8,68.5 182,65.3 183.2,62.3 184.4,59.7 185.6,57.3 186.8,55.3 188,53.6 189.2,52.2 190.4,51.1 191.6,50.4 192.8,50.1 194,50 195.2,50.3 196.4,51 197.6,52 198.8,53.3 200,55 201.2,56.9 202.4,59.2 203.6,61.8 204.8,64.7 206,67.9 207.2,71.3 208.4,75 209.6,79 210.8,83.1 212,87.5 213.2,92.1 214.4,96.8 215.6,101.7 216.8,106.7 218,111.8 219.2,117.1 220.4,122.3 221.6,127.7 222.8,133 224,129.6 225.2,124.3 226.4,119 227.6,113.7 228.8,108.5 230,103.5 231.2,98.6 232.4,93.8 233.6,89.1 234.8,84.7 236,80.5 237.2,76.4 238.4,72.6 239.6,69.1 240.8,65.8 242,62.8 243.2,60.1 244.4,57.7 245.6,55.6 246.8,53.9 248,52.4 249.2,51.3 250.4,50.5 251.6,50.1 252.8,50 254,50.3 255.2,50.9 256.4,51.8 257.6,53 258.8,54.6 260,56.6 261.2,58.8 262.4,61.3 263.6,64.2 264.8,67.3 266,70.7 267.2,74.4 268.4,78.3 269.6,82.4 270.8,86.7 272,91.2 273.2,95.9 274.4,100.8 275.6,105.8 276.8,110.9 278,116.1 279.2,121.4 280.4,126.7 281.6,132.1 282.8,130.6 284,125.2 285.2,119.9 286.4,114.6 287.6,109.5 288.8,104.4 290,99.4 291.2,94.6 292.4,90 293.6,85.5 294.8,81.2 296,77.1 297.2,73.3 298.4,69.7 299.6,66.4 300.8,63.4 302,60.6 303.2,58.1 304.4,56 305.6,54.2 306.8,52.7 308,51.5" style="fill:none;stroke:var(--acc);stroke-width:2.3"/><polyline points="46,131 46,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="75.5,131 75.5,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="105,131 105,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="134.5,131 134.5,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="164,131 164,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="193.5,131 193.5,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="223,131 223,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="252.5,131 252.5,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="282,131 282,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/></svg><span class="lab" style="left:46px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(-100\)</span><span class="lab" style="left:75.5px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(-75\)</span><span class="lab" style="left:105px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(-50\)</span><span class="lab" style="left:134.5px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(-25\)</span><span class="lab" style="left:164px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(0\)</span><span class="lab" style="left:193.5px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(25\)</span><span class="lab" style="left:223px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(50\)</span><span class="lab" style="left:252.5px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(75\)</span><span class="lab" style="left:282px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(100\)</span><span class="lab" style="left:172px;top:24px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">振幅</span><span class="lab" style="left:326px;top:164px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(x\,[\mathrm{cm}]\)</span></div><figcaption>位相が \(\pi\) だけ異なるとき（答えのグラフ）</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>点に届いた波の位相差は、<b>経路差による分と、波源の振動の位相差の和</b>です。波源の位相差が \(\pi\)（半周期の分）増えるので、強め合いと弱め合いが入れ替わります。</p></div>
+<div class="box"><b>補足</b>
+<b>式で書くと</b>
+<p>位相差が \(\dfrac{2\pi x}{50\ \mathrm{cm}}\) から \(\pi\) だけずれるので、振幅は</p>
+$$2a\left|\cos\left(\frac{\pi x}{50\ \mathrm{cm}}-\frac\pi2\right)\right|=2a\left|\sin\frac{\pi x}{50\ \mathrm{cm}}\right|$$
+<p>となります。グラフの形は同じで、全体が \(25\ \mathrm{cm}\) だけずれています。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>\(\phi\) を \(1.00\,\pi\) にすると、この設問の状況です。灰色の点線（\(\phi=0\)）と青い線の、山と 0 の位置が入れ替わっています。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-n2c"><summary><span class="qn">問2(3)</span><span class="qt">波源Bを，波源Aの振動に対して\(\phi\)〔rad〕\((0\leqq\phi\leqq\pi)\)だけ位相が進むように振動させた。\(x\)軸上の正の方向で最初に観測される，強め合って大きく振動する点の，原点Oからの距離\(r\)〔cm〕を\(\phi\)，\(\pi\)を用いて表しなさい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(r=\dfrac{25\phi}\pi\ [\mathrm{cm}]\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>B の位相が進んでいるので、原点O では B の波の方が進んだ状態で届きます。強め合うためには、B の波が A の波よりどれだけ長い距離を進めばよいでしょうか。位相の進みと、距離による位相の遅れを比べてみましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\(x\) 軸上の正の側の点（\(x=r\)）では、B からの波は A からの波より \(l_{\mathrm B}-l_{\mathrm A}=\dfrac{rd}L\) だけ長い距離を進む。そのため、位相は \(\dfrac{2\pi}\lambda\times\dfrac{rd}L\) だけ遅れる。</p>
+<p>B の振動はもともと \(\phi\) だけ進んでいるから、この遅れと進みが打ち消し合う点で、2 つの波は同じ位相になり強め合う。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="灰色の点線は位相差がないときの振幅。青い線は、最大の点が原点から r だけ右へずれている" style="width:336px;height:176px"><svg width="336" height="176" viewBox="0 0 336 176"><line x1="14" y1="134" x2="312" y2="134" style="stroke:var(--ink);stroke-width:1.4"/><path d="M318,134 L310,138 L310,130 Z" style="fill:var(--ink)"/><line x1="164" y1="134" x2="164" y2="32" style="stroke:var(--ink);stroke-width:1.4"/><path d="M164,26 L168,34 L160,34 Z" style="fill:var(--ink)"/><polyline points="20,118.3 21.2,113 22.4,107.9 23.6,102.8 24.8,97.9 26,93.1 27.2,88.5 28.4,84.1 29.6,79.9 30.8,75.9 32,72.2 33.2,68.7 34.4,65.4 35.6,62.5 36.8,59.8 38,57.4 39.2,55.4 40.4,53.7 41.6,52.3 42.8,51.2 44,50.5 45.2,50.1 46.4,50 47.6,50.3 48.8,51 50,51.9 51.2,53.2 52.4,54.9 53.6,56.8 54.8,59.1 56,61.7 57.2,64.6 58.4,67.7 59.6,71.2 60.8,74.9 62,78.8 63.2,82.9 64.4,87.3 65.6,91.8 66.8,96.6 68,101.4 69.2,106.5 70.4,111.6 71.6,116.8 72.8,122.1 74,127.4 75.2,132.8 76.4,129.9 77.6,124.5 78.8,119.2 80,114 81.2,108.8 82.4,103.7 83.6,98.8 84.8,94 86,89.4 87.2,84.9 88.4,80.7 89.6,76.6 90.8,72.8 92,69.3 93.2,66 94.4,63 95.6,60.3 96.8,57.8 98,55.7 99.2,53.9 100.4,52.5 101.6,51.4 102.8,50.6 104,50.1 105.2,50 106.4,50.2 107.6,50.8 108.8,51.7 110,53 111.2,54.6 112.4,56.5 113.6,58.7 114.8,61.2 116,64 117.2,67.1 118.4,70.5 119.6,74.2 120.8,78.1 122,82.2 123.2,86.5 124.4,91 125.6,95.7 126.8,100.6 128,105.5 129.2,110.6 130.4,115.8 131.6,121.1 132.8,126.4 134,131.8 135.2,130.8 136.4,125.5 137.6,120.2 138.8,114.9 140,109.7 141.2,104.6 142.4,99.7 143.6,94.8 144.8,90.2 146,85.7 147.2,81.4 148.4,77.3 149.6,73.5 150.8,69.9 152,66.6 153.2,63.5 154.4,60.7 155.6,58.3 156.8,56.1 158,54.2 159.2,52.7 160.4,51.5 161.6,50.7 162.8,50.2 164,50 165.2,50.2 166.4,50.7 167.6,51.5 168.8,52.7 170,54.2 171.2,56.1 172.4,58.3 173.6,60.7 174.8,63.5 176,66.6 177.2,69.9 178.4,73.5 179.6,77.3 180.8,81.4 182,85.7 183.2,90.2 184.4,94.8 185.6,99.7 186.8,104.6 188,109.7 189.2,114.9 190.4,120.2 191.6,125.5 192.8,130.8 194,131.8 195.2,126.4 196.4,121.1 197.6,115.8 198.8,110.6 200,105.5 201.2,100.6 202.4,95.7 203.6,91 204.8,86.5 206,82.2 207.2,78.1 208.4,74.2 209.6,70.5 210.8,67.1 212,64 213.2,61.2 214.4,58.7 215.6,56.5 216.8,54.6 218,53 219.2,51.7 220.4,50.8 221.6,50.2 222.8,50 224,50.1 225.2,50.6 226.4,51.4 227.6,52.5 228.8,53.9 230,55.7 231.2,57.8 232.4,60.3 233.6,63 234.8,66 236,69.3 237.2,72.8 238.4,76.6 239.6,80.7 240.8,84.9 242,89.4 243.2,94 244.4,98.8 245.6,103.7 246.8,108.8 248,114 249.2,119.2 250.4,124.5 251.6,129.9 252.8,132.8 254,127.4 255.2,122.1 256.4,116.8 257.6,111.6 258.8,106.5 260,101.4 261.2,96.6 262.4,91.8 263.6,87.3 264.8,82.9 266,78.8 267.2,74.9 268.4,71.2 269.6,67.7 270.8,64.6 272,61.7 273.2,59.1 274.4,56.8 275.6,54.9 276.8,53.2 278,51.9 279.2,51 280.4,50.3 281.6,50 282.8,50.1 284,50.5 285.2,51.2 286.4,52.3 287.6,53.7 288.8,55.4 290,57.4 291.2,59.8 292.4,62.5 293.6,65.4 294.8,68.7 296,72.2 297.2,75.9 298.4,79.9 299.6,84.1 300.8,88.5 302,93.1 303.2,97.9 304.4,102.8 305.6,107.9 306.8,113 308,118.3" style="fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:4 4"/><polyline points="20,76.5 21.2,80.5 22.4,84.8 23.6,89.2 24.8,93.8 26,98.6 27.2,103.6 28.4,108.6 29.6,113.8 30.8,119 32,124.3 33.2,129.7 34.4,132.9 35.6,127.6 36.8,122.3 38,117 39.2,111.7 40.4,106.6 41.6,101.6 42.8,96.7 44,92 45.2,87.4 46.4,83.1 47.6,78.9 48.8,75 50,71.3 51.2,67.8 52.4,64.7 53.6,61.8 54.8,59.2 56,56.9 57.2,54.9 58.4,53.3 59.6,52 60.8,51 62,50.3 63.2,50 64.4,50.1 65.6,50.4 66.8,51.2 68,52.2 69.2,53.6 70.4,55.3 71.6,57.4 72.8,59.7 74,62.4 75.2,65.3 76.4,68.6 77.6,72 78.8,75.8 80,79.8 81.2,84 82.4,88.4 83.6,93 84.8,97.8 86,102.7 87.2,107.7 88.4,112.9 89.6,118.1 90.8,123.4 92,128.7 93.2,133.9 94.4,128.6 95.6,123.2 96.8,117.9 98,112.7 99.2,107.5 100.4,102.5 101.6,97.6 102.8,92.8 104,88.3 105.2,83.8 106.4,79.6 107.6,75.7 108.8,71.9 110,68.4 111.2,65.2 112.4,62.3 113.6,59.6 114.8,57.3 116,55.3 117.2,53.6 118.4,52.2 119.6,51.1 120.8,50.4 122,50.1 123.2,50 124.4,50.3 125.6,51 126.8,52 128,53.3 129.2,55 130.4,57 131.6,59.3 132.8,61.9 134,64.8 135.2,68 136.4,71.4 137.6,75.1 138.8,79 140,83.2 141.2,87.6 142.4,92.2 143.6,96.9 144.8,101.8 146,106.8 147.2,111.9 148.4,117.1 149.6,122.4 150.8,127.8 152,133.1 153.2,129.5 154.4,124.2 155.6,118.9 156.8,113.6 158,108.5 159.2,103.4 160.4,98.5 161.6,93.7 162.8,89.1 164,84.6 165.2,80.4 166.4,76.4 167.6,72.6 168.8,69.1 170,65.8 171.2,62.8 172.4,60.1 173.6,57.7 174.8,55.6 176,53.8 177.2,52.4 178.4,51.3 179.6,50.5 180.8,50.1 182,50 183.2,50.3 184.4,50.9 185.6,51.8 186.8,53.1 188,54.7 189.2,56.6 190.4,58.8 191.6,61.4 192.8,64.2 194,67.4 195.2,70.8 196.4,74.4 197.6,78.3 198.8,82.4 200,86.8 201.2,91.3 202.4,96 203.6,100.9 204.8,105.9 206,111 207.2,116.2 208.4,121.5 209.6,126.8 210.8,132.2 212,130.5 213.2,125.1 214.4,119.8 215.6,114.6 216.8,109.4 218,104.3 219.2,99.4 220.4,94.5 221.6,89.9 222.8,85.4 224,81.1 225.2,77.1 226.4,73.3 227.6,69.7 228.8,66.4 230,63.3 231.2,60.6 232.4,58.1 233.6,56 234.8,54.1 236,52.6 237.2,51.5 238.4,50.6 239.6,50.1 240.8,50 242,50.2 243.2,50.7 244.4,51.6 245.6,52.8 246.8,54.4 248,56.2 249.2,58.4 250.4,60.9 251.6,63.7 252.8,66.8 254,70.1 255.2,73.7 256.4,77.6 257.6,81.7 258.8,86 260,90.5 261.2,95.2 262.4,100 263.6,105 264.8,110.1 266,115.2 267.2,120.5 268.4,125.8 269.6,131.2 270.8,131.4 272,126.1 273.2,120.8 274.4,115.5 275.6,110.3 276.8,105.2 278,100.2 279.2,95.4 280.4,90.7 281.6,86.2 282.8,81.9 284,77.8 285.2,73.9 286.4,70.3 287.6,66.9 288.8,63.8 290,61 291.2,58.5 292.4,56.3 293.6,54.4 294.8,52.9 296,51.7 297.2,50.8 298.4,50.2 299.6,50 300.8,50.1 302,50.6 303.2,51.4 304.4,52.6 305.6,54.1 306.8,55.9 308,58" style="fill:none;stroke:var(--acc);stroke-width:2.3"/><polyline points="46,131 46,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="105,131 105,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="164,131 164,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="223,131 223,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="282,131 282,138" style="fill:none;stroke:var(--ink);stroke-width:1.2"/><polyline points="181.7,50 181.7,134" style="fill:none;stroke:var(--fr);stroke-width:1.2;stroke-dasharray:4 3"/><circle cx="181.7" cy="50" r="4" style="fill:var(--fr);stroke:var(--ink);stroke-width:1"/><line x1="165" y1="39" x2="179.7" y2="39" style="stroke:var(--fr);stroke-width:1.8"/><path d="M184.7,39 L177.7,42.5 L177.7,35.5 Z" style="fill:var(--fr)"/></svg><span class="lab" style="left:46px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(-100\)</span><span class="lab" style="left:105px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(-50\)</span><span class="lab" style="left:164px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(0\)</span><span class="lab" style="left:223px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(50\)</span><span class="lab" style="left:282px;top:148px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)">\(100\)</span><span class="lab" style="left:172px;top:24px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">振幅</span><span class="lab" style="left:326px;top:164px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(x\,[\mathrm{cm}]\)</span><span class="lab" style="left:190.7px;top:37px;transform:translate(0,-50%);font-size:13px;color:var(--fr)">\(r\)</span></div><figcaption>B の位相を進めると、強め合う点が正の方向へずれる</figcaption></figure>
+<p class="law">波の干渉条件（位相差が 0）</p>
+$$\phi-\frac{2\pi}\lambda\times\frac{rd}L=0$$
+$$r=\frac{L\lambda}d\cdot\frac\phi{2\pi}=50\ \mathrm{cm}\times\frac\phi{2\pi}$$
+$$\therefore\ r=\frac{25\phi}\pi\ [\mathrm{cm}]$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>波源の位相がそろっていないときは、経路差だけでは強め合いを判断できません。<b>点に届いたときの位相差</b>を、波源での位相差と、経路差による位相差に分けて書きます。</p>
+<p>波が \(\lambda\) 進むごとに位相は \(2\pi\) 遅れるので、経路差による位相差は \(\dfrac{2\pi}\lambda\times(\text{経路差})\) です。</p>
+<p>強め合うのは、位相差が \(2\pi\) の整数倍のときです。正の側では \(r\) が大きくなるほど位相差が \(\phi\) から減っていき、最初に 0 になる点が答えです。</p></div>
+<div class="box"><b>別解</b>
+<b>経路差で考える</b>
+<p>B の位相が \(\phi\) 進んでいることは、B の波が \(\dfrac\phi{2\pi}\lambda\) だけ先に進んでいることと同じです。強め合うには、その分だけ B の経路が長ければよいので</p>
+$$\frac{rd}L=\frac\phi{2\pi}\lambda$$
+<p>となり、同じ答えになります。</p></div>
+<div class="box"><b>補足</b>
+<b>前の設問との関係</b>
+<p>\(\phi=0\) では \(r=0\)、\(\phi=\pi\) では \(r=25\ \mathrm{cm}\) となり、(1) と (2) のグラフと合います。強め合う点は、位相が進んでいる波源 B から遠ざかる向き、つまり A の側へずれます。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>「位相が進む」と「位相が遅れる」を取り違えると、強め合う点が負の側へずれてしまいます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>\(\phi\) を 0 から \(\pi\) まで少しずつ増やすと、山の位置（黄色の \(r\)）が原点から右へ動いていきます。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:700px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+/* 別行立ての式が枠より広いときは、その式だけ少し縮める */
+addEventListener("load",()=>document.fonts.ready.then(()=>{const fit=(d,f)=>{const w=d.clientWidth;if(!w||(!f&&d._w===w))return;d._w=w;d.style.fontSize="";const s=d.scrollWidth;if(s>w+1)d.style.fontSize=Math.max(0.7,w/s*0.985).toFixed(3)+"em"},all=()=>document.querySelectorAll("#kaisetsu .katex-display"),ro=new ResizeObserver(es=>es.forEach(e=>fit(e.target)));all().forEach(d=>ro.observe(d));/* 記号用のフォントが後から届くと式の幅が変わるので、測り直す */document.fonts.addEventListener("loadingdone",()=>all().forEach(d=>fit(d,1)))}));
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+/* HALO > 0: draw labels with a background outline (labels over field marks) */
+let HALO=0;function halo(c2,t,x,y){if(!HALO)return;c2.lineWidth=HALO;c2.lineJoin="round";c2.strokeStyle=CL.bg;c2.setLineDash([]);c2.strokeText(t,x,y)}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";halo(c2,t,x,y);c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){if(/LED|mA|mW/.test(s)){const z=s;s=z.replace(/LED|mA|mW/g,(m,i)=>z.lastIndexOf("‹",i)>z.lastIndexOf("›",i)?m:"‹"+m+"›")}const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);const yy=yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0);halo(c2,r.t,cx,yy);c2.fillText(r.t,cx,yy);cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0+(o.xlb||-14),CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線付きの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?|\\nobreak ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared scene control (2002 kit): each page defines QS, SL, init(), adv(dt) ---- */
+const DEG=PI/180;let S=null;
+function setSl(k,v){const a=SL.find(x=>x[0]===k);st[k]=v;const el=$("#s_"+k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?` ${a[3]==="倍"?a[3]:`<span class="u">${mhtml(a[3])}</span>`}`:"")}}
+function restart(){S={t:0,T:0,hold:0,end:0,man:0};init()}
+function onParam(k){const m=S.man;restart();S.man=1;if(typeof onP==="function")onP(k,m)}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(!S.end){S.end=1;S.hold=h}}
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(S.end){S.hold-=dt;if(S.hold<=0){if(PMODE.c()&&!S.man&&!(typeof more==="function"&&more()))nextQ();else if(!(typeof again==="function"&&again())){const m=S.man;restart();S.man=m}}return}if(S.hold>0){S.hold-=dt;return}adv(dt)}
+const lg=(c,B,y,L)=>{const n=cv.narrow;let x=B.x+12;L.forEach(([col,t])=>{const w=mwid(c,t,{s:n?10:12});if(x+w+18>B.x+B.w){x=B.x+12;y+=n?15:18}line(c,[[x,y],[x+12,y]],col,3);txt(c,t,x+16,y,CL.ink,{s:n?10:12,m:1});x+=w+(n?24:32)})};
+const V0=r`\vphantom{\frac{L}{2}}`;
+/* 3 panels: main (left) + two graphs (right) */
+const DIM3=n=>n?[480,840]:[1000,580];
+function P3(c,a,b,d){panels(c,[[[0,0,560,580],[0,0,480,360],a],[[560,0,440,290],[0,360,480,240],b],[[560,290,440,290],[0,600,480,240],d]])}
+const EQ1=(t,tex,num)=>narrowEq({title:t,list:[{t:V0+tex,n:num}]});
+
+/* ---- キットの共通部品 ---- */
+const nn=()=>cv.narrow,sm=u=>u*u*(3-2*u),pmS=(v,d=2)=>(v>=0?"＋":"")+nf(v,d);
+const go=(t,k,p)=>{if(S.c<k&&S.t>=t){S.t=t;S.c=k;S.hold=PMODE.h(p);return 1}return 0},endAt=(t,h=2.4)=>{if(S.t>=t){S.t=t;fin(h)}};
+function info(c,B,L,y0){const n=nn(),x=B.x+B.w-(n?8:14),s=n?11:13;let y=B.y+(y0||(n?46:62));L.forEach(([t,col,b])=>{txt(c,t,x,y,col||CL.ink,{m:1,s:b?s+1:s,b:!!b,al:"right"});y+=n?17:22})}
+const cap=(c,B,t,k=0)=>txt(c,t,B.x+(nn()?10:14),B.y+B.h-(nn()?13:18)-k*(nn()?16:20),CL.mute,{m:1,s:nn()?10.5:12});
+/* 横向きの棒：R=[名前,値,色,キー,数字]。o.sg=1 で 0 を真ん中に置く */
+function hb2(c,B,y,R,vmax,o={}){const n=nn(),h=o.h||(n?17:22),gp=o.gp||(n?7:11),lw=o.lw||(n?132:160),rw=o.rw||(n?60:74),x0=B.x+lw+(o.sg?(B.w-lw-rw)/2:0),k=(B.w-lw-rw)/(o.sg?2:1)/vmax;
+ R.forEach(([l,v,col,ky,vt],i)=>{const yy=y+i*(h+gp);txt(c,l,B.x+(n?10:14),yy+h/2,col,{m:1,b:1,s:n?11:13});glow(c,ky,col);const w=cl(v,-vmax,vmax)*k;rect(c,Math.min(x0,x0+w),yy,Math.abs(w),h,alpha(col,HL(ky)?0.85:0.55));noglow(c);txt(c,vt,B.x+B.w-(n?8:12),yy+h/2,CL.ink,{m:1,b:1,s:n?12:14,al:"right"})});line(c,[[x0,y-4],[x0,y+R.length*(h+gp)-gp+4]],CL.ink,1.4);return{x0,k,y1:y+R.length*(h+gp)-gp}}
+
+/* 千葉大 2005 第4問：水面を上から見る。a は模型（d = 6λ、L = 14λ）、b と c は問2 の値（λ = 5 cm, d = 2 m, L = 20 m） */
+const QS=["a","b","c"];
+const st={q:"a",r:2.4,r2:50,ph:0,x:50,spd:1};
+const SL=[["r","","点 ‹P› の位置 r ÷ λ","",0,6,0.05,2,"a"],["r2","","点 ‹P› の位置 r","cm",0,150,1,0,"b"],["ph","","‹B› の位相の進み ϕ","π rad",0,1,0.05,2,"c"],["x","","観測する点の位置 x","cm",-120,120,1,0,"c"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={lA:"波源 ‹A› から点 ‹P› までの距離",lB:"波源 ‹B› から点 ‹P› までの距離",df:"2 つの距離の差（経路差）",r:"原点 ‹O› から点 ‹P› までの距離 r",d:"波源の間隔 d",L:"波源から x 軸までの距離 L",yA:"‹A› からの波による振動",yB:"‹B› からの波による振動",y:"重ね合わせた振動",amp:"合成波の振幅",ph:"‹B› の位相の進み ϕ"};
+const cv=mkCv($("#cv"),DIM3),D=6,LL=14;
+const geo=()=>{if(st.q==="a"){const la=Math.hypot(LL,st.r-D/2),lb=Math.hypot(LL,st.r+D/2);return{la,lb,df:lb-la}}const x=(st.q==="b"?st.r2:st.x)/100,la=Math.hypot(20,x-1)/0.05,lb=Math.hypot(20,x+1)/0.05;return{la,lb,df:lb-la}};
+const PHB=()=>st.q==="c"?st.ph*PI:0;
+/* P での位相差（B の波 − A の波） */
+const dph=()=>PHB()-2*PI*geo().df;
+function init(){S.w=0}
+const W0=2*PI*0.5,TEND=8;
+function adv(dt){S.t+=dt;S.w=W0*S.t;endAt(TEND,2)}
+/* 上から見た水面 */
+let off=null,okey="";
+function water(c,x0,y0,w,h,fx,fy,phb){const q=4,nx=Math.ceil(w/q),ny=Math.ceil(h/q);if(!off||off.width!==nx||off.height!==ny){off=document.createElement("canvas");off.width=nx;off.height=ny}const o=off.getContext("2d"),im=o.createImageData(nx,ny),hx=CL.acc.trim(),n=parseInt(hx.slice(1),16),R=n>>16,G=(n>>8)&255,Bb=n&255;
+ for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const X=fx(i*q),Y=fy(j*q),ra=Math.hypot(X-D/2,Y),rb=Math.hypot(X+D/2,Y),v=(Math.sin(S.w-2*PI*ra)+Math.sin(S.w-2*PI*rb+phb))/2,k=4*(j*nx+i);im.data[k]=R;im.data[k+1]=G;im.data[k+2]=Bb;im.data[k+3]=Math.max(0,118+118*v)}
+ o.putImageData(im,0,0);c.save();c.imageSmoothingEnabled=true;c.globalAlpha=0.75;c.drawImage(off,x0,y0,nx*q,ny*q);c.restore()}
+function mainA(c,B){const n=nn(),top=B.y+(n?30:52),bot=B.y+B.h-(n?34:52),k=Math.min((bot-top)/(LL+1.6),(B.w-16)/19),xc=B.x+B.w/2,ya=top+0.9*k,X=x=>xc+x*k,Y=y=>ya+y*k,half=B.w/2-6;
+ c.save();c.beginPath();c.rect(B.x+4,top,B.w-8,bot-top);c.clip();water(c,B.x+4,top,B.w-8,bot-top,i=>(i+4+B.x-xc)/k,j=>(j+top-ya)/k,0);c.restore();
+ const yx=Y(LL);line(c,[[X(0),ya-10],[X(0),yx]],alpha(CL.ink,0.7),1.1,[5,4]);arrow(c,B.x+10,yx,B.x+B.w-10,yx,CL.ink,1.6);txt(c,"x",B.x+B.w-(n?14:18),yx+(n?12:16),CL.ink,{m:1,s:n?14:17});txt(c,"‹O›",X(0),yx+(n?12:17),CL.ink,{m:1,s:n?13:16,al:"center"});
+ const px=X(st.r),lw=W_("lA",3);glow(c,"lA",CL.fic);line(c,[[X(D/2),ya],[px,yx]],CL.fic,lw);noglow(c);glow(c,"lB",CL.fr);line(c,[[X(-D/2),ya],[px,yx]],CL.fr,W_("lB",3));noglow(c);
+ [[D/2,"A",CL.fic],[-D/2,"B",CL.fr]].forEach(([x,l,col])=>{dot(c,X(x),ya,n?9:13,col,CL.ink,1.2);txt(c,"‹"+l+"›",X(x),ya,CL.bg,{m:1,b:1,s:n?11:15,al:"center"})});dot(c,px,yx,n?6:8,CL.frc,CL.ink,1.2);HALO=4;txt(c,"‹P›",px+(n?10:14),yx-(n?10:14),CL.frc,{m:1,b:1,s:n?14:18});txt(c,"l_‹A›",(X(D/2)+px)/2+(n?10:14),Y(LL*0.52),CL.fic,{m:1,b:1,s:n?15:19});txt(c,"l_‹B›",(X(-D/2)*0.55+px*0.45)-(n?26:36),Y(LL*0.45),CL.fr,{m:1,b:1,s:n?15:19});HALO=0;
+ const g=geo().df,m=Math.abs(g-Math.round(g));ttl(c,B,m<0.07?"‹P› は強め合う点：経路差が波長の整数倍":Math.abs(m-0.5)<0.07?"‹P› は弱め合う点：経路差が半波長だけずれる":"水面波を上から見る（‹A›、‹B› は同じ位相）");if(st.r>0.6){const y=yx+(n?22:32);dimH(c,X(0),px,y,"",CL.frc,"r");txt(c,"r",px+(n?12:16),y,CL.frc,{m:1,b:1,s:n?13:16})}}
+function gA1(c,B){const n=nn(),g=geo(),M=26,x0=B.x+(n?40:48),w=B.w-(n?56:68),y=B.y+(n?48:66),h=n?20:26,gp=n?14:20,a=g.la%1;ttl(c,B,"経路差と波長","1 目盛が 1 波長");const u0=11,X=v=>x0+w*(v-u0)/(18-u0);
+ [["l_‹A›",g.la,CL.fic,"lA"],["l_‹B›",g.lb,CL.fr,"lB"]].forEach(([l,v,col,k],i)=>{const yy=y+i*(h+gp);txt(c,l,x0-(n?8:10),yy+h/2,col,{m:1,b:1,s:n?13:16,al:"right"});glow(c,k,col);rect(c,x0,yy,X(v)-x0,h,alpha(col,0.45));noglow(c);if(i){glow(c,"df",CL.frc);rect(c,X(g.la),yy,X(g.lb)-X(g.la),h,alpha(CL.frc,0.5),CL.frc,1.4);noglow(c)}});
+ for(let j=0;j<=6;j++){const xx=X(g.la+j);if(xx<x0+w)line(c,[[xx,y-6],[xx,y+2*h+gp+6]],alpha(CL.ink,0.55),1,[3,3])}const yb=y+2*h+gp+(n?20:28);txt(c,"経路差 ＝ "+nf(g.df,2)+" λ",B.x+B.w/2,yb,CL.frc,{m:1,b:1,s:n?14:17,al:"center"});txt(c,"位相差 ＝ "+nf(2*g.df,2)+" π",B.x+B.w/2,yb+(n?20:26),CL.ink,{m:1,s:n?12:15,al:"center"})}
+function osc(c,B,tit){const n=nn(),gB=gbox(B,n?34:42,n?22:28,n?42:58,n?26:32),T=4*2*PI,A=axes(c,gB,[0,T],[-2.25,2.25],{xl:"t",y0:0}),p=dph(),t0=S.w,fA=u=>Math.sin(u),fB=u=>Math.sin(u+p);ttl(c,B,tit);plot(c,A,fA,0,T,alpha(CL.fic,0.75),W_("yA",1.6));plot(c,A,fB,0,T,alpha(CL.fr,0.85),W_("yB",1.6));plot(c,A,u=>fA(u)+fB(u),0,T,CL.acc,W_("y",3));const u=Math.min(t0,T);line(c,[[A.X(u),gB.y],[A.X(u),gB.y+gB.h]],CL.mute,1.1,[4,3]);dot(c,A.X(u),A.Y(fA(u)+fB(u)),5,CL.acc,CL.ink,1);lg(c,B,B.y+B.h-(n?9:12),[[CL.fic,"‹A› から"],[CL.fr,"‹B› から"],[CL.acc,"合成"]])}
+const ampAt=(x,p)=>{const la=Math.hypot(20,x/100-1)/0.05,lb=Math.hypot(20,x/100+1)/0.05;return 2*Math.abs(Math.cos((p-2*PI*(lb-la))/2))};
+/* ---- b, c ---- */
+function mainBC(c,B){const n=nn(),q=st.q,XM=q==="b"?160:130,x=q==="b"?st.r2:st.x,xm=q==="b"?-20:-XM,gx=B.x+(n?22:32),gw=B.w-(n?44:64),X=v=>gx+gw*(v-xm)/(XM-xm),yS=B.y+B.h*(n?0.26:0.25),yG=B.y+B.h*(n?0.72:0.75),Hh=B.h*(n?0.27:0.27),p=PHB();
+ /* 上：配置（縦は縮めてある） */const ya=B.y+(n?46:78),xO=X(0),sp=n?64:92;line(c,[[xO,ya-8],[xO,B.y+B.h*(n?0.4:0.42)]],alpha(CL.ink,0.5),1.1,[5,4]);const yx=B.y+B.h*(n?0.4:0.42);arrow(c,gx-8,yx,gx+gw+(n?10:16),yx,CL.ink,1.5);const pa=Math.min(gx+gw,xO+sp),pb=Math.max(gx,xO-sp),pbx=q==="b"?Math.max(gx+4,pb):pb;
+ line(c,[[pa,ya],[X(x),yx]],CL.fic,W_("lA",2.4));line(c,[[pbx,ya],[X(x),yx]],CL.fr,W_("lB",2.4));[[pa,"A",CL.fic],[pbx,"B",CL.fr]].forEach(([u,l,col])=>{dot(c,u,ya,n?9:13,col,CL.ink,1.2);txt(c,"‹"+l+"›",u,ya,CL.bg,{m:1,b:1,s:n?11:15,al:"center"})});dot(c,X(x),yx,n?6:8,CL.frc,CL.ink,1.2);
+ if(q==="c")txt(c,"ϕ ＝ "+nf(st.ph,2)+" π",pbx-(n?14:20),ya,CL.fr,{m:1,b:1,s:n?12:15,al:"right"});
+ /* 下：振幅のグラフ */const A={X,Y:v=>yG+Hh*0.62-v/2*Hh};const yb=A.Y(0);line(c,[[gx-8,yb],[gx+gw+8,yb]],CL.mute,1.3);line(c,[[xO,yb],[xO,A.Y(2.25)]],CL.mute,1.3);const L=[];for(let i=0;i<=260;i++){const v=xm+(XM-xm)*i/260;L.push([X(v),A.Y(ampAt(v,p))])}line(c,L,CL.acc,W_("amp",3));
+ if(q==="c"&&st.ph>0)line(c,(()=>{const G=[];for(let i=0;i<=200;i++){const v=xm+(XM-xm)*i/200;G.push([X(v),A.Y(ampAt(v,0))])}return G})(),alpha(CL.mute,0.7),1.3,[4,4]);
+ for(let v=Math.ceil(xm/50)*50;v<=XM;v+=50){line(c,[[X(v),yb-4],[X(v),yb+4]],CL.mute,1.2);txt(c,""+v,X(v),yb+(n?13:18),CL.mute,{m:1,s:n?11:13,al:"center"})}txt(c,"x [cm]",gx+gw+(n?14:22),yb+(n?28:38),CL.ink,{m:1,s:n?11:13,al:"right"});txt(c,"振幅",xO-(n?6:9),A.Y(2.25)-(n?2:3),CL.ink,{b:1,s:n?11:13,al:"right"});txt(c,"‹O›",xO-(n?9:12),yx+(n?11:15),CL.ink,{m:1,s:n?12:15,al:"center"});txt(c,"x",gx+gw+(n?6:10),yx+(n?12:16),CL.ink,{m:1,s:n?13:16});
+ line(c,[[X(x),yx],[X(x),yb]],alpha(CL.frc,0.6),1.2,[4,4]);dot(c,X(x),A.Y(ampAt(x,p)),n?5:6.5,CL.frc,CL.ink,1);const am=ampAt(x,p);
+ if(q==="c"&&st.ph>0){const r1=25*st.ph,y=A.Y(2)-(n?9:12);line(c,[[X(r1),y+4],[X(r1),yb]],CL.fr,1.2,[4,3]);if(r1>7){line(c,[[xO,y],[X(r1),y]],CL.fr,W_("r",3))}txt(c,"r",X(r1)+(n?5:7),y-(n?4:5),CL.fr,{m:1,b:1,s:n?14:17})}
+ ttl(c,B,am>1.97?"強め合う点：2 つの波が山同士で重なる":am<0.07?"弱め合う点：水面はほとんど動かない":q==="b"?"問2 の値で、点 ‹P› を x 軸に沿って動かす":"波源 ‹B› の位相を ϕ だけ進める")}
+function gB1(c,B){const n=nn(),g=gbox(B,n?52:64,n?22:28,n?46:58,n?30:36),A=axes(c,g,[0,150],[0,3.2],{xl:"r [cm]",xlb:16,yl:"経路差 ÷ λ",yt:[[1,"1"],[2,"2"],[3,"3"]]}),D1=v=>(Math.hypot(20,v/100+1)-Math.hypot(20,v/100-1))/0.05;ttl(c,B,"経路差と r");[1,2,3].forEach(i=>line(c,[[A.X(0),A.Y(i)],[A.X(150),A.Y(i)]],alpha(CL.mute,0.7),1,[4,4]));plot(c,A,v=>v/50,0,150,CL.fr,2,60,[7,5]);plot(c,A,D1,0,150,CL.frc,W_("df",2.6));dot(c,A.X(st.r2),A.Y(D1(st.r2)),5.5,CL.frc,CL.ink,1)}
+function gB2(c,B){const n=nn(),g=geo(),ap=st.r2/50;ttl(c,B,"近似式の確かめ","l_‹B› − l_‹A› を波長で割った値");hb2(c,B,B.y+(n?58:80),[["正確な式",g.df,CL.frc,"df",nf(g.df,4)],["近似式 rd/L",ap,CL.fr,"r",nf(ap,4)]],3.1,{lw:n?90:104,h:n?24:32,gp:n?16:24,rw:n?62:72});cap(c,B,"L が d、r より十分大きいので、ほとんど一致する")}
+function gC2(c,B){const n=nn(),R=Math.min(B.h*0.17,B.w*0.12),xc=B.x+B.w*0.36,yc=B.y+B.h*0.56,p=dph(),a0=S.w;ttl(c,B,"波を矢印で表す","矢印の和の長さが合成波の振幅");const ax=xc+R*2*0,A1=[Math.cos(a0),Math.sin(a0)],B1=[Math.cos(a0+p),Math.sin(a0+p)],K=R*1.15;c.beginPath();c.arc(xc,yc,2*K,0,2*PI);c.strokeStyle=alpha(CL.mute,0.6);c.lineWidth=1;c.stroke();karrow(c,"yA",xc,yc,xc+K*A1[0],yc-K*A1[1],CL.fic,2.8);karrow(c,"yB",xc+K*A1[0],yc-K*A1[1],xc+K*(A1[0]+B1[0]),yc-K*(A1[1]+B1[1]),CL.fr,2.8);const m=Math.hypot(A1[0]+B1[0],A1[1]+B1[1]);if(m>0.06)karrow(c,"amp",xc,yc,xc+K*(A1[0]+B1[0]),yc-K*(A1[1]+B1[1]),CL.acc,3.6);const x=B.x+B.w-(n?12:16);txt(c,"合成波の振幅",x,yc-(n?26:34),CL.acc,{s:n?11.5:13.5,b:1,al:"right"});txt(c,nf(m,2)+" ‹›a",x,yc-(n?6:8),CL.ink,{m:1,b:1,s:n?14:17,al:"right"});txt(c,"（1 つの波は a）",x,yc+(n?14:18),CL.mute,{m:1,s:n?10.5:12.5,al:"right"})}
+function drawAll(){const c=begin(cv);if(!S)restart();const q=st.q;if(q==="a")P3(c,mainA,gA1,(c,B)=>osc(c,B,"点 ‹P› での振動"));else if(q==="b")P3(c,mainBC,gB1,gB2);else P3(c,mainBC,(c,B)=>osc(c,B,"観測する点での振動"),gC2)}
+function eqs(){const q=st.q,g=geo();
+ if(q==="a")return EQ1("経路差",TK("df","frc",r`|l_{\rm A}-l_{\rm B}|`)+r`=n\lambda\ \ (n=0,1,2,\cdots),\quad `+TK("lB","fr",r`l_{\rm B}`)+r`=\sqrt{L^2+\left(r+\frac d2\right)^2}`,`l_‹A› ＝ ${NS(nf(g.la,2),"fic")} λ，l_‹B› ＝ ${NS(nf(g.lb,2),"fr")} λ，差 ＝ ${NS(nf(g.df,2),"frc")} λ`);
+ if(q==="b")return EQ1("L が十分大きいとき",TK("df","frc",r`l_{\rm B}-l_{\rm A}`)+r`\fallingdotseq\frac{rd}{L},\quad `+TK("r","fr","r")+r`=\frac{nL\lambda}{d}`,`経路差 ＝ ${NS(nf(g.df,2),"frc")} λ，Lλ/d ＝ 50 cm`);
+ return EQ1("合成波の振幅",TK("amp","acc","A(x)")+r`=2a\left|\cos\left(\frac{`+TK("ph","fr",r`\phi`)+r`}{2}-\frac{\pi x}{50}\right)\right|,\quad `+TK("r","fr","r")+r`=\frac{25\phi}{\pi}`,`ϕ ＝ ${NS(nf(st.ph,2),"fr")} π，r ＝ ${NS(nf(25*st.ph,1),"fr")} cm，振幅 ＝ ${NS(nf(ampAt(st.x,PHB()),2),"acc")} ‹›a`)}
+function note(){return {a:"波の様子が見えるように、d ＝ 6 λ、L ＝ 14 λ の模型にしている。",b:"λ ＝ 5 cm、d ＝ 2 m、L ＝ 20 m。上の配置図は、縦を縮めて描いている。",c:"ϕ ＝ 0 が問2(1)、ϕ ＝ π が問2(2) の状況。1 つの波の振幅を a としている。"}[st.q]}
+function readout(){const q=st.q,g=geo();$("#rnote").textContent="";
+ if(q==="a")return[["経路差 ÷ λ",NS(nf(g.df,2),"frc"),""],["振幅（1 つの波の何倍か）",NS(nf(2*Math.abs(Math.cos(PI*g.df)),2),"acc"),"倍"]];
+ if(q==="b")return[["経路差 ÷ λ",NS(nf(g.df,3),"frc"),""],["近似した値 rd/(Lλ)",nf(st.r2/50,3),""],["強め合う点の間隔","50","cm"]];
+ return[["この点の振幅",NS(nf(ampAt(st.x,PHB()),2),"acc"),"a"],["最初に強め合う点 r",NS(nf(25*st.ph,1),"fr"),"cm"]]}
+PMODE.onChange(()=>syncUI());initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>

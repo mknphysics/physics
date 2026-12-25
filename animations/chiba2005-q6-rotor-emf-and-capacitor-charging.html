@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>回転子の起電力と充電回路</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1;display:inline-block}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+.fac{color:var(--mute);margin:0 0 6px;font-size:12.5px;line-height:1.5}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E9%9B%BB%E7%A3%81%E6%B0%97%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>回転子の起電力と充電回路（千葉大学 2005年 第6問）</h1>
+<p class="fac">解答する学部：理（物理）・工</p>
+<p class="lead">磁場の中で回る導体棒の起電力と、コンデンサーを一定の電流で充電する回路を調べます。</p>
+
+<style>#eqlive{min-height:194px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:340px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="磁石の間で回る 8 本の導体棒と、可変抵抗とコンデンサーの回路。右は起電力や電力の時間変化のグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">問1</button>
+<button class="qb" data-q="b">問2</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>今の値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>問1 は、磁場の中で回転する導体棒に生じる<b>誘導起電力</b>の問題です。交流発電機と同じ仕組みで、起電力の大きさと向きは、棒の速度の向きとともに変わります。</p>
+<p>問2 は、可変抵抗を調節して、コンデンサーの電圧を<b>一定の割合で</b>増やす回路の問題です。電流が一定になることに気付けば、抵抗値も発熱量も順に求まります。</p>
+<p>この大問は、理学部（物理）と工学部の問題です。</p></div>
+<p class="qlead">次の問に答えなさい。</p>
+<p class="qlead">図1のように，円筒の中空に磁束密度\(B\)〔T〕の一様な磁場がある。一方，図2に示す8本の導体棒と2つの絶縁体円板からなる回転子を用意し，図1の中空内に図3のように入れた。この回転子を図2に示した回転軸を中心に図3に示した矢印の方向に回転数\(n\)〔回/s〕で回転させた。ここで，図2の各導体棒の長さは\(l\)〔m〕，回転軸から各導体棒中心までの距離は\(r\)〔m〕であり，各導体棒の直径は，\(r\)に対して十分小さいものとする。</p>
+
+<details id="d-n1a"><summary><span class="qn">問1(1)</span><span class="qt">導体棒1の両端に生ずる誘導起電力の周波数を答えなさい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(n\ [\mathrm{Hz}]\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>導体棒1 が 1 回転する間に、起電力の大きさと向きはどのように変わるでしょうか。元の状態に戻るまでの時間が、起電力の周期です。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>導体棒1 は磁場の中で等速円運動をしている。1 回転すると、位置も速度の向きも元に戻るので、誘導起電力も元の値に戻る。</p>
+<p>1 回転にかかる時間は \(\dfrac1n\) 〔s〕で、これが起電力の周期である。</p>
+$$\therefore\ (\text{周波数})=n\ [\mathrm{Hz}]$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>一様な磁場の中で動く棒の起電力は、<b>磁場に垂直な速度の成分</b>で決まります。棒が図の上側を通るときは右向き、下側を通るときは左向きに動くので、起電力は半回転ごとに向きが変わり、1 回転で 1 周期になります。</p></div>
+<div class="box"><b>補足</b>
+<b>式で書くと</b>
+<p>図3 の位置から時間 \(t\) が経つと、棒は角度 \(2\pi nt\) だけ回転しています。磁場に垂直な速度の成分は \(2\pi nr\cos2\pi nt\) となるので、起電力は</p>
+$$e=2\pi nrBl\cos2\pi nt$$
+<p>と表され、周波数は \(n\) です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右上のグラフで、導体棒1（青）の起電力が、1 回転するごとに 1 回振動することを確かめてください。\(n\) を 2 倍にすると、周波数も最大値も 2 倍になります。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-n1b"><summary><span class="qn">問1(2)</span><span class="qt">回転子の各導体棒が図3の位置に来た瞬間を考える。このとき，導体棒1～3に生ずる誘導起電力の内，大きさが最も大きいものはどれか，導体棒の番号で答えなさい。また，その導体棒に生ずる誘導起電力の大きさを答えなさい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　導体棒1、\(2\pi nrBl\ [\mathrm V]\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>3 本の棒はどれも同じ速さで動いています。では、起電力の違いは何から生まれるでしょうか。図3 の瞬間の、それぞれの速度の向きと磁場の向きを比べましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>各導体棒の速さは等しく、1 秒間に円周 \(2\pi r\) を \(n\) 周するから \(v=2\pi rn\) である。速度の向きは、円の接線の方向である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="導体棒 1 の速度は磁場に垂直、導体棒 2 は斜め、導体棒 3 は磁場に平行" style="width:330px;height:226px"><svg width="330" height="226" viewBox="0 0 330 226"><line x1="66" y1="20" x2="66" y2="209" style="stroke:var(--mute);stroke-width:1.1"/><path d="M66,214 L62.5,207 L69.5,207 Z" style="fill:var(--mute)"/><line x1="94" y1="20" x2="94" y2="209" style="stroke:var(--mute);stroke-width:1.1"/><path d="M94,214 L90.5,207 L97.5,207 Z" style="fill:var(--mute)"/><line x1="122" y1="20" x2="122" y2="209" style="stroke:var(--mute);stroke-width:1.1"/><path d="M122,214 L118.5,207 L125.5,207 Z" style="fill:var(--mute)"/><line x1="150" y1="20" x2="150" y2="209" style="stroke:var(--mute);stroke-width:1.1"/><path d="M150,214 L146.5,207 L153.5,207 Z" style="fill:var(--mute)"/><line x1="178" y1="20" x2="178" y2="209" style="stroke:var(--mute);stroke-width:1.1"/><path d="M178,214 L174.5,207 L181.5,207 Z" style="fill:var(--mute)"/><line x1="206" y1="20" x2="206" y2="209" style="stroke:var(--mute);stroke-width:1.1"/><path d="M206,214 L202.5,207 L209.5,207 Z" style="fill:var(--mute)"/><circle cx="150" cy="116" r="66" style="fill:none;stroke:var(--ink);stroke-width:1.4"/><line x1="160" y1="50" x2="203" y2="50" style="stroke:var(--acc);stroke-width:2.6"/><path d="M210,50 L201,54.5 L201,45.5 Z" style="fill:var(--acc)"/><circle cx="150" cy="50" r="10" style="fill:var(--bg);stroke:var(--acc);stroke-width:2"/><line x1="203.7" y1="76.4" x2="234.1" y2="106.8" style="stroke:var(--fic);stroke-width:2.6"/><path d="M239.1,111.8 L229.5,108.6 L235.9,102.2 Z" style="fill:var(--fic)"/><circle cx="196.7" cy="69.3" r="10" style="fill:var(--bg);stroke:var(--fic);stroke-width:2"/><line x1="203.7" y1="76.4" x2="232.1" y2="76.4" style="stroke:var(--frc);stroke-width:2.2"/><path d="M239.1,76.4 L230.1,80.9 L230.1,71.9 Z" style="fill:var(--frc)"/><polyline points="239.1,79.3 239.1,111.8" style="fill:none;stroke:var(--frc);stroke-width:1;stroke-dasharray:3 3"/><line x1="216" y1="126" x2="216" y2="169" style="stroke:var(--fr);stroke-width:2.6"/><path d="M216,176 L211.5,167 L220.5,167 Z" style="fill:var(--fr)"/><circle cx="216" cy="116" r="10" style="fill:var(--bg);stroke:var(--fr);stroke-width:2"/></svg><span class="lab" style="left:150px;top:50px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">1</span><span class="lab" style="left:196.7px;top:69.3px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">2</span><span class="lab" style="left:216px;top:116px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">3</span><span class="lab" style="left:214px;top:37px;transform:translate(0,-50%);font-size:13px;color:var(--acc)">\(2\pi nr\)</span><span class="lab" style="left:58px;top:24px;transform:translate(-100%,-50%);font-size:13px;color:var(--mute)">\(B\)</span><span class="lab" style="left:266px;top:70px;transform:translate(0,-50%);font-size:11px;color:var(--frc)">垂直な成分</span><span class="lab" style="left:228px;top:174px;transform:translate(0,-50%);font-size:11px;color:var(--fr)">磁場に平行</span></div><figcaption>図3 の瞬間の、導体棒 1〜3 の速度</figcaption></figure>
+<p>磁場に垂直な速度の成分は、導体棒1 では \(v\)、導体棒2 では \(\dfrac v{\sqrt2}\)、導体棒3 では 0 である。</p>
+<p class="law">誘導起電力（磁場を横切る導体棒）</p>
+$$(\text{起電力})=(\text{垂直な成分})\times Bl$$
+<p>したがって、大きさが最も大きいのは導体棒1 で、その大きさは</p>
+$$vBl=2\pi rn\cdot Bl$$
+$$\therefore\ 2\pi nrBl\ [\mathrm V]$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>棒が磁束を横切るときに、起電力が生じます。磁場に沿って動く棒は磁束を横切らないので、起電力は 0 です。そのため、速さではなく<b>磁場に垂直な成分</b>で比べます。</p>
+<p>\(vBl\) は、棒、速度、磁場の 3 つが互いに垂直なときの式です。導体棒1 はちょうどこの条件を満たしています。</p></div>
+<div class="box"><b>別解</b>
+<b>磁束の変化で考える</b>
+<p>導体棒が時間 \(\varDelta t\) の間に横切る面積は、磁場に垂直な方向に進んだ距離と長さ \(l\) の積です。導体棒1 では \(v\varDelta t\cdot l\) なので、横切る磁束は \(Blv\varDelta t\) です。ファラデーの電磁誘導の法則より、起電力の大きさは、1 秒あたりに横切る磁束 \(vBl\) に等しくなります。</p></div>
+<div class="box"><b>補足</b>
+<b>束縛条件</b>
+<p>導体棒は円板に固定されているので、回転軸からの距離 \(r\) を保って動きます。これが束縛条件です。そのため、速度はいつも円の接線の方向を向きます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右下の棒グラフで、図3 の位置での 3 本の起電力の大きさを比べてください。回転すると、最大になる棒が順に入れ替わります。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-n1c"><summary><span class="qn">問1(3)</span><span class="qt">回転子の各導体棒が図3の位置に来た瞬間，(2)で答えた番号の導体棒に生ずる誘導起電力の向きは，図3の(ア)「<u>手前から奥へ</u>」か，(イ)「<u>奥から手前へ</u>」か，記号で答えなさい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　(ア)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>導体棒の中の電荷は、棒と一緒に動いています。磁場の中で動く電荷は、どの向きに力を受けるでしょうか。図3 では磁場は N 極から S 極へ、導体棒1 はどちらへ動いているかを、矢印から読み取ってください。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>図3 では、磁場は下向き（N 極から S 極）である。回転子は時計回りに回転しているので、上端にある導体棒1 は右向きに動いている。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="下向きの磁場の中で棒が右へ動くと、棒の中の正の電荷は手前から奥へ力を受け、起電力は手前から奥へ向く" style="width:330px;height:190px"><svg width="330" height="190" viewBox="0 0 330 190"><line x1="130" y1="82" x2="130" y2="163" style="stroke:var(--mute);stroke-width:1.2"/><path d="M130,168 L126.5,161 L133.5,161 Z" style="fill:var(--mute)"/><line x1="163.3" y1="62" x2="163.3" y2="143" style="stroke:var(--mute);stroke-width:1.2"/><path d="M163.3,148 L159.8,141 L166.8,141 Z" style="fill:var(--mute)"/><line x1="196.7" y1="42" x2="196.7" y2="123" style="stroke:var(--mute);stroke-width:1.2"/><path d="M196.7,128 L193.2,121 L200.2,121 Z" style="fill:var(--mute)"/><polyline points="96,134 196,74" style="fill:none;stroke:var(--acc);stroke-width:7"/><line x1="146" y1="104" x2="219" y2="104" style="stroke:var(--fr);stroke-width:2.8"/><path d="M226,104 L217,108.5 L217,99.5 Z" style="fill:var(--fr)"/><line x1="90" y1="112" x2="184" y2="55.6" style="stroke:var(--frc);stroke-width:2.8"/><path d="M190,52 L184.6,60.5 L180,52.8 Z" style="fill:var(--frc)"/></svg><span class="lab" style="left:84px;top:142px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">手前</span><span class="lab" style="left:204px;top:66px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">奥</span><span class="lab" style="left:234px;top:104px;transform:translate(0,-50%);font-size:12px;color:var(--fr)">棒の速度</span><span class="lab" style="left:118px;top:72px;transform:translate(-100%,-50%);font-size:12px;color:var(--frc)">起電力の向き</span><span class="lab" style="left:132px;top:180px;transform:translate(0,-50%);font-size:13px;color:var(--mute)">\(B\)</span></div><figcaption>導体棒 1 を斜めから見た様子</figcaption></figure>
+<p class="law">ローレンツ力の向き（フレミングの左手の法則）</p>
+<p>棒と一緒に右向きに動く正の電荷は、下向きの磁場から、手前から奥への向きに力を受ける。誘導起電力は、正の電荷を押し流す向きに生じるから、その向きは手前から奥へである。</p>
+$$\therefore\ (\text{ア})$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>起電力の向きは、<b>棒の中の正の電荷がどちらへ押されるか</b>で決まります。左手の中指を正の電荷の動く向き（右）、人さし指を磁場の向き（下）に合わせると、親指が奥を向きます。</p>
+<p>実際に動くのは負の電荷をもつ自由電子です。電子は手前へ押されて手前の端が負、奥の端が正になるので、やはり奥の端が電池の正極に当たります。</p></div>
+<div class="box"><b>補足</b>
+<b>外積を使う場合</b>
+<p>外積を使う場合は、電荷 \(q\) が受ける力 \(\vec F=q\vec v\times\vec B\) の向きを調べます。\(\vec v\)（右）から \(\vec B\)（下）へ右ねじを回すと、ねじは奥へ進むので、同じ結果になります。</p>
+<br><b>半回転後</b>
+<p>導体棒1 が下側に来ると、左向きに動くので、起電力は奥から手前へと逆向きになります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>⊗ は手前から奥へ、⊙ は奥から手前への起電力を表します。上半分の棒と下半分の棒で向きが逆になることを確かめてください。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<p class="qlead">電圧\(E\)〔V〕の電池，可変抵抗および電気容量\(C\)〔F〕のコンデンサーを直列接続した図4のような回路があり，コンデンサーの電圧\(V\)〔V〕を図5に示すように時刻 \(t=0\)〔s〕 から \(t=T\)〔s〕 まで直線的に変化させたい。</p>
+
+<details id="d-n2a"><summary><span class="qn">問2(1)</span><span class="qt">時刻 \(t=0\)〔s〕 から \(t=T\)〔s〕 までの間，可変抵抗の抵抗値\(R\)〔\(\Omega\)〕を時刻\(t\)に対してどのように変化させればよいか，\(R\)を\(t\)の関数として表しなさい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(R=\dfrac{2T-t}C\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>図5 で、コンデンサーの電圧はどのように増えているでしょうか。電気量の増え方が分かれば、回路を流れる電流が分かります。その電流を使って、回路を 1 周したときの電圧の関係を立てましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>図5 より、\(0\leqq t\leqq T\) でのコンデンサーの電圧は</p>
+$$V=\frac E{2T}t$$
+<p>コンデンサーの電気量は \(Q=CV\) だから、回路の電流 \(I\) は</p>
+<p class="law">電流と電気量の関係</p>
+$$I=\frac{\varDelta Q}{\varDelta t}=C\frac{\varDelta V}{\varDelta t}=\frac{CE}{2T}\quad(\text{一定})$$
+<figure class="fig"><div class="fg" role="img" aria-label="電池 E、可変抵抗 R、コンデンサー C の直列回路。電流 I が時計回りに流れ、コンデンサーの上の極板に正の電荷がたまる" style="width:330px;height:186px"><svg width="330" height="186" viewBox="0 0 330 186"><polyline points="74,94 74,44 236,44 236,94" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="236,106 236,156 74,156 74,106" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="60,94 88,94" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="67,106 81,106" style="fill:none;stroke:var(--ink);stroke-width:4.5"/><polyline points="218,94 254,94" style="fill:none;stroke:var(--ink);stroke-width:3"/><polyline points="218,106 254,106" style="fill:none;stroke:var(--ink);stroke-width:3"/><rect x="126" y="33" width="60" height="22" rx="0" style="fill:var(--bg)"/><polyline points="126,33 186,33 186,55 126,55 126,33" style="fill:none;stroke:var(--frc);stroke-width:2"/><line x1="130" y1="66" x2="177.4" y2="25.9" style="stroke:var(--ink);stroke-width:1.6"/><path d="M182,22 L178.5,30.2 L173.3,24.1 Z" style="fill:var(--ink)"/><line x1="86" y1="28" x2="111" y2="28" style="stroke:var(--acc);stroke-width:2.4"/><path d="M118,28 L109,32.5 L109,23.5 Z" style="fill:var(--acc)"/></svg><span class="lab" style="left:102px;top:14px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(I\)</span><span class="lab" style="left:196px;top:24px;transform:translate(0,-50%);font-size:13px;color:var(--frc)">\(R\)</span><span class="lab" style="left:156px;top:78px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(RI\)</span><span class="lab" style="left:52px;top:100px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(E\)</span><span class="lab" style="left:262px;top:100px;transform:translate(0,-50%);font-size:13px;color:var(--fic)">\(V\)</span><span class="lab" style="left:212px;top:84px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(+Q\)</span><span class="lab" style="left:212px;top:116px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(-Q\)</span></div><figcaption>回路を 1 周する経路で、電圧の関係を立てる</figcaption></figure>
+<p class="law">キルヒホッフの第2法則</p>
+$$E=RI+V$$
+$$E=R\cdot\frac{CE}{2T}+\frac E{2T}t$$
+<p>両辺を \(E\) で割って整理すると</p>
+$$\therefore\ R=\frac{2T-t}C$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>コンデンサーに流れ込む電流は、<b>電気量が増える割合</b>です。電圧が直線的に増えるので、電気量も直線的に増え、電流は一定になります。</p>
+<p>電流が分かれば、残りの未知数は \(R\) だけです。どの瞬間でも、電池の電圧は可変抵抗とコンデンサーの電圧の和に等しいので、キルヒホッフの第2法則で \(R\) が決まります。</p></div>
+<div class="box"><b>別解</b>
+<b>電気量を未知量にして解く</b>
+<p>コンデンサーの電気量を \(Q\) とすると、キルヒホッフの第2法則は</p>
+$$E=R\frac{\varDelta Q}{\varDelta t}+\frac QC$$
+<p>です。図5 の条件から \(Q=\dfrac{CE}{2T}t\)、\(\dfrac{\varDelta Q}{\varDelta t}=\dfrac{CE}{2T}\) を代入しても、同じ式になります。</p></div>
+<div class="box"><b>補足</b>
+<b>抵抗値の変え方</b>
+<p>\(R\) は、\(t=0\) での \(\dfrac{2T}C\) から、\(t=T\) での \(\dfrac TC\) まで、直線的に減らします。コンデンサーの電圧が増えると、抵抗にかかる電圧 \(E-V\) が減るので、同じ電流を流し続けるには抵抗値も減らす必要があります。</p>
+<br><b>抵抗が一定の場合</b>
+<p>\(R\) を一定にしておくと、\(E-V\) が減るにつれて電流も減り、コンデンサーの電圧の増え方はだんだん緩やかになります。</p>
+<br><b>単位の確かめ</b>
+<p>\(\dfrac TC\) の単位は、\(\dfrac{\mathrm s}{\mathrm F}=\dfrac{\mathrm s}{\mathrm{C/V}}=\dfrac{\mathrm V}{\mathrm A}=\Omega\) となり、抵抗の単位と合います。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>赤く塗った部分が、可変抵抗のうち使っている長さです。電流を表す点の速さが変わらないまま、抵抗が半分まで減っていくことを確かめてください。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-n2b"><summary><span class="qn">問2(2)</span><span class="qt">時刻 \(t=0\)〔s〕 から \(t=T\)〔s〕 の間に，可変抵抗で発生する発熱量〔J〕を答えなさい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac38CE^2\ [\mathrm J]\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>電流は一定ですが、抵抗値は変わっていきます。消費電力を時刻の関数で表して、グラフにしてみましょう。あるいは、電池がした仕事がどこへ行ったかを考える方法もあります。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>時刻 \(t\) に可変抵抗で消費される電力は</p>
+$$\begin{aligned}P=RI^2&=\frac{2T-t}C\left(\frac{CE}{2T}\right)^2\\&=\frac{CE^2}{4T^2}(2T-t)\end{aligned}$$
+<p>\(P\) は \(t\) の 1 次関数で、\(t=0\) では \(\dfrac{CE^2}{2T}\)、\(t=T\) では \(\dfrac{CE^2}{4T}\) である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="消費電力は t が 0 のとき IE、T のとき 2 分の IE で、直線的に減る。台形の面積が発熱量" style="width:320px;height:184px"><svg width="320" height="184" viewBox="0 0 320 184"><line x1="70" y1="146" x2="292" y2="146" style="stroke:var(--ink);stroke-width:1.4"/><path d="M298,146 L290,150 L290,142 Z" style="fill:var(--ink)"/><line x1="70" y1="146" x2="70" y2="34" style="stroke:var(--ink);stroke-width:1.4"/><path d="M70,28 L74,36 L66,36 Z" style="fill:var(--ink)"/><polygon points="70,146 70,46 250,96 250,146" style="fill:var(--frc);stroke:none;stroke-width:1.5;opacity:0.2"/><polyline points="70,46 250,96" style="fill:none;stroke:var(--frc);stroke-width:2.4"/><polyline points="250,96 250,146" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><polyline points="70,96 250,96" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/></svg><span class="lab" style="left:303px;top:146px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(t\)</span><span class="lab" style="left:79px;top:32px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">消費電力</span><span class="lab" style="left:64px;top:46px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(IE\)</span><span class="lab" style="left:64px;top:96px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(\frac{IE}2\)</span><span class="lab" style="left:250px;top:161px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(T\)</span><span class="lab" style="left:160px;top:118px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">面積＝発熱量</span></div><figcaption>可変抵抗の消費電力の時間変化</figcaption></figure>
+<p class="law">ジュール熱（消費電力と時間の関係）</p>
+<p>発熱量は、消費電力と時間のグラフの面積（台形）に等しいから</p>
+$$\frac12\left(\frac{CE^2}{2T}+\frac{CE^2}{4T}\right)T$$
+$$\therefore\ \frac38CE^2\ [\mathrm J]$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>消費電力が時間とともに変わるので、\(RI^2\times T\) のような 1 回の掛け算では求められません。<b>短い時間に分けて足し合わせる</b>と、グラフの面積になります。\(P\) が 1 次関数なので、台形の面積で計算できます。</p></div>
+<div class="box"><b>別解</b>
+<b>エネルギーの関係で考える</b>
+<p>\(T\) の間に回路を通った電気量は、コンデンサーの電気量の増加に等しく \(Q=\dfrac{CE}2\) です。電池がした仕事 \(QE\) は、コンデンサーの静電エネルギーと可変抵抗の発熱量になるので</p>
+$$QE=\frac12C\left(\frac E2\right)^2+(\text{発熱量})$$
+$$(\text{発熱量})=\frac12CE^2-\frac18CE^2=\frac38CE^2$$
+<p>となります。途中の電流や抵抗値を使わずに求められるので、検算にも役立ちます。</p></div>
+<div class="box"><b>補足</b>
+<b>T によらない</b>
+<p>発熱量の式には \(T\) が入っていません。ゆっくり充電すると電流は小さくなりますが、その分だけ時間が長くなるので、発熱量は変わりません。</p>
+<br><b>最後まで充電したとき</b>
+<p>\(V=E\) まで充電すると、電池の仕事は \(CE^2\)、静電エネルギーは \(\dfrac12CE^2\) なので、発熱量は \(\dfrac12CE^2\) になります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右下のグラフの赤い面積が、発熱量です。\(T\) を変えると、グラフの高さと幅が変わりますが、面積は変わらないことを確かめてください。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:700px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+/* 別行立ての式が枠より広いときは、その式だけ少し縮める */
+addEventListener("load",()=>document.fonts.ready.then(()=>{const fit=(d,f)=>{const w=d.clientWidth;if(!w||(!f&&d._w===w))return;d._w=w;d.style.fontSize="";const s=d.scrollWidth;if(s>w+1)d.style.fontSize=Math.max(0.7,w/s*0.985).toFixed(3)+"em"},all=()=>document.querySelectorAll("#kaisetsu .katex-display"),ro=new ResizeObserver(es=>es.forEach(e=>fit(e.target)));all().forEach(d=>ro.observe(d));/* 記号用のフォントが後から届くと式の幅が変わるので、測り直す */document.fonts.addEventListener("loadingdone",()=>all().forEach(d=>fit(d,1)))}));
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+/* HALO > 0: draw labels with a background outline (labels over field marks) */
+let HALO=0;function halo(c2,t,x,y){if(!HALO)return;c2.lineWidth=HALO;c2.lineJoin="round";c2.strokeStyle=CL.bg;c2.setLineDash([]);c2.strokeText(t,x,y)}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";halo(c2,t,x,y);c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){if(/LED|mA|mW/.test(s)){const z=s;s=z.replace(/LED|mA|mW/g,(m,i)=>z.lastIndexOf("‹",i)>z.lastIndexOf("›",i)?m:"‹"+m+"›")}const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);const yy=yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0);halo(c2,r.t,cx,yy);c2.fillText(r.t,cx,yy);cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0+(o.xlb||-14),CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線付きの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?|\\nobreak ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared scene control (2002 kit): each page defines QS, SL, init(), adv(dt) ---- */
+const DEG=PI/180;let S=null;
+function setSl(k,v){const a=SL.find(x=>x[0]===k);st[k]=v;const el=$("#s_"+k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?` ${a[3]==="倍"?a[3]:`<span class="u">${mhtml(a[3])}</span>`}`:"")}}
+function restart(){S={t:0,T:0,hold:0,end:0,man:0};init()}
+function onParam(k){const m=S.man;restart();S.man=1;if(typeof onP==="function")onP(k,m)}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(!S.end){S.end=1;S.hold=h}}
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(S.end){S.hold-=dt;if(S.hold<=0){if(PMODE.c()&&!S.man&&!(typeof more==="function"&&more()))nextQ();else if(!(typeof again==="function"&&again())){const m=S.man;restart();S.man=m}}return}if(S.hold>0){S.hold-=dt;return}adv(dt)}
+const lg=(c,B,y,L)=>{const n=cv.narrow;let x=B.x+12;L.forEach(([col,t])=>{const w=mwid(c,t,{s:n?10:12});if(x+w+18>B.x+B.w){x=B.x+12;y+=n?15:18}line(c,[[x,y],[x+12,y]],col,3);txt(c,t,x+16,y,CL.ink,{s:n?10:12,m:1});x+=w+(n?24:32)})};
+const V0=r`\vphantom{\frac{L}{2}}`;
+/* 3 panels: main (left) + two graphs (right) */
+const DIM3=n=>n?[480,840]:[1000,580];
+function P3(c,a,b,d){panels(c,[[[0,0,560,580],[0,0,480,360],a],[[560,0,440,290],[0,360,480,240],b],[[560,290,440,290],[0,600,480,240],d]])}
+const EQ1=(t,tex,num)=>narrowEq({title:t,list:[{t:V0+tex,n:num}]});
+
+/* ---- キットの共通部品 ---- */
+const nn=()=>cv.narrow,sm=u=>u*u*(3-2*u),pmS=(v,d=2)=>(v>=0?"＋":"")+nf(v,d);
+const go=(t,k,p)=>{if(S.c<k&&S.t>=t){S.t=t;S.c=k;S.hold=PMODE.h(p);return 1}return 0},endAt=(t,h=2.4)=>{if(S.t>=t){S.t=t;fin(h)}};
+function info(c,B,L,y0){const n=nn(),x=B.x+B.w-(n?8:14),s=n?11:13;let y=B.y+(y0||(n?46:62));L.forEach(([t,col,b])=>{txt(c,t,x,y,col||CL.ink,{m:1,s:b?s+1:s,b:!!b,al:"right"});y+=n?17:22})}
+const cap=(c,B,t,k=0)=>txt(c,t,B.x+(nn()?10:14),B.y+B.h-(nn()?13:18)-k*(nn()?16:20),CL.mute,{m:1,s:nn()?10.5:12});
+/* 横向きの棒：R=[名前,値,色,キー,数字]。o.sg=1 で 0 を真ん中に置く */
+function hb2(c,B,y,R,vmax,o={}){const n=nn(),h=o.h||(n?17:22),gp=o.gp||(n?7:11),lw=o.lw||(n?132:160),rw=o.rw||(n?60:74),x0=B.x+lw+(o.sg?(B.w-lw-rw)/2:0),k=(B.w-lw-rw)/(o.sg?2:1)/vmax;
+ R.forEach(([l,v,col,ky,vt],i)=>{const yy=y+i*(h+gp);txt(c,l,B.x+(n?10:14),yy+h/2,col,{m:1,b:1,s:n?11:13});glow(c,ky,col);const w=cl(v,-vmax,vmax)*k;rect(c,Math.min(x0,x0+w),yy,Math.abs(w),h,alpha(col,HL(ky)?0.85:0.55));noglow(c);txt(c,vt,B.x+B.w-(n?8:12),yy+h/2,CL.ink,{m:1,b:1,s:n?12:14,al:"right"})});line(c,[[x0,y-4],[x0,y+R.length*(h+gp)-gp+4]],CL.ink,1.4);return{x0,k,y1:y+R.length*(h+gp)-gp}}
+
+/* 千葉大 2005 第6問：a は回転子を正面から見た図（時計回り）。b の時間は T0、電気容量は C0、電圧は E を単位にしている */
+const QS=["a","b"];
+const st={q:"a",n:1,T:1,C:1,spd:1};
+const SL=[["n","","回転数 n（基準の何倍か）","",0.5,2,0.25,2,"a"],["T","","T（基準の何倍か）","",0.5,2,0.1,1,"b"],["C","","電気容量 C（基準の何倍か）","",0.5,2,0.1,1,"b"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={B:"磁束密度 B（下向き）",v:"導体棒 1 の速さ 2πnr",vx:"磁場に垂直な速度の成分",e1:"導体棒 1 の誘導起電力",e2:"導体棒 2 の誘導起電力",e3:"導体棒 3 の誘導起電力",R:"可変抵抗の抵抗値 R",I:"回路の電流 I",V:"コンデンサーの電圧 V",VR:"可変抵抗の電圧 E − V",Q:"可変抵抗で発生する熱",E:"電池の電圧 E",q:"コンデンサーの電気量"};
+const cv=mkCv($("#cv"),DIM3),TA=9,TB=6.5,UA=3;
+function init(){S.u=0}
+function adv(dt){if(st.q==="a"){if(S.T<1.6)return;S.t+=dt;S.u=Math.min(1,S.t/TA)*UA;endAt(TA,2.4);return}if(S.T<0.7)return;S.t+=dt;S.u=Math.min(1,S.t/TB);endAt(TB,2.8)}
+const th1=()=>2*PI*st.n*S.u;
+const inout=(c,x,y,r,s,col)=>{dot(c,x,y,r,CL.bg,col,2);const a=Math.abs(s);if(a<0.03)return;if(s>0){const k=r*0.68*Math.max(0.35,a);line(c,[[x-k,y-k],[x+k,y+k]],col,2);line(c,[[x-k,y+k],[x+k,y-k]],col,2)}else dot(c,x,y,r*0.55*Math.max(0.3,a),col)};
+function mainA(c,B){const n=nn(),xc=B.x+B.w/2,yc=B.y+B.h/2+(n?8:14),Rm=Math.min(B.h/2-(n?24:42),B.w*0.42),Ri=Rm*0.7,R=Rm*0.4,rr=n?9:14,t=th1();
+ dot(c,xc,yc,Rm,alpha(CL.mute,0.28),CL.ink,1.5);dot(c,xc,yc,Ri,CL.bg,CL.ink,1.2);/* 磁極 */const ph=Rm*0.5,pw=Rm*0.62;[[-1,"N"],[1,"S"]].forEach(([s,l])=>{c.save();c.beginPath();c.arc(xc,yc,Ri+0.5,0,2*PI);c.clip();rect(c,xc-pw,s<0?yc-Ri:yc+ph+rr*0.25,2*pw,Ri-ph-rr*0.25,alpha(CL.mute,0.28),CL.ink,1.2);c.restore();txt(c,"‹"+l+"›",xc,yc+s*(Rm*0.77),CL.ink,{m:1,b:1,s:n?20:30,al:"center"})});
+ for(let i=-4;i<=4;i++){const x=xc+i*pw*0.23;glow(c,"B",CL.mute);arrow(c,x,yc-ph-rr*0.2,x,yc+ph,alpha(CL.mute,0.75),1.3);noglow(c)}
+ c.beginPath();c.arc(xc,yc,R,0,2*PI);c.strokeStyle=CL.ink;c.lineWidth=1.4;c.stroke();dot(c,xc,yc,3,CL.ink);
+ const cols=[CL.acc,CL.fic,CL.fr];for(let i=7;i>=0;i--){const a=t+i*PI/4,x=xc+R*Math.sin(a),y=yc-R*Math.cos(a),e=Math.cos(a);inout(c,x,y,rr,e,cols[i]||CL.mute)}
+ [0,1,2].forEach(i=>{const a=t+i*PI/4,k=R-rr-(n?9:13);HALO=4;if(i)txt(c,""+(i+1),xc+k*Math.sin(a),yc-k*Math.cos(a),cols[i],{m:1,b:1,s:n?14:18,al:"center"});HALO=0});
+ const x=xc+R*Math.sin(t),y=yc-R*Math.cos(t),f=(n?40:66)*(0.55+0.45*st.n/1),vx=Math.cos(t),vy=Math.sin(t);HALO=4;txt(c,"1",xc+(R-rr-(n?9:13))*Math.sin(t),yc-(R-rr-(n?9:13))*Math.cos(t),CL.acc,{m:1,b:1,s:n?14:18,al:"center"});HALO=0;if(Math.abs(vx)>0.06)karrow(c,"vx",x+rr*vx,y+rr*vy,x+rr*vx+f*vx,y+rr*vy,CL.frc,3);karrow(c,"v",x+rr*vx,y+rr*vy,x+(rr+f)*vx,y+(rr+f)*vy,CL.acc,3);
+ ttl(c,B,S.T<1.6?"図3 の位置：導体棒 1 は磁場に垂直に動いている":Math.abs(vx)>0.93?(vx>0?"導体棒 1 の起電力が最大（手前から奥へ）":"導体棒 1 の起電力が逆向きに最大"):Math.abs(vx)<0.3?"磁場に沿って動くので、起電力はほぼ 0":"起電力は、磁場に垂直な速度の成分で決まる");
+ const X=B.x+(n?10:14),Y=B.y+B.h-(n?26:40);inout(c,X+7,Y,7,1,CL.ink);txt(c,"手前から奥へ",X+(n?18:20),Y,CL.ink,{s:n?10.5:12.5});inout(c,X+7,Y+(n?16:22),7,-1,CL.ink);txt(c,"奥から手前へ",X+(n?18:20),Y+(n?16:22),CL.ink,{s:n?10.5:12.5});}
+function gA1(c,B){const n=nn(),m=st.n,g=gbox(B,n?40:50,n?26:34,n?48:62,n?32:40),A=axes(c,g,[0,UA],[-2.2,2.2],{xl:"t",yl:"起電力",y0:0});ttl(c,B,"誘導起電力（手前から奥へを正）");const u=S.u;[[2,CL.fr,"e3"],[1,CL.fic,"e2"],[0,CL.acc,"e1"]].forEach(([i,col,k])=>{const fn=x=>m*Math.cos(2*PI*m*x+i*PI/4);if(u>0.001)plot(c,A,fn,0,u,col,W_(k,i?1.6:3),200);dot(c,A.X(u),A.Y(fn(u)),i?4:5.5,col,CL.ink,1)});const P=1/m;if(P<=UA){const y=A.Y(-2.2)+(n?4:6);dimH(c,A.X(0),A.X(P),y,"",CL.mute);txt(c,"1/n",A.X(P)+(n?8:10),y+1,CL.mute,{m:1,s:n?12:14})}lg(c,B,B.y+B.h-(n?9:12),[[CL.acc,"導体棒 1"],[CL.fic,"導体棒 2"],[CL.fr,"導体棒 3"]])}
+function gA2(c,B){const n=nn(),t=th1();ttl(c,B,"図の瞬間の起電力の大きさ","2πnrBl を 1 とした値（n は基準のとき）");hb2(c,B,B.y+(n?58:78),[0,1,2].map(i=>{const e=st.n*Math.abs(Math.cos(t+i*PI/4));return["導体棒 "+(i+1),e,[CL.acc,CL.fic,CL.fr][i],"e"+(i+1),nf(e,2)]}),2.05,{lw:n?76:92,h:n?22:28,gp:n?13:18,rw:n?48:58})}
+/* ---- b ---- */
+const cb=()=>{const u=S.u,t=u*st.T,V=u/2,I=st.C/(2*st.T),R=(2*st.T-t)/st.C;return{u,t,V,I,R}};
+function mainB(c,B){const n=nn(),o=cb(),xl=B.x+(n?74:104),xr=B.x+B.w-(n?120:150),yt=B.y+(n?84:140),yb=B.y+B.h-(n?46:92),ym=(yt+yb)/2,xm=(xl+xr)/2;
+ line(c,[[xl,ym-7],[xl,yt],[xr,yt],[xr,ym-8]],CL.ink,2);line(c,[[xr,ym+8],[xr,yb],[xl,yb],[xl,ym+7]],CL.ink,2);if(!S.end)flowDots(c,[[xl,ym],[xl,yt],[xr,yt],[xr,ym]],S.t*st.C/st.T*46,CL.acc,n?28:36);if(!S.end)flowDots(c,[[xr,ym],[xr,yb],[xl,yb],[xl,ym]],S.t*st.C/st.T*46,CL.acc,n?28:36);
+ rect(c,xl-8,ym-7,16,14,CL.bg);batt(c,xl,ym,true,true,7);txt(c,"E",xl-(n?22:32),ym,CL.ink,{m:1,s:n?18:22,al:"right"});rect(c,xr-8,ym-8,16,16,CL.bg);capSym(c,xr,ym,true,7,n?34:46);
+ const w=n?74:110,h=n?22:32;resBox(c,xm,yt,w,h,"R");/* 使っている長さ */const Rm=2*st.T/st.C,fr=o.R/Rm;rect(c,xm-w/2,yt-h/2,w*fr,h,alpha(CL.frc,0.5));arrow(c,xm-w*0.42,yt+h*1.15,xm+w*0.42,yt-h*1.15,CL.ink,2);txt(c,"R",xm,yt-h*1.15-(n?10:14),CL.frc,{m:1,b:1,s:n?17:21,al:"center"});
+ const vq=o.V*2,m=Math.round(vq*4);for(let i=0;i<m;i++){const x=xr-(n?12:17)+i*(n?8:11.5);txt(c,"＋",x,ym-(n?17:22),CL.frc,{b:1,s:n?11:14,al:"center"});txt(c,"−",x,ym+(n?17:22),CL.acc,{b:1,s:n?11:14,al:"center"})}
+ const xv=xr+(n?34:46);glow(c,"V",CL.fic);arrow(c,xv,ym,xv,ym-(n?34:50),CL.fic,2);arrow(c,xv,ym,xv,ym+(n?34:50),CL.fic,2);noglow(c);txt(c,"V ＝ "+nf(o.V,2)+" E",xv+(n?8:10),ym,CL.fic,{m:1,b:1,s:n?12.5:15});txt(c,"C",xr-(n?26:36),ym,CL.ink,{m:1,s:n?17:21,al:"right"});
+ karrow(c,"I",xl+(n?10:16),yt-(n?14:20),xl+(n?10:16)+(n?26:40),yt-(n?14:20),CL.acc,2.8);txt(c,"I",xl+(n?22:36),yt-(n?26:36),CL.acc,{m:1,b:1,s:n?15:19,al:"center"});
+ ttl(c,B,S.T<0.7?"t ＝ 0：コンデンサーの電圧は 0":S.end?"t ＝ T：コンデンサーの電圧が E/2 になった":"抵抗を減らしていき、電流を一定に保つ")}
+function gB1(c,B){const n=nn(),o=cb(),T=st.T,g=gbox(B,n?46:56,n?30:40,n?48:62,n?32:40),A=axes(c,g,[0,2],[0,1.12],{xl:"t",yl:"電圧",yt:[[1,"E"],[0.5,"E/2"]]});ttl(c,B,"コンデンサーと可変抵抗の電圧");line(c,[[A.X(0),A.Y(1)],[A.X(2),A.Y(1)]],alpha(CL.mute,0.7),1.1,[4,4]);line(c,[[A.X(0),A.Y(0.5)],[A.X(2),A.Y(0.5)]],alpha(CL.mute,0.5),1,[2,4]);const y=v=>v/T/2;plot(c,A,t=>y(t),0,Math.max(0.001,o.t),CL.fic,W_("V",2.8),2);plot(c,A,t=>1-y(t),0,Math.max(0.001,o.t),CL.frc,W_("VR",2.4),2);dot(c,A.X(o.t),A.Y(o.V),5,CL.fic,CL.ink,1);dot(c,A.X(o.t),A.Y(1-o.V),5,CL.frc,CL.ink,1);line(c,[[A.X(T),A.Y(0)],[A.X(T),A.Y(1.05)]],alpha(CL.mute,0.7),1.1,[4,3]);txt(c,"T",A.X(T),A.Y(0)+(n?11:14),CL.ink,{m:1,s:n?13:15,al:"center"});lg(c,B,B.y+B.h-(n?9:12),[[CL.fic,"コンデンサー V"],[CL.frc,"可変抵抗 E − V"]])}
+function gB2(c,B){const n=nn(),o=cb(),T=st.T,PM=2.2,g=gbox(B,n?52:62,n?30:40,n?48:62,n?32:40),P0=o.I,A=axes(c,g,[0,2],[0,Math.max(0.62,P0*1.2)],{xl:"t",yl:"消費電力",yt:[[P0,"IE"]]});ttl(c,B,"消費電力と発熱量","");const f=t=>o.I*(1-t/T/2);c.beginPath();c.moveTo(A.X(0),A.Y(0));c.lineTo(A.X(0),A.Y(f(0)));c.lineTo(A.X(o.t),A.Y(f(o.t)));c.lineTo(A.X(o.t),A.Y(0));c.closePath();glow(c,"Q",CL.frc);c.fillStyle=alpha(CL.frc,HL("Q")?0.6:0.35);c.fill();noglow(c);plot(c,A,f,0,T,CL.frc,2.4,2);txt(c,"T",A.X(T),A.Y(0)+(n?11:14),CL.ink,{m:1,s:n?13:15,al:"center"});line(c,[[A.X(T),A.Y(0)],[A.X(T),A.Y(f(T))]],alpha(CL.mute,0.8),1.1,[4,3]);dot(c,A.X(o.t),A.Y(f(o.t)),5,CL.frc,CL.ink,1);const Q=o.I*(o.t-o.t*o.t/T/4);txt(c,"面積（発熱量） ＝ "+nf(Q/st.C,3)+" CE²",B.x+B.w-(n?10:14),B.y+B.h-(n?9:12),CL.frc,{m:1,b:1,s:n?11.5:13.5,al:"right"})}
+function drawAll(){const c=begin(cv);if(!S)restart();if(st.q==="a")P3(c,mainA,gA1,gA2);else P3(c,mainB,gB1,gB2)}
+function eqs(){if(st.q==="a"){const t=th1();return EQ1("導体棒 1 の誘導起電力",TK("e1","acc","e")+"="+TK("vx","frc",r`v_\perp`)+TK("B","mute","B")+r`l,\quad `+TK("v","acc","v")+r`=2\pi rn`,`磁場に垂直な成分は速さの ${NS(nf(Math.cos(t),2),"frc")} 倍，起電力は 2πnrBl の ${NS(nf(Math.abs(Math.cos(t)),2),"acc")} 倍`)}
+ const o=cb();return EQ1("回路の式",TK("E","ink","E")+"="+TK("I","acc","I")+TK("R","frc","R")+"+"+TK("V","fic","V")+r`,\quad `+TK("I","acc","I")+r`=\frac{CE}{2T},\quad `+TK("R","frc","R")+r`=\frac{2T-t}{C}`,`t ＝ ${nf(o.u,2)} ‹›T，R ＝ ${NS(nf(2-o.u,2),"frc")} ‹›T/C，V ＝ ${NS(nf(o.V,2),"fic")} ‹›E`)}
+function note(){return st.q==="a"?"図3 のように、手前から見た図。回転は遅く描いている。":"赤く塗った部分は、可変抵抗のうち電流が流れる長さを表す。"}
+function readout(){if(st.q==="a"){const t=th1();$("#rnote").textContent="";return[["回転した角度",nf(t/2/PI,2),"回転"],["導体棒 1 の起電力の周波数","n",""],["導体棒 1 の起電力 ÷ 最大値",NS(nf(Math.cos(t),2),"acc"),""]]}const o=cb();return[["電流 I",NS(nf(o.I,2),"acc"),"（基準の CE/T が 1）"],["抵抗値 R",NS(nf(o.R,2),"frc"),"（基準の T/C が 1）"],["コンデンサーの電圧 V",NS(nf(o.V,2),"fic"),"E"]]}
+PMODE.onChange(()=>syncUI());initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>
