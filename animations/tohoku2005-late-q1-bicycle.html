@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>自転車の加速と減速</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1;display:inline-block}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E5%8A%9B%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>自転車の加速と減速（東北大学 2005年 後期 第1問）</h1>
+<p class="lead">自転車が加速・減速するときに、前輪と後輪にかかる力がどう変わり、どこまで強く加速・減速できるかを調べます。</p>
+
+<style>#eqlive{min-height:194px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:340px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="水平な地面の上の自転車。車輪にはたらく垂直抗力と摩擦力、重心にはたらく重力の矢印。右は垂直抗力と加速度のグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">問(1)(2)</button>
+<button class="qb" data-q="b">問(3)</button>
+<button class="qb" data-q="c">問(4)</button>
+<button class="qb" data-q="d">問(5)</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>今の値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>加速すると前輪が浮き、急ブレーキをかけると後輪が浮きます。その理由を、力のモーメントで調べる問題です。</p>
+<p>地面からの摩擦力は重心より低い所にはたらくので、<b>自転車を回そうとします</b>。それを打ち消すように、前輪と後輪の垂直抗力が変わります。問(1)〜(4) は、力のつり合い・運動方程式・力のモーメントのつり合いの 3 つの式で解けます。問(5) は、運動エネルギーと熱の問題です。</p></div>
+<p class="qlead">図1のような自転車の加速と減速について考えよう。前輪と後輪の大きさは同じであり，それらは水平な地面に接している。自転車の車輪の中心の間隔は \(L=L_{\mathrm{A}}+L_{\mathrm{B}}\) で，運転者を含む自転車全体の重心は前輪と後輪の中心を結ぶ線分を \(L_{\mathrm{A}}：L_{\mathrm{B}}\) (ただし \(L_{\mathrm{A}}\gt L_{\mathrm{B}}\))に分ける垂線上で地面からの高さ \(H\) の位置にある。図2に示すように，運転者を含む自転車全体の質量を \(m\)，重力加速度を \(g\)，前輪および後輪が地面から受ける垂直抗力の大きさをそれぞれ \(N_{\mathrm{A}}\) および \(N_{\mathrm{B}}\) とする。また，車輪と地面との間の静止摩擦係数を \(\mu\) とする。車輪が滑らないとき，接地点における車輪と地面との相対速度は0であり，自転車は後輪を回す力を地面との摩擦を利用して駆動力(推進力) \(f_{\mathrm{B}}\) に変えることにより加速される。また，前輪及び後輪の制動装置(ブレーキ)を用いてそれぞれ独立に制動力(減速する力)を与えることができ，そのとき，前輪および後輪の接地点に図2の \(f_{\mathrm{B}}\) とは逆向きの制動力が生じる。</p>
+<p class="qlead">地面上で自転車の前方(図の右方)が正の向きとなるように \(x\) 軸をとり，自転車が \(x\) 軸に沿って運動するとき，以下の問いに答えよ。ただし，自転車の運動に伴う空気の抵抗や車輪の回転軸の抵抗および車輪の質量は無視できるものとし，自転車は進行方向に対して左右に傾くことはないものとする。なお，結果だけでなく，考え方や計算の過程も記せ。</p>
+
+<details id="d-q1"><summary><span class="qn">問(1)</span><span class="qt">自転車が \(x\) 軸の正方向に速度 \(v\) で等速度運動しているとき，\(N_{\mathrm{A}}\) および \(N_{\mathrm{B}}\) を，\(m\)，\(g\)，\(v\)，\(H\)，\(L_{\mathrm{A}}\)，\(L_{\mathrm{B}}\) (\(L\) を用いても良い)のうち必要なものを用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(N_{\mathrm A}=\dfrac{L_{\mathrm B}}{L}mg\)，\(N_{\mathrm B}=\dfrac{L_{\mathrm A}}{L}mg\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>「等速度運動」という言葉から、自転車にはたらく力について何が言えるかを考えましょう。求めたい力は 2 つなので、式も 2 つ必要です。上下方向の力の関係だけでは足りないので、自転車が回転していないことも使ってください。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>等速度運動なので、自転車にはたらく力はつり合っている。横向きの力はない。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="等速度運動する自転車。重心に重力 mg、後輪の接地点に NB、前輪の接地点に NA がはたらく。重心は後輪から LB、前輪から LA、高さ H" style="width:340px;height:232px"><svg width="340" height="232" viewBox="0 0 340 232"><circle cx="92" cy="118" r="40.5" style="fill:none;stroke:var(--mute);stroke-width:2.6"/><circle cx="242" cy="118" r="40.5" style="fill:none;stroke:var(--mute);stroke-width:2.6"/><polyline points="92,118 144,82 215,82 242,118" style="fill:none;stroke:var(--mute);stroke-width:1.6"/><polyline points="92,118 159.5,124 215,82" style="fill:none;stroke:var(--mute);stroke-width:1.6"/><circle cx="92" cy="118" r="2.4" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="242" cy="118" r="2.4" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><polyline points="18,160 322,160" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="152,60 152,208" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><polyline points="92,160 92,208" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><polyline points="242,160 242,208" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><line x1="152" y1="60" x2="152" y2="126" style="stroke:var(--ok);stroke-width:3.4"/><path d="M152,134 L147,124 L157,124 Z" style="fill:var(--ok)"/><line x1="92" y1="160" x2="92" y2="124" style="stroke:var(--frc);stroke-width:3.4"/><path d="M92,116 L97,126 L87,126 Z" style="fill:var(--frc)"/><line x1="242" y1="160" x2="242" y2="138" style="stroke:var(--acc);stroke-width:3.4"/><path d="M242,130 L247,140 L237,140 Z" style="fill:var(--acc)"/><circle cx="152" cy="60" r="5" style="fill:var(--ok);stroke:var(--ink);stroke-width:1.2"/><line x1="122" y1="196" x2="97" y2="196" style="stroke:var(--ink);stroke-width:1.3"/><path d="M92,196 L99,192.5 L99,199.5 Z" style="fill:var(--ink)"/><line x1="122" y1="196" x2="147" y2="196" style="stroke:var(--ink);stroke-width:1.3"/><path d="M152,196 L145,199.5 L145,192.5 Z" style="fill:var(--ink)"/><line x1="197" y1="196" x2="157" y2="196" style="stroke:var(--ink);stroke-width:1.3"/><path d="M152,196 L159,192.5 L159,199.5 Z" style="fill:var(--ink)"/><line x1="197" y1="196" x2="237" y2="196" style="stroke:var(--ink);stroke-width:1.3"/><path d="M242,196 L235,199.5 L235,192.5 Z" style="fill:var(--ink)"/><line x1="292" y1="110" x2="292" y2="65" style="stroke:var(--ink);stroke-width:1.3"/><path d="M292,60 L295.5,67 L288.5,67 Z" style="fill:var(--ink)"/><line x1="292" y1="110" x2="292" y2="155" style="stroke:var(--ink);stroke-width:1.3"/><path d="M292,160 L288.5,153 L295.5,153 Z" style="fill:var(--ink)"/><polyline points="160,60 298,60" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/></svg><span class="lab" style="left:160px;top:142px;transform:translate(0,-50%);font-size:15px;color:var(--ok)">\(mg\)</span><span class="lab" style="left:84px;top:118px;transform:translate(-100%,-50%);font-size:15px;color:var(--frc)">\(N_{\mathrm B}\)</span><span class="lab" style="left:250px;top:130px;transform:translate(0,-50%);font-size:15px;color:var(--acc)">\(N_{\mathrm A}\)</span><span class="lab" style="left:122px;top:212px;transform:translate(-50%,-50%);font-size:14px;color:var(--ink)">\(L_{\mathrm B}\)</span><span class="lab" style="left:197px;top:212px;transform:translate(-50%,-50%);font-size:14px;color:var(--ink)">\(L_{\mathrm A}\)</span><span class="lab" style="left:299px;top:112px;transform:translate(0,-50%);font-size:15px;color:var(--ink)">\(H\)</span><span class="lab" style="left:152px;top:44px;transform:translate(-50%,-50%);font-size:12px;color:var(--ok)">重心</span><span class="lab" style="left:92px;top:18px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">後輪</span><span class="lab" style="left:242px;top:18px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">前輪</span></div><figcaption>横向きの力はなく、つり合うのは上下の 3 力</figcaption></figure>
+<p class="law">力のつり合い（鉛直方向）</p>
+$$N_{\mathrm A}+N_{\mathrm B}=mg$$
+<p class="law">力のモーメントのつり合い（重心の周り）</p>
+$$N_{\mathrm A}L_{\mathrm A}=N_{\mathrm B}L_{\mathrm B}$$
+<p>2 式と \(L_{\mathrm A}+L_{\mathrm B}=L\) より</p>
+$$\therefore\ N_{\mathrm A}=\frac{L_{\mathrm B}}{L}mg,\qquad N_{\mathrm B}=\frac{L_{\mathrm A}}{L}mg$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>自転車は大きさのある物体なので、「進まない・回らない」の両方を考えます。前者が力のつり合い、後者が力のモーメントのつり合いです。</p>
+<p>重心のまわりでモーメントを考えると、重力の腕の長さが 0 になり、式が簡単になります。この問題では、加速中も同じ軸を使い続けられることも利点です。</p></div>
+<div class="box"><b>補足</b>
+<b>重心に近い車輪の方が重い</b>
+<p>重心は後輪に近い（\(L_{\mathrm B}\lt L_{\mathrm A}\)）ので、後輪の垂直抗力の方が大きくなります。2 つの答えを足すと \(mg\) に戻ることも確かめておきましょう。</p>
+<br><b>束縛条件</b>
+<p>自転車は上下に動かず、前後にも傾きません。これは「両輪が地面に触れたままでいる」という<b>束縛条件</b>です。問(2) から後も、この条件が成り立つ間は、上下の力と重心のまわりのモーメントがつり合います。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>最初の場面が等速度運動です。下の 2 本の帯は、前を上げる向きと下げる向きの力のモーメントで、同じ長さになっています。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-q2"><summary><span class="qn">問(2)</span><span class="qt">\(\mu\) が十分大きく，車輪が滑らないとき，自転車の後輪を駆動して加速度 \(a\,(a\gt0)\) で前方に加速した。このとき，駆動力を徐々に大きくしていくと，\(a\gt a_1\) のときに前輪が浮き上がった。\(a\leqq a_1\) のとき，\(N_{\mathrm{A}}\) および \(N_{\mathrm{B}}\) を，\(m\)，\(g\)，\(a\)，\(H\)，\(L_{\mathrm{A}}\)，\(L_{\mathrm{B}}\) (\(L\) を用いても良い)のうち必要なものを用いて表し，それぞれを \(a\) の関数としてグラフに書け。また，前輪が浮き上がらない最大の加速度 \(a_1\) を \(m\)，\(g\)，\(H\)，\(L_{\mathrm{A}}\)，\(L_{\mathrm{B}}\) (\(L\) を用いても良い)のうち必要なものを用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(N_{\mathrm A}=\dfrac{m(L_{\mathrm B}g-Ha)}{L}\)，\(N_{\mathrm B}=\dfrac{m(L_{\mathrm A}g+Ha)}{L}\)，\(a_1=\dfrac{L_{\mathrm B}}{H}g\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>前向きには加速しますが、上下には動かず、回転もしません。それぞれの方向について、運動方程式とつり合いの式を使い分けましょう。新しく加わった駆動力が、自転車をどちら向きに回そうとするかに注意してください。「浮き上がる」瞬間に、垂直抗力がどうなるかも考えましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<figure class="fig"><div class="fg" role="img" aria-label="加速中の自転車。後輪の接地点に前向きの駆動力 fB がはたらき、後輪の垂直抗力が大きく、前輪の垂直抗力が小さい" style="width:340px;height:214px"><svg width="340" height="214" viewBox="0 0 340 214"><circle cx="92" cy="128" r="40.5" style="fill:none;stroke:var(--mute);stroke-width:2.6"/><circle cx="242" cy="128" r="40.5" style="fill:none;stroke:var(--mute);stroke-width:2.6"/><polyline points="92,128 144,92 215,92 242,128" style="fill:none;stroke:var(--mute);stroke-width:1.6"/><polyline points="92,128 159.5,134 215,92" style="fill:none;stroke:var(--mute);stroke-width:1.6"/><circle cx="92" cy="128" r="2.4" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="242" cy="128" r="2.4" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><polyline points="18,170 322,170" style="fill:none;stroke:var(--ink);stroke-width:2"/><line x1="152" y1="70" x2="152" y2="136" style="stroke:var(--ok);stroke-width:3.4"/><path d="M152,144 L147,134 L157,134 Z" style="fill:var(--ok)"/><line x1="92" y1="170" x2="92" y2="115" style="stroke:var(--frc);stroke-width:3.4"/><path d="M92,108 L96.5,117 L87.5,117 Z" style="fill:var(--frc)"/><line x1="242" y1="170" x2="242" y2="162" style="stroke:var(--acc);stroke-width:3.4"/><path d="M242,156 L246,164 L238,164 Z" style="fill:var(--acc)"/><circle cx="152" cy="70" r="5" style="fill:var(--ok);stroke:var(--ink);stroke-width:1.2"/><line x1="300" y1="120" x2="300" y2="75" style="stroke:var(--ink);stroke-width:1.3"/><path d="M300,70 L303.5,77 L296.5,77 Z" style="fill:var(--ink)"/><line x1="300" y1="120" x2="300" y2="165" style="stroke:var(--ink);stroke-width:1.3"/><path d="M300,170 L296.5,163 L303.5,163 Z" style="fill:var(--ink)"/><polyline points="160,70 306,70" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><line x1="92" y1="180" x2="142" y2="180" style="stroke:var(--fr);stroke-width:3.4"/><path d="M150,180 L140,185 L140,175 Z" style="fill:var(--fr)"/><line x1="134" y1="24" x2="198" y2="24" style="stroke:var(--fic);stroke-width:3.2"/><path d="M206,24 L196,29 L196,19 Z" style="fill:var(--fic)"/></svg><span class="lab" style="left:160px;top:152px;transform:translate(0,-50%);font-size:15px;color:var(--ok)">\(mg\)</span><span class="lab" style="left:84px;top:111px;transform:translate(-100%,-50%);font-size:15px;color:var(--frc)">\(N_{\mathrm B}\)</span><span class="lab" style="left:250px;top:143px;transform:translate(0,-50%);font-size:15px;color:var(--acc)">\(N_{\mathrm A}\)</span><span class="lab" style="left:307px;top:124px;transform:translate(0,-50%);font-size:15px;color:var(--ink)">\(H\)</span><span class="lab" style="left:140px;top:66px;transform:translate(-100%,-50%);font-size:12px;color:var(--ok)">重心</span><span class="lab" style="left:121px;top:198px;transform:translate(-50%,-50%);font-size:15px;color:var(--fr)">\(f_{\mathrm B}\)</span><span class="lab" style="left:214px;top:24px;transform:translate(0,-50%);font-size:13px;color:var(--fic)">加速度 \(a\)</span></div><figcaption>駆動力は重心より下にはたらき、前を上げようとする</figcaption></figure>
+<p class="law">運動方程式（水平方向）</p>
+$$ma=f_{\mathrm B}$$
+<p class="law">力のつり合い（鉛直方向）</p>
+$$N_{\mathrm A}+N_{\mathrm B}=mg$$
+<p class="law">力のモーメントのつり合い（重心の周り）</p>
+$$N_{\mathrm A}L_{\mathrm A}+f_{\mathrm B}H=N_{\mathrm B}L_{\mathrm B}$$
+<p>\(f_{\mathrm B}=ma\)、\(N_{\mathrm B}=mg-N_{\mathrm A}\) を代入して</p>
+$$N_{\mathrm A}(L_{\mathrm A}+L_{\mathrm B})=mgL_{\mathrm B}-maH$$
+$$\therefore\ N_{\mathrm A}=\frac{m(L_{\mathrm B}g-Ha)}{L}$$
+$$\therefore\ N_{\mathrm B}=\frac{m(L_{\mathrm A}g+Ha)}{L}$$
+<p>どちらも \(a\) の 1 次関数なので、グラフは直線になる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="垂直抗力と加速度のグラフ。NB は LA mg/L から mg まで増え、NA は LB mg/L から 0 まで減る。NA が 0 になるのが a1" style="width:340px;height:216px"><svg width="340" height="216" viewBox="0 0 340 216"><line x1="78" y1="176" x2="312" y2="176" style="stroke:var(--ink);stroke-width:1.4"/><path d="M318,176 L310,180 L310,172 Z" style="fill:var(--ink)"/><line x1="78" y1="176" x2="78" y2="8" style="stroke:var(--ink);stroke-width:1.4"/><path d="M78,2 L82,10 L74,10 Z" style="fill:var(--ink)"/><polyline points="78,36 268,36" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><polyline points="268,176 268,36" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><polyline points="78,92 268,36" style="fill:none;stroke:var(--frc);stroke-width:3"/><polyline points="78,120 268,176" style="fill:none;stroke:var(--acc);stroke-width:3"/></svg><span class="lab" style="left:323px;top:176px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(a\)</span><span class="lab" style="left:87px;top:6px;transform:translate(0,-50%);font-size:13px;color:var(--ink)"></span><span class="lab" style="left:72px;top:36px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(mg\)</span><span class="lab" style="left:72px;top:87px;transform:translate(-100%,-50%);font-size:11px;color:var(--frc)">\(\dfrac{L_{\mathrm A}}{L}mg\)</span><span class="lab" style="left:72px;top:127px;transform:translate(-100%,-50%);font-size:11px;color:var(--acc)">\(\dfrac{L_{\mathrm B}}{L}mg\)</span><span class="lab" style="left:72px;top:184px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(0\)</span><span class="lab" style="left:268px;top:196px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(a_1=\dfrac{L_{\mathrm B}}{H}g\)</span><span class="lab" style="left:172px;top:46px;transform:translate(-50%,-50%);font-size:15px;color:var(--frc)">\(N_{\mathrm B}\)</span><span class="lab" style="left:172px;top:132px;transform:translate(-50%,-50%);font-size:15px;color:var(--acc)">\(N_{\mathrm A}\)</span></div><figcaption>2 本の直線の和は、いつも \(mg\)</figcaption></figure>
+<p>前輪が浮き上がらない条件は \(N_{\mathrm A}\geqq0\) なので、\(a_1\) では \(N_{\mathrm A}=0\) となる。</p>
+$$L_{\mathrm B}g-Ha_1=0\qquad\nobreak\therefore\ a_1=\frac{L_{\mathrm B}}{H}g$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>自転車は加速していますが、<b>回転はしていません</b>。回転していない物体では、重心のまわりの力のモーメントの和が 0 になります。だから、加速中でもモーメントのつり合いの式が使えます。</p>
+<p>駆動力は地面の高さ、つまり重心より \(H\) だけ下ではたらきます。前向きの力が下の方にかかるので、前を持ち上げる向きのモーメントになります。</p></div>
+<div class="box"><b>別解</b>
+<b>自転車と一緒に動く立場で考える</b>
+<p>自転車と一緒に動く立場では、重心に後ろ向きの慣性力 \(ma\) がはたらき、すべての力がつり合います。このときは、どの点のまわりでモーメントを考えてもかまいません。後輪の接地点を軸にすると</p>
+<figure class="fig"><div class="fg" role="img" aria-label="自転車と一緒に動く立場の図。重心に重力 mg と後ろ向きの慣性力 ma、前輪に NA がはたらく。後輪の接地点を軸にとる" style="width:340px;height:206px"><svg width="340" height="206" viewBox="0 0 340 206"><circle cx="92" cy="128" r="40.5" style="fill:none;stroke:var(--mute);stroke-width:2.6"/><circle cx="242" cy="128" r="40.5" style="fill:none;stroke:var(--mute);stroke-width:2.6"/><polyline points="92,128 144,92 215,92 242,128" style="fill:none;stroke:var(--mute);stroke-width:1.6"/><polyline points="92,128 159.5,134 215,92" style="fill:none;stroke:var(--mute);stroke-width:1.6"/><circle cx="92" cy="128" r="2.4" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="242" cy="128" r="2.4" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><polyline points="18,170 322,170" style="fill:none;stroke:var(--ink);stroke-width:2"/><line x1="300" y1="120" x2="300" y2="75" style="stroke:var(--ink);stroke-width:1.3"/><path d="M300,70 L303.5,77 L296.5,77 Z" style="fill:var(--ink)"/><line x1="300" y1="120" x2="300" y2="165" style="stroke:var(--ink);stroke-width:1.3"/><path d="M300,170 L296.5,163 L303.5,163 Z" style="fill:var(--ink)"/><polyline points="160,70 306,70" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><line x1="152" y1="70" x2="152" y2="136" style="stroke:var(--ok);stroke-width:3.4"/><path d="M152,144 L147,134 L157,134 Z" style="fill:var(--ok)"/><line x1="152" y1="70" x2="82" y2="70" style="stroke:var(--fic);stroke-width:3.4"/><path d="M74,70 L84,65 L84,75 Z" style="fill:var(--fic)"/><line x1="242" y1="170" x2="242" y2="153" style="stroke:var(--acc);stroke-width:3.4"/><path d="M242,146 L246.5,155 L237.5,155 Z" style="fill:var(--acc)"/><circle cx="152" cy="70" r="5" style="fill:var(--ok);stroke:var(--ink);stroke-width:1.2"/><circle cx="92" cy="170" r="5" style="fill:ng;stroke:var(--ink);stroke-width:1.2"/></svg><span class="lab" style="left:160px;top:148px;transform:translate(0,-50%);font-size:15px;color:var(--ok)">\(mg\)</span><span class="lab" style="left:68px;top:70px;transform:translate(-100%,-50%);font-size:12px;color:var(--fic)">慣性力 \(ma\)</span><span class="lab" style="left:250px;top:140px;transform:translate(0,-50%);font-size:15px;color:var(--acc)">\(N_{\mathrm A}\)</span><span class="lab" style="left:92px;top:190px;transform:translate(-50%,-50%);font-size:12px;color:var(--ng)">ここを軸にする</span><span class="lab" style="left:307px;top:124px;transform:translate(0,-50%);font-size:14px;color:var(--ink)">\(H\)</span></div><figcaption>軸を通る 2 つの力は、式に出てこない</figcaption></figure>
+$$N_{\mathrm A}L+ma\cdot H=mg\cdot L_{\mathrm B}$$
+<p>となり、\(N_{\mathrm A}\) が 1 つの式で求められます。試験でも使いやすい、よい方法です。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>地面に立って見る立場で、慣性力を入れずに<b>接地点のまわり</b>のモーメントのつり合いを書くと、間違った式になります。加速する物体を地面から見るときは、必ず<b>重心のまわり</b>で考えてください。</p></div>
+<div class="box"><b>補足</b>
+<b>重心が低いほど、大きく加速できる</b>
+<p>\(a_1=\dfrac{L_{\mathrm B}}Hg\) は、質量によりません。\(H\) が小さいほど、また重心が前にある（\(L_{\mathrm B}\) が大きい）ほど、前輪は浮きにくくなります。坂道や急な加速で体を前に倒すのは、このためです。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>加速度を大きくすると、前輪の垂直抗力が後輪に移っていきます。\(a_1\) を超えると、前を上げる向きのモーメントが勝って、前輪が浮きます。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-q3"><summary><span class="qn">問(3)</span><span class="qt">次に，\(\mu\) が小さな地面で問(2)と同じ実験をしたとき，駆動力を徐々に大きくしていくと，\(a\) が \(a_2\) に達したときに後輪が滑り出し，前輪は浮き上がらなかった。\(a_2\) を，\(m\)，\(g\)，\(\mu\)，\(H\)，\(L_{\mathrm{A}}\)，\(L_{\mathrm{B}}\) (\(L\) を用いても良い)のうち必要なものを用いて表せ。また，\(\mu\ll\dfrac{L}{H}\) のとき，\(a_2\fallingdotseq\dfrac{L_{\mathrm{A}}}{L}\mu g\) と近似できることを示せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(a_2=\dfrac{\mu L_{\mathrm A}}{L-\mu H}g\)，近似は（証明）</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>「滑り出し」という言葉から、その瞬間の摩擦力がどのような値になっているかを考えましょう。後輪の垂直抗力は加速度によって変わるので、問(2) の結果を使ってください。近似では、与えられた条件から、どの量が何に比べて小さいのかを読み取りましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>後輪が滑り出すのは、駆動力が最大摩擦力になったときである。</p>
+<p class="law">運動方程式と最大摩擦力</p>
+$$ma_2=\mu N_{\mathrm B}$$
+<p>問(2) の \(N_{\mathrm B}\) を代入して</p>
+$$ma_2=\mu\cdot\frac{m(L_{\mathrm A}g+Ha_2)}{L}$$
+$$(L-\mu H)a_2=\mu L_{\mathrm A}g$$
+$$\therefore\ a_2=\frac{\mu L_{\mathrm A}}{L-\mu H}g$$
+<br><b>近似</b>
+<p>分母を \(L\) でくくると</p>
+$$a_2=\frac{L_{\mathrm A}}{L}\mu g\cdot\frac{1}{1-\dfrac{\mu H}{L}}$$
+<p>\(\mu\ll\dfrac LH\) のとき \(\dfrac{\mu H}L\ll1\) なので、分母は \(1\) とみなせる。</p>
+$$\therefore\ a_2\fallingdotseq\frac{L_{\mathrm A}}{L}\mu g$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>滑らない間の摩擦力は<b>静止摩擦力</b>で、必要な分だけはたらきます（\(f_{\mathrm B}=ma\)）。それが \(\mu N_{\mathrm B}\) を超えられなくなったときに、滑り出します。</p>
+<p>\(N_{\mathrm B}\) に問(1) の値を使うと、加速で後輪の垂直抗力が増える分を忘れることになります。</p></div>
+<div class="box"><b>補足</b>
+<b>近似の意味</b>
+<p>近似の式は、\(N_{\mathrm B}\) を等速度運動のときの値 \(\dfrac{L_{\mathrm A}}Lmg\) としたものと同じです。つまり、加速度が小さいので、後輪の垂直抗力の増加を無視したことになります。</p>
+<br><b>前輪が浮き上がらない条件</b>
+<p>\(a_2\lt a_1\) を \(\mu\) について解くと、\(\mu\lt\dfrac{L_{\mathrm B}}H\) となります。問題の「前輪は浮き上がらなかった」は、\(\mu\) がこれより小さいことを表しています。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右上のグラフで、必要な駆動力（黄）が最大摩擦力（赤）に追いついた所が \(a_2\) です。\(\mu\) を小さくすると、右下の実線と破線が近づきます。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-q4"><summary><span class="qn">問(4)</span><span class="qt">\(x\) 軸の正方向に速度 \(v\) で運動している自転車に，車輪が両輪とも滑らないようにかつ浮き上がらないように調整して両輪に制動(ブレーキ)をかけた。このときの加速度を \(-a\,(a\gt0)\) とする。\(a\) の最大値 \(a_3\) を，\(\mu\lt\dfrac{L_{\mathrm{A}}}{H}\) および \(\mu\geqq\dfrac{L_{\mathrm{A}}}{H}\) のそれぞれの場合について \(m\)，\(g\)，\(\mu\)，\(H\)，\(L_{\mathrm{A}}\)，\(L_{\mathrm{B}}\) (\(L\) を用いても良い)のうち必要なものを用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\mu\lt\dfrac{L_{\mathrm A}}H\)：\(a_3=\mu g\)，\(\mu\geqq\dfrac{L_{\mathrm A}}H\)：\(a_3=\dfrac{L_{\mathrm A}}{H}g\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>条件は「滑らない」と「浮き上がらない」の 2 つです。それぞれが加速度の大きさにどんな上限を付けるかを、別々に調べましょう。滑らない条件は、前輪と後輪の式を足すと簡単になります。最後に、どちらの上限が先に効くかを、\(\mu\) の値で場合分けしてください。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>前輪と後輪の制動力の大きさを \(f_{\mathrm A}\)、\(f_{\mathrm B}\) とする。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="制動中の自転車。両輪に後ろ向きの制動力 fA、fB がはたらき、前輪の垂直抗力が大きく、後輪の垂直抗力が小さい" style="width:340px;height:214px"><svg width="340" height="214" viewBox="0 0 340 214"><circle cx="92" cy="128" r="40.5" style="fill:none;stroke:var(--mute);stroke-width:2.6"/><circle cx="242" cy="128" r="40.5" style="fill:none;stroke:var(--mute);stroke-width:2.6"/><polyline points="92,128 144,92 215,92 242,128" style="fill:none;stroke:var(--mute);stroke-width:1.6"/><polyline points="92,128 159.5,134 215,92" style="fill:none;stroke:var(--mute);stroke-width:1.6"/><circle cx="92" cy="128" r="2.4" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="242" cy="128" r="2.4" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><polyline points="18,170 322,170" style="fill:none;stroke:var(--ink);stroke-width:2"/><line x1="152" y1="70" x2="152" y2="136" style="stroke:var(--ok);stroke-width:3.4"/><path d="M152,144 L147,134 L157,134 Z" style="fill:var(--ok)"/><line x1="92" y1="170" x2="92" y2="159" style="stroke:var(--frc);stroke-width:3.4"/><path d="M92,152 L96.5,161 L87.5,161 Z" style="fill:var(--frc)"/><line x1="242" y1="170" x2="242" y2="118" style="stroke:var(--acc);stroke-width:3.4"/><path d="M242,112 L246,120 L238,120 Z" style="fill:var(--acc)"/><circle cx="152" cy="70" r="5" style="fill:var(--ok);stroke:var(--ink);stroke-width:1.2"/><line x1="300" y1="120" x2="300" y2="75" style="stroke:var(--ink);stroke-width:1.3"/><path d="M300,70 L303.5,77 L296.5,77 Z" style="fill:var(--ink)"/><line x1="300" y1="120" x2="300" y2="165" style="stroke:var(--ink);stroke-width:1.3"/><path d="M300,170 L296.5,163 L303.5,163 Z" style="fill:var(--ink)"/><polyline points="160,70 306,70" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><line x1="242" y1="180" x2="192" y2="180" style="stroke:var(--fr);stroke-width:3.4"/><path d="M184,180 L194,175 L194,185 Z" style="fill:var(--fr)"/><line x1="92" y1="180" x2="77" y2="180" style="stroke:var(--fr);stroke-width:3.4"/><path d="M70,180 L79,175.5 L79,184.5 Z" style="fill:var(--fr)"/><line x1="206" y1="24" x2="142" y2="24" style="stroke:var(--fic);stroke-width:3.2"/><path d="M134,24 L144,19 L144,29 Z" style="fill:var(--fic)"/></svg><span class="lab" style="left:160px;top:152px;transform:translate(0,-50%);font-size:15px;color:var(--ok)">\(mg\)</span><span class="lab" style="left:84px;top:143px;transform:translate(-100%,-50%);font-size:15px;color:var(--frc)">\(N_{\mathrm B}\)</span><span class="lab" style="left:250px;top:112px;transform:translate(0,-50%);font-size:15px;color:var(--acc)">\(N_{\mathrm A}\)</span><span class="lab" style="left:307px;top:124px;transform:translate(0,-50%);font-size:15px;color:var(--ink)">\(H\)</span><span class="lab" style="left:140px;top:66px;transform:translate(-100%,-50%);font-size:12px;color:var(--ok)">重心</span><span class="lab" style="left:213px;top:198px;transform:translate(-50%,-50%);font-size:15px;color:var(--fr)">\(f_{\mathrm A}\)</span><span class="lab" style="left:81px;top:198px;transform:translate(-50%,-50%);font-size:15px;color:var(--fr)">\(f_{\mathrm B}\)</span><span class="lab" style="left:214px;top:24px;transform:translate(0,-50%);font-size:13px;color:var(--fic)">加速度 \(a\)</span></div><figcaption>制動力は後ろ向きで、前を下げようとする</figcaption></figure>
+<p class="law">運動方程式（水平方向）</p>
+$$m\cdot(-a)=-(f_{\mathrm A}+f_{\mathrm B})$$
+<p class="law">力のつり合い（鉛直方向）</p>
+$$N_{\mathrm A}+N_{\mathrm B}=mg$$
+<p class="law">力のモーメントのつり合い（重心の周り）</p>
+$$N_{\mathrm A}L_{\mathrm A}=N_{\mathrm B}L_{\mathrm B}+(f_{\mathrm A}+f_{\mathrm B})H$$
+<p>これらを解くと</p>
+$$N_{\mathrm A}=\frac{m(L_{\mathrm B}g+Ha)}{L},\qquad N_{\mathrm B}=\frac{m(L_{\mathrm A}g-Ha)}{L}$$
+<br><b>滑らない条件</b>
+<p>\(f_{\mathrm A}\leqq\mu N_{\mathrm A}\)、\(f_{\mathrm B}\leqq\mu N_{\mathrm B}\) を足して</p>
+$$ma=f_{\mathrm A}+f_{\mathrm B}\leqq\mu(N_{\mathrm A}+N_{\mathrm B})=\mu mg$$
+$$\therefore\ a\leqq\mu g\qquad\cdots①$$
+<br><b>浮き上がらない条件</b>
+<p>\(N_{\mathrm A}\) は正なので、後輪について \(N_{\mathrm B}\geqq0\) であればよい。</p>
+$$\therefore\ a\leqq\frac{L_{\mathrm A}}{H}g\qquad\cdots②$$
+<p>①と②を両方満たす最大の \(a\) が \(a_3\) である。小さい方の上限で決まるので</p>
+$$\mu\lt\frac{L_{\mathrm A}}H\ \text{のとき}\quad\therefore\ a_3=\mu g$$
+$$\mu\geqq\frac{L_{\mathrm A}}H\ \text{のとき}\quad\therefore\ a_3=\frac{L_{\mathrm A}}{H}g$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>問(2) と違い、制動力は両輪にはたらきます。ただし、どちらも地面の高さではたらくので、腕の長さはどちらも \(H\) です。そのため、モーメントの式には<b>和 \(f_{\mathrm A}+f_{\mathrm B}=ma\)</b> だけが現れ、力の分け方を知らなくても垂直抗力が決まります。</p>
+<p>「調整して」とあるので、2 つの制動力は自由に選べます。①の等号が成り立つのは、両輪とも同時に最大摩擦力になるように調整したときです。</p></div>
+<div class="box"><b>補足</b>
+<b>グラフで見る</b>
+<figure class="fig"><div class="fg" role="img" aria-label="a3 と μ のグラフ。μ が LA/H より小さい間は傾き g の直線で、それより大きいと LA g/H で一定" style="width:340px;height:204px"><svg width="340" height="204" viewBox="0 0 340 204"><line x1="66" y1="158" x2="312" y2="158" style="stroke:var(--ink);stroke-width:1.4"/><path d="M318,158 L310,162 L310,154 Z" style="fill:var(--ink)"/><line x1="66" y1="158" x2="66" y2="10" style="stroke:var(--ink);stroke-width:1.4"/><path d="M66,4 L70,12 L62,12 Z" style="fill:var(--ink)"/><polyline points="66,58 170,58 170,158" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><polyline points="170,58 198,28" style="fill:none;stroke:var(--mute);stroke-width:1.4;stroke-dasharray:4 3"/><polyline points="66,158 170,58 292,58" style="fill:none;stroke:var(--fic);stroke-width:3"/></svg><span class="lab" style="left:323px;top:158px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(\mu\)</span><span class="lab" style="left:75px;top:8px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(a_3\)</span><span class="lab" style="left:60px;top:58px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(\dfrac{L_{\mathrm A}}{H}g\)</span><span class="lab" style="left:170px;top:178px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(\dfrac{L_{\mathrm A}}{H}\)</span><span class="lab" style="left:180px;top:116px;transform:translate(0,-50%);font-size:12px;color:var(--fic)">両輪が滑る限界</span><span class="lab" style="left:180px;top:135px;transform:translate(0,-50%);font-size:13px;color:var(--fic)">\(a_3=\mu g\)</span><span class="lab" style="left:240px;top:74px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">後輪が浮く限界</span></div><figcaption>2 つの限界のうち、小さい方が \(a_3\)</figcaption></figure>
+<p>摩擦が大きい地面では、\(\mu\) をさらに大きくしても、それ以上は急に止まれません。後輪が浮いてしまうからです。</p>
+<br><b>前輪だけのブレーキ・後輪だけのブレーキ</b>
+<p>\(a=\dfrac{L_{\mathrm A}}Hg\) では \(N_{\mathrm B}=0\) なので、後輪のブレーキは効かず、制動力はすべて前輪が受け持ちます。強く減速するほど、前輪のブレーキが重要になります。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>後輪が「浮く」のは、減速のときです。加速のときに浮くのは前輪でした。摩擦力の向きが逆になると、自転車を回そうとする向きも逆になります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>\(\mu\) を変えると、限界での様子が変わります。\(\mu\) が小さいと両輪が滑り、大きいと後輪が浮き上がります。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-q5"><summary><span class="qn">問(5)</span><span class="qt">車輪が滑らないようにして自転車に制動をかけるとき，制動力によって行われる仕事は，制動装置における摩擦によって全て熱に変換されるものとする。速さ \(36\,\mathrm{km/h}\) で走行している自転車を前輪の制動装置のみを用いて車輪が滑らないように停止させるとき，前輪の制動装置の温度は何K上昇するか，上昇温度 \(\varDelta T\) を有効数字2桁で求めよ。ただし，自転車の質量(運転者を含む)を \(50\,\mathrm{kg}\)，前輪の制動装置の質量を \(0.20\,\mathrm{kg}\)，その比熱を \(0.50\times10^3\,\mathrm{J/kg\cdot K}\) とする。制動によって発生した熱は速やかに制動装置全体に伝わり，制動装置全体が同じ温度になるものとし，制動装置から外への熱の移動は無視せよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\varDelta T=25\,\mathrm{K}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>ブレーキの力の大きさも、止まるまでの距離も書かれていません。それでも求められるのは、初めと終わりのエネルギーだけで決まるからです。失われたエネルギーがどこへ行ったのかを考えましょう。速さの単位にも注意してください。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>速さを直すと</p>
+$$36\,\mathrm{km/h}=\frac{36\times10^3\,\mathrm m}{3600\,\mathrm s}=10\,\mathrm{m/s}$$
+<figure class="fig"><div class="fg" role="img" aria-label="運動エネルギー mv²/2 が制動によって制動装置の熱 McΔT に変わる図" style="width:340px;height:130px"><svg width="340" height="130" viewBox="0 0 340 130"><rect x="14" y="34" width="112" height="56" rx="0" style="fill:var(--acc);opacity:0.18"/><polyline points="14,34 126,34 126,90 14,90 14,34" style="fill:none;stroke:var(--acc);stroke-width:1.6"/><rect x="214" y="34" width="112" height="56" rx="0" style="fill:var(--frc);opacity:0.18"/><polyline points="214,34 326,34 326,90 214,90 214,34" style="fill:none;stroke:var(--frc);stroke-width:1.6"/><line x1="134" y1="62" x2="196" y2="62" style="stroke:var(--fr);stroke-width:4"/><path d="M206,62 L194,68 L194,56 Z" style="fill:var(--fr)"/></svg><span class="lab" style="left:70px;top:18px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">運動エネルギー</span><span class="lab" style="left:70px;top:62px;transform:translate(-50%,-50%);font-size:16px;color:var(--ink)">\(\frac12mv^2\)</span><span class="lab" style="left:270px;top:18px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">制動装置の熱</span><span class="lab" style="left:270px;top:62px;transform:translate(-50%,-50%);font-size:16px;color:var(--ink)">\(Mc\varDelta T\)</span><span class="lab" style="left:170px;top:44px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">制動</span><span class="lab" style="left:170px;top:110px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">車輪が滑らないので、地面では熱が出ない</span></div><figcaption>失った運動エネルギーが、すべて熱になる</figcaption></figure>
+<p class="law">エネルギー保存則</p>
+<p>自転車が失った運動エネルギーが、すべて制動装置の温度を上げる熱になる。制動装置の質量を \(M\)、比熱を \(c\) とすると</p>
+$$\frac12mv^2=Mc\varDelta T$$
+$$\frac12\times50\times10^2=0.20\times0.50\times10^3\times\varDelta T$$
+$$2.5\times10^3=1.0\times10^2\times\varDelta T$$
+$$\therefore\ \varDelta T=25\,\mathrm{K}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>運動エネルギーと仕事の関係から、制動力がした仕事の大きさは、失った運動エネルギーに等しくなります。問題文に「全て熱に変換される」とあるので、途中の力や距離を知らなくても、エネルギーだけで計算できます。</p></div>
+<div class="box"><b>補足</b>
+<b>地面では熱が出ない</b>
+<p>車輪が滑らないとき、接地点は地面に対して止まっています。だから、地面とタイヤの間では摩擦による熱が出ません。熱が出るのは、互いにこすれ合う<b>制動装置</b>の所です。車輪が滑ると、地面とタイヤの間でも熱が出ます。</p>
+<br><b>温度の上昇は速さの 2 乗に比例する</b>
+<p>\(\varDelta T=\dfrac{mv^2}{2Mc}\) なので、速さが 2 倍になると、温度の上昇は 4 倍になります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>青い帯（運動エネルギー）が減った分だけ、赤い帯（熱）が増えます。初めの速さを変えると、温度の上昇が大きく変わります。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:700px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+/* 別行立ての式が枠より広いときは、その式だけ少し縮める */
+addEventListener("load",()=>document.fonts.ready.then(()=>{const fit=(d,f)=>{const w=d.clientWidth;if(!w||(!f&&d._w===w))return;d._w=w;d.style.fontSize="";const s=d.scrollWidth;if(s>w+1)d.style.fontSize=Math.max(0.7,w/s*0.985).toFixed(3)+"em"},all=()=>document.querySelectorAll("#kaisetsu .katex-display"),ro=new ResizeObserver(es=>es.forEach(e=>fit(e.target)));all().forEach(d=>ro.observe(d));/* 記号用のフォントが後から届くと式の幅が変わるので、測り直す */document.fonts.addEventListener("loadingdone",()=>all().forEach(d=>fit(d,1)))}));
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+/* HALO > 0: draw labels with a background outline (labels over field marks) */
+let HALO=0;function halo(c2,t,x,y){if(!HALO)return;c2.lineWidth=HALO;c2.lineJoin="round";c2.strokeStyle=CL.bg;c2.setLineDash([]);c2.strokeText(t,x,y)}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";halo(c2,t,x,y);c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);const yy=yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0);halo(c2,r.t,cx,yy);c2.fillText(r.t,cx,yy);cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0+(o.xlb||-14),CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線付きの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?|\\nobreak ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared scene control (2002 kit): each page defines QS, SL, init(), adv(dt) ---- */
+const DEG=PI/180;let S=null;
+function setSl(k,v){const a=SL.find(x=>x[0]===k);st[k]=v;const el=$("#s_"+k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?` ${a[3]==="倍"?a[3]:`<span class="u">${mhtml(a[3])}</span>`}`:"")}}
+function restart(){S={t:0,T:0,hold:0,end:0,man:0};init()}
+function onParam(k){const m=S.man;restart();S.man=1;if(typeof onP==="function")onP(k,m)}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(!S.end){S.end=1;S.hold=h}}
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(S.end){S.hold-=dt;if(S.hold<=0){if(PMODE.c()&&!S.man&&!(typeof more==="function"&&more()))nextQ();else if(!(typeof again==="function"&&again())){const m=S.man;restart();S.man=m}}return}if(S.hold>0){S.hold-=dt;return}adv(dt)}
+const lg=(c,B,y,L)=>{const n=cv.narrow;let x=B.x+12;L.forEach(([col,t])=>{const w=mwid(c,t,{s:n?10:12});if(x+w+18>B.x+B.w){x=B.x+12;y+=n?15:18}line(c,[[x,y],[x+12,y]],col,3);txt(c,t,x+16,y,CL.ink,{s:n?10:12,m:1});x+=w+(n?24:32)})};
+const V0=r`\vphantom{\frac{L}{2}}`;
+/* 3 panels: main (left) + two graphs (right) */
+const DIM3=n=>n?[480,840]:[1000,580];
+function P3(c,a,b,d){panels(c,[[[0,0,560,580],[0,0,480,360],a],[[560,0,440,290],[0,360,480,240],b],[[560,290,440,290],[0,600,480,240],d]])}
+const EQ1=(t,tex,num)=>narrowEq({title:t,list:[{t:V0+tex,n:num}]});
+
+/* 東北大2005 後期 第1問：L＝1、g＝1、m＝1 を単位にしている（問(5) だけ SI）。画面は自転車と一緒に動く */
+const QS=["a","b","c","d"];
+const st={q:"a",la:0.6,h:0.8,m1:0.2,m2:0.6,v0:36,spd:1};
+const SL=[["la","","重心の位置 L_‹A› ÷ L","",0.55,0.65,0.01,2,"abc"],["h","","重心の高さ H ÷ L","",0.7,1,0.05,2,"abc"],["m1","","静止摩擦係数","μ",0.05,0.3,0.01,2,"b"],["m2","","静止摩擦係数","μ",0.3,1.2,0.05,2,"c"],["v0","","初めの速さ","‹km/h›",18,54,1,0,"d"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={NA:"前輪の垂直抗力",NB:"後輪の垂直抗力",f:"地面との摩擦力",mg:"重力",a:"加速度の大きさ",K:"運動エネルギー",Q:"制動装置の熱",mu:"最大摩擦力"};
+const cv=mkCv($("#cv"),DIM3),nn=()=>cv.narrow,RW=0.33,T1=1.4,T2=6.4,T3=8.6,AD=4,TS=0.55;
+const LA=()=>st.q==="d"?0.6:st.la,LB=()=>1-LA(),HG=()=>st.q==="d"?0.8:st.h;
+const a1=()=>LB()/HG(),a2=()=>st.m1*LA()/(1-st.m1*HG()),a3=()=>Math.min(st.m2,LA()/HG()),am=()=>st.q==="a"?a1():st.q==="b"?a2():a3();
+const lift=()=>st.q==="a"||(st.q==="c"&&st.m2>=LA()/HG()-1e-9);
+function init(){S.c=0;S.te=st.q==="d"?st.v0/3.6/AD/TS+1:T3;S.x=0;S.w=0;S.vv=0}
+const now=()=>{const t=S.t,q=st.q;if(q==="d"){const T=Math.max(0,Math.min(st.v0/3.6/AD,(t-1)*TS)),v=st.v0/3.6-AD*T;return{q,T,v,x:st.v0/3.6*T-AD*T*T/2,a:t>1&&v>0?AD:0,K:25*v*v,Q:25*((st.v0/3.6)**2-v*v),on:t>1,ov:0,NA:0,NB:0}}
+ const u=cl((t-T1)/(T2-T1)),a=am()*u,ov=cl((t-T2)/(T3-T2)),s=q==="c"?-1:1,NA=LB()-s*HG()*a;return{q,a,u,ov,NA:Math.max(0,NA),NB:Math.min(1,1-NA),f:a,s,v:q==="c"?2.3-0.42*(am()*u*u*(T2-T1)/2+am()*ov*(T3-T2)):0.8+0.5*(am()*u*u*(T2-T1)/2+am()*ov*(T3-T2)),on:t>=T1}};
+function adv(dt){S.t+=dt;const q=st.q,go=(t,k,p)=>{if((S.c||0)<k&&S.t>=t){S.t=t;S.c=k;S.hold=PMODE.h(p);return 1}return 0};const s=now(),k=q==="d"?0.22:1;S.x+=s.v*k*dt;const slip=s.ov>0&&!lift();S.w+=(q==="c"&&slip?0:s.v*k/RW)*dt;S.wb=(S.wb||0)+(q==="b"&&slip?s.v/RW*2.6:q==="c"&&slip?0:s.v*k/RW)*dt;
+ if(q==="d"){if(go(1,1,0.9))return}else if(go(T1-0.01,1,0.9)||go(T2,2,1.8))return;if(S.t>=S.te){S.t=S.te;fin(2.2)}}
+/* 自転車。後輪の接地点が (0,0)、前輪の接地点が (1,0) */
+function bike(c,x0,y0,U,phi,pv,col){const n=nn(),h=HG(),cs=Math.cos(phi),sn=Math.sin(phi),P=(x,y)=>{const a=x-pv;return[x0+(pv+a*cs-y*sn)*U,y0-(a*sn+y*cs)*U]},w=n?2.2:3.2,hub=[[0,RW],[1,RW]];
+ const L=(p,cl2,ww)=>{c.lineCap="round";c.lineJoin="round";line(c,p.map(q=>P(...q)),cl2,ww);c.lineCap="butt"};
+ hub.forEach((q,i)=>{const[X,Y]=P(...q),R=RW*U,an=i?S.w:S.wb||0;c.beginPath();c.arc(X,Y,R-(n?2:3),0,2*PI);c.strokeStyle=CL.ink;c.lineWidth=n?3.4:5;c.stroke();for(let k=0;k<6;k++){const t=an+k*PI/3+(-phi);line(c,[[X,Y],[X+Math.cos(t)*(R-4),Y+Math.sin(t)*(R-4)]],alpha(CL.mute,k?0.55:1),k?1:1.8)}dot(c,X,Y,n?2.4:3.4,CL.ink)});
+ const hip=[LB()-0.13,h-0.02],cr=[0.42,0.27],hd=[0.83,Math.min(0.78,0.24+0.58*h)],se=[hip[0]+0.02,hip[1]-0.07],sh=[LB()+0.2,h+0.33],hand=[0.86,hd[1]+0.06],fc=CL.mute;
+ L([[0,RW],cr,[0.8,hd[1]-0.12],se,[0,RW]],fc,w);L([se,cr],fc,w);L([hand,hd,[1,RW]],fc,w);L([[se[0]-0.06,se[1]],[se[0]+0.08,se[1]]],CL.ink,w*1.5);
+ /* 人 */
+ const pa=(S.wb||0)*0.45,ft=[cr[0]+0.12*Math.cos(pa),cr[1]-0.12*Math.sin(pa)],leg=(f,al)=>{const dx=f[0]-hip[0],dy=f[1]-hip[1],d=Math.hypot(dx,dy),l=Math.max(0.36,d/2+0.02),hh=Math.sqrt(Math.max(0,l*l-d*d/4)),kx=(hip[0]+f[0])/2-dy/d*hh,ky=(hip[1]+f[1])/2+dx/d*hh;L([hip,[kx,ky],f],alpha(CL.acc,al),w*2)};
+ leg([2*cr[0]-ft[0],2*cr[1]-ft[1]],0.3);leg(ft,0.55);L([hip,sh],alpha(CL.acc,0.55),w*3);L([sh,[(sh[0]+hand[0])/2+0.02,(sh[1]+hand[1])/2-0.06],hand],alpha(CL.acc,0.55),w*1.7);const e=P(sh[0]+0.09,sh[1]+0.14);dot(c,...e,0.095*U,CL.bg,CL.acc,w*0.8);
+ const G=P(LB(),h);dot(c,...G,n?4.5:6.5,CL.ok,CL.ink,1.4);return{P,G}}
+function road(c,B,y0,U){const n=nn(),x1=B.x+(n?6:10),x2=B.x+B.w-(n?6:10);line(c,[[x1,y0],[x2,y0]],CL.ink,2);const d=0.42*U,o=(S.x*U)%d;for(let x=x2-o+d;x>x1;x-=d)if(x<x2)line(c,[[x,y0+3],[x-(n?8:12),y0+(n?9:13)]],CL.mute,1.6);
+ const D=1.9*U,b=(S.x*U*0.55)%D;for(let x=x2+D-b;x>x1-40;x-=D){if(x>x2-(n?20:30)||x<x1+(n?20:30))continue;line(c,[[x,y0-2],[x,y0-0.55*U]],alpha(CL.mute,0.35),n?3:4);dot(c,x,y0-0.72*U,0.2*U,alpha(CL.mute,0.16))}}
+/* 文字の後ろを少し白くして、線と重なっても読めるようにする */
+function hlo(c,t,x,y,s,al){const w=mwid(c,t,{s,b:1})+6,h=s*1.25,x0=al==="left"?x-3:x-w/2;c.fillStyle=alpha(CL.bg,0.82);c.fillRect(x0,y-h/2,w,h)}
+const phase=s=>{const q=s.q;if(q==="a")return!s.on?"等速度運動：重力と 2 つの垂直抗力がつり合う":s.ov>0?"a_1 を超えると、前輪が浮き上がる":s.u>=1?"a ＝ a_1：前輪の垂直抗力がちょうど 0":"加速：前輪の垂直抗力が減り、後輪が増える";if(q==="b")return!s.on?"等速度運動":s.ov>0?"後輪が滑り出した":s.u>=1?"a ＝ a_2：駆動力が最大摩擦力になった":"駆動力を徐々に大きくしていく";if(q==="c")return!s.on?"等速度運動":s.ov>0?(lift()?"a_3 を超えると、後輪が浮き上がる":"a_3 を超えると、両輪とも滑る"):s.u>=1?(lift()?"a ＝ a_3：後輪の垂直抗力がちょうど 0":"a ＝ a_3：両輪とも最大摩擦力になった"):"減速：前輪の垂直抗力が増え、後輪が減る";return!s.on?"等速度運動":s.v>0?"減速：運動エネルギーが制動装置の熱に変わる":"止まった：運動エネルギーがすべて熱になった"};
+function mainF(c,B){const n=nn(),s=now(),q=s.q;ttl(c,B,phase(s));const U=n?128:210,y0=B.y+(n?245:400),x0=B.x+(B.w-U)/2;road(c,B,y0,U);const lf=lift()&&s.ov>0,phi=lf?(q==="a"?1:-1)*0.16*s.ov*s.ov*(3-2*s.ov):0,pv=q==="a"?0:1;const{P,G}=bike(c,x0,y0,U,phi,pv);const F=n?64:112,w=n?3.2:4.4,CA=P(1,0),CB=P(0,0),A=(k,x,y,dx,dy,col,lb,lx,ly,al="center")=>{if(Math.hypot(dx,dy)<4)return;karrow(c,k,x,y,x+dx,y+dy,col,w);const v=dx===0&&dy<0,tx=x+dx+lx,ty=Math.min(y+dy+ly,v?y-(n?19:26):1e9);if(Math.abs(dx)>0&&Math.abs(dx)<(n?7:10))return;hlo(c,lb,tx,ty,n?13:17,al);txt(c,lb,tx,ty,col,{m:1,b:1,s:n?13:17,al})};
+ A("mg",...G,0,F,CL.ok,"mg",n?8:11,-(n?6:8),"left");A("NA",CA[0],CA[1],0,-F*s.NA,CL.acc,"N_‹A›",n?20:28,n?3:4);A("NB",CB[0],CB[1],0,-F*s.NB,CL.frc,"N_‹B›",-(n?20:28),n?3:4);
+ const fy=n?8:11,fk=F*0.9;if(q==="c"){const den=Math.max(1e-6,s.NA+s.NB),fa=s.a*s.NA/den,fb=s.a*s.NB/den;A("f",CA[0],CA[1]+fy,-fk*fa,0,CL.fr,"f_‹A›",-(n?13:17),n?3:4);A("f",CB[0],CB[1]+fy,-fk*fb,0,CL.fr,"f_‹B›",-(n?13:17),n?3:4)}else A("f",CB[0],CB[1]+fy,fk*s.a*(q==="b"?1.6:1),0,CL.fr,"f_‹B›",n?13:17,n?3:4);
+ if(s.a>0.01){const ax=B.x+B.w/2,ay=B.y+(n?40:52),l=(q==="c"?-1:1)*(n?70:120)*s.a;karrow(c,"a",ax-l/2,ay,ax+l/2,ay,CL.fic,n?3:4);txt(c,"加速度",ax+(l>0?-1:1)*(Math.abs(l)/2+(n?8:12)),ay,CL.fic,{b:1,s:n?11:14,al:l>0?"right":"left"})}
+ /* 力のモーメント */
+ const yb=y0+(n?28:46),x=B.x+(n?92:120),W=B.w-(n?106:140),hh=n?17:25,tot=0.72,seg=(y,L,t)=>{txt(c,t,x-(n?7:10),y+hh/2,CL.ink,{s:n?10.5:13,b:1,al:"right"});let xx=x;L.forEach(([v,col,k,lb])=>{const ww=W*Math.max(0,v)/tot;if(ww<0.5)return;glow(c,k,col);rect(c,xx,y,ww,hh,alpha(col,0.45),col,1.2);noglow(c);if(ww>mwid(c,lb,{s:n?11:14,b:1})+6)txt(c,lb,xx+ww/2,y+hh/2,CL.ink,{m:1,b:1,s:n?11:14,al:"center"});xx+=ww})};
+ txt(c,"重心のまわりの力のモーメント",B.x+B.w/2,yb,CL.ink,{b:1,s:n?11.5:14,al:"center"});const y1=yb+(n?14:22),y2=y1+hh+(n?8:12);const na=["N_‹A›L_‹A›",s.NA*LA(),"NA",CL.acc],nb=["N_‹B›L_‹B›",s.NB*LB(),"NB",CL.frc],fh=[q==="c"?"(f_‹A›+f_‹B›)H":"f_‹B›H",s.a*HG(),"f",CL.fr],mk=e=>[e[1],e[3],e[2],e[0]];if(q==="c"){seg(y1,[mk(na)],"前を上げる");seg(y2,[mk(nb),mk(fh)],"前を下げる")}else{seg(y1,[mk(na),mk(fh)],"前を上げる");seg(y2,[mk(nb)],"前を下げる")}
+ const bad=lift()&&s.ov>0;txt(c,bad?(q==="a"?"前を上げる向きの方が大きいので、回り始める":"前を下げる向きの方が大きいので、回り始める"):"2 つの帯の長さが等しいので、自転車は回らない",B.x+B.w/2,y2+hh+(n?13:20),bad?CL.ng:CL.mute,{b:bad,s:n?10.5:13,al:"center"})}
+function mainD(c,B){const n=nn(),s=now();ttl(c,B,phase(s));const U=n?120:196,y0=B.y+(n?228:366),x0=B.x+(B.w-U)/2;road(c,B,y0,U);const{P}=bike(c,x0,y0,U,0,1),C=P(1,0),w=n?3.2:4.4;if(s.a){karrow(c,"f",C[0],C[1]+(n?8:11),C[0]-(n?50:84),C[1]+(n?8:11),CL.fr,w);txt(c,"f_‹A›",C[0]-(n?64:102),C[1]+(n?11:15),CL.fr,{m:1,b:1,s:n?13:17,al:"center"})}
+ /* 前輪の制動装置 */
+ const br=P(1,2*RW),u=s.Q/(25*225);glow(c,"Q",CL.frc);rect(c,br[0]-(n?7:11),br[1]-(n?5:8),n?14:22,n?10:16,`rgba(214,70,52,${0.15+0.85*Math.min(1,u*1.6)})`,CL.ink,1.6);noglow(c);txt(c,"制動装置",br[0]+(n?12:18),br[1]-(n?6:9),CL.ink,{b:1,s:n?11:13.5});
+ if(s.v>0.05){const y=B.y+(n?44:58),l=s.v*(n?8:13);arrow(c,B.x+B.w/2-l/2,y,B.x+B.w/2+l/2,y,CL.fic,n?3:4);txt(c,`${nf(s.v*3.6,0)} ‹km/h›`,B.x+B.w/2+l/2+(n?8:12),y,CL.fic,{m:1,b:1,s:n?12:15})}
+ const x=B.x+(n?118:152),W=B.w-(n?196:256),hh=n?20:30,E=25*225;let y=y0+(n?38:62);[["運動エネルギー",s.K,CL.acc,"K"],["制動装置の熱",s.Q,CL.frc,"Q"]].forEach(([t,v,col,k])=>{txt(c,t,x-(n?7:10),y+hh/2,CL.ink,{b:1,s:n?11.5:14,al:"right"});rect(c,x,y,W,hh,null,alpha(CL.mute,0.5),1);glow(c,k,col);rect(c,x,y,W*v/E,hh,alpha(col,0.5),col,1.2);noglow(c);txt(c,`${nf(v,0)} ‹J›`,x+W+(n?6:9),y+hh/2,CL.ink,{m:1,b:1,s:n?11.5:14});y+=hh+(n?10:16)});txt(c,"2 つの和は一定",B.x+B.w/2,y+(n?5:10),CL.mute,{s:n?11:13.5,al:"center"})}
+/* ---- グラフ ---- */
+const GB=B=>{const n=nn();return gbox(B,n?66:80,n?34:40,n?44:54,n?30:36)};
+function sep(L,d){L.sort((a,b)=>a[0]-b[0]);return L.filter((e,i)=>!i||e[0]-L[i-1][0]>d||e[2])}
+function gN(c,B){const n=nn(),s=now(),q=s.q,g=GB(B),am2=q==="c"?LA()/HG():a1(),sg=q==="c"?-1:1,NA=a=>LB()-sg*HG()*a,NB=a=>1-NA(a),xm=am2*1.14,A=axes(c,g,[0,xm],[0,1.12],{xl:"a",yt:[[0,"0"],[1,"mg"],[LB(),"L_‹B›mg/L"],[LA(),"L_‹A›mg/L"]]});ttl(c,B,"垂直抗力と加速度の大きさ","");line(c,[[g.x,A.Y(1)],[g.x+g.w,A.Y(1)]],alpha(CL.mute,0.6),1.1,[4,3]);const mk=q==="c"?a3():a1(),lb=q==="c"?"a_3":"a_1";line(c,[[A.X(mk),A.Y(0)],[A.X(mk),A.Y(1)]],alpha(CL.mute,0.8),1.2,[4,3]);txt(c,lb,A.X(mk),A.Y(0)+(n?12:15),CL.ink,{m:1,b:1,s:n?12:15,al:"center"});
+ [["NA",NA,CL.acc,"N_‹A›"],["NB",NB,CL.frc,"N_‹B›"]].forEach(([k,f,col,t],i)=>{plot(c,A,f,0,am2,alpha(col,0.28),2);glow(c,k,col);if(s.a>0)plot(c,A,f,0,s.a,col,W_(k,3));noglow(c);dot(c,A.X(s.a),A.Y(f(s.a)),5.5,col,CL.ink,1);const up=(k==="NB")===(q!=="c");txt(c,t,A.X(am2*0.55),A.Y(f(am2*0.55))+(up?-1:1)*(n?14:18),col,{m:1,b:1,s:n?13:16,al:"center"})})}
+function gA2(c,B){const n=nn(),g=GB(B),f=h=>LB()/h,A=axes(c,g,[0.6,1.1],[0,0.75],{xl:"H",yt:[[0,"0"],[0.25,"0.25 ‹›g"],[0.5,"0.5 ‹›g"]]});ttl(c,B,"前輪が浮かない最大の加速度 a_1 と、重心の高さ","");plot(c,A,f,0.62,1.08,CL.fic,3);dot(c,A.X(st.h),A.Y(f(st.h)),6.5,CL.fic,CL.ink,1.2);txt(c,`今 ${nf(f(st.h),2)} ‹›g`,A.X(st.h)+(st.h>0.88?-(n?6:8):n?8:10),A.Y(f(st.h))-(n?15:18),CL.fic,{m:1,b:1,s:n?12:14,al:"left"});txt(c,"重心が低いほど、大きく加速できる",g.x+g.w/2,g.y+g.h-(n?12:16),CL.mute,{b:1,s:n?11:13,al:"center"})}
+function gB1(c,B){const n=nn(),s=now(),g=GB(B),aa=a2(),xm=aa*1.45,F=a=>st.m1*(LA()+HG()*a),A=axes(c,g,[0,xm],[0,xm*1.02],{xl:"a",yt:[[0,"0"]]});ttl(c,B,"必要な駆動力と、最大摩擦力","");line(c,[[A.X(aa),A.Y(0)],[A.X(aa),A.Y(aa)]],alpha(CL.mute,0.8),1.2,[4,3]);txt(c,"a_2",A.X(aa),A.Y(0)+(n?12:15),CL.ink,{m:1,b:1,s:n?12:15,al:"center"});plot(c,A,a=>a,0,xm,alpha(CL.fr,0.3),2);glow(c,"mu",CL.frc);plot(c,A,F,0,xm,CL.frc,W_("mu",2.6));noglow(c);glow(c,"f",CL.fr);if(s.a>0)plot(c,A,a=>a,0,s.a,CL.fr,W_("f",3.4));noglow(c);dot(c,A.X(s.a),A.Y(s.a),5.5,CL.fr,CL.ink,1);txt(c,"最大摩擦力 μ‹›N_‹B›",A.X(0)+(n?10:12),A.Y(F(xm*0.45))-(n?12:15),CL.frc,{m:1,b:1,s:n?11.5:14});hlo(c,"駆動力 ‹›f_‹B› ＝ ma",A.X(aa*0.5)+(n?12:14),A.Y(aa*0.32),n?11.5:14,"left");txt(c,"駆動力 ‹›f_‹B› ＝ ma",A.X(aa*0.5)+(n?12:14),A.Y(aa*0.32),CL.fr,{m:1,b:1,s:n?11.5:14})}
+function gB2(c,B){const n=nn(),g=GB(B),f=m=>m*LA()/(1-m*HG()),A=axes(c,g,[0,0.34],[0,0.36],{xl:"μ",yt:[[0,"0"],[0.1,"0.1 ‹›g"],[0.2,"0.2 ‹›g"],[0.3,"0.3 ‹›g"]]});ttl(c,B,"a_2 と、近似した値","");clipG(c,g,()=>{plot(c,A,m=>m*LA(),0,0.33,CL.mute,2,60,[6,4]);plot(c,A,f,0,0.33,CL.fic,3)});dot(c,A.X(st.m1),A.Y(f(st.m1)),6.5,CL.fic,CL.ink,1.2);dot(c,A.X(st.m1),A.Y(st.m1*LA()),4.5,CL.bg,CL.mute,2);txt(c,"a_2",A.X(0.255),A.Y(f(0.255))-(n?14:18),CL.fic,{m:1,b:1,s:n?13:16,al:"right"});txt(c,"近似 L_‹A›μ‹›g/L",A.X(0.24),A.Y(0.24*LA())+(n?17:21),CL.mute,{m:1,b:1,s:n?11.5:14});}
+function gC2(c,B){const n=nn(),g=GB(B),k=LA()/HG(),f=m=>Math.min(m,k),A=axes(c,g,[0,1.3],[0,1.15],{xl:"μ",yt:[[0,"0"],[k,"L_‹A›‹›g/H"]]});ttl(c,B,"最大の減速 a_3 と、静止摩擦係数","");line(c,[[A.X(k),A.Y(0)],[A.X(k),A.Y(k)],[g.x,A.Y(k)]],alpha(CL.mute,0.8),1.2,[4,3]);txt(c,"L_‹A›/H",A.X(k),A.Y(0)+(n?13:16),CL.ink,{m:1,b:1,s:n?12:14,al:"center"});line(c,[[A.X(0),A.Y(0)],[A.X(k),A.Y(k)],[A.X(1.25),A.Y(k)]],CL.fic,3);dot(c,A.X(st.m2),A.Y(f(st.m2)),6.5,CL.fic,CL.ink,1.2);txt(c,"滑る限界",A.X(k*0.42)+(n?12:14),A.Y(k*0.36),CL.fic,{b:1,s:n?11.5:14});txt(c,"浮き上がる限界",A.X((k+1.25)/2),A.Y(k)-(n?13:16),CL.fic,{b:1,s:n?11.5:14,al:"center"})}
+function gD1(c,B){const n=nn(),s=now(),g=GB(B),v=st.v0/3.6,te=v/AD,dT=v*v/4,A=axes(c,g,[0,te*1.08],[0,dT*1.22],{xl:"t",yt:[[0,"0"],[dT,`${nf(dT,1)} ‹K›`]]});ttl(c,B,"制動装置の温度の上昇","");line(c,[[g.x,A.Y(dT)],[g.x+g.w,A.Y(dT)]],alpha(CL.mute,0.7),1.1,[4,3]);const f=t=>(v*v-(v-AD*t)**2)/4;plot(c,A,f,0,te,alpha(CL.frc,0.28),2);glow(c,"Q",CL.frc);if(s.T>0)plot(c,A,f,0,s.T,CL.frc,W_("Q",3));noglow(c);dot(c,A.X(s.T),A.Y(f(s.T)),5.5,CL.frc,CL.ink,1)}
+function gD2(c,B){const n=nn(),s=now(),g=GB(B),v=st.v0/3.6,xe=v*v/2/AD,E=25*v*v,A=axes(c,g,[0,xe*1.08],[0,E*1.15],{xl:"x",yt:[[0,"0"],[E,`${nf(E,0)} ‹J›`]]});ttl(c,B,"エネルギーと、進んだ距離","");[["K",x=>E*(1-x/xe),CL.acc,"運動エネルギー",0.2],["Q",x=>E*x/xe,CL.frc,"熱",0.8]].forEach(([k,f,col,t,u])=>{plot(c,A,f,0,xe,alpha(col,0.28),2);glow(c,k,col);if(s.x>0)plot(c,A,f,0,s.x,col,W_(k,3));noglow(c);dot(c,A.X(s.x),A.Y(f(s.x)),5.5,col,CL.ink,1);txt(c,t,A.X(xe*u)+(k==="K"?n?10:12:-(n?10:12)),A.Y(f(xe*u))-(n?10:12),col,{b:1,s:n?11.5:14,al:k==="K"?"left":"right"})})}
+function drawAll(){const c=begin(cv);if(!S||S.te==null)restart();const q=st.q;if(q==="a")P3(c,mainF,gN,gA2);else if(q==="b")P3(c,mainF,gB1,gB2);else if(q==="c")P3(c,mainF,gN,gC2);else P3(c,mainD,gD1,gD2)}
+function eqs(){const q=st.q,s=now(),NA=TK("NA","acc",r`N_{\mathrm A}`),NB=TK("NB","frc",r`N_{\mathrm B}`),f=TK("f","fr","f");
+ if(q==="a"||q==="b")return EQ1("重心のまわりの力のモーメントのつり合い",NA+r`L_{\mathrm A}+`+TK("f","fr",r`f_{\mathrm B}`)+"H="+NB+r`L_{\mathrm B}`,`a ＝ ${nf(s.a,2)} ‹›g，N_‹A› ＝ ${NS(nf(s.NA,2),"acc")} ‹›mg，N_‹B› ＝ ${NS(nf(s.NB,2),"frc")} ‹›mg`);
+ if(q==="c")return EQ1("重心のまわりの力のモーメントのつり合い",NA+r`L_{\mathrm A}=`+NB+r`L_{\mathrm B}+(`+TK("f","fr",r`f_{\mathrm A}+f_{\mathrm B}`)+")H",`a ＝ ${nf(s.a,2)} ‹›g，N_‹A› ＝ ${NS(nf(s.NA,2),"acc")} ‹›mg，N_‹B› ＝ ${NS(nf(s.NB,2),"frc")} ‹›mg`);
+ return EQ1("運動エネルギーが、すべて熱に変わる",TK("K","acc",r`\frac12mv^2`)+"="+TK("Q","frc",r`Mc\varDelta T`),`¹⁄₂mv² ＝ ${NS(nf(25*(st.v0/3.6)**2,0),"acc")} ‹J› なので、ΔT ＝ ${NS(nf((st.v0/3.6)**2/4,1),"frc")} ‹K›`)}
+function note(){const q=st.q;return q==="d"?"画面は自転車と一緒に動く。流れる速さは、実際より遅くしている。":"画面は自転車と一緒に動く。"+(q==="c"?"制動力は、両輪が同時に限界に達するように、垂直抗力に比例させて分けている。":q==="b"?"駆動力の矢印は、見やすいように長めにしている。":"")}
+function readout(){const q=st.q,s=now();$("#rnote").textContent="";
+ if(q==="d")return[["速さ",nf(s.v*3.6,1),"‹km/h›"],["温度の上昇",NS(nf(s.Q/100,1),"frc"),"‹K›"],["進んだ距離",nf(s.x,1),"‹m›"]];
+ return[["今の加速度の大きさ",nf(s.a,2),"g"],["前輪の垂直抗力",NS(nf(s.NA,2),"acc"),"mg"],["後輪の垂直抗力",NS(nf(s.NB,2),"frc"),"mg"],q==="a"?["a_1",nf(a1(),2),"g"]:q==="b"?["a_2",nf(a2(),3),"g"]:["a_3",nf(a3(),2),"g"]]}
+PMODE.onChange(()=>syncUI());initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>
