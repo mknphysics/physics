@@ -1576,7 +1576,7 @@ function updateEntries() {
     list.push({ date: i.updatedAt, text: `${where}の「${i.title}」を追加・更新しました。`,
       textEn: `Added or updated "${i.en.title || i.title}" in ${whereEn}.`, item: i.order, kind: "item" });
   }
-  return compactExamEntries(list).sort((a, b) => b.date - a.date);
+  return dailyExamEntries(compactExamEntries(list)).sort((a, b) => b.date - a.date);
 }
 
 // 過去問の追加は「京都大学 2020年（第1〜3問）を追加しました。」のように、同じ日・同じ大学・同じ年度をまとめて1行にする
@@ -1652,13 +1652,78 @@ function compactExamEntries(list) {
     const part = f.subj ? f.part || f.subj : "", partEn = { "リーディング": "Reading", "リスニング": "Listening" }[part] || CATEGORY_EN[part] || part;
     if (f.subj) { out.push({ date: g.date, kind: "site", text: `${f.year}年 ${uni} ${part}を追加しました。`, textEn: `Added ${uniEn} ${f.year} ${partEn}.`,
       href: `#past/${encodeURIComponent(f.subj)}/${encodeURIComponent(uni)}/${encodeURIComponent(year)}` }); continue; }
-    out.push({ date: g.date, kind: "site",
+    out.push({ date: g.date, kind: "site", exam: { uni, uniEn, year, fac: f.fac || "", facEn: f.facEn || "", stage: f.stage || "", stageEn: f.stageEn || "" },
       text: `${uni}${f.fac ? " " + f.fac : ""} ${f.year}年${f.stage ? " " + f.stage : ""}${qJa}を追加しました。`,
       textEn: `Added ${uniEn}${f.facEn ? " (" + f.facEn + ")" : ""} ${f.year}${f.stageEn ? ", " + f.stageEn : ""}${qEn}.`,
       href: `#exams/${encodeURIComponent(uni)}/${encodeURIComponent(year)}` });
   }
   return out;
 }
+
+// 大学入試（共テ・センターも）は、1日ぶんを1枚にまとめる。押すと大学ごとの年度が開く
+const openExamLogs = new Set(); // 開いているカードの日付（描き直しや「戻る」でも開いたままにする）
+function dailyExamEntries(list) {
+  const out = [], days = new Map();
+  for (const e of list) {
+    if (!e.exam) { out.push(e); continue; }
+    const day = formatDay(e.date);
+    if (!days.has(day)) days.set(day, { date: e.date, list: [] });
+    const d = days.get(day);
+    if (e.date > d.date) d.date = e.date;
+    d.list.push(e);
+  }
+  const merge = Object.entries((CONFIG.examTable || {}).merge || {});
+  for (const d of days.values()) {
+    const unis = new Map();
+    for (const e of d.list.sort((a, b) => b.date - a.date)) {
+      const x = e.exam;
+      if (!unis.has(x.uni)) unis.set(x.uni, { name: x.uni, nameEn: x.uniEn, years: new Map() });
+      const ys = unis.get(x.uni).years;
+      if (!ys.has(x.year)) ys.set(x.year, { year: x.year, href: e.href, parts: [] });
+      ys.get(x.year).parts.push(x);
+    }
+    const groups = [...unis.values()].map((u) => ({ ...u, years: [...u.years.values()].sort((a, b) => (parseInt(b.year) || 0) - (parseInt(a.year) || 0)) }));
+    const tests = merge.find(([, m]) => groups.some((u) => m.some((x) => x[0] === u.name)));
+    const isTest = (u) => merge.some(([, m]) => m.some((x) => x[0] === u.name));
+    const n = groups.filter((u) => !isTest(u)).length, y = groups.reduce((a, u) => a + u.years.length, 0);
+    const yEn = `${y} year${y === 1 ? "" : "s"}`;
+    const testEn = tests && (((CONFIG.examTable || {}).mergeEn || {})[tests[0]] || tests[0]);
+    let text, textEn;
+    if (groups.length === 1) {
+      text = `${groups[0].name}の過去問を追加しました（${y}年度分）。`;
+      textEn = `Added past exams from ${groups[0].nameEn} (${yEn}).`;
+    } else if (!n) {
+      text = `${tests[0]}の過去問を追加しました（${y}年度分）。`;
+      textEn = `Added ${testEn} past exams (${yEn}).`;
+    } else {
+      text = `大学入試の過去問を追加しました（${tests ? tests[0] + "と" : ""}${n}大学・${y}年度分）。`;
+      textEn = `Added university entrance exams (${tests ? testEn + " and " : ""}${n} ${n === 1 ? "university" : "universities"}, ${yEn}).`;
+    }
+    out.push({ date: d.date, kind: "exams", text, textEn, groups });
+  }
+  return out;
+}
+// 年度の文字：「2025年」「2013年 前期・後期」「2007年 理工学部・教育学部」
+function examYearLabel(y, enMode) {
+  const uniq = (a) => [...new Set(a)];
+  const facs = uniq(y.parts.map((p) => (enMode ? p.facEn || p.fac : p.fac)).filter(Boolean));
+  const stages = uniq(y.parts.map((p) => p.stage)).sort();
+  const first = stages.includes("追試") ? ["本試", "main exam"] : ["前期", "first-round exam"];
+  const names = stages.some(Boolean) ? stages.map((st) => (enMode ? (st ? y.parts.find((p) => p.stage === st).stageEn : first[1]) : st || first[0])) : [];
+  return [enMode ? y.year : /^\d+$/.test(y.year) ? y.year + "年" : y.year, facs.join(enMode ? ", " : "・"), names.join(enMode ? ", " : "・")].filter(Boolean).join(" ");
+}
+function examLogCard(e) {
+  const day = formatDay(e.date);
+  return `<li><details class="log-exams" data-day="${esc(day)}"${openExamLogs.has(day) ? " open" : ""}>
+    <summary class="log-link"><span class="log-time">${formatTime(e.date)}</span><span class="log-text">${esc(L(e.text, e.textEn))}</span><span class="log-go log-arrow" aria-hidden="true"></span></summary>
+    <ul class="log-unis">${e.groups.map((u) => `<li><strong>${esc(L(u.name, u.nameEn))}</strong><span class="log-years">${
+      u.years.map((y) => `<a href="${esc(y.href)}">${esc(examYearLabel(y, en()))}</a>`).join("")}</span></li>`).join("")}</ul>
+  </details></li>`;
+}
+document.addEventListener("toggle", (ev) => {
+  const d = ev.target;
+  if (d.matches && d.matches("details.log-exams")) openExamLogs[d.open ? "add" : "delete"](d.dataset.day);
+}, true);
 
 function updatesPage() {
   const list = updateEntries();
@@ -1669,6 +1734,7 @@ function updatesPage() {
       <ul class="log">${list.filter((e) => formatDay(e.date) === day).map((e) => {
         const time = formatTime(e.date);
         const inner = `<span class="log-time">${time}</span><span class="log-text">${esc(L(e.text, e.textEn || e.text))}</span>`;
+        if (e.kind === "exams") return examLogCard(e);
         if (e.item != null) return `<li><button class="log-link" data-item="${e.item}">${inner}<span class="log-go">${L("見る", "View")} →</span></button></li>`;
         if (e.href) return `<li><a class="log-link" href="${esc(e.href)}">${inner}<span class="log-go">${L("見る", "View")} →</span></a></li>`;
         return `<li><div class="log-link">${inner}</div></li>`;
