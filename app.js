@@ -1581,13 +1581,17 @@ function updateEntries() {
 
 // 過去問の追加は「京都大学 2020年（第1〜3問）を追加しました。」のように、同じ日・同じ大学・同じ年度をまとめて1行にする
 // （changelog.csv には今までどおり大問ごとに1行ずつ書いてよい。表示のときにまとめる）
-const EXAM_LOG_JA = /」（((?:[^「」（）]|（旧 [^）]*）)+?) (\d{4})年(?: (後期|追試))?(?: 第(\d+)問)?）を追加しました。$/;
+const EXAM_LOG_JA = /」（((?:[^「」（）]|（旧 [^）]*）)+?) (\d{4})年(?: ([^\s「」（）]+学部))?(?: (前期|後期|追試))?(?: 第(\d+)問)?）を追加しました。$/;
 const EXAM_LOG_EN = /\(([^()]+?) (\d{4})(?:, ([^,()]+?))?(?:, Question (\d+))?\) to [^()]+\.$/;
 // 学部で分ける大学（config.js の examTable.groups）：問題のタグに学部名があれば、その学部
 function examFacOf(i) {
   const g = i && ((CONFIG.examTable || {}).groups || {})[i.university];
   const f = g && g.find((x) => i.tagList.includes(x[0]));
   return f ? { fac: f[0], facEn: f[1] || f[0] } : { fac: "", facEn: "" };
+}
+function facNameEn(uni, fac) {
+  const f = (((CONFIG.examTable || {}).groups || {})[uni] || []).find((x) => x[0] === fac);
+  return (f && f[1]) || fac;
 }
 function examLogInfo(e) {
   if (e.kind === "item") {
@@ -1601,13 +1605,19 @@ function examLogInfo(e) {
   const m = e.text.match(EXAM_LOG_JA);
   if (!m) return null;
   const me = (e.textEn || "").match(EXAM_LOG_EN);
-  const item = data.items.find((x) => x.title && e.text.includes(`「${x.title}」`));
+  // 学部は「早稲田大学 理工学部 2008年」「早稲田大学 2008年 理工学部」のどちらの書き方でもよい
+  const [, name, facBefore] = m[1].match(/^(.+?)(?: (\S+学部))?$/);
+  const facText = m[3] || facBefore || "", stage = m[4] === "前期" ? "" : m[4];
+  // 「小問集合」のように同じ題名がいくつもあるので、大学・年度・学部も合う問題を先に探す
+  const same = data.items.filter((x) => x.title && e.text.includes(`「${x.title}」`));
+  const sameExam = same.filter((x) => (x.university || "").startsWith(name) && String(x.year).startsWith(m[2]));
+  const item = sameExam.find((x) => !facText || x.tagList.includes(facText)) || sameExam[0];
   // 「東京科学大学」→ シートの「東京科学大学（旧 東京工業大学）」のように、シートの大学名にそろえる
-  const sheetUni = data.items.find((x) => x.university && x.university.startsWith(m[1] + "（"));
-  const uni = item ? item.university : sheetUni ? sheetUni.university : m[1];
-  const late = m[3] || (item && item.tagList.includes("後期") ? "後期" : item && item.tagList.includes("追試") ? "追試" : "");
-  return { uni, uniEn: me ? me[1] : uniNameEn(uni), year: m[2], stage: late, stageEn: late ? (m[3] && me && me[3] ? me[3].toLowerCase() : late === "追試" ? "make-up exam" : "second-round exam") : "",
-    q: m[4] ? +m[4] : null, item, ...examFacOf(item) };
+  const sheetUni = data.items.find((x) => x.university && x.university.startsWith(name + "（"));
+  const uni = item ? item.university : sheetUni ? sheetUni.university : name;
+  const late = stage || (item && item.tagList.includes("後期") ? "後期" : item && item.tagList.includes("追試") ? "追試" : "");
+  return { uni, uniEn: me ? me[1] : uniNameEn(uni), year: m[2], stage: late, stageEn: late ? (stage && !facText && me && me[3] ? me[3].toLowerCase() : late === "追試" ? "make-up exam" : "second-round exam") : "",
+    q: m[5] ? +m[5] : null, item, ...(facText ? { fac: facText, facEn: facNameEn(uni, facText) } : examFacOf(item)) };
 }
 function uniNameEn(name) {
   const it = data.items.find((i) => i.university === name && i.en.university);
