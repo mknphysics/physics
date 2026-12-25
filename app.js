@@ -1672,7 +1672,6 @@ function dailyExamEntries(list) {
     if (e.date > d.date) d.date = e.date;
     d.list.push(e);
   }
-  const merge = Object.entries((CONFIG.examTable || {}).merge || {});
   for (const d of days.values()) {
     const unis = new Map();
     for (const e of d.list.sort((a, b) => b.date - a.date)) {
@@ -1683,23 +1682,7 @@ function dailyExamEntries(list) {
       ys.get(x.year).parts.push(x);
     }
     const groups = [...unis.values()].map((u) => ({ ...u, years: [...u.years.values()].sort((a, b) => (parseInt(b.year) || 0) - (parseInt(a.year) || 0)) }));
-    const tests = merge.find(([, m]) => groups.some((u) => m.some((x) => x[0] === u.name)));
-    const isTest = (u) => merge.some(([, m]) => m.some((x) => x[0] === u.name));
-    const n = groups.filter((u) => !isTest(u)).length, y = groups.reduce((a, u) => a + u.years.length, 0);
-    const yEn = `${y} year${y === 1 ? "" : "s"}`;
-    const testEn = tests && (((CONFIG.examTable || {}).mergeEn || {})[tests[0]] || tests[0]);
-    let text, textEn;
-    if (groups.length === 1) {
-      text = `${groups[0].name}の過去問を追加しました（${y}年度分）。`;
-      textEn = `Added past exams from ${groups[0].nameEn} (${yEn}).`;
-    } else if (!n) {
-      text = `${tests[0]}の過去問を追加しました（${y}年度分）。`;
-      textEn = `Added ${testEn} past exams (${yEn}).`;
-    } else {
-      text = `大学入試の過去問を追加しました（${tests ? tests[0] + "と" : ""}${n}大学・${y}年度分）。`;
-      textEn = `Added university entrance exams (${tests ? testEn + " and " : ""}${n} ${n === 1 ? "university" : "universities"}, ${yEn}).`;
-    }
-    out.push({ date: d.date, kind: "exams", text, textEn, groups });
+    out.push({ date: d.date, kind: "exams", text: "大学入試の過去問を追加しました。", textEn: "Added university entrance exams.", groups });
   }
   return out;
 }
