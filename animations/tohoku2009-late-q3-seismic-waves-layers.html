@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>地層を伝わる波の反射と屈折</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1;display:inline-block}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E6%B3%A2%E5%8B%95">← 物理のHPに戻る</a></div>
+<h1>地層を伝わる波の反射と屈折（東北大学 2009年 後期 第3問）</h1>
+<p class="lead">2 つの媒質からなる地層の、固有振動、反射波の到達時間、屈折波の干渉を調べます。</p>
+
+<style>#eqlive{min-height:194px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:340px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="左は 2 つの媒質からなる地層と、その中を伝わる波面と経路。右は到達時間、位相、波の重ね合わせのグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">問(1)</button>
+<button class="qb" data-q="b">問(2)</button>
+<button class="qb" data-q="c">問(3)(a)(b)</button>
+<button class="qb" data-q="d">問(3)(c)(d)</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>今の値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>地層を伝わる波の、<b>定常波</b>、<b>反射</b>、<b>屈折</b>、<b>干渉</b>を順に考える問題です。</p>
+<p>問(1) は、厚さの中に 4 分の 1 波長が何個入るかを数えます。問(2) は、反射する波を<b>鏡に映った波源</b>から出た波とみなします。問(3) では、屈折の法則と全反射の条件を使い、最後に、2 つの経路を通った波の<b>経路差</b>を、同じ波面を基準にして求めます。</p></div>
+<p class="qlead">地震波はさまざまな地層構造による反射や屈折の影響を受ける。また，地層の性質によって決まる固有振動数が存在する。ここでは，単純な場合として性質の異なるそれぞれ一様な2つの媒質1，2からなる構造について波の伝わり方を考える。媒質1，2で波が伝わる速さをそれぞれ \(v_1\)，\(v_2\) とし，波の減衰は無視できるものとして以下の問いに答えよ。なお，結果だけでなく，考え方や計算の過程も記せ。</p>
+
+<details id="d-n1"><summary><span class="qn">問(1)</span><span class="qt">図1のように一様な媒質1が一定の厚さ \(h\) をもつとき，この媒質の固有振動数 \(f_n\) を，\(h\)，\(v_1\)，\(n\,(n=0,\ 1,\ 2,\ \cdots)\) を用いて表せ。なお，媒質1の固有振動数は媒質1の表面で腹，媒質1と媒質2の境界面で節となるような定常波の振動数として与えられる。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(f_n=\dfrac{(2n+1)v_1}{4h}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>「表面で腹、境界面で節」という条件に合う定常波を、いくつか描いてみましょう。隣り合う腹と節の間隔は、波長の何倍でしょうか。片方の端が開いた管の共鳴と、よく似た形になります。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>隣り合う腹と節の間隔は \(\dfrac{\lambda}4\) である。表面が腹、境界面が節になるのは、厚さ \(h\) の中に \(\dfrac{\lambda}4\) が奇数個入るときである。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="厚さ h の中に 4 分の 1 波長が 1 個、3 個、5 個入る定常波" style="width:340px;height:196px"><svg width="340" height="196" viewBox="0 0 340 196"><rect x="14" y="158" width="312" height="24" rx="0" style="fill:var(--mute);opacity:0.28"/><polyline points="14,34 326,34" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="14,158 326,158" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="92,34 92,37.1 91.9,40.2 91.8,43.3 91.7,46.4 91.5,49.5 91.3,52.6 91,55.7 90.7,58.8 90.4,61.9 90,65 89.6,68.1 89.2,71.2 88.7,74.3 88.2,77.4 87.6,80.5 87,83.6 86.4,86.7 85.8,89.8 85.1,92.9 84.4,96 83.6,99.1 82.9,102.2 82.1,105.3 81.3,108.4 80.4,111.5 79.6,114.6 78.7,117.7 77.8,120.8 76.9,123.9 75.9,127 75,130.1 74,133.2 73.1,136.3 72.1,139.4 71.1,142.5 70.1,145.6 69.1,148.7 68,151.8 67,154.9 66,158" style="fill:none;stroke:var(--acc);stroke-width:2.2"/><polyline points="40,34 40,37.1 40.1,40.2 40.2,43.3 40.3,46.4 40.5,49.5 40.7,52.6 41,55.7 41.3,58.8 41.6,61.9 42,65 42.4,68.1 42.8,71.2 43.3,74.3 43.8,77.4 44.4,80.5 45,83.6 45.6,86.7 46.2,89.8 46.9,92.9 47.6,96 48.4,99.1 49.1,102.2 49.9,105.3 50.7,108.4 51.6,111.5 52.4,114.6 53.3,117.7 54.2,120.8 55.1,123.9 56.1,127 57,130.1 58,133.2 58.9,136.3 59.9,139.4 60.9,142.5 61.9,145.6 62.9,148.7 64,151.8 65,154.9 66,158" style="fill:none;stroke:var(--acc);stroke-width:2.2;stroke-dasharray:4 3"/><polyline points="66,34 66,158" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><circle cx="66" cy="158" r="3.4" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><polyline points="196,34 195.8,37.1 195.3,40.2 194.4,43.3 193.2,46.4 191.6,49.5 189.8,52.6 187.6,55.7 185.3,58.8 182.7,61.9 179.9,65 177.1,68.1 174.1,71.2 171,74.3 168,77.4 164.9,80.5 162,83.6 159.1,86.7 156.4,89.8 153.9,92.9 151.6,96 149.6,99.1 147.8,102.2 146.4,105.3 145.3,108.4 144.5,111.5 144.1,114.6 144,117.7 144.3,120.8 145,123.9 146,127 147.3,130.1 149,133.2 150.9,136.3 153.1,139.4 155.6,142.5 158.2,145.6 161,148.7 163.9,151.8 166.9,154.9 170,158" style="fill:none;stroke:var(--acc);stroke-width:2.2"/><polyline points="144,34 144.2,37.1 144.7,40.2 145.6,43.3 146.8,46.4 148.4,49.5 150.2,52.6 152.4,55.7 154.7,58.8 157.3,61.9 160.1,65 162.9,68.1 165.9,71.2 169,74.3 172,77.4 175.1,80.5 178,83.6 180.9,86.7 183.6,89.8 186.1,92.9 188.4,96 190.4,99.1 192.2,102.2 193.6,105.3 194.7,108.4 195.5,111.5 195.9,114.6 196,117.7 195.7,120.8 195,123.9 194,127 192.7,130.1 191,133.2 189.1,136.3 186.9,139.4 184.4,142.5 181.8,145.6 179,148.7 176.1,151.8 173.1,154.9 170,158" style="fill:none;stroke:var(--acc);stroke-width:2.2;stroke-dasharray:4 3"/><polyline points="170,34 170,158" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><circle cx="170" cy="75.3" r="3.4" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><circle cx="170" cy="158" r="3.4" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><polyline points="300,34 299.5,37.1 298,40.2 295.6,43.3 292.4,46.4 288.4,49.5 283.9,52.6 279.1,55.7 274,58.8 268.9,61.9 264.1,65 259.6,68.1 255.6,71.2 252.4,74.3 250,77.4 248.5,80.5 248,83.6 248.5,86.7 250,89.8 252.4,92.9 255.6,96 259.6,99.1 264.1,102.2 268.9,105.3 274,108.4 279.1,111.5 283.9,114.6 288.4,117.7 292.4,120.8 295.6,123.9 298,127 299.5,130.1 300,133.2 299.5,136.3 298,139.4 295.6,142.5 292.4,145.6 288.4,148.7 283.9,151.8 279.1,154.9 274,158" style="fill:none;stroke:var(--acc);stroke-width:2.2"/><polyline points="248,34 248.5,37.1 250,40.2 252.4,43.3 255.6,46.4 259.6,49.5 264.1,52.6 268.9,55.7 274,58.8 279.1,61.9 283.9,65 288.4,68.1 292.4,71.2 295.6,74.3 298,77.4 299.5,80.5 300,83.6 299.5,86.7 298,89.8 295.6,92.9 292.4,96 288.4,99.1 283.9,102.2 279.1,105.3 274,108.4 268.9,111.5 264.1,114.6 259.6,117.7 255.6,120.8 252.4,123.9 250,127 248.5,130.1 248,133.2 248.5,136.3 250,139.4 252.4,142.5 255.6,145.6 259.6,148.7 264.1,151.8 268.9,154.9 274,158" style="fill:none;stroke:var(--acc);stroke-width:2.2;stroke-dasharray:4 3"/><polyline points="274,34 274,158" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><circle cx="274" cy="58.8" r="3.4" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><circle cx="274" cy="108.4" r="3.4" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><circle cx="274" cy="158" r="3.4" style="fill:var(--fic);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:66px;top:171px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(n=0\)</span><span class="lab" style="left:66px;top:20px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(h=\tfrac{\lambda_0}4\)</span><span class="lab" style="left:170px;top:171px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(n=1\)</span><span class="lab" style="left:170px;top:20px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(h=\tfrac{3\lambda_1}4\)</span><span class="lab" style="left:274px;top:171px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(n=2\)</span><span class="lab" style="left:274px;top:20px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(h=\tfrac{5\lambda_2}4\)</span></div><figcaption>表面が腹、境界面（紫の点）が節になる定常波</figcaption></figure>
+$$h=(2n+1)\frac{\lambda_n}4\qquad\therefore\ \lambda_n=\frac{4h}{2n+1}$$
+<p class="law">波の基本式</p>
+$$f_n=\frac{v_1}{\lambda_n}=\frac{(2n+1)v_1}{4h}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>固有振動は、層の中を往復する波が重なってできる<b>定常波</b>です。両端の条件（腹か節か）で、入ることのできる波長が決まり、\(v=f\lambda\) で振動数に直します。</p>
+<p>\(n=0\) から始まるので、奇数は \(2n+1\) と表します。</p></div>
+<div class="box"><b>補足</b>
+<b>厚さとの関係</b>
+<p>\(f_0=\dfrac{v_1}{4h}\) が最も小さい固有振動数です。やわらかい層が厚いほど、ゆっくりした揺れに共振しやすくなります。</p>
+<br><b>定常波ができる理由</b>
+<p>表面と境界面で反射を繰り返し、上へ進む波と下へ進む波が重なります。波が 1 往復する時間は \(\dfrac{2h}{v_1}\) です。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>両端が腹、または両端が節なら \(h=\dfrac{\lambda}2\times\)（整数）ですが、ここでは片方ずつなので、偶数個の \(\dfrac{\lambda}4\) は入りません。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>細い 2 本の線が、上へ進む波と下へ進む波です。その和が太い線の定常波です。\(n\) を変えると、紫の区間の数が 1、3、5、… と変わります。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<p class="qlead">問(2)　図2のように水平方向に無限に広がる媒質1，2からなる構造を対象として，媒質1の表面に位置する点Oに波源を設置して波源から紙面内に波が伝わっていく様子を調べる。点Oから距離 \(x\) の位置にある観測点Rで，波源から表面に沿って経路ORで伝わる波(以下，直接波とよぶ)と，媒質1の中を斜め下向きに進行し，媒質1と媒質2の境界で反射の法則にしたがって反射して観測点Rに向かう経路OPRで伝わる波(以下，間接波とよぶ)の2つの異なった経路の波が観測される場合を考える。直接波，間接波ともに速さ \(v_1\) で伝わるものとする。</p>
+
+<details id="d-n2"><summary><span class="qn">問(2)(a)</span><span class="qt">直接波が波源から出て観測点Rに到達するまでの所要時間 \(t\) と \(x\) の関係を求め，それを右のグラフに実線で描け。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(t=\dfrac x{v_1}\)（グラフは原点を通る直線）</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>直接波は、表面に沿って一定の速さで進みます。進む距離を \(x\) で表してみましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>直接波は、距離 \(x\) を速さ \(v_1\) で進むので</p>
+$$t=\frac x{v_1}$$
+<p>グラフは、原点を通り、傾きが \(\dfrac1{v_1}\) の直線である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="直接波の所要時間のグラフ。原点を通る直線" style="width:340px;height:176px"><svg width="340" height="176" viewBox="0 0 340 176"><line x1="66" y1="146" x2="314" y2="146" style="stroke:var(--ink);stroke-width:1.4"/><path d="M320,146 L312,150 L312,142 Z" style="fill:var(--ink)"/><line x1="66" y1="152" x2="66" y2="12" style="stroke:var(--ink);stroke-width:1.4"/><path d="M66,6 L70,14 L62,14 Z" style="fill:var(--ink)"/><polyline points="66,146 69.2,144.4 72.3,142.7 75.5,141.1 78.6,139.4 81.8,137.8 84.9,136.1 88.1,134.5 91.2,132.9 94.4,131.2 97.5,129.6 100.7,127.9 103.9,126.3 107,124.6 110.2,123 113.3,121.4 116.5,119.7 119.6,118.1 122.8,116.4 125.9,114.8 129.1,113.1 132.2,111.5 135.4,109.9 138.5,108.2 141.7,106.6 144.9,104.9 148,103.3 151.2,101.6 154.3,100 157.5,98.4 160.6,96.7 163.8,95.1 166.9,93.4 170.1,91.8 173.2,90.1 176.4,88.5 179.6,86.9 182.7,85.2 185.9,83.6 189,81.9 192.2,80.3 195.3,78.6 198.5,77 201.6,75.4 204.8,73.7 207.9,72.1 211.1,70.4 214.3,68.8 217.4,67.1 220.6,65.5 223.7,63.9 226.9,62.2 230,60.6 233.2,58.9 236.3,57.3 239.5,55.6 242.6,54 245.8,52.4 248.9,50.7 252.1,49.1 255.3,47.4 258.4,45.8 261.6,44.1 264.7,42.5 267.9,40.9 271,39.2 274.2,37.6 277.3,35.9 280.5,34.3 283.6,32.6 286.8,31" style="fill:none;stroke:var(--fr);stroke-width:2.6"/><polyline points="142.8,106 219.6,106 219.6,66" style="fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:4 3"/></svg><span class="lab" style="left:325px;top:146px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(x\)</span><span class="lab" style="left:75px;top:10px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(t\)</span><span class="lab" style="left:57px;top:157px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(0\)</span><span class="lab" style="left:181.2px;top:119px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(v_1\)</span><span class="lab" style="left:230.6px;top:86px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(1\)</span></div><figcaption>傾きは \(\tfrac1{v_1}\)</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>速さが一定なので、「時間＝距離÷速さ」だけで求められます。縦軸が時間なので、傾きは速さではなく、<b>速さの逆数</b>になります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>オレンジの点が直接波の先頭です。右上のグラフで、\(t\) が直線に達したときに、R に着きます。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-n3"><summary><span class="qn">問(2)(b)</span><span class="qt">媒質1の厚さが \(h\) のとき，間接波が波源から出て観測点Rに到達するまでの所要時間 \(t\) を，\(x\)，\(h\)，\(v_1\) を用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(t=\dfrac{\sqrt{x^2+4h^2}}{v_1}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>反射の法則から、反射する点 P は O と R に対してどんな位置にあるでしょうか。境界面を鏡とみて、O を映した点を考えると、折れた道のりを 1 本の直線に直せます。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>反射の法則より、入射角と反射角が等しいので、P は O と R の真ん中の真下にある。境界面に対する O の鏡像を \(\mathrm{O'}\) とすると、\(\mathrm{OP}=\mathrm{O'P}\) で、\(\mathrm{O'}\)、P、R は一直線に並ぶ。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="O の鏡像 O' から R への直線の長さが、間接波の道のりに等しい図" style="width:340px;height:224px"><svg width="340" height="224" viewBox="0 0 340 224"><rect x="14" y="116" width="312" height="104" rx="0" style="fill:var(--mute);opacity:0.24"/><polyline points="14,34 326,34" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="14,116 326,116" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><line x1="50" y1="34" x2="279" y2="34" style="stroke:var(--fr);stroke-width:3"/><path d="M286,34 L277,38.5 L277,29.5 Z" style="fill:var(--fr)"/><line x1="50" y1="34" x2="164.2" y2="112.1" style="stroke:var(--acc);stroke-width:2.6"/><path d="M170,116 L160,114.6 L165.1,107.2 Z" style="fill:var(--acc)"/><line x1="170" y1="116" x2="281.2" y2="40.9" style="stroke:var(--acc);stroke-width:2.6"/><path d="M287,37 L282.1,45.8 L277,38.3 Z" style="fill:var(--acc)"/><polyline points="50,198 170,116" style="fill:none;stroke:var(--acc);stroke-width:1.5;stroke-dasharray:5 4"/><polyline points="50,34 50,198" style="fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:4 3"/><circle cx="50" cy="34" r="4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="290" cy="34" r="4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="50" cy="198" r="4" style="fill:var(--acc);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:50px;top:18px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm O\)</span><span class="lab" style="left:290px;top:18px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm R\)</span><span class="lab" style="left:170px;top:20px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(x\)</span><span class="lab" style="left:172px;top:131px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm P\)</span><span class="lab" style="left:36px;top:198px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(\mathrm O'\)</span><span class="lab" style="left:38px;top:75px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(h\)</span><span class="lab" style="left:38px;top:157px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(h\)</span><span class="lab" style="left:320px;top:104px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">媒質1</span><span class="lab" style="left:320px;top:130px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">媒質2</span></div><figcaption>OP＋PR は、直線 \(\mathrm{O'R}\) の長さに等しい</figcaption></figure>
+$$\mathrm{OP}+\mathrm{PR}=\mathrm{O'R}=\sqrt{x^2+(2h)^2}$$
+$$\therefore\ t=\frac{\sqrt{x^2+4h^2}}{v_1}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>反射があるときは、<b>鏡像</b>を使うと、折れ線の長さが直角三角形の斜辺になります。問(3)(c) でも、鉛直境界について同じ考え方を使います。</p></div>
+<div class="box"><b>別解</b>
+<p>鏡像を使わずに、\(\mathrm{OP}=\mathrm{PR}=\sqrt{\left(\dfrac x2\right)^2+h^2}\) を 2 倍しても、同じ答えになります。</p></div>
+<div class="box"><b>補足</b>
+<b>直接波との時間差</b>
+$$\varDelta t=\frac{\sqrt{x^2+4h^2}-x}{v_1}$$
+<p>いつも正なので、間接波は必ず直接波より後に着きます。2 つの時刻を測れば、\(v_1\) と \(h\) が分かります。地下の構造を調べる方法の 1 つです。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>境界面で反射した波面は、\(\mathrm{O'}\) を中心とする円の一部です。\(\mathrm{O'}\) から直接出てきた波のように見えます。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-n4"><summary><span class="qn">問(2)(c)</span><span class="qt">間接波が波源から出て観測点Rに到達するまでの所要時間 \(t\) と \(x\) の関係を，\(x\) が十分大きな場合のふるまいに注意して，問(2)(a)の結果との関係がわかるように右の同じグラフに破線で描け。また，\(x=0\) のときの \(t\) の値を，\(h\)，\(v_1\) を用いて表し，グラフの縦軸に記せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(x=0\) のとき \(t=\dfrac{2h}{v_1}\)。グラフは解答の図の破線</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>グラフを描く手がかりは 2 つあります。1 つは \(x=0\) のときの値、もう 1 つは「\(x\) が十分大きな場合」です。\(x\) が \(h\) よりずっと大きいとき、(b) の式の根号の中で、どちらの項が効くでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\(x=0\) のとき</p>
+$$t=\frac{2h}{v_1}$$
+<p>(b) の式の両辺を 2 乗すると</p>
+$$t^2-\frac{x^2}{v_1{}^2}=\frac{4h^2}{v_1{}^2}$$
+<p>となり、グラフは双曲線の \(t\gt0\) の部分である。\(x\) が \(h\) より十分に大きいとき</p>
+$$t=\frac x{v_1}\sqrt{1+\frac{4h^2}{x^2}}\ \to\ \frac x{v_1}$$
+<p>なので、(a) の直線に上側から近づく。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="直接波は原点を通る直線、間接波は 2h/v1 から始まって直線に近づく曲線" style="width:340px;height:214px"><svg width="340" height="214" viewBox="0 0 340 214"><line x1="66" y1="182" x2="314" y2="182" style="stroke:var(--ink);stroke-width:1.4"/><path d="M320,182 L312,186 L312,178 Z" style="fill:var(--ink)"/><line x1="66" y1="188" x2="66" y2="14" style="stroke:var(--ink);stroke-width:1.4"/><path d="M66,8 L70,16 L62,16 Z" style="fill:var(--ink)"/><polyline points="66,182 69.3,179.9 72.6,177.9 75.9,175.8 79.2,173.8 82.5,171.7 85.7,169.7 89,167.6 92.3,165.5 95.6,163.5 98.9,161.4 102.2,159.4 105.5,157.3 108.8,155.3 112.1,153.2 115.4,151.1 118.7,149.1 122,147 125.2,145 128.5,142.9 131.8,140.9 135.1,138.8 138.4,136.7 141.7,134.7 145,132.6 148.3,130.6 151.6,128.5 154.9,126.5 158.2,124.4 161.5,122.3 164.7,120.3 168,118.2 171.3,116.2 174.6,114.1 177.9,112.1 181.2,110 184.5,107.9 187.8,105.9 191.1,103.8 194.4,101.8 197.7,99.7 200.9,97.7 204.2,95.6 207.5,93.5 210.8,91.5 214.1,89.4 217.4,87.4 220.7,85.3 224,83.3 227.3,81.2 230.6,79.1 233.9,77.1 237.2,75 240.4,73 243.7,70.9 247,68.9 250.3,66.8 253.6,64.7 256.9,62.7 260.2,60.6 263.5,58.6 266.8,56.5 270.1,54.5 273.4,52.4 276.7,50.3 279.9,48.3 283.2,46.2 286.5,44.2 289.8,42.1 293.1,40.1 296.4,38" style="fill:none;stroke:var(--fr);stroke-width:2.6"/><polyline points="66,122 69.2,122 72.3,121.9 75.5,121.7 78.6,121.5 81.8,121.2 84.9,120.8 88.1,120.4 91.2,120 94.4,119.4 97.5,118.8 100.7,118.2 103.9,117.5 107,116.8 110.2,116 113.3,115.1 116.5,114.2 119.6,113.3 122.8,112.3 125.9,111.3 129.1,110.2 132.2,109.1 135.4,108 138.5,106.8 141.7,105.6 144.9,104.4 148,103.1 151.2,101.8 154.3,100.5 157.5,99.1 160.6,97.8 163.8,96.4 166.9,94.9 170.1,93.5 173.2,92 176.4,90.6 179.6,89.1 182.7,87.6 185.9,86 189,84.5 192.2,82.9 195.3,81.3 198.5,79.7 201.6,78.1 204.8,76.5 207.9,74.9 211.1,73.3 214.3,71.6 217.4,70 220.6,68.3 223.7,66.6 226.9,64.9 230,63.2 233.2,61.5 236.3,59.8 239.5,58.1 242.6,56.3 245.8,54.6 248.9,52.9 252.1,51.1 255.3,49.4 258.4,47.6 261.6,45.8 264.7,44.1 267.9,42.3 271,40.5 274.2,38.7 277.3,36.9 280.5,35.1 283.6,33.3 286.8,31.5" style="fill:none;stroke:var(--acc);stroke-width:2.6;stroke-dasharray:7 5"/><circle cx="66" cy="122" r="3.5" style="fill:var(--acc);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:325px;top:182px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(x\)</span><span class="lab" style="left:75px;top:12px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(t\)</span><span class="lab" style="left:58px;top:122px;transform:translate(-100%,-50%);font-size:14px;color:var(--ink)">\(\tfrac{2h}{v_1}\)</span><span class="lab" style="left:57px;top:193px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(0\)</span><span class="lab" style="left:214.8px;top:125px;transform:translate(0,-50%);font-size:12px;color:var(--fr)">直接波 \(t=\tfrac x{v_1}\)</span><span class="lab" style="left:118.8px;top:71px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">間接波</span></div><figcaption>破線は \(x\) が大きいほど実線に近づく</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>グラフを描くときは、<b>\(x=0\) での値</b>と<b>\(x\) が大きいときの近づき方</b>を押さえます。(a) の直線は、この曲線の漸近線です。</p></div>
+<div class="box"><b>補足</b>
+<b>\(x=0\) 付近の形</b>
+<p>\(x\) が小さいときは \(t\fallingdotseq\dfrac{2h}{v_1}+\dfrac{x^2}{4hv_1}\) なので、縦軸のところで曲線は水平になります。図を描くときも、傾き 0 で始めましょう。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>破線は、実線と交わりません。間接波の道のりは、いつも直接波より長いからです。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右下のグラフが、直接波に対する遅れです。\(x\) を大きくすると、0 に近づきます。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<p class="qlead">問(3)　次に図3のように媒質1，2の水平境界に加えて，新たに鉛直境界OO\('\) が設けられた状態の構造を考える。振動数 \(f\) の波が発生している波源を媒質2の十分深い位置に置く。観測点と波源は十分離れているため，波源から出た波は媒質1と媒質2の境界面付近では平面波として考えてよいものとする。図3には波源から振動数 \(f\) の波が伝わり，観測点Rに届くときの観測点R付近の反射，屈折をともなう波の経路が示されている。いま，鉛直境界から距離 \(x_1\) の観測点Rに到達する2つの異なった経路の波を考える。媒質2の下方はるか遠方から伝わってきた平面波の同じ波面上の点をS，S\('\) とするとき，一方の波の経路はSPQR，もう一方の波の経路はS\('\)P\('\)Rである。図3の破線矢印は，観測点Rに向かう波の進行方向を示したものであり，一点鎖線は，必要があれば利用してよい補助線である。ここでは \(v_1\lt v_2\) とし，このとき，Q点での反射は固定端による反射として扱うことができる。\(\theta_1\)，\(\theta_2\) を定義する補助線は水平境界面に垂直である。</p>
+
+<details id="d-n5"><summary><span class="qn">問(3)(a)</span><span class="qt">媒質2から媒質1の水平境界に平面波が入射したときの，\(v_1\)，\(v_2\)，\(\theta_1\)，\(\theta_2\) の間に成り立つ関係式を表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac{\sin\theta_1}{\sin\theta_2}=\dfrac{v_1}{v_2}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>速さの違う媒質へ波が入ると、進む向きが変わります。\(\theta_1\) と \(\theta_2\) が、境界面ではなく法線から測った角であることを、図3 で確かめておきましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>入射角が \(\theta_2\)、屈折角が \(\theta_1\) である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="媒質2 から媒質1 へ屈折する波。角度は境界面の法線から測る" style="width:340px;height:196px"><svg width="340" height="196" viewBox="0 0 340 196"><rect x="14" y="92" width="312" height="88" rx="0" style="fill:var(--mute);opacity:0.24"/><polyline points="14,92 326,92" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="150,14 150,176" style="fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:5 4"/><line x1="283.7" y1="160.1" x2="209.7" y2="122.4" style="stroke:var(--acc);stroke-width:2.6"/><path d="M203.5,119.2 L213.5,119.3 L209.4,127.3 Z" style="fill:var(--acc)"/><polyline points="283.7,160.1 150,92" style="fill:none;stroke:var(--acc);stroke-width:2.6"/><line x1="150" y1="92" x2="108.2" y2="34.6" style="stroke:var(--acc);stroke-width:2.6"/><path d="M104.1,28.9 L113.1,33.5 L105.8,38.8 Z" style="fill:var(--acc)"/><polyline points="150,58 149.1,58 148.2,58 147.3,58.1 146.4,58.2 145.6,58.3 144.7,58.4 143.8,58.6 142.9,58.7 142.1,58.9 141.2,59.2 140.3,59.4 139.5,59.7 138.6,60 137.8,60.3 137,60.6 136.2,60.9 135.4,61.3 134.6,61.7 133.8,62.1 133,62.6 132.2,63 131.5,63.5 130.7,64 130,64.5" style="fill:none;stroke:var(--grav);stroke-width:1.8"/><polyline points="150,122 151.4,122 152.7,121.9 154.1,121.7 155.5,121.5 156.8,121.2 158.1,120.9 159.5,120.5 160.8,120 162,119.5 163.3,118.9 164.5,118.3 165.7,117.6 166.8,116.8 167.9,116 169,115.2 170.1,114.3 171.1,113.4 172,112.4 172.9,111.3 173.8,110.3 174.6,109.2 175.4,108 176.1,106.8 176.7,105.6" style="fill:none;stroke:var(--fr);stroke-width:1.8"/></svg><span class="lab" style="left:133px;top:44px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(\theta_1\)</span><span class="lab" style="left:175px;top:133px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(\theta_2\)</span><span class="lab" style="left:164px;top:80px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm P\)</span><span class="lab" style="left:320px;top:78px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">媒質1（速さ \(v_1\)）</span><span class="lab" style="left:320px;top:170px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">媒質2（速さ \(v_2\)）</span></div><figcaption>遅い媒質1 に入ると、法線に近づく向きに折れる</figcaption></figure>
+<p class="law">屈折の法則</p>
+$$\frac{\sin\theta_1}{\sin\theta_2}=\frac{v_1}{v_2}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>境界面で向きが変わるときの角度と速さの関係なので、<b>屈折の法則</b>を使います。振動数は、媒質が変わっても変わりません。</p></div>
+<div class="box"><b>補足</b>
+<b>波面から確かめる</b>
+<p>境界面上の距離 \(d\) の 2 点に、同じ波面が着く時刻の差は、媒質2 の側で見ると \(\dfrac{d\sin\theta_2}{v_2}\)、媒質1 の側で見ると \(\dfrac{d\sin\theta_1}{v_1}\) です。この 2 つが等しいことから、同じ式が得られます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>波面の間隔は、媒質1 の方が短くなります。振動数が同じで、速さが遅いためです。右上のグラフで、\(\theta_2\) を変えたときの \(\theta_1\) が分かります。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-n6"><summary><span class="qn">問(3)(b)</span><span class="qt">経路SPQRの波が鉛直境界の点Qにおいて，全反射するための条件を，\(\theta_1\)，\(\theta_2\) を用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\cos\theta_1\geqq\dfrac{\sin\theta_1}{\sin\theta_2}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>点 Q では、媒質1 から媒質2 へ向かう波が、鉛直な境界に当たります。境界の法線がどちらを向くかに注意して、入射角を \(\theta_1\) で表しましょう。全反射が始まる角度は、屈折角がいくらになるときでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>鉛直境界の法線は水平なので、点 Q での入射角は \(90^\circ-\theta_1\) である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="点 Q での反射。法線から測った入射角が 90°−θ1 になる図" style="width:340px;height:190px"><svg width="340" height="190" viewBox="0 0 340 190"><rect x="20" y="12" width="110" height="162" rx="0" style="fill:var(--mute);opacity:0.24"/><polyline points="130,12 130,174" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="60,92 246,92" style="fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:5 4"/><polyline points="179.4,159.9 130,92" style="fill:none;stroke:var(--acc);stroke-width:2.6"/><line x1="179.4" y1="159.9" x2="156.3" y2="128.2" style="stroke:var(--acc);stroke-width:2.6"/><path d="M152.2,122.6 L161.2,127.2 L153.9,132.5 Z" style="fill:var(--acc)"/><line x1="130" y1="92" x2="175.3" y2="29.7" style="stroke:var(--acc);stroke-width:2.6"/><path d="M179.4,24.1 L177.7,34 L170.5,28.7 Z" style="fill:var(--acc)"/><polyline points="179.4,159.9 179.4,100" style="fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:5 4"/><polyline points="145.3,113 146.1,112.4 146.9,111.8 147.7,111.1 148.4,110.4 149.1,109.6 149.8,108.9 150.4,108.1 151,107.3 151.6,106.4 152.2,105.6 152.7,104.7 153.2,103.8 153.6,102.9 154,101.9 154.4,101 154.7,100 155,99.1 155.3,98.1 155.5,97.1 155.7,96.1 155.8,95.1 155.9,94 156,93 156,92" style="fill:none;stroke:var(--fic);stroke-width:1.8"/><polyline points="179.4,133.9 178.7,133.9 178,134 177.4,134 176.7,134.1 176,134.2 175.3,134.3 174.7,134.4 174,134.5 173.3,134.7 172.7,134.8 172,135 171.4,135.2 170.7,135.4 170.1,135.7 169.4,135.9 168.8,136.2 168.2,136.5 167.6,136.8 167,137.1 166.4,137.4 165.8,137.8 165.2,138.1 164.7,138.5 164.1,138.9" style="fill:none;stroke:var(--grav);stroke-width:1.8"/></svg><span class="lab" style="left:196px;top:107px;transform:translate(0,-50%);font-size:13px;color:var(--fic)">\(90^\circ-\theta_1\)</span><span class="lab" style="left:170.4px;top:123.9px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(\theta_1\)</span><span class="lab" style="left:118px;top:80px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm Q\)</span><span class="lab" style="left:246px;top:26px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">媒質1（遅い）</span><span class="lab" style="left:30px;top:26px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">媒質2（速い）</span></div><figcaption>鉛直境界の法線は水平なので、入射角は \(90^\circ-\theta_1\)</figcaption></figure>
+<p>臨界角を \(\theta_{\mathrm c}\) とすると、屈折角が \(90^\circ\) になるときの屈折の法則より</p>
+$$\frac{\sin\theta_{\mathrm c}}{\sin90^\circ}=\frac{v_1}{v_2}\qquad\therefore\ \sin\theta_{\mathrm c}=\frac{v_1}{v_2}$$
+<p>全反射する条件は \(90^\circ-\theta_1\geqq\theta_{\mathrm c}\)、つまり \(\sin(90^\circ-\theta_1)\geqq\sin\theta_{\mathrm c}\) である。(a) の結果を使って</p>
+$$\cos\theta_1\geqq\frac{v_1}{v_2}=\frac{\sin\theta_1}{\sin\theta_2}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>遅い媒質1 から速い媒質2 へ向かうので、屈折角の方が大きくなり、<b>全反射</b>が起こりえます。入射角が<b>臨界角以上</b>という条件に、屈折の法則を使います。</p>
+<p>答えは \(\theta_1\)、\(\theta_2\) で表すので、速さの比を (a) で書き換えます。</p></div>
+<div class="box"><b>補足</b>
+<b>別の形</b>
+<p>\(\sin\theta_2\geqq\tan\theta_1\) と書いても同じ条件です。\(\theta_1\) が小さいほど、Q では境界にすれすれに当たるので、全反射しやすくなります。</p>
+<br><b>等号について</b>
+<p>入射角がちょうど臨界角のときは、屈折角が \(90^\circ\) になる境目です。等号を付けずに \(\cos\theta_1\gt\dfrac{\sin\theta_1}{\sin\theta_2}\) としても、考え方は同じです。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>入射角を \(\theta_1\) としないように注意しましょう。\(\theta_1\) は、水平な境界の法線（鉛直線）から測った角です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右下の棒で、入射角と臨界角を比べます。\(v_1\div v_2\) を 1 に近づけると、臨界角が大きくなり、赤い波が媒質2 へ抜け出します。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-n7"><summary><span class="qn">問(3)(c)</span><span class="qt">経路SPQRの波と経路S\('\)P\('\)Rの波の経路差 \(l\) を，\(x_1\)，\(\theta_2\) を用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(l=2x_1\sin\theta_2\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>平面波なので、同じ波面の上の点は位相がそろっています。点 \(\mathrm{P'}\) を通る波面を、媒質2 の中に描いてみましょう。Q での反射は、問(2) と同じように、鏡像を使うと直線に直せます。答えに使える角が \(\theta_2\) であることも手がかりです。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>鉛直境界に対する R の鏡像を \(\mathrm{R'}\) とすると、\(\mathrm{QR}=\mathrm{QR'}\) で、P、Q、\(\mathrm{R'}\) は一直線に並ぶ。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="鏡像 R' を使うと PQR は PR' に等しく、P'R と平行で同じ長さになる。差は媒質2 の中の KP" style="width:340px;height:236px"><svg width="340" height="236" viewBox="0 0 340 236"><rect x="14" y="32" width="78" height="124" rx="0" style="fill:var(--mute);opacity:0.24"/><rect x="14" y="156" width="312" height="72" rx="0" style="fill:var(--mute);opacity:0.24"/><polyline points="14,32 326,32" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><polyline points="92,32 92,156 326,156" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="120.2,156 218.6,206.2" style="fill:none;stroke:var(--fic);stroke-width:7" opacity=".45"/><polyline points="260.6,227.6 120.2,156 92,117.3 154,32" style="fill:none;stroke:var(--acc);stroke-width:2.4"/><polyline points="286.1,177.4 244.2,156 154,32" style="fill:none;stroke:var(--frc);stroke-width:2.4"/><polyline points="92,117.3 30,32" style="fill:none;stroke:var(--mute);stroke-width:1.4;stroke-dasharray:7 3 2 3"/><polyline points="244.2,156 218.6,206.2" style="fill:none;stroke:var(--ink);stroke-width:1.4;stroke-dasharray:7 3 2 3"/><circle cx="154" cy="32" r="4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="30" cy="32" r="3.5" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><polyline points="120.2,156 120.2,200" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><polyline points="120.2,178 121.2,178 122.2,177.9 123.2,177.8 124.2,177.6 125.2,177.4 126.1,177.2 127.1,176.9 128,176.5 129,176.2 129.9,175.7 130.8,175.3 131.7,174.8 132.5,174.2 133.3,173.6 134.1,173 134.9,172.3 135.6,171.7 136.3,170.9 137,170.2 137.6,169.4 138.2,168.6 138.8,167.7 139.3,166.9 139.8,166" style="fill:none;stroke:var(--fr);stroke-width:1.6"/><polyline points="212.4,203 215.5,196.7 221.8,199.9" style="fill:none;stroke:var(--ink);stroke-width:1.1"/><line x1="182.2" y1="144" x2="125.2" y2="144" style="stroke:var(--ink);stroke-width:1.1"/><path d="M120.2,144 L127.2,140.5 L127.2,147.5 Z" style="fill:var(--ink)"/><line x1="182.2" y1="144" x2="239.2" y2="144" style="stroke:var(--ink);stroke-width:1.1"/><path d="M244.2,144 L237.2,147.5 L237.2,140.5 Z" style="fill:var(--ink)"/></svg><span class="lab" style="left:154px;top:16px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm R\)</span><span class="lab" style="left:32px;top:16px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">\(\mathrm R'\)</span><span class="lab" style="left:81px;top:119.3px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm Q\)</span><span class="lab" style="left:110.2px;top:169px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm P\)</span><span class="lab" style="left:258.2px;top:144px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm P'\)</span><span class="lab" style="left:178.2px;top:130px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(2x_1\)</span><span class="lab" style="left:177.4px;top:166.1px;transform:translate(-50%,-50%);font-size:15px;color:var(--fic)">\(l\)</span><span class="lab" style="left:136.2px;top:188px;transform:translate(-50%,-50%);font-size:12px;color:var(--fr)">\(\theta_2\)</span><span class="lab" style="left:216.6px;top:221.2px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm K\)</span><span class="lab" style="left:123px;top:22px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(x_1\)</span></div><figcaption>\(\mathrm{P'K}\) は波面。紫の部分が経路差 \(l\)</figcaption></figure>
+<p>P と \(\mathrm{P'}\) での屈折角はどちらも \(\theta_1\) なので、\(\mathrm{PR'}\) と \(\mathrm{P'R}\) は平行である。どちらも表面から境界面までを結ぶので、長さも等しい。</p>
+$$\mathrm{PQ}+\mathrm{QR}=\mathrm{PR'}=\mathrm{P'R}$$
+<p>媒質1 の中の道のりは等しいので、差は媒質2 の中だけで生じる。四角形 \(\mathrm{PP'RR'}\) は平行四辺形なので、\(\mathrm{PP'}=\mathrm{RR'}=2x_1\) である。</p>
+<p>\(\mathrm{P'}\) から SP に下ろした垂線の足を K とすると、\(\mathrm{P'K}\) は波面で、K と \(\mathrm{P'}\) は同位相である。</p>
+$$l=\mathrm{KP}=\mathrm{PP'}\sin\theta_2=2x_1\sin\theta_2$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>2 つの波を比べるときは、<b>位相がそろっている所</b>から先の道のりの差を考えます。平面波では、進む向きに垂直な面が波面です。</p>
+<p>媒質によって波長が違うので、どちらの媒質の中の差なのかを、はっきりさせておく必要があります。ここでは、媒質1 の道のりを等しくできるので、差は<b>媒質2 の中の長さ</b>になります。</p></div>
+<div class="box"><b>別解</b>
+<p>差を媒質1 の中で測ることもできます。P を通る媒質1 の波面を引き、\(\mathrm{P'R}\) との交点を H とします。P と H は同位相になるので、差は \(\mathrm{P'H}=2x_1\sin\theta_1\) です。これは媒質1 の波長 \(\lambda_1\) と比べる長さです。</p>
+<p>(a) より \(\dfrac{\sin\theta_1}{\lambda_1}=\dfrac{\sin\theta_2}{\lambda_2}\) なので、波長の何倍かを計算すると、どちらでも同じ値になります。この問題では、\(\theta_2\) で表すように求められているので、媒質2 の中の差で答えます。</p></div>
+<div class="box"><b>補足</b>
+<b>時間の差</b>
+<p>経路 SPQR の波は、\(\dfrac l{v_2}=\dfrac{2x_1\sin\theta_2}{v_2}\) だけ遅れて R に着きます。\(h\) は答えに入りません。層の厚さが変わっても、時間の差は同じです。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>媒質2 の中の長さと媒質1 の中の長さを、そのまま足したり引いたりしても、干渉の条件には使えません。波長が違うからです。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>同じ波面を出た 2 つの点を追いかけます。赤い点が \(\mathrm{P'}\) に着いたとき、青い点は、紫の区間の手前にいます。この差 \(l\) が、最後まで残ります。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+<details id="d-n8"><summary><span class="qn">問(3)(d)</span><span class="qt">問(3)(c)で求められた経路差 \(l\) をもつ2つの波が観測点Rで干渉して強め合う場合に，\(x_1\)，\(\theta_2\)，\(f\)，\(v_2\)，\(n\,(n=0,\ 1,\ 2,\ \cdots)\) の間に成り立つ関係式を表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(2x_1\sin\theta_2=\left(n+\dfrac12\right)\dfrac{v_2}f\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>強め合う条件を書く前に、反射による位相の変化を確かめましょう。「Q点での反射は固定端による反射」とあります。経路差は媒質2 の中の長さなので、どちらの波長と比べればよいでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>媒質2 での波長は \(\lambda_2=\dfrac{v_2}f\) である。</p>
+<p>経路 SPQR の波は、点 Q での固定端反射で位相が \(\pi\) ずれる。屈折では位相は変わらない。反射によるずれが 1 回だけあるので、強め合うのは、経路差が半波長の奇数倍のときである。</p>
+<p class="law">干渉の条件（強め合い、固定端反射 1 回）</p>
+$$l=\left(n+\frac12\right)\lambda_2$$
+$$\therefore\ 2x_1\sin\theta_2=\left(n+\frac12\right)\frac{v_2}f$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>干渉の条件は、<b>経路差</b>と<b>反射による位相のずれ</b>の 2 つで決まります。固定端反射では、山が谷になって返ってくるので、半波長分ずれたのと同じ効果があります。</p></div>
+<div class="box"><b>別解</b>
+<p>位相差で書くこともできます。経路差による位相差は</p>
+$$\frac{2\pi}{\lambda_2}\times2x_1\sin\theta_2$$
+<p>で、反射によるずれ \(\pi\) を加えた合計が \(2\pi\) の整数倍なら強め合います。</p>
+$$\frac{2\pi}{\lambda_2}\times2x_1\sin\theta_2+\pi=2\pi(n+1)$$
+<p>整理すると、同じ式になります。右辺を \(2\pi(n+1)\) としたのは、\(n=0\) のときに左辺が正になるようにするためです。</p></div>
+<div class="box"><b>補足</b>
+<b>鉛直境界のすぐ近くでは</b>
+<p>\(x_1\) が 0 に近いと経路差は 0 になりますが、反射で位相が \(\pi\) ずれるので、2 つの波は打ち消し合います。固定端が節になることと合っています。</p>
+<br><b>強く揺れる場所</b>
+<p>強め合う場所は \(x_1=\dfrac{(2n+1)v_2}{4f\sin\theta_2}\) で、一定の間隔で並びます。地層の境界の近くで、揺れの大きい場所と小さい場所ができることを表しています。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>波長に \(v_1\) を使わないようにしましょう。\(l\) は媒質2 の中で測った長さなので、比べる相手は \(\lambda_2\) です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右下のグラフで、\(l\div\lambda_2\) が \(\dfrac12\)、\(1\dfrac12\)、\(2\dfrac12\)、… のときに振幅が最大になります。振動数 \(f\) を変えると、黒い点がグラフの上を動きます。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:700px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+/* 別行立ての式が枠より広いときは、その式だけ少し縮める */
+addEventListener("load",()=>document.fonts.ready.then(()=>{const fit=(d,f)=>{const w=d.clientWidth;if(!w||(!f&&d._w===w))return;d._w=w;d.style.fontSize="";const s=d.scrollWidth;if(s>w+1)d.style.fontSize=Math.max(0.7,w/s*0.985).toFixed(3)+"em"},all=()=>document.querySelectorAll("#kaisetsu .katex-display"),ro=new ResizeObserver(es=>es.forEach(e=>fit(e.target)));all().forEach(d=>ro.observe(d));/* 記号用のフォントが後から届くと式の幅が変わるので、測り直す */document.fonts.addEventListener("loadingdone",()=>all().forEach(d=>fit(d,1)))}));
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+/* HALO > 0: draw labels with a background outline (labels over field marks) */
+let HALO=0;function halo(c2,t,x,y){if(!HALO)return;c2.lineWidth=HALO;c2.lineJoin="round";c2.strokeStyle=CL.bg;c2.setLineDash([]);c2.strokeText(t,x,y)}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";halo(c2,t,x,y);c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);const yy=yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0);halo(c2,r.t,cx,yy);c2.fillText(r.t,cx,yy);cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0+(o.xlb||-14),CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線付きの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?|\\nobreak ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared scene control (2002 kit): each page defines QS, SL, init(), adv(dt) ---- */
+const DEG=PI/180;let S=null;
+function setSl(k,v){const a=SL.find(x=>x[0]===k);st[k]=v;const el=$("#s_"+k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?` ${a[3]==="倍"?a[3]:`<span class="u">${mhtml(a[3])}</span>`}`:"")}}
+function restart(){S={t:0,T:0,hold:0,end:0,man:0};init()}
+function onParam(k){const m=S.man;restart();S.man=1;if(typeof onP==="function")onP(k,m)}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(!S.end){S.end=1;S.hold=h}}
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(S.end){S.hold-=dt;if(S.hold<=0){if(PMODE.c()&&!S.man&&!(typeof more==="function"&&more()))nextQ();else if(!(typeof again==="function"&&again())){const m=S.man;restart();S.man=m}}return}if(S.hold>0){S.hold-=dt;return}adv(dt)}
+const lg=(c,B,y,L)=>{const n=cv.narrow;let x=B.x+12;L.forEach(([col,t])=>{const w=mwid(c,t,{s:n?10:12});if(x+w+18>B.x+B.w){x=B.x+12;y+=n?15:18}line(c,[[x,y],[x+12,y]],col,3);txt(c,t,x+16,y,CL.ink,{s:n?10:12,m:1});x+=w+(n?24:32)})};
+const V0=r`\vphantom{\frac{L}{2}}`;
+/* 3 panels: main (left) + two graphs (right) */
+const DIM3=n=>n?[480,840]:[1000,580];
+function P3(c,a,b,d){panels(c,[[[0,0,560,580],[0,0,480,360],a],[[560,0,440,290],[0,360,480,240],b],[[560,290,440,290],[0,600,480,240],d]])}
+const EQ1=(t,tex,num)=>narrowEq({title:t,list:[{t:V0+tex,n:num}]});
+
+/* 東北大 2009 後期 第3問：h・v_1 を 1（問(1)(2)）、h・v_2 を 1（問(3)）にしている */
+const QS=["a","b","c","d"];
+const st={q:"a",n:1,h:1,x:3,th:63,td:63,nn:0.65,x1:0.5,f:1.7,spd:1};
+const SL=[["n","","振動の番号 n","",0,4,1,0,"a"],["h","","媒質1の厚さ h","倍",0.6,1.2,0.1,1,"a"],["x","","観測点までの距離 x","h",0.5,4,0.5,1,"b"],["th","","θ_2","°",40,75,1,0,"c"],["td","","θ_2","°",55,75,1,0,"d"],["nn","","v_1 ÷ v_2","",0.5,0.95,0.05,2,"c"],["x1","","x_1","h",0.3,0.55,0.05,2,"d"],["f","","振動数 f","v_2/h",0.3,3.5,0.1,1,"d"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={u:"上へ進む波",d:"下へ進む波",lam:"波長",D:"直接波",I:"間接波",h2:"鏡像の深さ 2h",t1:"媒質1の中の角 θ_1",t2:"媒質2の中の角 θ_2",iq:"点 ‹Q› での入射角",W1:"経路 ‹SPQR› の波",W2:"経路 ‹S′P′R› の波",l:"経路差 l"};
+const cv=mkCv($("#cv"),DIM3),nn=()=>cv.narrow,n_=(a,b)=>nn()?a:b,D2=PI/180;
+const C1=()=>CL.acc,C2=()=>CL.frc,CD=()=>CL.fr,CI=()=>CL.acc,NR=()=>st.q==="c"?st.nn:0.65,t2=()=>(st.q==="d"?st.td:st.th)*D2,t1=()=>Math.asin(NR()*Math.sin(t2())),tot=()=>Math.cos(t1())>=NR()-1e-9;
+function path(o={}){const a=t1(),b=t2(),n=NR(),c=st.q==="c",x1=c?0.45*Math.tan(a):st.x1,P=[Math.tan(a)-x1,1],Q=[0,x1/Math.tan(a)],R=[x1,0],Pp=[Math.tan(a)+x1,1],l=2*x1*Math.sin(b),e=c?Math.min(1.5,(1.72-P[0])/Math.sin(b),0.74/Math.cos(b)):0.55,bk=(p,s)=>[p[0]+s*Math.sin(b),p[1]+s*Math.cos(b)];return{a,b,n,x1,P,Q,R,Pp,l,e,K:bk(P,l),S:bk(P,c?e:e+l),Sp:bk(Pp,e),Rm:[-x1,0],L1:1/Math.cos(a)}}
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+function init(){const q=st.q;S.c=0;S.t=0;S.w=0;const g=path();S.tm=q==="a"?3:q==="b"?Math.hypot(st.x,2)+0.25:q==="c"?(()=>{const g=path();return dist(g.S,g.P)+dist(g.P,g.Q)/g.n+dist(g.Q,g.R)/g.n+2.2})():g.e+g.l+g.L1/g.n}
+function adv(dt){if(S.T<0.8)return;const q=st.q;
+ if(q==="a"){S.t+=dt*0.42;if(S.t>=3){S.t=3;fin(1.5)}return}
+ if(q==="b"){const D=[st.x,Math.hypot(st.x,2)],p=S.t;S.t+=dt*0.75;if(S.c<2&&p<D[S.c]&&S.t>=D[S.c]){S.t=D[S.c];S.c++;S.hold=PMODE.h(1.1);return}if(S.t>=S.tm){S.t=S.tm;fin(2)}return}
+ const g=path();if(q==="c"){const k=[dist(g.S,g.P),dist(g.S,g.P)+dist(g.P,g.Q)/g.n];S.t+=dt*0.62;if(S.c<2&&S.t>=k[S.c]){S.t=k[S.c];S.c++;S.hold=PMODE.h(1.3);return}if(S.t>=S.tm){S.t=S.tm;fin(2)}return}
+ if(S.c<3){const k=[g.e,g.e+g.L1/g.n,g.e+g.l+g.L1/g.n];if(k[1]<k[0]+0.001)k[1]=k[0];S.t+=dt*0.6;if(S.t>=k[S.c]){S.t=k[S.c];S.c++;S.hold=PMODE.h(S.c<3?1.5:1);return}}else{S.w+=dt*0.55;if(S.w>=4){S.w=4;fin(2.2)}}}
+/* 問(1) */
+function mainA(c,B){const n=st.n,N=2*n+1,D=st.h*n_(200,350),y0=B.y+n_(76,96),yb=y0+D,cx=B.x+n_(236,270),A=n_(64,84),k=N*PI/2,om=2*PI*S.t,x0=B.x+n_(16,18),x1=B.x+B.w-n_(16,18);ttl(c,B,S.end?"表面が腹、境界面が節の定常波":n===0?"最も振動数の小さい振動：厚さの中に 4 分の 1 波長":`厚さの中に、4 分の 1 波長が ${N} 個入る`);lg(c,B,B.y+n_(33,38),[[CL.ink,"定常波"],[CL.frc,"上へ進む波"],[CL.grav,"下へ進む波"]]);
+ rect(c,x0,yb,x1-x0,Math.min(n_(34,60),B.y+B.h-yb-6),alpha(CL.mute,0.3));line(c,[[x0,y0],[x1,y0]],CL.ink,1.8);line(c,[[x0,yb],[x1,yb]],CL.ink,1.8);txt(c,"表面",x0+4,y0-n_(9,11),CL.mute,{s:n_(11,13)});txt(c,"媒質1",x0+4,y0+n_(14,18),CL.ink,{s:n_(11,13)});txt(c,"媒質2",x0+4,yb+n_(14,18),CL.ink,{s:n_(11,13)});line(c,[[cx,y0],[cx,yb]],CL.mute,1,[4,4]);
+ const f=(g,m=100)=>{const p=[];for(let i=0;i<=m;i++){const z=i/m;p.push([cx+A*g(z),y0+D*z])}return p},U=z=>Math.cos(k*z)*Math.cos(om);line(c,f(z=>Math.cos(k*z)),alpha(CL.mute,0.7),1.1,[3,4]);line(c,f(z=>-Math.cos(k*z)),alpha(CL.mute,0.7),1.1,[3,4]);
+ glow(c,"u",CL.frc);line(c,f(z=>Math.cos(k*z+om)/2),CL.frc,W_("u",1.7));noglow(c);glow(c,"d",CL.grav);line(c,f(z=>Math.cos(k*z-om)/2),CL.grav,W_("d",1.7));noglow(c);line(c,f(U),CL.ink,3);
+ for(let i=0;i<=N;i++){const z=i/N,y=y0+D*z,nd=i%2===1;dot(c,cx+(nd?0:A*U(z)),y,n_(4,5),nd?CL.bg:CL.ink,CL.ink,1.6);if(D/N>(nd?15:34))txt(c,nd?"節":"腹",cx+A+n_(18,24),y+(i===0?n_(9,11):i===N?-n_(9,11):0),nd?CL.fic:CL.ink,{s:n_(11,13),b:1,al:"center"})}
+ const xb=cx+A+n_(48,64);glow(c,"lam",CL.fic);for(let i=0;i<N;i++){const a=y0+D*i/N,b=y0+D*(i+1)/N;line(c,[[xb-4,a],[xb+4,a]],CL.fic,1.3);line(c,[[xb,a+1.5],[xb,b-1.5]],i%2?alpha(CL.fic,0.5):CL.fic,2.4)}line(c,[[xb-4,yb],[xb+4,yb]],CL.fic,1.3);noglow(c);txt(c,"λ/4 × "+N,xb+n_(9,12),(y0+yb)/2,CL.fic,{m:1,b:1,s:n_(12,15)})}
+function gFn(c,B){const mx=9/0.6,x0=B.x+n_(52,60),w=B.x+B.w-x0-n_(72,80),y0=B.y+n_(46,56),dy=n_(35,44),h=n_(17,21);ttl(c,B,"固有振動数 f_n（単位は v_1/(4h_0)）");for(let i=0;i<5;i++){const v=(2*i+1)/st.h,y=y0+i*dy,on=i===st.n;txt(c,"n ＝ "+i,x0-6,y+h/2,on?CL.ink:CL.mute,{m:1,s:n_(11,13),al:"right"});c.fillStyle=alpha(on?CL.fr:CL.mute,on?0.75:0.3);c.fillRect(x0,y,w*v/mx,h);txt(c,nf(v,1),x0+w*v/mx+6,y+h/2,on?CL.ink:CL.mute,{m:1,s:n_(11,13)})}line(c,[[x0,y0-4],[x0,y0+4*dy+h+4]],CL.mute,1.3)}
+function gUs(c,B){const g=gbox(B,n_(30,36),n_(22,26),n_(54,62),n_(26,30)),A=axes(c,g,[0,3.05],[-1.2,1.2],{y0:0,xl:"t",xt:[[1,"T"],[2,"2T"],[3,"3T"]]});ttl(c,B,"変位と時刻");lg(c,B,B.y+n_(33,38),[[CL.ink,"表面（腹）"],[CL.fic,"境界面（節）"]]);const f=t=>Math.cos(2*PI*t);plot(c,A,f,0,3,alpha(CL.ink,0.2),1.6,150);line(c,[[A.X(0),A.Y(0)],[A.X(S.t),A.Y(0)]],CL.fic,3);plot(c,A,f,0,S.t,CL.ink,2.6,150);dot(c,A.X(S.t),A.Y(0),n_(4,5),CL.fic,CL.ink,1);dot(c,A.X(S.t),A.Y(f(S.t)),n_(4,5),CL.ink,CL.bg,1)}
+/* 問(2) */
+function mainB(c,B){const U=n_(100,118),ox=B.x+n_(38,42),oy=B.y+n_(98,150),X=x=>ox+x*U,Y=y=>oy+y*U,x=st.x,t=S.t,d1=x,d2=Math.hypot(x,2),x0=B.x+n_(12,14),xe=B.x+B.w-n_(12,14);ttl(c,B,t<0.02?"‹O› から波が出る":S.hold>0&&!S.end&&S.c===1?"直接波が ‹R› に着いた":S.hold>0&&!S.end&&S.c===2||S.end?"遅れて、間接波が ‹R› に着いた":t<1?"波が媒質1の中を広がる":"境界面で反射した波は、‹O′› から出たように広がる");lg(c,B,B.y+n_(33,38),[[CD(),"直接波"],[CI(),"間接波"]]);
+ rect(c,x0,Y(1),xe-x0,Math.min(U*1.35,B.y+B.h-Y(1)-4),alpha(CL.mute,0.24));c.save();c.beginPath();c.rect(x0,oy,xe-x0,U);c.clip();for(let i=0;i<3;i++){const r=t-i*0.17;if(r>0)dot(c,ox,oy,r*U,null,alpha(CD(),0.7-0.2*i),i?1.2:2.2);if(r>1)dot(c,ox,Y(2),r*U,null,alpha(CI(),0.7-0.2*i),i?1.2:2.2)}c.restore();
+ line(c,[[x0,oy],[xe,oy]],CL.ink,1.8);line(c,[[x0,Y(1)],[xe,Y(1)]],CL.ink,1.8);const P=[x/2,1];line(c,[[ox,Y(2)],[X(P[0]),Y(P[1])]],HL("h2")?CI():alpha(CI(),0.75),1.4,[5,4]);dot(c,ox,Y(2),n_(4,5),CL.bg,CI(),1.6);txt(c,"‹O′›",ox-n_(15,18),Y(2)+n_(3,4),CI(),{m:1,s:n_(12,14),al:"center"});line(c,[[ox,oy],[ox,Y(2)]],HL("h2")?CI():CL.mute,1.1,[3,4]);txt(c,"h",ox-n_(12,14),Y(0.5),CL.ink,{m:1,s:n_(12,14),al:"center"});txt(c,"h",ox-n_(12,14),Y(1.5),CL.ink,{m:1,s:n_(12,14),al:"center"});
+ line(c,[[ox,oy],[X(P[0]),Y(1)],[X(x),oy]],alpha(CI(),0.45),1.6);glow(c,"D",CD());line(c,[[ox,oy],[X(Math.min(t,x)),oy]],CD(),W_("D",3.4));dot(c,X(Math.min(t,x)),oy,n_(5,6.5),CD(),CL.ink,1.2);noglow(c);
+ const s=Math.min(t,d2),h=d2/2,p=s<h?[P[0]*s/h,s/h]:[P[0]+(x-P[0])*(s-h)/h,1-(s-h)/h];glow(c,"I",CI());line(c,s<h?[[ox,oy],[X(p[0]),Y(p[1])]]:[[ox,oy],[X(P[0]),Y(1)],[X(p[0]),Y(p[1])]],CI(),W_("I",3));dot(c,X(p[0]),Y(p[1]),n_(5,6.5),CI(),CL.ink,1.2);noglow(c);
+ dot(c,ox,oy,n_(4,5),CL.ink);dot(c,X(x),oy,n_(4,5),CL.ink);txt(c,"‹O›",ox,oy-n_(13,16),CL.ink,{m:1,b:1,s:n_(13,16),al:"center"});txt(c,"‹R›",X(x),oy-n_(13,16),CL.ink,{m:1,b:1,s:n_(13,16),al:"center"});txt(c,"‹P›",X(P[0]),Y(1)+n_(14,17),CL.ink,{m:1,b:1,s:n_(13,15),al:"center"});txt(c,"媒質1",xe-6,Y(0.82),CL.ink,{s:n_(11,13),al:"right"});txt(c,"媒質2",xe-6,Y(1.2),CL.ink,{s:n_(11,13),al:"right"})}
+function gTx(c,B){const g=gbox(B,n_(50,58),n_(24,30),n_(66,76),n_(24,28)),A=axes(c,g,[0,4.6],[0,5.2],{xl:"x",yl:"t",yt:[[2,"2h/v_1"],[0,"0"]]}),x=st.x,f=v=>Math.hypot(v,2);ttl(c,B,"所要時間 t と距離 x");lg(c,B,B.y+n_(33,38),[[CD(),"直接波"],[CI(),"間接波"]]);glow(c,"D",CD());plot(c,A,v=>v,0,4.6,CD(),W_("D",2.4));noglow(c);const p=[];for(let i=0;i<=50;i++)p.push([A.X(4.6*i/50),A.Y(f(4.6*i/50))]);glow(c,"I",CI());line(c,p,CI(),W_("I",2.4),[7,5]);noglow(c);line(c,[[A.X(x),A.Y(0)],[A.X(x),A.Y(f(x))]],CL.mute,1.1,[3,4]);dot(c,A.X(x),A.Y(Math.min(S.t,f(x))),3.2,CL.ink);if(S.t>=x-1e-9)dot(c,A.X(x),A.Y(x),n_(5,6),CD(),CL.ink,1.2);if(S.t>=f(x)-1e-9)dot(c,A.X(x),A.Y(f(x)),n_(5,6),CI(),CL.ink,1.2)}
+function gDt(c,B){const g=gbox(B,n_(50,58),n_(24,30),n_(44,52),n_(26,32)),A=axes(c,g,[0,8],[0,2.3],{xl:"x",yt:[[2,"2h/v_1"],[0,"0"]],xt:[[2,"2h"],[4,"4h"],[6,"6h"]]}),f=v=>Math.hypot(v,2)-v;ttl(c,B,"間接波の遅れ（到着時刻の差）");plot(c,A,f,0,8,CL.fic,2.6);dot(c,A.X(st.x),A.Y(f(st.x)),n_(5,6),CL.fic,CL.ink,1.2);txt(c,"x が大きいほど 0 に近づく",A.X(4.1),A.Y(1.15),CL.mute,{s:n_(11,13)})}
+/* 問(3) */
+function ground(c,B,U,ox,oy){const X=x=>ox+x*U,Y=y=>oy+y*U,x0=B.x+n_(10,12),xe=B.x+B.w-n_(10,12),yb=B.y+B.h-n_(8,10),g=alpha(CL.mute,0.24);rect(c,x0,oy,ox-x0,U,g);rect(c,x0,Y(1),xe-x0,yb-Y(1),g);line(c,[[x0,oy],[xe,oy]],CL.ink,1.8);line(c,[[ox,oy],[ox,Y(1)],[xe,Y(1)]],CL.ink,1.8);txt(c,"媒質1",xe-6,oy+n_(13,17),CL.ink,{s:n_(11,13),al:"right"});txt(c,"媒質2",xe-6,Y(1)+n_(13,17),CL.ink,{s:n_(11,13),al:"right"});return{X,Y,U,x0,xe,yb}}
+/* 折れ線 pts に沿って、進む波の山（短い線）を描く。ph: 始点の位相（回）、add: 各点での位相の飛び、T: 進める長さ（時間）*/
+function wave(c,G,pts,lam,vs,add,ph,col,T,w){let p=-ph,t=T;for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],L=dist(a,b),e=[(b[0]-a[0])/L,(b[1]-a[1])/L],m=Math.min(L,Math.max(0,t*vs[i]));p+=add[i]||0;if(m>0){line(c,[[G.X(a[0]),G.Y(a[1])],[G.X(a[0]+e[0]*m),G.Y(a[1]+e[1]*m)]],col,2);for(let k=Math.ceil(p);;k++){const s=(k-p)*lam[i];if(s>m)break;const x=G.X(a[0]+e[0]*s),y=G.Y(a[1]+e[1]*s);line(c,[[x-e[1]*w,y+e[0]*w],[x+e[1]*w,y-e[0]*w]],col,2.2)}}t-=L/vs[i];p+=L/lam[i]}}
+const ang=(c,x,y,r,a,b,t,col,k,dr=n_(13,16))=>{glow(c,k,col);c.beginPath();c.arc(x,y,r,Math.min(a,b),Math.max(a,b));c.strokeStyle=col;c.lineWidth=HL(k)?3:1.7;c.stroke();noglow(c);const m=(a+b)/2;if(t)txt(c,t,x+(r+dr)*Math.cos(m),y+(r+dr)*Math.sin(m),col,{m:1,b:1,s:n_(12,14),al:"center"})};
+function mainC(c,B){const U=n_(150,215),G=ground(c,B,U,B.x+n_(150,170),B.y+n_(84,110)),{X,Y}=G,g=path(),T=tot(),f=5.5,ks=dist(g.S,g.P),kq=ks+dist(g.P,g.Q)/g.n;ttl(c,B,S.t<ks-1e-9?"媒質2 から波が進んでくる":S.t<kq-1e-9?"境界面で屈折して、媒質1 へ入る":S.hold>0&&!S.end&&S.c===2?"鉛直境界に、入射角 90°−θ_1 で当たる":T?"入射角が臨界角より大きいので、全反射する":"入射角が臨界角より小さいので、一部が媒質2 へ抜ける");lg(c,B,B.y+n_(33,38),[[C1(),"波の進む向きと波面"]]);
+ const p=G.X(g.P[0]),py=Y(1),r=n_(26,34);line(c,[[p,py-n_(50,66)],[p,py+n_(50,66)]],CL.mute,1.1,[4,4]);line(c,[[X(0)-n_(46,60),Y(g.Q[1])],[X(0)+n_(56,76),Y(g.Q[1])]],CL.mute,1.1,[4,4]);
+ const ph=S.t*f,lam=[1/f,g.n/f,g.n/f];wave(c,G,[g.S,g.P,g.Q],lam,[1,g.n],[0,0],ph,C1(),S.t,n_(8,11));if(S.t>kq){const q=S.t-kq,p0=ks*f+dist(g.P,g.Q)*f/g.n;c.globalAlpha=T?1:0.45;wave(c,G,[g.Q,g.R],[g.n/f],[g.n],[T?0.5:0],ph-p0,C1(),q,n_(8,11));c.globalAlpha=1;if(!T){const s=Math.cos(g.a)/g.n,cs=Math.sqrt(1-s*s),e=Math.min(0.55/Math.max(0.3,cs),g.Q[1]/Math.max(0.1,s)*0.95);wave(c,G,[g.Q,[-cs*e,g.Q[1]-s*e]],[1/f],[1],[0],ph-p0,CL.frc,q,n_(8,11))}}
+ ang(c,p,py,r,PI/2,PI/2-g.b,"θ_2",CL.fr,"t2",n_(17,22));if(S.t>ks-1e-9)ang(c,p,py,r,-PI/2,-PI/2-g.a,"",CL.grav,"t1");if(S.t>ks-1e-9)txt(c,"θ_1",p+n_(11,14),py-r-n_(5,7),CL.grav,{m:1,b:1,s:n_(12,14),al:"center"});if(S.t>kq-1e-9)ang(c,X(0),Y(g.Q[1]),n_(24,30),0,PI/2-g.a,"",CL.fic,"iq");
+ if(S.t>kq-1e-9)txt(c,"90°−θ_1",X(0)-n_(8,10),Y(g.Q[1])+n_(15,19),CL.fic,{m:1,b:1,s:n_(12,14),al:"right"});txt(c,"‹P›",p+n_(12,15),py+(n_(-11,-13)),CL.ink,{m:1,b:1,s:n_(12,15),al:"center"});const sq=!T&&S.t>kq,sp=Math.cos(g.a)/g.n>0.6;txt(c,"‹Q›",X(0)-(sq&&sp?n_(24,28):n_(12,14)),Y(g.Q[1])-(sq&&!sp?n_(25,32):n_(11,14)),CL.ink,{m:1,b:1,s:n_(12,15),al:"center"});txt(c,"‹O›",X(0),Y(0)-n_(11,13),CL.ink,{m:1,s:n_(12,14),al:"center"});txt(c,"‹O′›",X(0)-n_(12,14),Y(1)+n_(12,14),CL.ink,{m:1,s:n_(12,14),al:"center"})}
+function gSn(c,B){const g=gbox(B,n_(48,56),n_(30,36),n_(44,52),n_(28,34)),A=axes(c,g,[0,90],[0,90],{xl:"θ_2",yl:"θ_1",xt:[[0,"0"],[30,"30°"],[60,"60°"],[90,"90°"]],yt:[[30,"30°"],[60,"60°"],[90,"90°"]]});ttl(c,B,"屈折の法則が決める θ_1 と θ_2");line(c,[[A.X(0),A.Y(0)],[A.X(90),A.Y(90)]],CL.mute,1,[4,4]);plot(c,A,x=>Math.asin(st.nn*Math.sin(x*D2))/D2,0,90,C1(),2.6);const y=t1()/D2;line(c,[[A.X(st.th),A.Y(0)],[A.X(st.th),A.Y(y)],[A.X(0),A.Y(y)]],CL.mute,1.1,[3,4]);dot(c,A.X(st.th),A.Y(y),n_(5,6),C1(),CL.ink,1.2)}
+function gCr(c,B){const x0=B.x+n_(142,150),w=B.x+B.w-x0-n_(58,64),y0=B.y+n_(70,90),dy=n_(48,60),h=n_(21,25),i=90-t1()/D2,ic=Math.asin(st.nn)/D2,T=tot();ttl(c,B,"点 ‹Q› での入射角と臨界角",T?"入射角の方が大きい：全反射する":"入射角の方が小さい：全反射しない");[["入射角 90°−θ_1",i,CL.fic,"iq"],["臨界角",ic,CL.mute,""]].forEach(([t,v,col,k],j)=>{const y=y0+j*dy;txt(c,t,x0-10,y+h/2,CL.ink,{m:1,s:n_(12,14),al:"right"});c.fillStyle=alpha(col,HL(k)?0.9:0.6);c.fillRect(x0,y,w*v/90,h);const sm=v<ic;txt(c,nf(v,1)+"°",x0+w*v/90+(sm?-6:6),y+h/2,CL.ink,{m:1,s:n_(11,13),al:sm?"right":"left"})});line(c,[[x0,y0-6],[x0,y0+dy+h+6]],CL.mute,1.3);line(c,[[x0+w*ic/90,y0-6],[x0+w*ic/90,y0+dy+h+6]],CL.ink,1.2,[4,3]);txt(c,"0°",x0,y0+dy+h+n_(16,19),CL.mute,{m:1,s:n_(10,12),al:"center"});txt(c,"90°",x0+w,y0+dy+h+n_(16,19),CL.mute,{m:1,s:n_(10,12),al:"center"})}
+const Lr=()=>path().l*st.f;
+function mainD(c,B){const U=n_(136,176),G=ground(c,B,U,B.x+n_(98,122),B.y+n_(84,112)),{X,Y}=G,g=path(),Z=p=>[X(p[0]),Y(p[1])],W=S.c>=3,h=S.hold>0&&!S.end,L=Lr(),str=Math.abs(L-Math.floor(L)-0.5);ttl(c,B,!W?S.t<0.02?"同じ波面の上の 2 点が、2 つの経路を進む":h&&S.c===1?"‹P′› に着いたとき、もう一方はまだ l だけ手前":h&&S.c===2?"‹P′R› を通った波が先に着く。差は l のまま":S.c<1?"同じ波面の上を進む":S.c<2?"2 つの波が ‹R› へ向かう":"遅れた波が、鉛直境界で反射して ‹R› へ向かう":str<0.08?"‹R› で 2 つの波が強め合う":str>0.42?"‹R› で 2 つの波が弱め合う":"‹R› で 2 つの波が重なる");lg(c,B,B.y+n_(33,38),[[C1(),"経路 ‹SPQR›"],[C2(),"経路 ‹S′P′R›"],[CL.fic,"経路差 l"]]);
+ const A1=[g.S,g.P,g.Q,g.R],A2=[g.Sp,g.Pp,g.R];line(c,[Z(g.Q),Z(g.Rm)],CL.mute,1.3,[7,3,2,3]);line(c,[Z(g.Pp),Z(g.K)],CL.mute,1.3,[7,3,2,3]);dot(c,...Z(g.Rm),n_(3.5,4.5),CL.bg,CL.mute,1.4);txt(c,"‹R′›",X(g.Rm[0]),Y(0)-n_(11,14),CL.mute,{m:1,s:n_(12,14),al:"center"});
+ line(c,A1.map(Z),alpha(C1(),W?0.4:0.45),HL("W1")?4:1.7);line(c,A2.map(Z),alpha(C2(),W?0.4:0.45),HL("W2")?4:1.7);glow(c,"l",CL.fic);line(c,[Z(g.K),Z(g.P)],alpha(CL.fic,HL("l")?0.9:0.5),n_(8,10));noglow(c);const m=[(g.K[0]+g.P[0])/2,(g.K[1]+g.P[1])/2],o=n_(16,21);txt(c,"l",X(m[0])-o*Math.cos(g.b),Y(m[1])+o*Math.sin(g.b),CL.fic,{m:1,b:1,s:n_(14,17),al:"center"});
+ {const k=Z(g.K),q=n_(7,9),s=[Math.sin(g.b),Math.cos(g.b)],t=[Math.cos(g.b),-Math.sin(g.b)];line(c,[[k[0]-s[0]*q,k[1]-s[1]*q],[k[0]-s[0]*q+t[0]*q,k[1]-s[1]*q+t[1]*q],[k[0]+t[0]*q,k[1]+t[1]*q]],CL.mute,1.2)}
+ if(!W){const at=(p,v,t)=>{for(let i=0;i<p.length-1;i++){const L=dist(p[i],p[i+1]),d=t*v[i];if(d<L)return[p[i][0]+(p[i+1][0]-p[i][0])*d/L,p[i][1]+(p[i+1][1]-p[i][1])*d/L,i];t-=L/v[i]}return[...p[p.length-1],9]},a=at([g.S,g.P,g.Q,g.R],[1,g.n,g.n],S.t),b=at(A2,[1,g.n],S.t);if(S.t<=g.e+1e-9)line(c,[Z(a),Z(b)],CL.ink,2.2);dot(c,...Z(a),n_(6,7.5),C1(),CL.ink,1.3);dot(c,...Z(b),n_(6,7.5),C2(),CL.ink,1.3)}
+ else{const f=st.f,w=n_(7,10);wave(c,G,A1,[1/f,g.n/f,g.n/f],[1,g.n,g.n],[0,0,0.5],S.w,C1(),99,w);wave(c,G,A2,[1/f,g.n/f],[1,g.n],[0,0],S.w,C2(),99,w)}
+ const s=n_(12,15),P=(t,p,dx,dy)=>txt(c,t,X(p[0])+dx,Y(p[1])+dy,CL.ink,{m:1,b:1,s,al:"center"});P("‹P›",g.P,n_(13,16),-n_(9,12));P("‹P′›",g.Pp,n_(13,16),-n_(10,13));P("‹Q›",g.Q,-n_(11,14),n_(2,2));P("‹R›",g.R,n_(2,2),-n_(12,15));P("‹S›",g.S,n_(2,2),n_(14,17));P("‹S′›",g.Sp,n_(14,18),n_(2,2));dot(c,...Z(g.R),n_(4.5,5.5),CL.ink);
+ const y=Y(0)-n_(3,4);txt(c,"x_1",X(g.x1/2),Y(0)-n_(10,13),CL.ink,{m:1,s:n_(11,13),al:"center"})}
+function gW(c,B){const g=gbox(B,n_(30,36),n_(22,26),n_(54,62),n_(14,18)),A=axes(c,g,[0,4.1],[-2.3,2.3],{y0:0,xl:"t"}),W=S.c>=3,L=Lr(),f1=t=>Math.sin(2*PI*(t-L)+PI),f2=t=>Math.sin(2*PI*t),s=t=>f1(t)+f2(t);ttl(c,B,"‹R› での変位と時刻");lg(c,B,B.y+n_(33,38),[[C1(),"‹SPQR›"],[C2(),"‹S′P′R›"],[CL.ink,"重ね合わせ"]]);[[4,0.22],[W?S.w:0,1]].forEach(([T,a])=>{if(T<0.01)return;plot(c,A,f2,0,T,alpha(C2(),a),W_("W2",4),160);plot(c,A,f1,0,T,alpha(C1(),a),W_("W1",1.7),160);plot(c,A,s,0,T,alpha(CL.ink,a),3,160)});if(W)dot(c,A.X(S.w),A.Y(s(S.w)),n_(4,5),CL.ink,CL.bg,1)}
+function gAm(c,B){const L=Lr(),g=gbox(B,n_(36,42),n_(30,36),n_(44,52),n_(28,34)),A=axes(c,g,[0,4],[0,2.25],{xl:"",xt:[[0,"0"],[0.5,"½"],[1,"1"],[1.5,"1½"],[2,"2"],[2.5,"2½"],[3,"3"],[3.5,"3½"]],yt:[[2,"2A"]]}),f=v=>2*Math.abs(Math.sin(PI*v));ttl(c,B,"重なった波の振幅と、l ÷ λ_2");line(c,[[A.X(0),A.Y(2)],[A.X(4),A.Y(2)]],CL.mute,1,[4,4]);plot(c,A,f,0,4,CL.fic,2.4,240);line(c,[[A.X(L),A.Y(0)],[A.X(L),A.Y(f(L))]],CL.ink,1.2,[3,3]);dot(c,A.X(L),A.Y(f(L)),n_(5,6),CL.fic,CL.ink,1.2)}
+function drawAll(){const c=begin(cv);if(!S)restart();const q=st.q;q==="a"?P3(c,mainA,gFn,gUs):q==="b"?P3(c,mainB,gTx,gDt):q==="c"?P3(c,mainC,gSn,gCr):P3(c,mainD,gW,gAm)}
+function eqs(){const q=st.q,g=path();
+ if(q==="a")return EQ1("定常波の条件（表面が腹、境界面が節）",r`h=(2n+1)\cdot`+TK("lam","fic",r`\frac{\lambda_n}4`)+r`,\quad v_1=f_n\lambda_n\quad\Rightarrow\quad f_n=\frac{(2n+1)v_1}{4h}`,`n ＝ ${st.n}：λ ＝ ${NS(nf(4*st.h/(2*st.n+1),2),"fic")} h_0，f ＝ ${NS(nf((2*st.n+1)/st.h,2),"fr")} v_1/(4h_0)`);
+ if(q==="b")return EQ1("2 つの経路の所要時間",TK("D","fr",r`t=\frac x{v_1}`)+r`,\qquad `+TK("I","acc",r`t=\frac{\sqrt{x^2+4h^2}}{v_1}`)+r`=\frac{\sqrt{x^2+(`+TK("h2","fic","2h")+")^2}}{v_1}",`x ＝ ${nf(st.x,1)}h：直接波 ${NS(nf(st.x,2),"fr")} h/v_1，間接波 ${NS(nf(Math.hypot(st.x,2),2),"acc")} h/v_1`);
+ if(q==="c")return EQ1("屈折の法則と全反射の条件",r`\frac{\sin`+TK("t1","grav",r`\theta_1`)+r`}{\sin`+TK("t2","fr",r`\theta_2`)+r`}=\frac{v_1}{v_2}`+r`,\qquad \sin(`+TK("iq","fic",r`90^\circ-\theta_1`)+r`)=\cos\theta_1\geqq\frac{v_1}{v_2}`,`θ_1 ＝ ${NS(nf(g.a/D2,1),"grav")}°，‹cos›θ_1 ＝ ${NS(nf(Math.cos(g.a),2),"fic")}，v_1/v_2 ＝ ${nf(st.nn,2)}`);
+ return EQ1("強め合う条件（‹Q› での固定端反射で位相が π ずれる）",TK("l","fic","l")+r`=2x_1\sin\theta_2=\left(n+\frac12\right)\frac{v_2}f`,`l ＝ ${NS(nf(g.l,2),"fic")} h，l ÷ λ_2 ＝ ${NS(nf(Lr(),2),"fic")}`)}
+function note(){const q=st.q;return q==="b"?"":q==="c"?"v_1 ÷ v_2 を 1 に近づけると、全反射しなくなる。":q==="d"?"l ÷ λ_2 が ½、1½、2½、… のときに強め合う。":""}
+function readout(){const q=st.q,g=path();$("#rnote").textContent="";if(q==="a")return[["波長 λ_n",NS(nf(4*st.h/(2*st.n+1),2),"fic"),"h_0"],["振動数 f_n",NS(nf((2*st.n+1)/st.h,2),"fr"),"v_1/(4h_0)"],["厚さの中の 4 分の 1 波長",nf(2*st.n+1,0),"個"]];
+ if(q==="b")return[["直接波の所要時間",NS(nf(st.x,2),"fr"),"h/v_1"],["間接波の所要時間",NS(nf(Math.hypot(st.x,2),2),"acc"),"h/v_1"],["時間の差",NS(nf(Math.hypot(st.x,2)-st.x,2),"fic"),"h/v_1"]];
+ if(q==="c")return[["θ_1",NS(nf(g.a/D2,1),"grav"),"°"],["‹Q› での入射角",NS(nf(90-g.a/D2,1),"fic"),"°"],["臨界角",nf(Math.asin(st.nn)/D2,1),"°"]];
+ return[["経路差 l",NS(nf(g.l,2),"fic"),"h"],["媒質2 の波長 λ_2",nf(1/st.f,2),"h"],["重なった波の振幅",nf(2*Math.abs(Math.sin(PI*Lr())),2),"A"]]}
+PMODE.onChange(()=>syncUI());initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>
