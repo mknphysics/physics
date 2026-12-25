@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>動く台の上で跳ね返る小球</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1;display:inline-block}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E5%8A%9B%E5%AD%A6">← 物理のHPに戻る</a></div>
+<h1>動く台の上で跳ね返る小球（早稲田大学 理工学部 2014年 第2問）</h1>
+<p class="lead">曲面を上って飛び出し、台の上で跳ね返る小球の運動を、台を固定した場合と台が動く場合で比べます。</p>
+
+<style>#eqlive{min-height:194px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:340px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="水平な面・曲面・上の平らな面をもつ台と、その上を動く小球。横に速度や高さのグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">問1</button>
+<button class="qb" data-q="b">問2</button>
+<button class="qb" data-q="c">問3〜5</button>
+<button class="qb" data-q="d">問6</button>
+<button class="qb" data-q="e">問7・8</button>
+<button class="qb" data-q="f">問9</button>
+<span style="flex:1"></span>
+<button class="vb" data-v="g">床から見る</button>
+<button class="vb" data-v="c">台から見る</button>
+<button class="vb" data-v="m">重心から見る</button>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>今の値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>なめらかな台の曲面を上った小球が、台の上の平らな面で跳ね返りながら進みます。前半は台を床に固定した場合、後半は台が床の上を動ける場合です。</p>
+<p>台が動けるようになると、小球と台が互いに力を及ぼし合い、エネルギーの一部が台に渡ります。どの量が保存し、小球の動く向きが何で決まるのかを、固定した場合と比べながら考えます。</p></div>
+<p class="qlead">以下の問の答を記せ。</p>
+<p class="qlead">図のように，水平な床の上に質量 \(M\) の台が置かれている。面ABは水平で，なめらかに曲面BCにつながっている。曲面BCはO点を中心とする半径 \(R\) の円周の一部で，\(\angle\)BOCは60°，台の上面CDは水平で長さは \(L\) で与えられる。床，面AB，曲面BC，面CDはいずれもなめらかで摩擦がない。最初，台は床に固定され，静止しているとする。いま，質量 \(m\,(m\lt M)\) の小球を，面AB上で水平右向きに初速 \(v_0\) で打ち出した。小球の大きさは無視できるものとする。また，小球が面AB，曲面BCを運動する間は，台と小球が離れることはない。ここで，図の水平右向きを \(x\) 軸の正，鉛直上向きを \(y\) 軸の正とする。重力加速度の大きさを \(g\)，小球と面CDとの間のはね返り係数を \(e\,(0\lt e\lt1)\) として以下の問に答えよ。</p>
+
+<details id="d-a"><summary><span class="qn">問1</span><span class="qt">小球がC点に到達するために必要な初速 \(v_0\) の最小値を \(g\)，\(R\) を用いて表せ。以下ではこの値を \(v_{\rm C}\) とする。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(v_{\rm C}=\sqrt{gR}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>面はなめらかで、台は固定されています。垂直抗力は、小球の動く向きといつも垂直です。このとき保存する量は何でしょうか。「最小値」のときに、C 点での速さがいくらになるかを考えましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>C 点の、面 AB からの高さは</p>
+$$R-R\cos60^\circ=\frac R2$$
+<figure class="fig"><div class="fg" role="img" aria-label="小球がC点でちょうど止まるときの図" style="width:340px;height:222px"><svg width="340" height="222" viewBox="0 0 340 222"><polygon points="36,180 96,180 106.5,179.6 116.9,178.5 127.2,176.7 137.3,174.2 147.3,171 157,167 166.4,162.4 175.5,157.2 184.2,151.4 192.4,144.9 200.2,137.9 207.5,130.4 214.2,122.3 220.4,113.9 225.9,105 317.9,105 317.9,192 36,192 36,180" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.16"/><polyline points="36,180 96,180 106.5,179.6 116.9,178.5 127.2,176.7 137.3,174.2 147.3,171 157,167 166.4,162.4 175.5,157.2 184.2,151.4 192.4,144.9 200.2,137.9 207.5,130.4 214.2,122.3 220.4,113.9 225.9,105 317.9,105 317.9,192 36,192 36,180" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="24,192 331.9,192" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="33.8,192 28.2,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="47.8,192 42.2,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="61.8,192 56.2,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="75.8,192 70.2,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="89.8,192 84.2,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="103.8,192 98.2,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="117.8,192 112.2,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="131.8,192 126.2,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="145.8,192 140.2,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="159.8,192 154.2,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="173.8,192 168.2,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="187.7,192 182.1,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="201.7,192 196.1,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="215.7,192 210.1,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="229.7,192 224.1,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="243.7,192 238.1,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="257.7,192 252.1,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="271.7,192 266.1,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="285.7,192 280.1,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="299.7,192 294.1,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="313.7,192 308.1,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="327.7,192 322.1,197.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="96,30 96,180" style="fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:5 4"/><polyline points="96,30 225.9,105" style="fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:5 4"/><polyline points="96,54 97,54 98.1,53.9 99.1,53.8 100.2,53.6 101.2,53.4 102.2,53.2 103.2,52.9 104.2,52.6 105.2,52.2 106.1,51.8 107.1,51.3 108,50.8 108.9,50.2 109.8,49.7 110.6,49 111.4,48.4 112.2,47.7 113,47 113.7,46.2 114.4,45.4 115,44.6 115.7,43.8 116.2,42.9 116.8,42" style="fill:none;stroke:var(--ink);stroke-width:1.3"/><circle cx="96" cy="30" r="2.6" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><polyline points="96,105 225.9,105" style="fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:5 4"/><circle cx="56" cy="173" r="6.5" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="56" cy="173" r="6.5" style="fill:var(--fic);fill-opacity:.45;stroke:var(--fic);stroke-width:1.8"/><line x1="64" y1="173" x2="84" y2="173" style="stroke:var(--fic);stroke-width:2.6"/><path d="M90,173 L82,177 L82,169 Z" style="fill:var(--fic)"/><circle cx="221.9" cy="99" r="6.5" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="221.9" cy="99" r="6.5" style="fill:var(--fic);fill-opacity:.45;stroke:var(--fic);stroke-width:1.8"/><line x1="300" y1="142.5" x2="300" y2="110" style="stroke:var(--grav);stroke-width:1.3"/><path d="M300,105 L303.5,112 L296.5,112 Z" style="fill:var(--grav)"/><line x1="300" y1="142.5" x2="300" y2="175" style="stroke:var(--grav);stroke-width:1.3"/><path d="M300,180 L296.5,173 L303.5,173 Z" style="fill:var(--grav)"/><polyline points="317.9,180 306,180" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/></svg><span class="lab" style="left:86px;top:30px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">O</span><span class="lab" style="left:117px;top:63px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(60^\circ\)</span><span class="lab" style="left:171px;top:58.5px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(R\)</span><span class="lab" style="left:88px;top:68px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(R\cos60^\circ\)</span><span class="lab" style="left:56px;top:154px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">\(v_{\rm C}\)</span><span class="lab" style="left:231.9px;top:83px;transform:translate(0,-50%);font-size:12px;color:var(--fic)">速さ 0</span><span class="lab" style="left:239.9px;top:118px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">C</span><span class="lab" style="left:98px;top:209px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">B</span><span class="lab" style="left:293px;top:142.5px;transform:translate(-100%,-50%);font-size:15px;color:var(--grav)">\(\frac R2\)</span></div><figcaption>初速が最小のとき、小球は C 点でちょうど止まる</figcaption></figure>
+<p>初速が最小のとき、小球は C 点でちょうど速さ 0 になる。</p>
+<p class="law">力学的エネルギー保存則</p>
+$$\cfic{\frac12m{v_{\rm C}}^2}=\cgrav{mg\cdot\frac R2}\qquad\therefore\ v_{\rm C}=\sqrt{gR}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>小球が受ける力は重力と垂直抗力です。固定された面からの垂直抗力は、動く向きと垂直なので仕事をしません。仕事をするのは重力だけなので、<b>力学的エネルギー保存則</b>が使えます。</p>
+<p>途中の垂直抗力の大きさは分からなくても、初めと終わりの状態だけで式が立ちます。</p></div>
+<div class="box"><b>補足</b>
+<p>小球は曲面の上側を通るので、速さが 0 になっても面から離れません。円形の軌道の内側を 1 周する問題とは違い、「垂直抗力が 0 以上」という条件は必要ありません。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>初速が \(v_{\rm C}\) より小さい場合、等しい場合、大きい場合の順に再生します。小さいと、C 点の手前で止まって戻ります。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-b"><summary><span class="qn">問2</span><span class="qt">小球に初速 \(v_0=2v_{\rm C}\) を与え，小球が曲面BCを移動する間の運動を考える。O点を中心として角度 \(\theta\) を0°（B点）から60°（C点）まで図のように定義するとき，C点における速度の水平成分 \(v_x\) と垂直成分 \(v_y\) の値を \(v_0\) を用いて表せ。さらに，B点，C点の周辺ではそれぞれ異なる速度を持つ円運動とみなせることに着目して，横軸を角度 \(\theta\)，縦軸を速度成分にとり，BC間における \(v_x\)，\(v_y\) のグラフの概略を図示せよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(v_x=\dfrac{\sqrt3}{4}v_0\)，\(v_y=\dfrac34v_0\)、グラフは解答の図</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>速さはエネルギーから、向きは曲面の形から決まります。角度 \(\theta\) の位置で、曲面の接線が水平となす角はいくらでしょうか。グラフは、B 点の近くと C 点の近くで、それぞれ速さが一定の円運動とみなして形を決め、その間をなめらかにつなぎます。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\(v_0=2v_{\rm C}\) なので \(gR=\dfrac{{v_0}^2}{4}\) である。C 点での速さを \(v\) とする。</p>
+<p class="law">力学的エネルギー保存則</p>
+$$\frac12m{v_0}^2=\frac12mv^2+mg\cdot\frac R2$$
+$$v^2={v_0}^2-gR=\frac34{v_0}^2\qquad\therefore\ v=\frac{\sqrt3}{2}v_0$$
+<figure class="fig"><div class="fg" role="img" aria-label="曲面の上の小球の速度と、その成分" style="width:340px;height:238px"><svg width="340" height="238" viewBox="0 0 340 238"><polygon points="20,196 60,196 70.5,195.6 80.9,194.5 91.2,192.7 101.3,190.2 111.3,187 121,183 130.4,178.4 139.5,173.2 148.2,167.4 156.4,160.9 164.2,153.9 171.5,146.4 178.2,138.3 184.4,129.9 189.9,121 249.9,121 249.9,208 20,208 20,196" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.16"/><polyline points="20,196 60,196 70.5,195.6 80.9,194.5 91.2,192.7 101.3,190.2 111.3,187 121,183 130.4,178.4 139.5,173.2 148.2,167.4 156.4,160.9 164.2,153.9 171.5,146.4 178.2,138.3 184.4,129.9 189.9,121 249.9,121 249.9,208 20,208 20,196" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="8,208 263.9,208" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="16.1,208 10.5,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="27.8,208 22.2,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="39.4,208 33.8,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="51,208 45.4,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="62.7,208 57.1,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="74.3,208 68.7,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="85.9,208 80.3,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="97.6,208 92,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="109.2,208 103.6,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="120.8,208 115.2,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="132.5,208 126.9,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="144.1,208 138.5,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="155.7,208 150.1,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="167.4,208 161.8,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="179,208 173.4,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="190.6,208 185,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="202.3,208 196.7,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="213.9,208 208.3,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="225.5,208 219.9,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="237.2,208 231.6,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="248.8,208 243.2,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="260.4,208 254.8,213.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="60,46 60,196" style="fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:5 4"/><polyline points="60,46 135,175.9" style="fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:5 4"/><polyline points="60,80 60.7,80 61.5,80 62.2,79.9 63,79.9 63.7,79.8 64.4,79.7 65.2,79.6 65.9,79.5 66.6,79.3 67.4,79.2 68.1,79 68.8,78.8 69.5,78.6 70.2,78.4 70.9,78.2 71.6,77.9 72.3,77.7 73,77.4 73.7,77.1 74.4,76.8 75,76.5 75.7,76.2 76.4,75.8 77,75.4" style="fill:none;stroke:var(--ink);stroke-width:1.3"/><circle cx="60" cy="46" r="2.6" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><line x1="135" y1="171.9" x2="179.2" y2="171.9" style="stroke:var(--frc);stroke-width:2.4"/><path d="M185.2,171.9 L177.2,175.9 L177.2,167.9 Z" style="fill:var(--frc)"/><line x1="135" y1="171.9" x2="135" y2="148.9" style="stroke:var(--grav);stroke-width:2.4"/><path d="M135,142.9 L139,150.9 L131,150.9 Z" style="fill:var(--grav)"/><polyline points="135,142.9 185.2,142.9 185.2,171.9" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><line x1="135" y1="171.9" x2="179.2" y2="146.4" style="stroke:var(--fic);stroke-width:3"/><path d="M185.2,142.9 L179.7,151.3 L175.2,143.5 Z" style="fill:var(--fic)"/><circle cx="135" cy="171.9" r="6.5" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="135" cy="171.9" r="6.5" style="fill:var(--fic);fill-opacity:.45;stroke:var(--fic);stroke-width:1.8"/><polyline points="165,171.9 165,171.2 165,170.6 164.9,169.9 164.9,169.3 164.8,168.6 164.7,168 164.7,167.3 164.5,166.7 164.4,166.1 164.3,165.4 164.1,164.8 164,164.1 163.8,163.5 163.6,162.9 163.4,162.3 163.2,161.6 163,161 162.7,160.4 162.5,159.8 162.2,159.2 161.9,158.6 161.6,158.1 161.3,157.5 161,156.9" style="fill:none;stroke:var(--ink);stroke-width:1.3"/><line x1="266" y1="134" x2="304" y2="134" style="stroke:var(--frc);stroke-width:2.4"/><path d="M310,134 L302,138 L302,130 Z" style="fill:var(--frc)"/><line x1="266" y1="134" x2="266" y2="63.8" style="stroke:var(--grav);stroke-width:2.4"/><path d="M266,57.8 L270,65.8 L262,65.8 Z" style="fill:var(--grav)"/><polyline points="266,57.8 310,57.8 310,134" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><line x1="266" y1="134" x2="306.5" y2="63.9" style="stroke:var(--fic);stroke-width:3"/><path d="M310,57.8 L309.4,67.8 L301.6,63.3 Z" style="fill:var(--fic)"/><polyline points="279,134 279,133.4 279,132.9 278.9,132.3 278.8,131.7 278.7,131.2 278.6,130.6 278.4,130.1 278.2,129.6 278,129 277.8,128.5 277.5,128 277.3,127.5 277,127 276.6,126.5 276.3,126.1 276,125.6 275.6,125.2 275.2,124.8 274.8,124.4 274.4,124 273.9,123.7 273.5,123.4 273,123 272.5,122.7" style="fill:none;stroke:var(--ink);stroke-width:1.3"/></svg><span class="lab" style="left:50px;top:46px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">O</span><span class="lab" style="left:73px;top:92px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\theta\)</span><span class="lab" style="left:174px;top:160.9px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\theta\)</span><span class="lab" style="left:191.2px;top:134.9px;transform:translate(0,-50%);font-size:13px;color:var(--fic)">\(v\)</span><span class="lab" style="left:138px;top:131.9px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(v_y\)</span><span class="lab" style="left:192.2px;top:171.9px;transform:translate(0,-50%);font-size:13px;color:var(--frc)">\(v_x\)</span><span class="lab" style="left:60px;top:225px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">B</span><span class="lab" style="left:197.9px;top:110px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">C</span><span class="lab" style="left:292px;top:24px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">C 点では</span><span class="lab" style="left:283px;top:125px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">\(60^\circ\)</span><span class="lab" style="left:313px;top:45.8px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">\(\frac{\sqrt3}{2}v_0\)</span><span class="lab" style="left:260px;top:98px;transform:translate(-100%,-50%);font-size:13px;color:var(--grav)">\(v_y\)</span><span class="lab" style="left:286px;top:147px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(v_x\)</span></div><figcaption>半径が \(\theta\) 傾くと、接線も水平から \(\theta\) 傾く</figcaption></figure>
+<p>速度は曲面の接線の向きで、角度 \(\theta\) の位置では水平から \(\theta\) だけ上向きである。C 点では \(\theta=60^\circ\) なので</p>
+$$\cfrc{v_x}=v\cos60^\circ=\frac{\sqrt3}{4}v_0,\qquad\cgrav{v_y}=v\sin60^\circ=\frac34v_0$$
+<p>B 点の近くは速さ \(v_0\)、C 点の近くは速さ \(\dfrac{\sqrt3}{2}v_0\) の円運動とみなせるので</p>
+$$\begin{aligned}\text{B の近く：}&\ \cfrc{v_x}\fallingdotseq v_0\cos\theta,\quad \cgrav{v_y}\fallingdotseq v_0\sin\theta\\ \text{C の近く：}&\ \cfrc{v_x}\fallingdotseq\frac{\sqrt3}{2}v_0\cos\theta,\quad \cgrav{v_y}\fallingdotseq\frac{\sqrt3}{2}v_0\sin\theta\end{aligned}$$
+<p>\(\cfrc{v_x}\) は \(v_0\) から水平に出て下がり、\(\cgrav{v_y}\) は \(0\) から直線に近い形で増える。これらをなめらかにつなぐと、次のグラフになる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="速度の水平成分と垂直成分のグラフ" style="width:340px;height:226px"><svg width="340" height="226" viewBox="0 0 340 226"><line x1="62" y1="188" x2="286" y2="188" style="stroke:var(--ink);stroke-width:1.4"/><path d="M292,188 L284,192 L284,184 Z" style="fill:var(--ink)"/><line x1="62" y1="188" x2="62" y2="30" style="stroke:var(--ink);stroke-width:1.4"/><path d="M62,24 L66,32 L58,32 Z" style="fill:var(--ink)"/><polyline points="62,38 278,38" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><polyline points="62,75.5 278,75.5" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><polyline points="62,123 278,123" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><polyline points="278,188 278,38" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><polyline points="62,38 69.2,38.1 76.4,38.4 83.6,38.8 90.8,39.5 98,40.3 105.2,41.3 112.4,42.5 119.6,43.8 126.8,45.3 134,47 141.2,48.9 148.4,51 155.6,53.2 162.8,55.6 170,58.1" style="fill:none;stroke:var(--mute);stroke-width:1.3;stroke-dasharray:2 3"/><polyline points="62,188 69.2,182.8 76.4,177.5 83.6,172.3 90.8,167.1 98,162 105.2,156.8 112.4,151.7 119.6,146.7 126.8,141.6 134,136.7 141.2,131.8 148.4,127 155.6,122.2 162.8,117.6 170,113" style="fill:none;stroke:var(--mute);stroke-width:1.3;stroke-dasharray:2 3"/><polyline points="62,38 69.2,38.1 76.4,38.5 83.6,39 90.8,39.8 98,40.8 105.2,42.1 112.4,43.5 119.6,45.2 126.8,47.1 134,49.2 141.2,51.5 148.4,54 155.6,56.6 162.8,59.5 170,62.5 177.2,65.7 184.4,69.1 191.6,72.6 198.8,76.2 206,80 213.2,83.9 220.4,88 227.6,92.1 234.8,96.3 242,100.6 249.2,105 256.4,109.4 263.6,113.9 270.8,118.5 278,123" style="fill:none;stroke:var(--frc);stroke-width:2.8"/><polyline points="62,188 69.2,182.8 76.4,177.5 83.6,172.3 90.8,167.2 98,162.1 105.2,157 112.4,152 119.6,147.1 126.8,142.2 134,137.5 141.2,132.8 148.4,128.3 155.6,123.9 162.8,119.7 170,115.6 177.2,111.6 184.4,107.8 191.6,104.1 198.8,100.7 206,97.4 213.2,94.3 220.4,91.4 227.6,88.7 234.8,86.2 242,83.9 249.2,81.8 256.4,79.9 263.6,78.2 270.8,76.7 278,75.5" style="fill:none;stroke:var(--grav);stroke-width:2.8"/></svg><span class="lab" style="left:55px;top:38px;transform:translate(-100%,-50%);font-size:13px;color:var(--ink)">\(v_0\)</span><span class="lab" style="left:55px;top:75.5px;transform:translate(-100%,-50%);font-size:14px;color:var(--grav)">\(\frac34v_0\)</span><span class="lab" style="left:55px;top:123px;transform:translate(-100%,-50%);font-size:14px;color:var(--frc)">\(\frac{\sqrt3}{4}v_0\)</span><span class="lab" style="left:55px;top:188px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">\(0\)</span><span class="lab" style="left:71px;top:16px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">速度成分</span><span class="lab" style="left:170px;top:202px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(30^\circ\)</span><span class="lab" style="left:278px;top:202px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(60^\circ\)</span><span class="lab" style="left:62px;top:202px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(0^\circ\)</span><span class="lab" style="left:298px;top:202px;transform:translate(0,-50%);font-size:11px;color:var(--ink)">角度 \(\theta\)</span><span class="lab" style="left:285px;top:123.5px;transform:translate(0,-50%);font-size:13px;color:var(--frc)">\(v_x\)</span><span class="lab" style="left:285px;top:75.5px;transform:translate(0,-50%);font-size:13px;color:var(--grav)">\(v_y\)</span></div><figcaption>問2 の答え。点線は、B 点の近くの円運動（速さ \(v_0\)）とみなした場合</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>速さは<b>力学的エネルギー保存則</b>で決まりますが、この法則からは向きが分かりません。向きを決めるのは、小球が曲面に沿って動くという条件です。</p>
+<p>円の接線は半径と垂直です。半径 OP が鉛直から \(\theta\) だけ傾いているとき、接線は水平から \(\theta\) だけ傾きます。</p>
+<br><b>束縛条件</b>
+<p><b>何に縛られているか</b>：小球は曲面 BC に接したまま動きます。<b>式</b>：\(v_y=v_x\tan\theta\)。<b>理由</b>：曲面に垂直な向きには動けないので、速度は接線の向きだけです。<b>いつまで</b>：C 点で曲面を離れるまで成り立ちます。</p></div>
+<div class="box"><b>別解</b>
+<b>途中の速さも式で求める</b>
+<p>角度 \(\theta\) での高さは \(R(1-\cos\theta)\) なので</p>
+$$\begin{aligned}v^2&={v_0}^2-2gR(1-\cos\theta)\\&={v_0}^2\cdot\frac{1+\cos\theta}{2}={v_0}^2\cos^2\frac\theta2\end{aligned}$$
+<p>となり、グラフの正確な式が得られます。</p>
+$$v_x=v_0\cos\frac\theta2\cos\theta,\qquad v_y=v_0\cos\frac\theta2\sin\theta$$
+<p>概略を描くには本文の考え方で十分ですが、点の位置を確かめるのに役立ちます。</p></div>
+<div class="box"><b>補足</b>
+<p>\(\theta=30^\circ\) では \(v_x\fallingdotseq0.84v_0\)、\(v_y\fallingdotseq0.48v_0\) です。2 本のグラフは \(\theta=45^\circ\) で交わり、そのときの値は約 \(0.65v_0\) です。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>\(v_x\) のグラフは、B 点で横軸に平行になります。B 点の付近では接線がほぼ水平で、角度が少し変わっても水平成分はほとんど変わらないからです。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右下の図は、速度の矢印を 1 つの点から描いたものです。矢印の先は、初め半径 \(v_0\) の円に沿って動き、次第に半径 \(\dfrac{\sqrt3}{2}v_0\) の円へ移ります。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-c"><summary><span class="qn">問3</span><span class="qt">小球に初速 \(v_0\,(v_0\gt v_{\rm C})\) を与えると，小球は曲面BCを上りきったのちC点を離れ，放物運動をして面CDに衝突した。C点を離れてから最初の衝突までの時間 \(T_1\)，水平方向の移動距離 \(X_1\) を \(v_0\)，\(g\)，\(R\) を用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(T_1=\dfrac{\sqrt{3({v_0}^2-gR)}}{g}\)，\(X_1=\dfrac{\sqrt3({v_0}^2-gR)}{2g}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>C 点での速さは問1・問2 と同じ考え方で求められます。C 点を離れた後に小球が受ける力は重力だけです。面 CD は C 点と同じ高さにあることに注意しましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>C 点での速さを \(v\) とする。</p>
+<p class="law">力学的エネルギー保存則</p>
+$$v^2={v_0}^2-gR$$
+<p>水平方向と鉛直方向の成分は</p>
+$$\cfrc{v_x}=\frac12\sqrt{{v_0}^2-gR},\qquad\cgrav{v_y}=\frac{\sqrt3}{2}\sqrt{{v_0}^2-gR}$$
+<figure class="fig"><div class="fg" role="img" aria-label="C点から飛び出した小球の放物運動" style="width:340px;height:176px"><svg width="340" height="176" viewBox="0 0 340 176"><polygon points="12,146 38,146 42.9,145.8 47.7,145.3 52.6,144.5 57.3,143.3 61.9,141.8 66.5,139.9 70.9,137.8 75.1,135.4 79.1,132.6 83,129.6 86.6,126.4 90,122.8 93.2,119.1 96,115.1 98.6,111 328.6,111 328.6,158 12,158 12,146" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.16"/><polyline points="12,146 38,146 42.9,145.8 47.7,145.3 52.6,144.5 57.3,143.3 61.9,141.8 66.5,139.9 70.9,137.8 75.1,135.4 79.1,132.6 83,129.6 86.6,126.4 90,122.8 93.2,119.1 96,115.1 98.6,111 328.6,111 328.6,158 12,158 12,146" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="0,158 336,158" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="10.7,158 5.1,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="26,158 20.4,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="41.2,158 35.6,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="56.5,158 50.9,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="71.8,158 66.2,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="87.1,158 81.5,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="102.3,158 96.7,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="117.6,158 112,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="132.9,158 127.3,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="148.1,158 142.5,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="163.4,158 157.8,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="178.7,158 173.1,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="194,158 188.4,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="209.2,158 203.6,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="224.5,158 218.9,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="239.8,158 234.2,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="255.1,158 249.5,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="270.3,158 264.7,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="285.6,158 280,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="300.9,158 295.3,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="316.1,158 310.5,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="331.4,158 325.8,163.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="98.6,111 104.5,101.2 110.4,92 116.2,83.6 122.1,75.8 128,68.7 133.8,62.2 139.7,56.5 145.6,51.4 151.4,47 157.3,43.3 163.2,40.2 169,37.8 174.9,36.1 180.8,35.1 186.6,34.8 192.5,35.1 198.4,36.1 204.2,37.8 210.1,40.2 216,43.3 221.8,47 227.7,51.4 233.6,56.5 239.4,62.2 245.3,68.7 251.2,75.8 257,83.6 262.9,92 268.8,101.2 274.6,111" style="fill:none;stroke:var(--fic);stroke-width:1.6;stroke-dasharray:5 4"/><circle cx="98.6" cy="111" r="6.5" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="98.6" cy="111" r="6.5" style="fill:var(--fic);fill-opacity:.45;stroke:var(--fic);stroke-width:1.8"/><circle cx="274.6" cy="105" r="6.5" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="274.6" cy="105" r="6.5" style="fill:var(--fic);fill-opacity:.45;stroke:var(--fic);stroke-width:1.8"/><line x1="98.6" y1="111" x2="115.6" y2="111" style="stroke:var(--frc);stroke-width:2.4"/><path d="M120.6,111 L113.6,114.5 L113.6,107.5 Z" style="fill:var(--frc)"/><line x1="98.6" y1="111" x2="98.6" y2="78" style="stroke:var(--grav);stroke-width:2.4"/><path d="M98.6,73 L102.1,80 L95.1,80 Z" style="fill:var(--grav)"/><line x1="98.6" y1="111" x2="117.6" y2="78.2" style="stroke:var(--fic);stroke-width:2.8"/><path d="M120.6,73 L120.1,81.9 L113.2,77.9 Z" style="fill:var(--fic)"/><line x1="186.6" y1="128" x2="103.6" y2="128" style="stroke:var(--ink);stroke-width:1.3"/><path d="M98.6,128 L105.6,124.5 L105.6,131.5 Z" style="fill:var(--ink)"/><line x1="186.6" y1="128" x2="269.6" y2="128" style="stroke:var(--ink);stroke-width:1.3"/><path d="M274.6,128 L267.6,131.5 L267.6,124.5 Z" style="fill:var(--ink)"/><polyline points="98.6,111 98.6,133" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="274.6,111 274.6,133" style="fill:none;stroke:var(--mute);stroke-width:1"/></svg><span class="lab" style="left:91.6px;top:79px;transform:translate(-100%,-50%);font-size:13px;color:var(--grav)">\(v_y\)</span><span class="lab" style="left:125.6px;top:102px;transform:translate(0,-50%);font-size:13px;color:var(--frc)">\(v_x\)</span><span class="lab" style="left:124.6px;top:65px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">\(v\)</span><span class="lab" style="left:186.6px;top:141px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(X_1\)</span><span class="lab" style="left:81.6px;top:109px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">C</span><span class="lab" style="left:207.7px;top:22.8px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">時間 \(T_1\)</span></div><figcaption>C 点と同じ高さの面 CD に落ちるまでの放物運動</figcaption></figure>
+<p>C 点と同じ高さに戻るので</p>
+<p class="law">等加速度直線運動の式（鉛直方向）</p>
+$$0=\cgrav{v_y}T_1-\frac12g{T_1}^2$$
+$$\therefore\ T_1=\frac{2v_y}{g}=\frac{\sqrt{3({v_0}^2-gR)}}{g}$$
+<p>水平方向は等速なので</p>
+$$X_1=\cfrc{v_x}T_1=\frac{\sqrt3({v_0}^2-gR)}{2g}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>空中では重力だけがはたらきます。運動を、鉛直方向の<b>等加速度直線運動</b>と、水平方向の等速直線運動に分けて考えます。飛んでいる時間は鉛直方向だけで決まり、その時間に水平方向へ進んだ距離が \(X_1\) です。</p></div>
+<div class="box"><b>補足</b>
+<p>\(v_0\to v_{\rm C}=\sqrt{gR}\) とすると、\(T_1\) も \(X_1\) も 0 に近づきます。C 点でちょうど止まる場合と一致します。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>小球が C 点から飛び出し、最初に面 CD に当たったところで止まります。このときまでの距離が \(X_1\) です。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-d"><summary><span class="qn">問4</span><span class="qt">問3と同様に，小球にある初速 \(v_0\,(v_0\gt v_{\rm C})\) を与える。C点を飛びだして \(n-1\) 回目 \((n\geqq2)\) の衝突から \(n\) 回目の衝突までの時間を \(T_n\)，水平方向の移動距離を \(X_n\) とする。このとき \(T_n\) および \(X_n\) を，問3で定義した \(T_1\)，\(X_1\) および \(e\) を用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(T_n=e^{n-1}T_1\)，\(X_n=e^{n-1}X_1\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>面 CD はなめらかです。衝突の前後で、速度の水平成分と鉛直成分がそれぞれどう変わるかを分けて考えましょう。1 回の衝突で何倍になるかが分かれば、あとはその繰り返しです。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>面 CD はなめらかなので、衝突しても水平成分 \(\cfrc{v_x}\) は変わらない。\(n-1\) 回目の衝突の直後の、鉛直成分の大きさを \(u_n\) とする（\(u_1=v_y\)）。同じ高さに戻るので、次の衝突の直前の大きさも \(u_n\) である。</p>
+<p class="law">反発係数の式</p>
+$$u_{n+1}=e\,u_n\qquad\therefore\ \cgrav{u_n}=e^{n-1}v_y$$
+<figure class="fig"><div class="fg" role="img" aria-label="小球が面CDで跳ね返りながら進む様子" style="width:340px;height:150px"><svg width="340" height="150" viewBox="0 0 340 150"><polyline points="8,112 334,112" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="17.5,112 11.9,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="31.1,112 25.5,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="44.7,112 39.1,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="58.3,112 52.7,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="71.8,112 66.2,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="85.4,112 79.8,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="99,112 93.4,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="112.6,112 107,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="126.2,112 120.6,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="139.8,112 134.2,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="153.3,112 147.7,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="166.9,112 161.3,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="180.5,112 174.9,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="194.1,112 188.5,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="207.7,112 202.1,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="221.3,112 215.7,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="234.8,112 229.2,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="248.4,112 242.8,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="262,112 256.4,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="275.6,112 270,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="289.2,112 283.6,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="302.8,112 297.2,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="316.3,112 310.7,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="329.9,112 324.3,117.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="22,106 27.2,94.2 32.3,83.4 37.5,73.6 42.7,64.9 47.8,57.2 53,50.5 58.2,44.8 63.3,40.2 68.5,36.6 73.7,34.1 78.8,32.5 84,32 89.2,32.5 94.3,34.1 99.5,36.6 104.7,40.2 109.8,44.8 115,50.5 120.2,57.2 125.3,64.9 130.5,73.6 135.7,83.4 140.8,94.2 146,106" style="fill:none;stroke:var(--fic);stroke-width:1.8"/><polyline points="146,108 146,142" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="146,106 149.1,101.7 152.2,97.9 155.3,94.3 158.4,91.2 161.5,88.4 164.6,86 167.7,84 170.8,82.3 173.9,81 177,80.1 180.1,79.5 183.2,79.4 186.3,79.5 189.4,80.1 192.5,81 195.6,82.3 198.7,84 201.8,86 204.9,88.4 208,91.2 211.1,94.3 214.2,97.9 217.3,101.7 220.4,106" style="fill:none;stroke:var(--fic);stroke-width:1.8"/><polyline points="220.4,108 220.4,142" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="220.4,106 222.3,104.5 224.1,103.1 226,101.8 227.8,100.7 229.7,99.7 231.6,98.8 233.4,98.1 235.3,97.5 237.1,97 239,96.7 240.9,96.5 242.7,96.4 244.6,96.5 246.4,96.7 248.3,97 250.2,97.5 252,98.1 253.9,98.8 255.7,99.7 257.6,100.7 259.5,101.8 261.3,103.1 263.2,104.5 265,106" style="fill:none;stroke:var(--fic);stroke-width:1.8"/><polyline points="265,108 265,142" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="265,106 266.2,105.4 267.3,104.9 268.4,104.5 269.5,104.1 270.6,103.7 271.7,103.4 272.9,103.1 274,102.9 275.1,102.8 276.2,102.6 277.3,102.6 278.4,102.5 279.5,102.6 280.7,102.6 281.8,102.8 282.9,102.9 284,103.1 285.1,103.4 286.2,103.7 287.4,104.1 288.5,104.5 289.6,104.9 290.7,105.4 291.8,106" style="fill:none;stroke:var(--fic);stroke-width:1.8"/><polyline points="22,108 22,142" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><line x1="146" y1="106" x2="146" y2="74" style="stroke:var(--grav);stroke-width:2.4"/><path d="M146,68 L150,76 L142,76 Z" style="fill:var(--grav)"/><line x1="146" y1="106" x2="161" y2="106" style="stroke:var(--frc);stroke-width:2.4"/><path d="M166,106 L159,109.5 L159,102.5 Z" style="fill:var(--frc)"/><circle cx="146" cy="106" r="6.5" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="146" cy="106" r="6.5" style="fill:var(--fic);fill-opacity:.45;stroke:var(--fic);stroke-width:1.8"/></svg><span class="lab" style="left:84px;top:134px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(X_1\)</span><span class="lab" style="left:84px;top:20px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">\(T_1\)</span><span class="lab" style="left:183.2px;top:134px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(X_2\)</span><span class="lab" style="left:183.2px;top:67.4px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">\(T_2\)</span><span class="lab" style="left:242.7px;top:134px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(X_3\)</span><span class="lab" style="left:148px;top:57px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(ev_y\)</span><span class="lab" style="left:171px;top:97px;transform:translate(0,-50%);font-size:13px;color:var(--frc)">\(v_x\)</span><span class="lab" style="left:22px;top:150px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">C</span></div><figcaption>衝突のたびに、時間と水平距離が \(e\) 倍になる</figcaption></figure>
+<p>問3 と同じく、飛んでいる時間は \(\dfrac{2u_n}{g}\) なので</p>
+$$T_n=\frac{2e^{n-1}v_y}{g}=e^{n-1}T_1$$
+$$X_n=\cfrc{v_x}T_n=e^{n-1}X_1$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>面に平行な向きには力がはたらかないので、水平成分は変わりません。面に垂直な向きの速さだけが、<b>反発係数の式</b>に従って \(e\) 倍になります。</p>
+<p>時間は鉛直成分に比例し、距離は時間に比例します。だから、どちらも同じ \(e\) 倍ずつの等比数列になります。</p></div>
+<div class="box"><b>補足</b>
+<p>跳ね上がる高さは \(\dfrac{{u_n}^2}{2g}\) なので、1 回ごとに \(e^2\) 倍になります。時間と距離は \(e\) 倍、高さは \(e^2\) 倍です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右上の棒グラフに、\(X_1\)，\(X_2\)，… を順に積み上げていきます。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-e"><summary><span class="qn">問5</span><span class="qt">問4において，小球は面CDと多数回の衝突・はね返りを繰り返したのち，D点に到達する前にはね返るのをやめ，面CD上をすべりだした。このとき，長さ \(L\) は少なくとも \(X_1\) の何倍以上必要か，その最小値を答えよ。また，C点を飛びだしてからすべり出すまでに失われた力学的エネルギーの総和を \(m\)，\(v_0\)，\(g\)，\(R\)，\(e\) から適当なものを用いて表せ。必要ならば，\(n\) が1より十分大きい整数であるとき，\(0\lt r\lt1\) の実数に対する和の式 \(1+r+r^2+r^3+\cdots+r^n\fallingdotseq\dfrac{1}{1-r}\) を用いてよい。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac{1}{1-e}\) 倍、失われたエネルギー \(\dfrac38m({v_0}^2-gR)\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>跳ね返りが終わるまでに進む距離は、問4 の \(X_n\) をすべて足したものです。エネルギーの方は、1 回ごとの損失を足さなくても求められます。跳ね返りが終わったとき、小球の速度のどの成分が残っているでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>跳ね返りが終わるまでに進む距離は</p>
+$$X_1+X_2+X_3+\cdots=X_1(1+e+e^2+\cdots)=\frac{X_1}{1-e}$$
+<p>\(L\) がこれ以上あればよいので、最小値は \(X_1\) の \(\dfrac{1}{1-e}\) 倍である。</p>
+<p>すべり出すとき、鉛直成分は 0、水平成分は \(\cfrc{v_x}\) のままである。高さは C 点と同じなので、失われた力学的エネルギーは</p>
+<figure class="fig"><div class="fg" role="img" aria-label="失われる力学的エネルギーの内訳" style="width:340px;height:128px"><svg width="340" height="128" viewBox="0 0 340 128"><rect x="118" y="22" width="47.5" height="26" rx="0" style="fill:var(--frc);opacity:0.14"/><polyline points="118,22 165.5,22 165.5,48 118,48 118,22" style="fill:none;stroke:var(--frc);stroke-width:1.8"/><rect x="165.5" y="22" width="142.5" height="26" rx="0" style="fill:var(--grav);opacity:0.14"/><polyline points="165.5,22 308,22 308,48 165.5,48 165.5,22" style="fill:none;stroke:var(--grav);stroke-width:1.8"/><rect x="118" y="76" width="47.5" height="26" rx="0" style="fill:var(--frc);opacity:0.14"/><polyline points="118,76 165.5,76 165.5,102 118,102 118,76" style="fill:none;stroke:var(--frc);stroke-width:1.8"/><polyline points="165.5,76 308,76 308,102 165.5,102" style="fill:none;stroke:var(--mute);stroke-width:1.2;stroke-dasharray:4 3"/></svg><span class="lab" style="left:141.8px;top:35px;transform:translate(-50%,-50%);font-size:11px;color:var(--frc)">\(\frac12m{v_x}^2\)</span><span class="lab" style="left:110px;top:35px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">C 点を飛び出すとき</span><span class="lab" style="left:236.8px;top:35px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(\frac12m{v_y}^2\)</span><span class="lab" style="left:141.8px;top:89px;transform:translate(-50%,-50%);font-size:11px;color:var(--frc)">\(\frac12m{v_x}^2\)</span><span class="lab" style="left:110px;top:89px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">すべり出すとき</span><span class="lab" style="left:236.8px;top:89px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">失われた分</span></div><figcaption>鉛直成分の運動エネルギーが、すべて失われる</figcaption></figure>
+$$\frac12m({v_x}^2+{v_y}^2)-\frac12m{v_x}^2=\cgrav{\frac12m{v_y}^2}$$
+<p>問3 の \(v_y\) を代入して</p>
+$$\frac12m\cdot\frac34({v_0}^2-gR)=\frac38m({v_0}^2-gR)$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>衝突で変わるのは速度の鉛直成分だけです。だから、失われるのは C 点での運動エネルギーのうち、鉛直成分の分 \(\dfrac12m{v_y}^2\) の全部です。途中の過程を追わなくても、初めと終わりの差で求められます。</p></div>
+<div class="box"><b>別解</b>
+<b>1 回ごとの損失を足す</b>
+<p>\(n\) 回目の衝突で失われるエネルギーは</p>
+$$\frac12m{u_n}^2(1-e^2)=\frac12m{v_y}^2(1-e^2)e^{2(n-1)}$$
+<p>すべて足すと</p>
+$$\frac12m{v_y}^2(1-e^2)(1+e^2+e^4+\cdots)=\frac12m{v_y}^2$$
+<p>となり、\(e\) が消えて同じ結果になります。</p></div>
+<div class="box"><b>補足</b>
+<p>無限に多くの回数跳ね返りますが、かかる時間は \(\dfrac{T_1}{1-e}\) で有限です。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>答えに \(e\) は現れません。「適当なものを用いて」とあるので、使わない文字があっても正しい答えです。\(e\) は、エネルギーを失う速さには関係しますが、最後までに失う量には関係しません。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右下のグラフで、力学的エネルギーは衝突のたびに階段のように減り、水平成分の分 \(\dfrac12m{v_x}^2\) に近づきます。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<p class="qlead">ここで台と床との固定をはずし，台は床上を水平方向のみに，なめらかに動くことができるものとする。再び小球を元の位置にもどし，水平右向きに初速 \(v_0\) で打ち出した。小球が面AB上を運動しているとき，台は静止していた。以下の設問に答えよ。</p>
+
+<details id="d-f"><summary><span class="qn">問6</span><span class="qt">小球がC点に到達するために必要な初速 \(v_0\) の最小値を求めよ。以下ではこの最小値を \(v'_{\rm C}\) とする。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(v'_{\rm C}=\sqrt{\dfrac{(m+M)gR}{M}}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>台が動けるようになると、小球が曲面を押す力で台も動き出します。小球と台を 1 つの系と見て、水平方向に外から力を受けるかどうかを調べましょう。初速が最小のとき、C 点に着いた瞬間の小球は、台から見てどうなっているでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>初速が最小のとき、小球は C 点で台に対して静止する。このとき、小球と台の速度は等しい。これを \(\cacc{V}\) とする。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="台が動ける場合の、初めとC点に着いたとき" style="width:340px;height:250px"><svg width="340" height="250" viewBox="0 0 340 250"><polygon points="22,92 66,92 72.1,91.8 78.2,91.1 84.3,90.1 90.3,88.6 96.1,86.7 101.8,84.4 107.3,81.7 112.6,78.6 117.7,75.2 122.6,71.4 127.1,67.3 131.4,62.9 135.3,58.2 139,53.2 142.2,48 212.2,48 212.2,104 22,104 22,92" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.16"/><polyline points="22,92 66,92 72.1,91.8 78.2,91.1 84.3,90.1 90.3,88.6 96.1,86.7 101.8,84.4 107.3,81.7 112.6,78.6 117.7,75.2 122.6,71.4 127.1,67.3 131.4,62.9 135.3,58.2 139,53.2 142.2,48 212.2,48 212.2,104 22,104 22,92" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="14,104 330,104" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="24.1,104 18.5,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="38.4,104 32.8,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="52.8,104 47.2,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="67.1,104 61.5,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="81.5,104 75.9,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="95.9,104 90.3,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="110.2,104 104.6,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="124.6,104 119,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="139,104 133.4,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="153.3,104 147.7,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="167.7,104 162.1,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="182.1,104 176.5,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="196.4,104 190.8,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="210.8,104 205.2,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="225.1,104 219.5,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="239.5,104 233.9,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="253.9,104 248.3,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="268.2,104 262.6,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="282.6,104 277,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="297,104 291.4,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="311.3,104 305.7,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="325.7,104 320.1,109.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><circle cx="44" cy="85" r="6.5" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="44" cy="85" r="6.5" style="fill:var(--fic);fill-opacity:.45;stroke:var(--fic);stroke-width:1.8"/><line x1="52" y1="85" x2="80" y2="85" style="stroke:var(--fic);stroke-width:2.8"/><path d="M86,85 L78,89 L78,81 Z" style="fill:var(--fic)"/><polygon points="82,214 126,214 132.1,213.8 138.2,213.1 144.3,212.1 150.3,210.6 156.1,208.7 161.8,206.4 167.3,203.7 172.6,200.6 177.7,197.2 182.6,193.4 187.1,189.3 191.4,184.9 195.3,180.2 199,175.2 202.2,170 272.2,170 272.2,226 82,226 82,214" style="fill:var(--acc);stroke:none;stroke-width:1.5;opacity:0.16"/><polyline points="82,214 126,214 132.1,213.8 138.2,213.1 144.3,212.1 150.3,210.6 156.1,208.7 161.8,206.4 167.3,203.7 172.6,200.6 177.7,197.2 182.6,193.4 187.1,189.3 191.4,184.9 195.3,180.2 199,175.2 202.2,170 272.2,170 272.2,226 82,226 82,214" style="fill:none;stroke:var(--acc);stroke-width:1.8"/><polyline points="14,226 330,226" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="24.1,226 18.5,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="38.4,226 32.8,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="52.8,226 47.2,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="67.1,226 61.5,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="81.5,226 75.9,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="95.9,226 90.3,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="110.2,226 104.6,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="124.6,226 119,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="139,226 133.4,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="153.3,226 147.7,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="167.7,226 162.1,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="182.1,226 176.5,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="196.4,226 190.8,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="210.8,226 205.2,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="225.1,226 219.5,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="239.5,226 233.9,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="253.9,226 248.3,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="268.2,226 262.6,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="282.6,226 277,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="297,226 291.4,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="311.3,226 305.7,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="325.7,226 320.1,231.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><circle cx="199.2" cy="164" r="6.5" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="199.2" cy="164" r="6.5" style="fill:var(--fic);fill-opacity:.45;stroke:var(--fic);stroke-width:1.8"/><line x1="207.2" y1="164" x2="243.2" y2="164" style="stroke:var(--fic);stroke-width:2.8"/><path d="M249.2,164 L241.2,168 L241.2,160 Z" style="fill:var(--fic)"/><line x1="276.2" y1="198" x2="312.2" y2="198" style="stroke:var(--acc);stroke-width:2.8"/><path d="M318.2,198 L310.2,202 L310.2,194 Z" style="fill:var(--acc)"/><line x1="66" y1="192" x2="66" y2="175" style="stroke:var(--grav);stroke-width:1.3"/><path d="M66,170 L69.5,177 L62.5,177 Z" style="fill:var(--grav)"/><line x1="66" y1="192" x2="66" y2="209" style="stroke:var(--grav);stroke-width:1.3"/><path d="M66,214 L62.5,207 L69.5,207 Z" style="fill:var(--grav)"/><polyline points="60,170 190.2,170" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/><polyline points="60,214 82,214" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 3"/></svg><span class="lab" style="left:60px;top:66px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">\(v'_{\rm C}\)</span><span class="lab" style="left:176.2px;top:70px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">静止</span><span class="lab" style="left:264px;top:40px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">初め</span><span class="lab" style="left:255.2px;top:162px;transform:translate(0,-50%);font-size:13px;color:var(--fic)">\(V\)</span><span class="lab" style="left:324.2px;top:198px;transform:translate(0,-50%);font-size:13px;color:var(--acc)">\(V\)</span><span class="lab" style="left:58px;top:192px;transform:translate(-100%,-50%);font-size:14px;color:var(--grav)">\(\frac R2\)</span><span class="lab" style="left:24px;top:138px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">小球が C 点に着いたとき</span></div><figcaption>C 点に着いた瞬間、小球と台は同じ速度 \(V\) で動いている</figcaption></figure>
+<p class="law">運動量保存則（水平方向）</p>
+$$\cfic{mv'_{\rm C}}=(m+M)\cacc{V}\quad\cdots①$$
+<p class="law">力学的エネルギー保存則（小球と台の全体）</p>
+$$\cfic{\frac12m{v'_{\rm C}}^2}=\cacc{\frac12(m+M)V^2}+\cgrav{mg\cdot\frac R2}\quad\cdots②$$
+<p>①の \(V=\dfrac{m}{m+M}v'_{\rm C}\) を②に代入して</p>
+$$\frac12\cdot\frac{mM}{m+M}{v'_{\rm C}}^2=\frac12mgR$$
+$$\therefore\ v'_{\rm C}=\sqrt{\frac{(m+M)gR}{M}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>小球と台が及ぼし合う力は内力です。外力は重力と床からの垂直抗力で、どちらも鉛直方向です。だから、水平方向だけに<b>運動量保存則</b>が成り立ちます。</p>
+<p>小球が台から受ける垂直抗力は、床から見ると小球の動く向きと垂直ではなく、小球に仕事をします。しかし、小球が台を押す力も台に仕事をし、面に垂直な向きの速さが等しいので、2 つの仕事の和は 0 です。だから、小球だけではなく<b>全体で力学的エネルギー保存則</b>が成り立ちます。</p></div>
+<div class="box"><b>別解</b>
+<b>重心の運動と相対運動に分ける</b>
+<p>水平方向に外力がないので、重心の速度 \(\dfrac{mv_0}{m+M}\) は変わりません。重力による位置エネルギーに変えられるのは、台に対する小球の運動のエネルギーだけです。</p>
+$$\frac12\cdot\frac{mM}{m+M}{v_0}^2=mg\cdot\frac R2$$
+<p>この式がそのまま最小の条件になります。\(\dfrac{mM}{m+M}\) を換算質量といいます。</p></div>
+<div class="box"><b>補足</b>
+<p>\(M\to\infty\) とすると \(v'_{\rm C}\to\sqrt{gR}=v_{\rm C}\) となり、台を固定した場合と一致します。</p>
+<p>\(v'_{\rm C}\gt v_{\rm C}\) です。C 点に着いたときにも全体が速度 \(V\) で動いていて、その運動エネルギーの分だけ余計に必要だからです。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>C 点での小球の速さを 0 とするのは誤りです。床から見た小球の速度は \(V\) で、0 になるのは台に対する速度です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>床から・台から・重心から見た動きを切り替えられます。台から見ると、小球は C 点で止まります。重心から見ると、小球と台が逆向きに動き、C 点に着いた瞬間に両方が止まります。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+<details id="d-g"><summary><span class="qn">問7</span><span class="qt">初速 \(v_0\,(v_0\gt v'_{\rm C})\) を与えると，小球はC点から飛び出した。この瞬間における，床に対する小球の速度の水平成分を \(v_x\)，垂直成分を \(v_y\)，台の速度を \(V\) とする。\(v_y\) を \(v_x\) および \(V\) を用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(v_y=\sqrt3\,(v_x-V)\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>C 点で小球が飛び出す向きは、曲面の接線の向きです。ただし、曲面も台と一緒に動いています。「接線の向きに動く」のは、どこから見たときの話でしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>台から見た小球の速度の成分は</p>
+$$\cfr{\text{水平成分：}v_x-V},\qquad\cfr{\text{垂直成分：}v_y}$$
+<figure class="fig"><div class="fg" role="img" aria-label="台の速度と、台から見た速度と、床から見た速度の関係" style="width:340px;height:206px"><svg width="340" height="206" viewBox="0 0 340 206"><line x1="74" y1="164" x2="131.5" y2="164" style="stroke:var(--acc);stroke-width:3"/><path d="M138.5,164 L129.5,168.5 L129.5,159.5 Z" style="fill:var(--acc)"/><line x1="138.5" y1="164" x2="211.9" y2="36.8" style="stroke:var(--fr);stroke-width:3"/><path d="M215.4,30.8 L214.8,40.8 L207,36.3 Z" style="fill:var(--fr)"/><line x1="74" y1="164" x2="210.3" y2="35.6" style="stroke:var(--fic);stroke-width:3"/><path d="M215.4,30.8 L211.9,40.2 L205.7,33.7 Z" style="fill:var(--fic)"/><polyline points="138.5,164 241.4,164" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><polyline points="215.4,164 215.4,30.8" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><polyline points="158.5,164 158.5,163.1 158.4,162.3 158.3,161.4 158.2,160.5 158,159.7 157.8,158.8 157.6,158 157.3,157.2 157,156.3 156.6,155.5 156.2,154.8 155.8,154 155.4,153.3 154.9,152.5 154.4,151.8 153.8,151.1 153.2,150.5 152.6,149.9 152,149.3 151.4,148.7 150.7,148.1 150,147.6 149.2,147.1 148.5,146.7" style="fill:none;stroke:var(--ink);stroke-width:1.3"/><line x1="176.9" y1="178" x2="143.5" y2="178" style="stroke:var(--fr);stroke-width:1.3"/><path d="M138.5,178 L145.5,174.5 L145.5,181.5 Z" style="fill:var(--fr)"/><line x1="176.9" y1="178" x2="210.4" y2="178" style="stroke:var(--fr);stroke-width:1.3"/><path d="M215.4,178 L208.4,181.5 L208.4,174.5 Z" style="fill:var(--fr)"/><line x1="144.7" y1="194" x2="79" y2="194" style="stroke:var(--frc);stroke-width:1.3"/><path d="M74,194 L81,190.5 L81,197.5 Z" style="fill:var(--frc)"/><line x1="144.7" y1="194" x2="210.4" y2="194" style="stroke:var(--frc);stroke-width:1.3"/><path d="M215.4,194 L208.4,197.5 L208.4,190.5 Z" style="fill:var(--frc)"/></svg><span class="lab" style="left:106.2px;top:176px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(V\)</span><span class="lab" style="left:169.5px;top:152px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">\(60^\circ\)</span><span class="lab" style="left:223.4px;top:97.4px;transform:translate(0,-50%);font-size:13px;color:var(--grav)">\(v_y\)</span><span class="lab" style="left:221.4px;top:179px;transform:translate(0,-50%);font-size:13px;color:var(--fr)">\(v_x-V\)</span><span class="lab" style="left:221.4px;top:196px;transform:translate(0,-50%);font-size:13px;color:var(--frc)">\(v_x\)</span><span class="lab" style="left:124px;top:90px;transform:translate(-100%,-50%);font-size:12px;color:var(--fic)">床から見た速度</span><span class="lab" style="left:229.4px;top:36.8px;transform:translate(0,-50%);font-size:12px;color:var(--fr)">台から見た速度</span></div><figcaption>台から見た速度が、曲面の接線の向き（\(60^\circ\)）になる。\(V\) は大きめに描いてある</figcaption></figure>
+<p>台から見ると、小球は C 点での曲面の接線の向き、つまり水平から \(60^\circ\) 上向きに飛び出すので</p>
+$$\frac{v_y}{v_x-V}=\tan60^\circ=\sqrt3\qquad\therefore\ v_y=\sqrt3\,(v_x-V)$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>ここで必要なのは、力の法則ではなく、小球と台の動き方の関係です。</p>
+<br><b>束縛条件</b>
+<p><b>何に縛られているか</b>：小球は、動いている曲面 BC に接したまま動きます。<b>式</b>：角度 \(\theta\) の位置で \(v_y=(v_x-V)\tan\theta\)。<b>理由</b>：台から見ると曲面は止まっているので、台に対する小球の速度は接線の向きになります。<b>いつまで</b>：C 点で曲面を離れるまで成り立ちます。離れた後は重力だけを受けるので、この関係は使えません。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>床から見た小球の飛び出す向きは、\(60^\circ\) より小さくなります。水平成分に台の速度 \(V\) が加わるからです。\(v_y=\sqrt3v_x\) としてしまう誤りに注意しましょう。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>C 点で再生が止まり、3 つの矢印（台の速度、台から見た小球の速度、床から見た小球の速度）が三角形をつくります。</p></div></div>
+<button class="goto" data-q="e">▶ Play</button>
+</div></details>
+
+<p class="qlead">以下では，とくに台の質量が小球の3倍 \((M=3m)\) かつ \(v_0=2v'_{\rm C}\) である場合を考える。</p>
+
+<details id="d-h"><summary><span class="qn">問8</span><span class="qt">台の速度 \(V\) を \(g\) と \(R\) を用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(V=\left(\dfrac{\sqrt3}{3}-\dfrac{\sqrt5}{10}\right)\sqrt{gR}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>未知数は \(v_x\)，\(v_y\)，\(V\) の 3 つです。問7 の関係に、問6 で使った 2 つの保存則を加えれば式がそろいます。計算では、\(v_x-V\) をひとまとまりの文字にすると楽になります。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\(M=3m\) なので、問6 より \({v'_{\rm C}}^2=\dfrac43gR\)、\(v_0=2v'_{\rm C}=\dfrac{4}{\sqrt3}\sqrt{gR}\) である。</p>
+<p class="law">運動量保存則（水平方向）</p>
+$$\cfic{mv_0}=\cfic{mv_x}+\cacc{3mV}\quad\cdots①$$
+<p class="law">力学的エネルギー保存則（小球と台の全体）</p>
+$$\cfic{\frac12m{v_0}^2}=\cfic{\frac12m({v_x}^2+{v_y}^2)}+\cacc{\frac12\cdot3mV^2}+\cgrav{mg\cdot\frac R2}\quad\cdots②$$
+<p>台に対する水平方向の速度を \(\cfr{w}=v_x-V\) とおくと、問7 より \(v_y=\sqrt3\,\cfr{w}\)、また \(v_x=V+\cfr{w}\) である。①より</p>
+$$v_0=4V+w\qquad\therefore\ V=\frac{v_0-w}{4}$$
+<p>②に代入して整理する。水平方向の運動エネルギーは</p>
+$$\frac12m(V+w)^2+\frac32mV^2=\frac18m{v_0}^2+\frac38mw^2$$
+<p>となるので、②は</p>
+$$\frac12{v_0}^2=\frac18{v_0}^2+\frac38w^2+\frac32w^2+\frac12gR$$
+<p>\({v_0}^2=\dfrac{16}{3}gR\) を代入して</p>
+$$\frac{15}{8}w^2=\frac32gR\qquad\therefore\ w^2=\frac45gR$$
+<p>小球は台に対して右向きに飛び出すので \(\cfr{w}=\dfrac{2}{\sqrt5}\sqrt{gR}\) である。よって</p>
+$$\begin{aligned}\cacc{V}&=\frac14\left(\frac{4}{\sqrt3}-\frac{2}{\sqrt5}\right)\sqrt{gR}\\&=\left(\frac{\sqrt3}{3}-\frac{\sqrt5}{10}\right)\sqrt{gR}\end{aligned}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>曲面を上っている間も、水平方向の外力はなく、仕事の和が 0 の内力と重力だけがはたらきます。だから問6 と同じ 2 つの保存則が使えます。保存則だけでは式が 2 つで、未知数の 3 つに足りません。残りの 1 つを、問7 の<b>束縛条件</b>が補います。</p></div>
+<div class="box"><b>別解</b>
+<b>V について直接解く</b>
+<p>①の \(v_x=v_0-3V\) と、問7 から得られる \(v_y=\sqrt3(v_0-4V)\) を②に代入すると</p>
+$$60V^2-30v_0V+3{v_0}^2+gR=0$$
+<p>\(v_0=\dfrac{4}{\sqrt3}\sqrt{gR}\) を入れて解くと</p>
+$$V=\left(\frac{\sqrt3}{3}\pm\frac{\sqrt5}{10}\right)\sqrt{gR}$$
+<p>\(+\) の解では \(v_x\lt V\) となり、小球が台に対して左向きに動くことになるので、適しません。この解は、小球が C 点から曲面を下るとしたときの速度の組です。</p></div>
+<div class="box"><b>補足</b>
+<p>\(V\fallingdotseq0.35\sqrt{gR}\)、\(v_x\fallingdotseq1.25\sqrt{gR}\)、\(v_y\fallingdotseq1.55\sqrt{gR}\) です。\(m\times1.25+3m\times0.35=2.31m\) は、初めの \(v_0\fallingdotseq2.31\sqrt{gR}\) と一致します。</p>
+<br><b>重心の運動と相対運動に分ける</b>
+<p>水平方向の運動エネルギーは、重心の分 \(\dfrac12\cdot4m\left(\dfrac{v_0}{4}\right)^2=\dfrac18m{v_0}^2\) と、相対運動の分 \(\dfrac12\cdot\dfrac34mw^2=\dfrac38mw^2\) の和です。本文の整理した式は、この形になっています。重心の分は最後まで変わりません。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>換算質量 \(\dfrac34m\) を使えるのは、水平方向だけです。台は鉛直方向に動けず、床から力を受けるので、鉛直方向の運動エネルギーは \(\dfrac12m{v_y}^2\) のままです。全体を \(\dfrac12\cdot\dfrac34m(w^2+{v_y}^2)\) とするのは誤りです。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>台の下の棒グラフで、「重心の運動」のエネルギーは変わりません。減っていくのは、台に対する運動のエネルギーだけです。</p></div></div>
+<button class="goto" data-q="e">▶ Play</button>
+</div></details>
+
+<details id="d-i"><summary><span class="qn">問9</span><span class="qt">小球は面CDと多数回の衝突・はね返りを繰り返したのち，D点に到達する前にはね返るのをやめ，面CD上をすべりだした。このとき，長さ \(L\) の最小値は，台を床に固定して同じ初速 \((v_0=2v'_{\rm C})\) を小球に与えた場合の何倍になるか。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\dfrac{48}{65}\) 倍</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>必要な長さは、台の上で小球が進む距離です。台から見た運動を考えましょう。小球が飛び出した後、台は水平方向に力を受けるでしょうか。それが分かれば、問3〜問5 の考え方がそのまま使えます。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>小球が C 点を離れた後、台は水平方向に力を受けない。面 CD はなめらかなので、衝突のときも同じである。したがって、台の速度 \(V\) は一定で、台から見た小球の水平方向の速度も \(\cfr{w}\) のまま変わらない。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="台を固定した場合と動ける場合の、台から見た小球の軌跡" style="width:340px;height:210px"><svg width="340" height="210" viewBox="0 0 340 210"><polyline points="14,84 330,84" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="23.2,84 17.6,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="36.4,84 30.8,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="49.6,84 44,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="62.7,84 57.1,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="75.9,84 70.3,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="89,84 83.5,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="102.2,84 96.6,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="115.4,84 109.8,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="128.6,84 123,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="141.7,84 136.1,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="154.9,84 149.3,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="168,84 162.4,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="181.2,84 175.6,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="194.4,84 188.8,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="207.5,84 201.9,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="220.7,84 215.1,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="233.9,84 228.3,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="247,84 241.4,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="260.2,84 254.6,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="273.4,84 267.8,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="286.6,84 280.9,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="299.7,84 294.1,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="312.9,84 307.3,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="326.1,84 320.4,89.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="26,79 31.2,70.4 36.4,62.5 41.6,55.3 46.8,48.9 52.1,43.3 57.3,38.4 62.5,34.3 67.7,30.9 72.9,28.2 78.1,26.4 83.3,25.2 88.5,24.9 93.7,25.2 98.9,26.4 104.2,28.2 109.4,30.9 114.6,34.3 119.8,38.4 125,43.3 130.2,48.9 135.4,55.3 140.6,62.5 145.8,70.4 151,79" style="fill:none;stroke:var(--fic);stroke-width:1.8"/><polyline points="151,79 153.6,76.8 156.3,74.9 158.9,73.1 161.5,71.5 164.1,70.1 166.7,68.8 169.3,67.8 171.9,67 174.5,66.3 177.1,65.8 179.7,65.6 182.3,65.5 184.9,65.6 187.5,65.8 190.1,66.3 192.7,67 195.3,67.8 197.9,68.8 200.5,70.1 203.1,71.5 205.7,73.1 208.4,74.9 211,76.8 213.6,79" style="fill:none;stroke:var(--fic);stroke-width:1.8"/><polyline points="213.6,79 214.9,78.5 216.2,78 217.5,77.5 218.8,77.1 220.1,76.8 221.4,76.5 222.7,76.2 224,76 225.3,75.8 226.6,75.7 227.9,75.6 229.2,75.6 230.5,75.6 231.8,75.7 233.1,75.8 234.4,76 235.7,76.2 237,76.5 238.3,76.8 239.6,77.1 240.9,77.5 242.2,78 243.5,78.5 244.8,79" style="fill:none;stroke:var(--fic);stroke-width:1.8"/><polyline points="244.8,79 245.5,78.9 246.1,78.7 246.8,78.6 247.4,78.5 248.1,78.4 248.7,78.4 249.4,78.3 250,78.2 250.7,78.2 251.3,78.2 252,78.2 252.6,78.2 253.3,78.2 253.9,78.2 254.6,78.2 255.2,78.2 255.9,78.3 256.5,78.4 257.2,78.4 257.8,78.5 258.5,78.6 259.2,78.7 259.8,78.9 260.5,79" style="fill:none;stroke:var(--fic);stroke-width:1.8"/><line x1="151" y1="98" x2="31" y2="98" style="stroke:var(--ink);stroke-width:1.3"/><path d="M26,98 L33,94.5 L33,101.5 Z" style="fill:var(--ink)"/><line x1="151" y1="98" x2="271.1" y2="98" style="stroke:var(--ink);stroke-width:1.3"/><path d="M276.1,98 L269.1,101.5 L269.1,94.5 Z" style="fill:var(--ink)"/><polyline points="276.1,74 276.1,104" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:3 3"/><circle cx="26" cy="78" r="6.5" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="26" cy="78" r="6.5" style="fill:var(--fic);fill-opacity:.45;stroke:var(--fic);stroke-width:1.8"/><polyline points="14,184 330,184" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="23.2,184 17.6,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="36.4,184 30.8,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="49.6,184 44,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="62.7,184 57.1,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="75.9,184 70.3,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="89,184 83.5,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="102.2,184 96.6,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="115.4,184 109.8,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="128.6,184 123,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="141.7,184 136.1,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="154.9,184 149.3,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="168,184 162.4,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="181.2,184 175.6,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="194.4,184 188.8,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="207.5,184 201.9,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="220.7,184 215.1,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="233.9,184 228.3,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="247,184 241.4,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="260.2,184 254.6,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="273.4,184 267.8,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="286.6,184 280.9,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="299.7,184 294.1,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="312.9,184 307.3,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="326.1,184 320.4,189.6" style="fill:none;stroke:var(--mute);stroke-width:1"/><polyline points="26,179 29.8,172.6 33.7,166.8 37.5,161.5 41.4,156.8 45.2,152.6 49.1,149 52.9,146 56.8,143.5 60.6,141.5 64.5,140.1 68.3,139.3 72.2,139 76,139.3 79.9,140.1 83.7,141.5 87.6,143.5 91.4,146 95.3,149 99.1,152.6 102.9,156.8 106.8,161.5 110.6,166.8 114.5,172.6 118.3,179" style="fill:none;stroke:var(--fic);stroke-width:1.8"/><polyline points="118.3,179 120.3,177.4 122.2,175.9 124.1,174.6 126,173.4 128,172.4 129.9,171.5 131.8,170.7 133.7,170.1 135.7,169.6 137.6,169.3 139.5,169.1 141.4,169 143.3,169.1 145.3,169.3 147.2,169.6 149.1,170.1 151,170.7 153,171.5 154.9,172.4 156.8,173.4 158.7,174.6 160.7,175.9 162.6,177.4 164.5,179" style="fill:none;stroke:var(--fic);stroke-width:1.8"/><polyline points="164.5,179 165.5,178.6 166.4,178.2 167.4,177.9 168.4,177.6 169.3,177.4 170.3,177.1 171.2,176.9 172.2,176.8 173.2,176.7 174.1,176.6 175.1,176.5 176.1,176.5 177,176.5 178,176.6 178.9,176.7 179.9,176.8 180.9,176.9 181.8,177.1 182.8,177.4 183.7,177.6 184.7,177.9 185.7,178.2 186.6,178.6 187.6,179" style="fill:none;stroke:var(--fic);stroke-width:1.8"/><polyline points="187.6,179 188.1,178.9 188.6,178.8 189,178.7 189.5,178.7 190,178.6 190.5,178.5 191,178.5 191.4,178.4 191.9,178.4 192.4,178.4 192.9,178.4 193.4,178.4 193.8,178.4 194.3,178.4 194.8,178.4 195.3,178.4 195.8,178.5 196.3,178.5 196.7,178.6 197.2,178.7 197.7,178.7 198.2,178.8 198.7,178.9 199.1,179" style="fill:none;stroke:var(--fic);stroke-width:1.8"/><line x1="118.3" y1="198" x2="31" y2="198" style="stroke:var(--ink);stroke-width:1.3"/><path d="M26,198 L33,194.5 L33,201.5 Z" style="fill:var(--ink)"/><line x1="118.3" y1="198" x2="205.7" y2="198" style="stroke:var(--ink);stroke-width:1.3"/><path d="M210.7,198 L203.7,201.5 L203.7,194.5 Z" style="fill:var(--ink)"/><polyline points="210.7,174 210.7,204" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:3 3"/><circle cx="26" cy="178" r="6.5" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="26" cy="178" r="6.5" style="fill:var(--fic);fill-opacity:.45;stroke:var(--fic);stroke-width:1.8"/></svg><span class="lab" style="left:328px;top:34px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">台を固定</span><span class="lab" style="left:151px;top:100px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)"><span style="background:var(--bg);padding:0 4px">\(X_1\times\frac{1}{1-e}\)</span></span><span class="lab" style="left:328px;top:134px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">台が動ける</span><span class="lab" style="left:118.3px;top:200px;transform:translate(-50%,-50%);font-size:11px;color:var(--ink)"><span style="background:var(--bg);padding:0 4px">\(X'_1\times\frac{1}{1-e}\)</span></span></div><figcaption>台から見た小球の動き（\(e=0.5\)）。台が動ける方が、必要な長さは短い</figcaption></figure>
+<p>台から見た最初の飛行の時間と距離は、問3 と同じ考え方で</p>
+$$T'_1=\frac{2v_y}{g}=\frac{2\sqrt3\,w}{g},\qquad X'_1=\cfr{w}T'_1=\frac{2\sqrt3\,w^2}{g}$$
+<p>問8 の \(w^2=\dfrac45gR\) を代入して</p>
+$$X'_1=\frac{8\sqrt3}{5}R$$
+<p>台を固定した場合は、問3 の \(X_1\) に \({v_0}^2=\dfrac{16}{3}gR\) を代入して</p>
+$$X_1=\frac{\sqrt3}{2g}\left(\frac{16}{3}gR-gR\right)=\frac{13\sqrt3}{6}R$$
+<p>どちらの場合も、必要な長さは最初の距離の \(\dfrac{1}{1-e}\) 倍なので</p>
+$$\frac{X'_1/(1-e)}{X_1/(1-e)}=\frac85\cdot\frac{6}{13}=\frac{48}{65}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>\(L\) は台の上の長さなので、床から見た移動距離ではなく、台から見た移動距離を考えます。台は一定の速度で動いているので、台から見ても小球の加速度は \(g\) のままで、慣性力を考える必要はありません。</p>
+<p>跳ね返りは鉛直方向だけの現象で、台は鉛直方向に動けません。だから、鉛直方向の速さが毎回 \(e\) 倍になることも、固定した場合と同じです。</p></div>
+<div class="box"><b>補足</b>
+<p>\(\dfrac{48}{65}\fallingdotseq0.74\) です。同じ初速でも、エネルギーの一部が台と重心の運動に使われるので、台に対する速さが小さくなり、必要な長さも短くなります。</p>
+<p>答えに \(e\) が現れないのは、固定した場合も動ける場合も、\(\dfrac{1}{1-e}\) が共通だからです。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>上の段は固定した場合、下の段は動ける場合です。下の段では、面 CD の上に付いた衝突の印が台と一緒に動きます。</p></div></div>
+<button class="goto" data-q="f">▶ Play</button>
+</div></details>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+/* 別行立ての式が枠より広いときは、その式だけ少し縮める */
+addEventListener("load",()=>document.fonts.ready.then(()=>{const fit=(d,f)=>{const w=d.clientWidth;if(!w||(!f&&d._w===w))return;d._w=w;d.style.fontSize="";const s=d.scrollWidth;if(s>w+1)d.style.fontSize=Math.max(0.7,w/s*0.985).toFixed(3)+"em"},all=()=>document.querySelectorAll("#kaisetsu .katex-display"),ro=new ResizeObserver(es=>es.forEach(e=>fit(e.target)));all().forEach(d=>ro.observe(d));/* 記号用のフォントが後から届くと式の幅が変わるので、測り直す */document.fonts.addEventListener("loadingdone",()=>all().forEach(d=>fit(d,1)))}));
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+/* HALO > 0: draw labels with a background outline (labels over field marks) */
+let HALO=0;function halo(c2,t,x,y){if(!HALO)return;c2.lineWidth=HALO;c2.lineJoin="round";c2.strokeStyle=CL.bg;c2.setLineDash([]);c2.strokeText(t,x,y)}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";halo(c2,t,x,y);c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);const yy=yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0);halo(c2,r.t,cx,yy);c2.fillText(r.t,cx,yy);cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0+(o.xlb||-14),CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線付きの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?|\\nobreak ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared scene control (2002 kit): each page defines QS, SL, init(), adv(dt) ---- */
+const DEG=PI/180;let S=null;
+function setSl(k,v){const a=SL.find(x=>x[0]===k);st[k]=v;const el=$("#s_"+k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?` ${a[3]==="倍"?a[3]:`<span class="u">${mhtml(a[3])}</span>`}`:"")}}
+function restart(){S={t:0,T:0,hold:0,end:0,man:0};init()}
+function onParam(k){const m=S.man;restart();S.man=1;if(typeof onP==="function")onP(k,m)}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(!S.end){S.end=1;S.hold=h}}
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(S.end){S.hold-=dt;if(S.hold<=0){if(PMODE.c()&&!S.man&&!(typeof more==="function"&&more()))nextQ();else if(!(typeof again==="function"&&again())){const m=S.man;restart();S.man=m}}return}if(S.hold>0){S.hold-=dt;return}adv(dt)}
+const lg=(c,B,y,L)=>{const n=cv.narrow;let x=B.x+12;L.forEach(([col,t])=>{const w=mwid(c,t,{s:n?10:12});if(x+w+18>B.x+B.w){x=B.x+12;y+=n?15:18}line(c,[[x,y],[x+12,y]],col,3);txt(c,t,x+16,y,CL.ink,{s:n?10:12,m:1});x+=w+(n?24:32)})};
+const V0=r`\vphantom{\frac{L}{2}}`;
+/* 3 panels: main (left) + two graphs (right) */
+const DIM3=n=>n?[480,840]:[1000,580];
+function P3(c,a,b,d){panels(c,[[[0,0,560,580],[0,0,480,360],a],[[560,0,440,290],[0,360,480,240],b],[[560,290,440,290],[0,600,480,240],d]])}
+const EQ1=(t,tex,num)=>narrowEq({title:t,list:[{t:V0+tex,n:num}]});
+
+/* 早稲田大2014 理工 第2問 動く台の上で跳ね返る小球. 単位: R=1, g=1, m=1（速度の単位 √(gR)、時間の単位 √(R/g)） */
+const QS=["a","b","c","d","e","f"];
+const st={q:"a",k:1,k2:2,kc:1.6,e:0.6,Mr:3,kd:1,ke:2,ef:0.5,spd:1,vw:"g"};
+const SL=[["k","v_0/v_‹C›","初速の比","",0.7,1.3,0.05,2,"a"],["k2","v_0/v_‹C›","初速の比","",1.2,2.6,0.05,2,"b"],["kc","v_0/v_‹C›","初速の比","",1.2,2,0.05,2,"c"],["e","e","はね返り係数","",0.3,0.75,0.05,2,"c"],["kd","v_0/v′_‹C›","初速の比","",0.7,1.2,0.05,2,"d"],["ke","v_0/v′_‹C›","初速の比","",1.2,2.4,0.05,2,"e f"],["Mr","M/m","台と小球の質量の比","",1.2,8,0.2,1,"d e f"],["ef","e","はね返り係数","",0.3,0.7,0.05,2,"f"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={K:"小球の運動エネルギー",KM:"台の運動エネルギー",U:"重力による位置エネルギー",v:"床から見た小球の速度",vx:"小球の速度の水平成分",vy:"小球の速度の垂直成分",V:"台の速度",w:"台から見た小球の速度",G:"重心の運動",Kr:"台に対する水平方向の運動",Ky:"鉛直方向の運動",X1:"台を固定した場合",X2:"台が動ける場合",loss:"失われたエネルギー",E1:"最初の水平距離"};
+const DEF={a:[["k",0.85]],b:[["k2",2]],c:[["kc",1.6],["e",0.6]],d:[["kd",1],["Mr",3]],e:[["ke",2],["Mr",3]],f:[["ke",2],["Mr",3],["ef",0.5]]};
+const cv=mkCv($("#cv"),DIM3),nn=()=>cv.narrow,TC=PI/3,SC=Math.sin(TC),R3=Math.sqrt(3);let lastQ="",manD=0,P=null,F=null;
+const vcM=M=>isFinite(M)?Math.sqrt((1+M)/M):1;
+/* s: 曲面に沿った座標（s<0 は面 AB、0〜π/3 は角度 θ）。台に対する速さ u */
+function sim(v0,M,s0,fly,eq1,e=0.6){const ka=isFinite(M)?1/(1+M):0,h=0.004,A=[];let s=s0,u=v0,X=0,t=0,tc=-1;const acc=(s,u)=>{if(s<=0)return 0;const c=Math.cos(s),n=Math.sin(s);return(-c*n*ka*u*u-n)/(1-c*c*ka)},Vf=(s,u)=>(v0-u*(s>0?Math.cos(s):1))*ka;
+ A.push([s,u,X]);for(let i=0;i<9000;i++){const k1=u,l1=acc(s,u),k2=u+h/2*l1,l2=acc(s+h/2*k1,k2),k3=u+h/2*l2,l3=acc(s+h/2*k2,k3),k4=u+h*l3,l4=acc(s+h*k3,k4),sn=s+h/6*(k1+2*k2+2*k3+k4);let un=u+h/6*(l1+2*l2+2*l3+l4);const Xn=X+h/2*(Vf(s,u)+Vf(sn,un));
+  if(eq1&&(un<=0.004||sn>=TC)){s=TC;u=0;X=Xn;A.push([s,u,X]);tc=A.length*h-h;break}
+  if(sn>=TC){const f=(TC-s)/(sn-s);u=u+f*(un-u);X=X+f*(Xn-X);tc=(i+f)*h;s=TC;A.push([s,u,X]);break}
+  s=sn;u=un;X=Xn;A.push([s,u,X]);if(s<=s0+0.25&&u<0)break}
+ const o={A,h,v0,M,ka,tc,uC:tc>=0?A[A.length-1][1]:0,XC:X,Vf};if(tc>=0){o.w=o.uC/2;o.vy=o.uC*R3/2;o.V=Vf(TC,o.uC);o.T1=2*o.vy;o.X1=o.w*o.T1}
+ o.end=tc>=0?tc:(A.length-1)*h;o.at=(t,e)=>at(o,t,e);return o}
+function at(o,t,e){if(o.tc>=0&&t>o.tc){let a=t-o.tc,n=0,x=0,T=o.T1,vy=o.vy;if(o.T1<1e-6)return{...at(o,o.tc),fl:0};const tot=o.T1/(1-e);let sl=0;if(a>=tot*(1-1e-4))sl=1;else while(a>=T&&n<200){a-=T;T*=e;vy*=e;n++}
+  const y=sl?0:vy*a-a*a/2,vv=sl?0:vy-a,X=o.XC+o.V*(t-o.tc),xr=SC+o.w*(t-o.tc);return{th:TC,xr,X,x:X+xr,y:0.5+y,vx:o.V+o.w,vy:vv,V:o.V,w:o.w,u:o.uC,n,sl,fl:1,En:sl?0:vy*vy/2}}
+ const i=Math.min(Math.max(t,0)/o.h,o.A.length-1),j=Math.min(Math.floor(i),o.A.length-2),L=j===o.A.length-2&&o.tc>=0,f=L?cl((t-j*o.h)/Math.max(1e-9,o.tc-j*o.h)):i-j,a=o.A[j],b=o.A[j+1],s=a[0]+f*(b[0]-a[0]),u=a[1]+f*(b[1]-a[1]),X=a[2]+f*(b[2]-a[2]),c=s>0?Math.cos(s):1,n=s>0?Math.sin(s):0,xr=s>0?n:s,V=o.Vf(s,u);
+ return{th:s,xr,X,x:X+xr,y:s>0?1-c:0,vx:V+u*c,vy:u*n,V,w:u*c,u,n:0,sl:0,fl:0,En:o.vy?o.vy*o.vy/2:0}}
+const S0={a:-0.8,b:-0.3,c:-0.5,d:-0.8,e:-0.6},RATE={a:0.8,b:0.24,c:1,d:0.62,e:0.5,f:0.9},EE=()=>st.q==="f"?st.ef:st.e;
+function prep(){const q=st.q,inf=Infinity;F=null;const eq1=k=>Math.abs(k-1)<1e-6;if(q==="a")P=sim(st.k,inf,S0.a,1,eq1(st.k));else if(q==="b")P=sim(st.k2,inf,S0.b);else if(q==="c")P=sim(st.kc,inf,S0.c);else if(q==="d")P=sim(st.kd*vcM(st.Mr),st.Mr,S0.d,1,eq1(st.kd));else{const v=st.ke*vcM(st.Mr);P=sim(v,st.Mr,q==="e"?S0.e:-0.01);if(q==="f"){F=sim(v,inf,-0.01)}}
+ P.T=q==="a"||q==="d"?(P.tc<0?P.end:P.uC<1e-3?P.tc:P.tc+P.T1-1e-6):q==="b"?P.tc:q==="c"?P.tc+P.T1/(1-st.e)+0.5:q==="e"?P.tc+P.T1-1e-6:Math.max(F.T1,P.T1)/(1-st.ef)+0.3}
+function init(){if(lastQ!==st.q){lastQ=st.q;manD=0;DEF[st.q].forEach(([k,v])=>setSl(k,v));st.vw="g";syncV()}else if(st.q==="a"&&!S.man&&!manD)setSl("k",0.85);S.c=0;S.k=0;prep()}
+onParam=function(){manD=1;restart();S.man=1};
+const RUN=[0.85,1,1.15],again=()=>{if(st.q==="a"&&!S.man&&!manD&&S.k<2){const k=S.k+1;setSl("k",RUN[k]);S.t=0;S.T=0.4;S.end=0;S.hold=0;S.c=0;S.k=k;prep();syncUI();return true}return false},more=()=>st.q==="a"&&!S.man&&!manD&&S.k<2;
+function syncV(){document.querySelectorAll(".vb").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.v===st.vw));b.hidden=!(st.q==="d"||st.q==="e")})}
+document.querySelectorAll(".vb").forEach(b=>b.addEventListener("click",()=>{st.vw=b.dataset.v;syncV()}));
+function adv(dt){const q=st.q;if(S.T<0.9)return;S.t+=dt*RATE[q]*(q==="a"&&P.tc<0?1.2:1);
+ const go=(t,k,p)=>{if((S.c||0)<k&&S.t>=t){S.t=t;S.c=k;S.hold=PMODE.h(p);return 1}return 0};
+ if(q==="b"&&go(P.end-(TC/2)/P.uC*0.94,1,0.01))return;if(q==="c"&&(go(P.tc,1,0.8)||go(P.tc+P.T1,2,1.6)))return;if(q==="e"&&go(P.tc,1,2.4))return;if(q==="f"&&(go(P.T1,1,1)||go(F.T1,2,0.8)))return;
+ if(S.t>=P.T){S.t=P.T;fin(q==="a"&&S.k<2&&!S.man?1.3:2)}}
+/* ---- drawing ---- */
+const eqq=(a,b)=>Math.abs(a-b)<1e-6;
+function hbars(c,B,y,title,R,vmax,o={}){const n=nn(),h=o.h||(n?15:24),gp=o.gp||(n?6:11),lw=o.lw||(n?120:200),x0=B.x+lw,wd=B.w-lw-(n?56:80),k=wd/vmax;
+ if(title)txt(c,title,B.x+(n?10:16),y,CL.ink,{m:1,b:1,s:n?12:14});const y1=y+(title?(n?12:18):0);
+ R.forEach(([l,v,col,ky,vt],i)=>{const yy=y1+i*(h+gp);txt(c,l,B.x+(n?10:16),yy+h/2,col,{m:1,b:1,s:n?11:13});glow(c,ky,col);rect(c,x0,yy,cl(v,0,vmax*1.02)*k,h,alpha(col,HL(ky)?0.8:0.5));noglow(c);txt(c,vt,B.x+B.w-(n?8:12),yy+h/2,CL.ink,{m:1,b:1,s:n?12:14,al:"right"})});
+ line(c,[[x0,y1-3],[x0,y1+R.length*(h+gp)-gp+3]],CL.ink,1.4)}
+const TH=0.13;
+/* W: {s,X,Y} 世界座標から画面へ。Y(0)=面 AB、床は −TH */
+function stand(c,W,X0,a,L,o={}){const p=[[W.X(X0-a),W.Y(0)],[W.X(X0),W.Y(0)]];for(let i=1;i<=24;i++){const t=TC*i/24;p.push([W.X(X0+Math.sin(t)),W.Y(1-Math.cos(t))])}p.push([W.X(X0+SC+L),W.Y(0.5)],[W.X(X0+SC+L),W.Y(-TH)],[W.X(X0-a),W.Y(-TH)],[W.X(X0-a),W.Y(0)]);c.fillStyle=CL.bg;const pa=()=>{c.beginPath();p.forEach((v,i)=>i?c.lineTo(...v):c.moveTo(...v));c.closePath();c.fill()};pa();c.fillStyle=alpha(CL.acc,0.16);pa();line(c,p,CL.acc,2);
+ if(o.fix){[0.25,0.8].forEach(f=>{const x=W.X(X0+SC+L*f),y=W.Y(-TH),z=nn()?5:7;rect(c,x-z,y-z*1.6,2*z,z*2.6,CL.ink)})}}
+function floorL(c,B,W,o={}){const y=W.Y(-TH);line(c,[[B.x+2,y],[B.x+B.w-2,y]],CL.ink,2);for(let i=-60;i<120;i++){const x=W.X(i*0.25);if(x>B.x+8&&x<B.x+B.w-4)line(c,[[x,y],[x-6,y+7]],i%4?CL.mute:CL.ink,i%4?1:2)}}
+function ballD(c,x,y){const r=nn()?6:8;dot(c,x,y-r,r,CL.bg);dot(c,x,y-r,r,alpha(CL.fic,0.45),CL.fic,2);return[x,y-r]}
+function world(B,o,p,a,L,top,fy,vw,h){const mg=nn()?12:18,xs=[],N=24;for(let i=0;i<=N;i++)xs.push(o.at(P.T*i/N,EE()).X);const cX=q=>vw==="c"?q.X:vw==="m"?(q.x+o.M*(q.X+0.35))/(1+o.M):0;let lo=1e9,hi=-1e9;for(let i=0;i<=N;i++){const q=o.at(P.T*i/N,EE()),d=cX(q);lo=Math.min(lo,q.X-a-d,q.x-d-0.1);hi=Math.max(hi,q.X+SC+L-d,q.x-d+0.1)}
+ const s=Math.min((B.w-2*mg)/(hi-lo),h/(top+TH)),d=cX(p),ox=B.x+(B.w-s*(hi-lo))/2;return{s,d,X:x=>ox+(x-d-lo)*s,Y:y=>fy-(y+TH)*s,XR:x=>ox+(x-lo)*s}}
+const labP=(c,l,x,y,o={})=>{HALO=4;txt(c,l,x,y,CL.ink,{m:1,b:1,s:nn()?12:14,al:"center",...o});HALO=0};
+function vec(c,k,x,y,vx,vy,sc,col,l,o={}){const X=x+vx*sc,Y=y-vy*sc;if(Math.hypot(X-x,Y-y)<5)return;karrow(c,k,x,y,X,Y,col,o.w||3.2);if(l){HALO=4;const L=Math.hypot(X-x,Y-y);txt(c,l,X+(o.dx!=null?o.dx:(X-x)/L*13),Y+(o.dy!=null?o.dy:(Y-y)/L*13),col,{m:1,b:1,s:nn()?13:16,al:o.al||"center"});HALO=0}}
+function mainX(c,B){const n=nn(),q=st.q,t=S.t;let T="";const pre=S.T<0.9;
+ if(q==="f")return mainF(c,B);
+ const p=P.at(t,st.e),fy=B.y+(n?196:320),H=n?150:262,Lt=q==="c"?P.X1/(1-st.e)+0.5:q==="a"?Math.max(0.8,(P.X1||0)+0.25):q==="b"?0.7:q==="d"?Math.max(0.8,(P.X1||0)+0.25):P.X1+0.4,top=Math.max(q==="b"?0:0.5+(P.vy||0)**2/2,q==="b"||q==="a"||q==="d"?0.95:0)+(q==="b"?0.35:0.2),a=q==="b"?0.5:q==="c"?0.6:1,W=world(B,P,p,a,Lt,top,fy,q==="d"||q==="e"?st.vw:"g",H);
+ floorL(c,B,W);
+ if(q==="c"){/* 軌跡 */const N=400,pts=[];for(let i=0;i<=N;i++){const tt=P.tc+(P.T-P.tc)*i/N;if(tt>t)break;const r=P.at(tt,st.e);pts.push([W.X(r.x),W.Y(r.y)-(n?6:8)])}line(c,pts,alpha(CL.fic,0.55),1.6)}
+ stand(c,W,p.X,a,Lt,{fix:!isFinite(P.M)});const bx=W.X(p.x),by=W.Y(p.y),cx=W.X(p.X+SC),cy=W.Y(0.5);
+ const Ox=W.X(p.X),Oy=W.Y(1);if((q==="a"||q==="b")&&Oy>B.y+(n?26:34)){dot(c,Ox,Oy,3,CL.ink);labP(c,"‹O›",Ox-(n?11:14),Oy);line(c,[[Ox,Oy],[Ox,W.Y(0)]],CL.mute,1.1,[5,4]);if(p.th>0.03&&!p.fl){line(c,[[Ox,Oy],[bx,by]],CL.mute,1.1,[5,4]);const r=W.s*0.24;arc(c,Ox,Oy,r,PI/2-p.th,PI/2,CL.ink,1.6);if(p.th>0.2)labP(c,"θ",Ox+(r+11)*Math.sin(p.th/2),Oy+(r+11)*Math.cos(p.th/2))}}
+ labP(c,"‹B›",W.X(p.X),W.Y(-TH)+(n?17:22));if(q==="b"){line(c,[[cx,cy],[cx,W.Y(-TH)]],CL.mute,1,[4,4]);labP(c,"‹C›",cx,W.Y(-TH)+(n?17:22))}else labP(c,"‹C›",cx+(n?9:12),cy+(n?11:14));if(q==="c")labP(c,"‹D›",W.X(p.X+SC+Lt)-(n?9:12),cy+(n?11:14));
+ if(isFinite(P.M))labP(c,"台",W.X(p.X+SC+Lt)-(n?16:24),W.Y(0.36),{s:n?12:15});
+ const[X,Y]=ballD(c,bx,by);
+ if(q==="a"){T=pre?`初速は v_‹C› の ${st.k.toFixed(2)} 倍`:P.tc<0?(p.u>0?"上るにつれて、遅くなる":"C 点に届かずに、戻ってくる").replace("C 点","‹C› 点"):P.uC<1e-3?(t>=P.tc-1e-9?"‹C› 点でちょうど速さ 0 になる":"上るにつれて、遅くなる"):p.fl?"‹C› 点を過ぎて飛び出す":"上るにつれて、遅くなる";vec(c,"v",X,Y,p.vx,p.vy,n?44:70,CL.fic,"");
+  const y0=W.Y(0.5);line(c,[[W.X(p.X-a),y0],[cx,y0]],CL.grav,1.2,[5,4]);txt(c,"高さ R/2",W.X(p.X-a)+4,y0-(n?9:12),CL.grav,{m:1,b:1,s:n?11:13});
+  const E=st.k*st.k/2,K=(p.vx**2+p.vy**2)/2,ym=0.5*1.3**2;hbars(c,B,B.y+(n?240:392),"エネルギー（単位 mgR）",[["運動エネルギー",K,CL.fic,"K",K.toFixed(2)],["位置エネルギー",p.y,CL.grav,"U",p.y.toFixed(2)],["合計",E,CL.ink,"",E.toFixed(2)]],ym,{lw:n?110:150});const lw=n?110:150,x=B.x+lw+(B.w-lw-(n?56:80))*0.5/ym,h=n?15:24,yy=B.y+(n?252:410);line(c,[[x,yy-3],[x,yy+3*h+2*(n?6:11)+3]],CL.grav,1.4,[4,3]);txt(c,"C 点での位置エネルギー".replace("C","‹C›"),x,yy+3*h+2*(n?6:11)+(n?12:16),CL.grav,{m:1,b:1,s:n?11:13,al:"center"})}
+ else if(q==="b"){T=t>=P.tc-1e-9?"‹C› 点：接線は水平から 60° 上向き":p.th<=0?"面 ‹AB› の上では、速度は水平向き":"速度は、いつも曲面の接線の向き";const k=(n?46:78)/st.k2*1.15;line(c,[[X,Y-p.vy*k],[X+p.vx*k,Y-p.vy*k],[X+p.vx*k,Y]],CL.mute,1,[4,3]);vec(c,"vx",X,Y,p.vx,0,k,CL.frc,"v_x");vec(c,"vy",X,Y,0,p.vy,k,CL.grav,p.vy*k>14?"v_y":"",{dx:-(n?13:16),dy:0});vec(c,"v",X,Y,p.vx,p.vy,k,CL.fic,"");
+  const v=Math.hypot(p.vx,p.vy)/st.k2;hbars(c,B,B.y+(n?240:392),"v_0 を 1 としたときの値",[["速さ v",v,CL.fic,"v",v.toFixed(2)],["水平成分 v_x",p.vx/st.k2,CL.frc,"vx",(p.vx/st.k2).toFixed(2)],["垂直成分 v_y",p.vy/st.k2,CL.grav,"vy",(p.vy/st.k2).toFixed(2)]],1,{lw:n?110:150})}
+ else if(q==="c"){T=t<P.tc?"曲面を上る":eqq(t,P.tc)?"‹C› 点から飛び出す":p.sl?"はね返りが終わり、面 ‹CD› の上をすべる":eqq(t,P.tc+P.T1)?"最初の衝突：ここまでの距離が X_1":p.n===0?"最初の放物運動":`${p.n} 回衝突した：鉛直方向の速さは e_‹n› 倍`.replace("e_‹n›",p.n===1?"e":`e${["","","²","³","⁴","⁵","⁶","⁷","⁸","⁹"][p.n]||"ⁿ"}`);
+  const yb=W.Y(-TH)+(n?0:0);let x=P.XC+SC;for(let i=0;i<6;i++){const L=P.X1*st.e**i,tn=P.tc+P.T1*(1-st.e**(i+1))/(1-st.e);if(t<tn-1e-6)break;const x1=W.X(x),x2=W.X(x+L),yy=yb+(n?12:17);[x1,x2].forEach(v=>line(c,[[v,W.Y(0.5)],[v,yy+5]],CL.mute,1,[3,3]));line(c,[[x1,yy-5],[x1,yy+5]],CL.ink,1.2);line(c,[[x2,yy-5],[x2,yy+5]],CL.ink,1.2);line(c,[[x1,yy],[x2,yy]],CL.ink,1.4);if(x2-x1>26)txt(c,"X_"+(i+1),(x1+x2)/2,yy+(n?12:16),CL.ink,{m:1,b:1,s:n?12:15,al:"center"});x+=L}
+  const kk=(n?22:34);if(!p.sl||1){vec(c,"vx",X,Y,p.vx,0,kk,CL.frc,"");if(!p.sl&&p.fl)vec(c,"vy",X,Y,0,p.vy,kk,CL.grav,"")}
+  const Kx=P.w**2/2,E0=P.vy**2/2,Ey=p.fl?p.En:E0,mx=Kx+E0;hbars(c,B,B.y+(n?240:392),"‹C› 点の高さから測ったエネルギー（単位 mgR）",[["水平方向の運動",Kx,CL.frc,"vx",Kx.toFixed(2)],["鉛直方向（運動＋位置）",Ey,CL.grav,"vy",Ey.toFixed(2)],["失われたエネルギー",E0-Ey,CL.fr,"loss",(E0-Ey).toFixed(2)]],Math.max(Kx,E0),{lw:n?150:190})}
+ else{const M=P.M,VG=P.v0/(1+M),mu=M/(1+M),Kg=(1+M)*VG*VG/2,Kr=mu*p.w*p.w/2,Ky=p.vy**2/2,E=P.v0**2/2,atC=t>=P.tc-1e-9&&P.tc>=0,vk=(n?34:58)/Math.max(1,P.v0/1.6);
+  const vb={g:p.vx,c:p.w,m:p.vx-VG}[st.vw],vs={g:p.V,c:0,m:p.V-VG}[st.vw],nm={g:"床から見る",c:"台から見る",m:"重心から見る"}[st.vw];
+  const mv={g:"小球が上るにつれて、台が速くなる",c:"小球が曲面を上り、遅くなる",m:"小球と台が、逆向きに動いて遅くなる"}[st.vw],mc={g:"‹C› 点で、小球と台の速度が等しい",c:"‹C› 点で、小球が台に対して止まる",m:"‹C› 点で、小球も台も止まる"}[st.vw];if(q==="d")T=nm+"："+(pre?`初速は v′_‹C› の ${st.kd.toFixed(2)} 倍`:P.tc<0?(p.u>0?mv:"‹C› 点に届かずに、台の上を戻る"):P.uC<1e-3?(atC?mc:mv):p.fl?"‹C› 点を過ぎて飛び出す":mv);
+  else T=nm+"："+(eqq(t,P.tc)?"‹C› 点では、台に対して 60° 上向き":p.fl?"飛んでいる間、台の速度は一定":{g:"小球が曲面を押して、台が動き出す",c:"小球が曲面に沿って上る",m:"小球と台が、逆向きに動く"}[st.vw]);
+  if(st.vw==="m"||st.vw==="g"){const xg=W.X((p.x+M*(p.X+0.35))/(1+M)),yg=W.Y(-TH)+(n?14:18);c.fillStyle=CL.ink;glow(c,"G",CL.ink);c.beginPath();c.moveTo(xg,yg-10);c.lineTo(xg+5,yg);c.lineTo(xg-5,yg);c.closePath();c.fill();noglow(c);if(Math.abs(xg-W.X(p.X))>(n?34:44))txt(c,"重心",xg,yg+(n?8:11),CL.ink,{b:1,s:n?11:13,al:"center"})}
+  const sy=W.Y(0.18),sx=W.X(p.X+SC)+(n?24:32);vec(c,"V",sx,sy,vs,0,vk*1.6,CL.acc,"");if(Math.abs(vs)*vk*1.6>8)txt(c,"台の速度",Math.max(sx,sx+vs*vk*1.6)+(n?5:7),sy,CL.acc,{b:1,s:n?10:12});if(Math.abs(vs)*vk*1.6<5&&st.vw!=="g")txt(c,"速度 0",sx,sy,CL.acc,{b:1,s:n?11:13});
+  if(q==="e"&&eqq(t,P.tc)&&st.vw==="g"){const z=vk*1.6;vec(c,"V",X,Y,p.V,0,z,CL.acc,"V",{dx:n?11:13,dy:n?3:4});vec(c,"w",X+p.V*z,Y,p.w,p.vy,z,CL.fr,"");vec(c,"v",X,Y,p.vx,p.vy,z,CL.fic,"")}
+  else vec(c,st.vw==="c"?"w":"v",X,Y,vb,p.vy,vk*1.6,st.vw==="c"?CL.fr:CL.fic,"");
+  if(q==="d"||1)hbars(c,B,B.y+(n?243:392),"エネルギー（単位 mgR）",[["重心の運動",Kg,CL.ink,"G",Kg.toFixed(2)],["台に対する水平方向の運動",Kr,CL.fr,"Kr",Kr.toFixed(2)],["鉛直方向の運動",Ky,CL.fic,"Ky",Ky.toFixed(2)],["位置エネルギー",p.y,CL.grav,"U",p.y.toFixed(2)]],Math.max(Kg,E-Kg)*1.02,{lw:n?160:214,h:n?14:22,gp:n?5:9})}
+ ttl(c,B,T)}
+function mainF(c,B){const n=nn(),t=S.t,e=st.ef,hh=B.h/2,Lf=F.X1/(1-e),Lm=P.X1/(1-e),VT=P.V*P.T,top=0.5+Math.max(F.vy,P.vy)**2/2+0.15,wx=Math.max(Lf+0.3,F.w*P.T+0.25,Math.max(Lm+0.3,P.w*P.T+0.25)+VT)+SC+0.3,mg=n?10:16,s=Math.min((B.w-2*mg)/wx,(hh-(n?58:86))/(top+TH));
+ [[F,"台を固定した場合",CL.fic,Lf,0],[P,"台が動ける場合",CL.fr,Lm,1]].forEach(([o,l,col,L,i])=>{const fy=B.y+hh*(i+1)-(n?22:34),W={s,X:x=>B.x+mg+(x+0.15)*s,Y:y=>fy-(y+TH)*s},X=i?o.V*t:0,at_=tt=>o.at(o.tc+tt,e),p=at_(t),x0=X+SC-o.XC-SC;const xb=p.xr+X,LL=Math.max(L+0.3,o.w*P.T+0.25);floorL(c,B,W);
+  const pts=[];for(let k=0;k<=360;k++){const tt=t*k/360,r=at_(tt);pts.push([W.X(r.xr+X),W.Y(r.y)-(n?6:8)])}stand(c,W,X,0.12,LL,{fix:!i});line(c,pts,alpha(col,0.6),1.6);
+  for(let k=1;k<=5;k++){const tk=o.T1*(1-e**k)/(1-e);if(t<tk-1e-9)break;const xx=W.X(X+SC+o.w*tk);line(c,[[xx,W.Y(0.5)-3],[xx,W.Y(0.5)+(n?6:9)]],col,2.4)}
+  const xe=W.X(X+SC+Math.min(o.w*t,L)),x1=W.X(X+SC),yy=W.Y(0.5)+Math.min(n?12:17,0.4*W.s);line(c,[[x1,W.Y(0.5)],[x1,yy+4]],CL.ink,1.2);glow(c,i?"X2":"X1",col);line(c,[[x1,yy],[xe,yy]],col,W_(i?"X2":"X1",3));noglow(c);txt(c,"台の上の距離 "+(Math.min(o.w*t,L)).toFixed(2)+" ‹›R",B.x+B.w-(n?12:16),B.y+hh*i+(i?(n?14:18):(n?34:42)),col,{m:1,b:1,s:n?12:14,al:"right"});
+  const[Xb,Yb]=ballD(c,W.X(xb),W.Y(p.y));const k=n?14:20;vec(c,"w",Xb,Yb,o.w,0,k,CL.frc,"");if(i)vec(c,"V",W.X(X+SC+0.1),W.Y(0.06),o.V,0,k*1.8,CL.acc,"");
+  txt(c,l,B.x+(n?12:16),B.y+hh*i+(i?(n?14:18):(n?34:42)),CL.ink,{b:1,s:n?12:14})});line(c,[[B.x,B.y+hh],[B.x+B.w,B.y+hh]],CL.line,1);
+ ttl(c,B,S.T<0.9?"同じ初速で打ち出し、‹C› 点から飛び出す":t<P.T1?"最初の飛行（矢印は、台から見た水平方向の速度）":t>=Math.max(F.T1,P.T1)/(1-e)-1e-6?"跳ね返りが終わるまでの距離を比べる":"跳ね返りを繰り返す")}
+function gline(c,g,A,v,l,col,o={}){line(c,[[g.x,A.Y(v)],[g.x+g.w,A.Y(v)]],col,1.1,[4,4]);txt(c,l,g.x-6,A.Y(v)+(o.dy||0),col,{m:1,b:1,s:nn()?11:13,al:"right"})}
+const xtk=(c,A,g,v,l,col)=>{line(c,[[A.X(v),g.y],[A.X(v),g.y+g.h]],CL.mute,1,[3,3]);txt(c,l,A.X(v),g.y+g.h+(nn()?12:15),col||CL.mute,{m:1,b:1,s:nn()?11:13,al:"center"})};
+function tr(c,A,f,t0,t1,now,col,k,w=3,N=260){plot(c,A,f,t0,t1,alpha(col,0.28),2,N);if(now>t0){glow(c,k,col);plot(c,A,f,t0,Math.min(now,t1),col,W_(k,w),N);noglow(c);dot(c,A.X(Math.min(now,t1)),A.Y(f(Math.min(now,t1))),5.5,col,CL.ink,1)}}
+function gT(c,B){const n=nn(),q=st.q,t=S.t,g=gbox(B,q==="b"?(n?62:74):n?52:62,28,n?50:58,n?26:34),D=180/PI;
+ if(q==="a"){const A=axes(c,g,[0,66],[0,1.42],{yt:[]});ttl(c,B,"小球の速さと角度 θ");txt(c,"θ",g.x+g.w+10,g.y+g.h,CL.ink,{m:1,s:15});xtk(c,A,g,30,"30°");xtk(c,A,g,60,"60°（‹C› 点）");[...RUN,...(RUN.some(k=>eqq(k,st.k))?[]:[st.k])].forEach(k=>{const on=eqq(k,st.k),f=d=>{const v=k*k-2*(1-Math.cos(d/D));return v<0?NaN:Math.sqrt(v)};plot(c,A,f,0,60,on?CL.fic:alpha(CL.fic,0.28),on?W_("v",3.2):2,400);if(on||RUN.includes(k))txt(c,eqq(k,1)?"v_‹C›":k.toFixed(2),g.x-6,A.Y(k),on?CL.fic:CL.mute,{m:1,b:1,s:n?11:13,al:"right"})});const p=P.at(t,st.e);if(!p.fl&&p.th>=0)dot(c,A.X(p.th*D),A.Y(Math.abs(p.u)),6.5,CL.fic,CL.ink,1)}
+ else if(q==="b"){const A=axes(c,g,[0,64],[0,1.12],{yt:[]}),k=st.k2,v=d=>Math.sqrt(k*k-2*(1-Math.cos(d/D)))/k,fx=d=>v(d)*Math.cos(d/D),fy=d=>v(d)*Math.sin(d/D),p=P.at(t,st.e),now=Math.max(0,p.th*D),d2=eqq(k,2);ttl(c,B,"速度成分のグラフ（問2 の答え）");lg(c,B,B.y+(n?34:40),[[CL.frc,"水平成分 v_x"],[CL.grav,"垂直成分 v_y"]]);txt(c,"θ",g.x+g.w+10,g.y+g.h,CL.ink,{m:1,s:15});[30,60].forEach(d=>xtk(c,A,g,d,d+"°"));gline(c,g,A,1,"v_0",CL.mute);gline(c,g,A,fy(60),d2?"3v_0/4":fy(60).toFixed(2),CL.grav);gline(c,g,A,fx(60),d2?"√3v_0/4":fx(60).toFixed(2),CL.frc);tr(c,A,fx,0,60,now,CL.frc,"vx");tr(c,A,fy,0,60,now,CL.grav,"vy")}
+ else if(q==="c"){const e=st.e,N=8,lim=P.X1/(1-e),A=axes(c,g,[0,N+0.4],[0,lim*1.18],{yt:[]});ttl(c,B,"水平距離の積み重ね");gline(c,g,A,lim,"",CL.ink);txt(c,"X_1/(1−e)",g.x+8,A.Y(lim)-(n?8:10),CL.ink,{m:1,b:1,s:n?11:13});gline(c,g,A,P.X1,"X_1",CL.fic);let x=0;for(let i=1;i<=N;i++){const L=P.X1*e**(i-1),tn=P.tc+P.T1*(1-e**i)/(1-e),t0=P.tc+P.T1*(1-e**(i-1))/(1-e),f=cl((t-t0)/Math.max(1e-9,tn-t0)),w=g.w/N*0.62,X=A.X(i-0.5)-w/2;txt(c,String(i),A.X(i-0.5),g.y+g.h+(n?12:15),CL.mute,{m:1,s:n?11:13,al:"center"});if(f>0){rect(c,X,A.Y(x+L*f),w,A.Y(0)-A.Y(x+L*f),alpha(CL.fic,0.18));rect(c,X,A.Y(x+L*f),w,A.Y(x)-A.Y(x+L*f),alpha(CL.fic,0.65))}x+=L}txt(c,"n",g.x+g.w+10,g.y+g.h,CL.ink,{m:1,s:15})}
+ else if(q==="d"){const e=P.T,sg=P.tc<0,A=axes(c,g,[0,e*1.03],[sg?Math.min(0,P.at(e,0).vx)*1.15:0,P.v0*1.12],{y0:0,xl:"t",yt:[]}),VG=P.v0/(1+P.M);ttl(c,B,"水平方向の速度（床から見た値）");lg(c,B,B.y+(n?34:40),[[CL.fic,"小球 v_x"],[CL.acc,"台 V"],[CL.mute,"重心"]]);gline(c,g,A,P.v0,"v_0",CL.fic);gline(c,g,A,VG,"重心",CL.mute);if(P.tc>0){line(c,[[A.X(P.tc),g.y],[A.X(P.tc),g.y+g.h]],CL.mute,1,[3,3]);txt(c,"‹C› 点",A.X(P.tc)-(P.uC<1e-3?4:0),g.y+g.h+(n?12:15),CL.mute,{m:1,b:1,s:n?11:13,al:P.uC<1e-3?"right":"center"})}tr(c,A,x=>P.at(x,0.5).vx,0,e,t,CL.fic,"v");tr(c,A,x=>P.at(x,0.5).V,0,e,t,CL.acc,"V")}
+ else if(q==="e"){const p=P.at(Math.min(t,P.tc),st.e),uC=P.at(P.tc,0.5);ttl(c,B,"床から見た速度＝台の速度＋台から見た速度");const m=P.v0*1.08,s=Math.min((B.w-(n?80:90))/m,(B.h-(n?92:110))/(Math.max(uC.vy,1)*1.05)),x0=B.x+(n?40:44),y0=B.y+B.h-(n?38:46);line(c,[[x0,y0],[x0+m*s,y0]],CL.mute,1.1,[4,4]);const xV=x0+p.V*s,xt=x0+p.vx*s,yt=y0-p.vy*s;
+  if(p.vy*s>4)line(c,[[xt,yt],[xt,y0]],CL.mute,1.1,[4,4]);karrow(c,"w",xV,y0,xt,yt,CL.fr,3.2);karrow(c,"v",x0,y0,xt,yt,CL.fic,3.2);if(p.V*s>4)karrow(c,"V",x0,y0,xV,y0,CL.acc,3.4);HALO=4;if(p.V*s>16)txt(c,"V",x0+p.V*s/2,y0+(n?13:16),CL.acc,{m:1,b:1,s:n?13:15,al:"center"});if(p.th>0.12){const r=n?16:20;arc(c,xV,y0,r,-p.th,0,CL.ink,1.5);txt(c,(p.th*D).toFixed(0)+"°",xV+r+5,y0-(n?8:10),CL.ink,{m:1,b:1,s:n?11:13});txt(c,"v_y",xt+6,(y0+yt)/2-4,CL.grav,{m:1,b:1,s:n?13:15})}
+  txt(c,"台から見た速度",B.x+B.w-10,B.y+(n?38:44),CL.fr,{b:1,s:n?11:13,al:"right"});txt(c,"床から見た速度",B.x+B.w-10,B.y+(n?54:64),CL.fic,{b:1,s:n?11:13,al:"right"});HALO=0}
+ else{const e=st.ef,T=P.T,Lf=F.X1/(1-e),Lm=P.X1/(1-e),A=axes(c,g,[0,T*1.03],[0,Math.max(Lf,Lm)*1.12],{xl:"t",yt:[]});ttl(c,B,"台の上で進んだ距離");lg(c,B,B.y+(n?34:40),[[CL.fic,"固定した場合"],[CL.fr,"動ける場合"]]);gline(c,g,A,Lf,Lf.toFixed(1)+" ‹›R",CL.fic);gline(c,g,A,Lm,Lm.toFixed(1)+" ‹›R",CL.fr);const f=o=>x=>o.w*Math.min(x,o.T1/(1-e));tr(c,A,f(F),0,T,t,CL.fic,"X1");tr(c,A,f(P),0,T,t,CL.fr,"X2")}}
+function gB(c,B){const n=nn(),q=st.q,t=S.t,g=gbox(B,n?52:62,28,n?50:58,n?26:34);
+ if(q==="a"){const A=axes(c,g,[0,0.66],[0,1.8],{yt:[]});ttl(c,B,"速さの 2 乗と高さ");txt(c,"高さ",g.x+g.w+4,g.y+g.h-(n?10:12),CL.ink,{s:n?11:12,al:"right"});xtk(c,A,g,0.5,"R/2",CL.grav);const p=P.at(t,st.e);[...RUN,...(RUN.some(k=>eqq(k,st.k))?[]:[st.k])].forEach(k=>{const on=eqq(k,st.k);plot(c,A,h=>k*k-2*h,0,Math.min(0.5,k*k/2),on?CL.fic:alpha(CL.fic,0.28),on?W_("v",3.2):2,2);txt(c,eqq(k,1)?"gR":on?"v_0²":"",g.x-10,A.Y(k*k),on?CL.fic:CL.mute,{m:1,b:1,s:n?11:13,al:"right"})});if(p.y<=0.5001&&!p.fl)dot(c,A.X(p.y),A.Y(p.u*p.u),6.5,CL.fic,CL.ink,1)}
+ else if(q==="b"){const k=st.k2,vc=Math.sqrt(k*k-1)/k,p=P.at(t,st.e),s=Math.min(g.w/1.35,(B.h-(n?66:84))/0.98),x0=B.x+(n?60:66),y0=B.y+B.h-(n?28:36);ttl(c,B,"速度の矢印の先が動く道筋");line(c,[[x0,y0],[x0+1.18*s,y0]],CL.mute,1.2);line(c,[[x0,y0],[x0,y0-0.96*s]],CL.mute,1.2);txt(c,"v_x",x0+1.18*s+6,y0,CL.frc,{m:1,b:1,s:n?12:14});txt(c,"v_y",x0-7,y0-0.92*s,CL.grav,{m:1,b:1,s:n?12:14,al:"right"});arc(c,x0,y0,s,-TC*1.12,0,CL.mute,1.3,false,[5,4]);arc(c,x0,y0,vc*s,-TC*1.12,0,CL.mute,1.3,false,[2,3]);
+  const V=d=>Math.sqrt(k*k-2*(1-Math.cos(d)))/k,pt=d=>[x0+V(d)*Math.cos(d)*s,y0-V(d)*Math.sin(d)*s],th=Math.max(0,p.th),pa=(e,col,w)=>{const L=[];for(let i=0;i<=60;i++)L.push(pt(e*i/60));line(c,L,col,w)};pa(TC,alpha(CL.fic,0.3),2);pa(th,CL.fic,W_("v",3.4));karrow(c,"v",x0,y0,...pt(th),CL.fic,3);txt(c,"破線の円：半径 v_0（‹B› 点の速さ）",B.x+B.w-10,B.y+(n?38:44),CL.mute,{m:1,b:1,s:n?10:12,al:"right"});txt(c,"点線の円：‹C› 点の速さ",B.x+B.w-10,B.y+(n?54:64),CL.mute,{m:1,b:1,s:n?10:12,al:"right"})}
+ else if(q==="c"){const Kx=P.w**2/2,E0=P.vy**2/2,A=axes(c,g,[0,(P.T-P.tc)*1.03],[0,(Kx+E0)*1.15],{xl:"t",yt:[]}),f=x=>Kx+P.at(P.tc+Math.max(x,1e-7),st.e).En;ttl(c,B,"力学的エネルギー（‹C› 点の高さを基準）");gline(c,g,A,Kx,"½mv_x²",CL.frc);gline(c,g,A,Kx+E0,"初め",CL.fic);rect(c,g.x,A.Y(Kx),g.w,A.Y(0)-A.Y(Kx),alpha(CL.frc,0.1));tr(c,A,f,0,P.T-P.tc,t-P.tc,CL.fic,"loss",3,900);if(t>P.T-0.3){const x=g.x+g.w*0.8;arrow(c,x,A.Y(Kx+E0)+2,x,A.Y(Kx)-2,CL.fr,2.6);HALO=4;txt(c,"½mv_y² が失われる",g.x+g.w,A.Y(Kx+E0)-(n?9:12),CL.fr,{m:1,b:1,s:n?11:13,al:"right"});HALO=0}}
+ else if(q==="d"){const e=P.T,E=P.v0**2/2,A=axes(c,g,[0,e*1.03],[0,E*1.12],{xl:"t",yt:[]}),M=P.M;ttl(c,B,"エネルギーの内訳（床から見た値）");lg(c,B,B.y+(n?34:40),[[CL.fic,"小球の運動"],[CL.acc,"台の運動"],[CL.grav,"位置"]]);const N=120,f=[x=>{const p=P.at(x,0.5);return[p.y,p.y+M*p.V**2/2,p.y+M*p.V**2/2+(p.vx**2+p.vy**2)/2]}][0],lay=(i,col,k)=>{const up=[],dn=[],m=Math.max(1,Math.round(N*t/e));for(let j=0;j<=m;j++){const x=t*j/m,v=f(x);up.push([A.X(x),A.Y(v[i])]);dn.push([A.X(x),A.Y(i?v[i-1]:0)])}c.fillStyle=alpha(col,HL(k)?0.75:0.42);c.beginPath();up.concat(dn.reverse()).forEach((v,j)=>j?c.lineTo(...v):c.moveTo(...v));c.closePath();c.fill();line(c,up,col,2)};if(t>0){lay(0,CL.grav,"U");lay(1,CL.acc,"KM");lay(2,CL.fic,"K")}gline(c,g,A,E,"½mv_0²",CL.ink)}
+ else if(q==="e"){const e=P.T,A=axes(c,g,[0,e*1.03],[-P.vy*1.1,P.v0*1.1],{y0:0,xl:"t",yt:[]});ttl(c,B,"小球と台の速度（床から見た値）");lg(c,B,B.y+(n?34:40),[[CL.frc,"v_x"],[CL.grav,"v_y"],[CL.acc,"台 V"]]);line(c,[[A.X(P.tc),g.y],[A.X(P.tc),g.y+g.h]],CL.mute,1.1,[3,3]);txt(c,"‹C› 点",A.X(P.tc),g.y+g.h+(n?12:15),CL.mute,{m:1,b:1,s:n?11:13,al:"center"});const o=x=>P.at(Math.min(x,e-1e-6),0.5);tr(c,A,x=>o(x).vx,0,e,t,CL.frc,"vx");tr(c,A,x=>o(x).vy,0,e,t,CL.grav,"vy");tr(c,A,x=>o(x).V,0,e,t,CL.acc,"V")}
+ else{const e=st.ef;ttl(c,B,"固定した場合を 1 としたときの比");const R=[["台に対する水平方向の速度",P.w/F.w,CL.frc,"w"],["最初に飛んでいる時間",P.T1/F.T1,CL.grav,"T"],["最初の水平距離",P.X1/F.X1,CL.fr,"E1"],["必要な長さ L",P.X1/F.X1,CL.fr,"X2"]],y0=B.y+(n?46:58),h=n?14:18,gp=n?46:56,x0=B.x+(n?14:18),w=B.w-(n?80:100);R.forEach(([l,v,col,k],i)=>{const y=y0+i*gp;txt(c,l,x0,y,col,{m:1,b:1,s:n?11:13});rect(c,x0,y+(n?10:12),w,h,null,CL.mute,1);glow(c,k,col);rect(c,x0,y+(n?10:12),w*cl(v),h,alpha(col,HL(k)?0.85:0.55));noglow(c);txt(c,v.toFixed(2),B.x+B.w-(n?12:16),y+(n?17:21),CL.ink,{m:1,b:1,s:n?13:15,al:"right"})})}}
+function drawAll(){const c=begin(cv);if(!S)restart();P3(c,mainX,gT,gB)}
+function eqs(){const q=st.q,s=v=>v.toFixed(2)+" ‹›√(gR)";
+ if(q==="a")return EQ1("力学的エネルギー保存則（初めと ‹C› 点）",TK("K","fic",r`\frac12m{v_0}^2`)+"="+TK("K","fic",r`\frac12mv^2`)+"+"+TK("U","grav",r`mg\cdot\frac R2`)+r`,\quad v_{\rm C}=\sqrt{gR}`,`初速 ${NS(s(st.k),"fic")}：${st.k<1-1e-6?"‹C› 点に届かない":eqq(st.k,1)?"‹C› 点で速さ 0":"‹C› 点での速さ "+s(Math.sqrt(st.k**2-1))}`);
+ if(q==="b"){const v=Math.sqrt(st.k2**2-1)/st.k2;return EQ1("曲面に沿って動くときの速度の成分",TK("vx","frc","v_x")+r`=v\cos\theta,\quad `+TK("vy","grav","v_y")+r`=v\sin\theta,\quad `+TK("v","fic","v")+r`=\sqrt{{v_0}^2-2gR(1-\cos\theta)}`,`‹C› 点：v ＝ ${NS(v.toFixed(3),"fic")} ‹›v_0，v_x ＝ ${NS((v/2).toFixed(3),"frc")} ‹›v_0，v_y ＝ ${NS((v*R3/2).toFixed(3),"grav")} ‹›v_0`)}
+ if(q==="c")return EQ1("n 回目の衝突までの時間と水平距離",r`T_n=e^{n-1}\cdot\frac{2`+TK("vy","grav","v_y")+r`}{g},\quad X_n=`+TK("vx","frc","v_x")+r`T_n,\quad X_1+X_2+\cdots=\frac{X_1}{1-e}`,`X_1 ＝ ${NS(P.X1.toFixed(2),"fic")} ‹›R，必要な長さ ${NS((P.X1/(1-st.e)).toFixed(2),"fic")} ‹›R，失われるエネルギー ${NS((P.vy**2/2).toFixed(2),"fr")} ‹›mgR`);
+ if(q==="d")return EQ1("‹C› 点で台に対して静止する場合",TK("K","fic",r`mv_0`)+"="+TK("V","acc",r`(m+M)V`)+r`,\quad `+TK("K","fic",r`\frac12m{v_0}^2`)+"="+TK("KM","acc",r`\frac12(m+M)V^2`)+"+"+TK("U","grav",r`mg\cdot\frac R2`),`M/m ＝ ${st.Mr.toFixed(1)} のとき v′_‹C› ＝ ${NS(s(vcM(st.Mr)),"fic")}，重心の速度 ${s(P.v0/(1+P.M))}`);
+ if(q==="e")return EQ1("‹C› 点での速度の関係",TK("vy","grav","v_y")+r`=\sqrt3\,(`+TK("vx","frc","v_x")+"-"+TK("V","acc","V")+r`),\quad `+TK("v","fic",r`mv_0`)+"="+TK("vx","frc","mv_x")+"+"+TK("V","acc","MV"),`v_x ＝ ${NS(s(P.V+P.w),"frc")}，v_y ＝ ${NS(s(P.vy),"grav")}，V ＝ ${NS(s(P.V),"acc")}`);
+ return EQ1("必要な長さ L の最小値",TK("X1","fic",r`L=\frac{2v_xv_y}{g(1-e)}`)+r`\ \text{（固定）},\quad `+TK("X2","fr",r`L'=\frac{2(v_x-V)v_y}{g(1-e)}`)+r`\ \text{（動ける）}`,`L ＝ ${NS((F.X1/(1-st.ef)).toFixed(2),"fic")} ‹›R，L′ ＝ ${NS((P.X1/(1-st.ef)).toFixed(2),"fr")} ‹›R，比 ${(P.X1/F.X1).toFixed(3)}${eqq(st.Mr,3)&&eqq(st.ke,2)?" ＝ 48/65":""}`)}
+function note(){const q=st.q;return q==="d"||q==="e"?"三角の印は、小球と台を合わせた系の重心。床の太い目盛りは R ごと。":q==="f"?"‹C› 点から飛び出したところから再生する。下の段の数値は、台の上で測った距離。床の太い目盛りは R ごと。":"床の太い目盛りは R ごと。時間の単位は √(R/g)。"}
+function readout(){const q=st.q,t=S.t;$("#rnote").textContent="";const u="‹›√(gR)";
+ if(q==="f"){const e=st.ef;return[["経過時間",t.toFixed(2),"‹›√(R/g)"],["固定：台の上の距離",NS((F.w*Math.min(t,F.T1/(1-e))).toFixed(2),"fic"),"‹›R"],["動ける：台の上の距離",NS((P.w*Math.min(t,P.T1/(1-e))).toFixed(2),"fr"),"‹›R"],["台の速度 V",NS(P.V.toFixed(2),"acc"),u]]}
+ const p=P.at(t,st.e);if(q==="a"||q==="b")return[["角度 θ",(Math.max(0,p.th)*180/PI).toFixed(0),"°"],["速さ",NS(Math.hypot(p.vx,p.vy).toFixed(2),"fic"),u],["水平成分 v_x",NS(nf(p.vx),"frc"),u],["垂直成分 v_y",NS(nf(p.vy),"grav"),u]];
+ if(q==="c")return[["衝突した回数",p.sl?"多数":String(p.n),"回"],["‹C› 点からの水平距離",NS(Math.max(0,p.x-SC).toFixed(2),"fic"),"‹›R"],["水平成分 v_x",NS(nf(p.vx),"frc"),u],["垂直成分 v_y",NS(nf(p.vy),"grav"),u]];
+ return[["小球の速度の水平成分 v_x",NS(nf(p.vx),"frc"),u],["小球の速度の垂直成分 v_y",NS(nf(p.vy),"grav"),u],["台の速度 V",NS(nf(p.V),"acc"),u],["台から見た水平成分 v_x−V",NS(nf(p.w),"fr"),u]]}
+PMODE.onChange(()=>syncUI());initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>
