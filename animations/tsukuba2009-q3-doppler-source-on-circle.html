@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>円運動する音源のドップラー効果</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1;display:inline-block}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E6%B3%A2%E5%8B%95">← 物理のHPに戻る</a></div>
+<h1>円運動する音源のドップラー効果（筑波大学 2009年 第3問）</h1>
+<p class="lead">円運動する音源の音を離れた点で観測し、振動数の時間変化から、音源の速さと円の半径、中心までの距離を求めます。</p>
+
+<style>#eqlive{min-height:194px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:340px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="左は円周上を動く音源と、広がる波面、観測点 P。右は音源の速度の成分と、点 P で観測される周波数のグラフ"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">問1</button>
+<button class="qb" data-q="b">問2</button>
+<button class="qb" data-q="c">問3・問4</button>
+<button class="qb" data-q="d">問5</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>今の値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>円周上を回る音源の音を、離れた点 \(\mathrm P\) で聞く問題です。音源が近づくときは高い音、遠ざかるときは低い音に聞こえ、周波数は周期的に変化します。</p>
+<p>主題は、<b>観測した周波数の時間変化のグラフだけから、音源の周波数と速さ、円の半径、中心までの距離を全部求める</b>ことです。周波数が最大、最小になる音が、円周上のどこで出たのかを見極めるのが出発点になります。</p></div>
+<p class="qlead">図1のように，点 \(\mathrm O\) を中心とした円周上を，大きさが無視できる音源が周期 \(T\) で等速円運動をしている。この音源から発生する音波を点 \(\mathrm P\) で観測したところ，図2のような周波数の時間変化が得られた。ここで，\(f_{\mathrm{max}}\) は観測された最大周波数で，\(f_{\mathrm{min}}\) は観測された最小周波数である。また，\(t_2\) は \(f_{\mathrm{max}}\) が，\(t_1\) と \(t_3\) は \(f_{\mathrm{min}}\) が観測された時刻である。点 \(\mathrm P\) での観測結果をもとに，音源の周波数 \(f_0\)，等速円運動の速さ \(v_0\)，円運動の半径 \(R\)，そして，円運動の中心 \(\mathrm O\) と観測点 \(\mathrm P\) の距離 \(L\) を求めることを考える。音速 \(V\) は既知であるとし，また音源の速さ \(v_0\) は \(V\) より小さいとして，以下の問いに答えよ。解答は全て解答用紙の所定の欄に記入し，考え方や計算の要点も記入せよ。</p>
+
+<details id="d-n1"><summary><span class="qn">問1</span><span class="qt">一般に周波数 \(f_0\) の音源が，静止している観測者に速さ \(v_{\mathrm S}\) で近づいてくる場合，観測される周波数 \(f\) は，<br>\(f=\dfrac{V}{V-v_{\mathrm S}}f_0\)　(a)<br>で与えられる。この式を導け。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\lambda=\dfrac{V-v_{\mathrm S}}{f_0}\) と \(f=\dfrac{V}{\lambda}\) から導ける</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>音源が動いても変わらないものと、変わるものを分けて考えましょう。1 秒間に出た波が、1 秒後にどこからどこまでの間に並んでいるかを図に描くと、見通しがよくなります。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>音の速さ \(V\) は、音源が動いていても変わらない。ある瞬間に音源から出た波の先頭は、1 秒後には観測者に向かって距離 \(V\) だけ進む。その間に音源は、同じ向きに距離 \(v_{\mathrm S}\) だけ進む。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="速さ vS で観測者に近づく音源。1 秒間に波の先頭は V、音源は vS 進み、f0 個の波は長さ V−vS の中に並ぶ" style="width:340px;height:176px"><svg width="340" height="176" viewBox="0 0 340 176"><polyline points="34,74 312,74" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:5 4"/><circle cx="312" cy="74" r="6" style="fill:none;stroke:var(--mute);stroke-width:1.4;stroke-dasharray:3 2"/><polyline points="36.6,36 36.2,39.1 35.8,42.3 35.5,45.5 35.2,48.6 34.9,51.8 34.7,55 34.5,58.1 34.3,61.3 34.2,64.5 34.1,67.6 34,70.8 34,74 34,77.2 34.1,80.4 34.2,83.5 34.3,86.7 34.5,89.9 34.7,93 34.9,96.2 35.2,99.4 35.5,102.5 35.8,105.7 36.2,108.9 36.6,112" style="fill:none;stroke:var(--fic);stroke-width:2.6"/><polyline points="69.6,36 69.1,39.1 68.6,42.3 68.2,45.4 67.8,48.6 67.5,51.8 67.2,54.9 67,58.1 66.8,61.3 66.6,64.5 66.5,67.6 66.5,70.8 66.4,74 66.5,77.2 66.5,80.4 66.6,83.5 66.8,86.7 67,89.9 67.2,93.1 67.5,96.2 67.8,99.4 68.2,102.6 68.6,105.7 69.1,108.9 69.6,112" style="fill:none;stroke:var(--fic);stroke-width:1.7"/><polyline points="102.8,36 102.2,39.1 101.6,42.3 101.1,45.4 100.6,48.6 100.2,51.7 99.9,54.9 99.6,58.1 99.3,61.3 99.1,64.4 99,67.6 98.9,70.8 98.9,74 98.9,77.2 99,80.4 99.1,83.6 99.3,86.7 99.6,89.9 99.9,93.1 100.2,96.3 100.6,99.4 101.1,102.6 101.6,105.7 102.2,108.9 102.8,112" style="fill:none;stroke:var(--fic);stroke-width:1.7"/><polyline points="136.6,36 135.8,39.1 135,42.2 134.3,45.3 133.7,48.5 133.1,51.6 132.6,54.8 132.2,58 131.9,61.2 131.6,64.4 131.4,67.6 131.3,70.8 131.3,74 131.3,77.2 131.4,80.4 131.6,83.6 131.9,86.8 132.2,90 132.6,93.2 133.1,96.4 133.7,99.5 134.3,102.7 135,105.8 135.8,108.9 136.6,112" style="fill:none;stroke:var(--fic);stroke-width:1.7"/><polyline points="171.9,36 170.6,39 169.4,42 168.3,45.1 167.4,48.2 166.5,51.4 165.8,54.6 165.2,57.8 164.7,61 164.2,64.2 164,67.5 163.8,70.7 163.7,74 163.8,77.3 164,80.5 164.2,83.8 164.7,87 165.2,90.2 165.8,93.4 166.5,96.6 167.4,99.8 168.3,102.9 169.4,106 170.6,109 171.9,112" style="fill:none;stroke:var(--fic);stroke-width:1.7"/><polyline points="216,36 213,38.2 210.3,40.7 207.7,43.4 205.4,46.3 203.3,49.4 201.4,52.6 199.8,55.9 198.5,59.4 197.5,63 196.8,66.6 196.3,70.3 196.2,74 196.3,77.7 196.8,81.4 197.5,85 198.5,88.6 199.8,92.1 201.4,95.4 203.3,98.6 205.4,101.7 207.7,104.6 210.3,107.3 213,109.8 216,112" style="fill:none;stroke:var(--fic);stroke-width:1.7"/><circle cx="228.6" cy="74" r="6.5" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><line x1="222.6" y1="74" x2="194.6" y2="74" style="stroke:var(--acc);stroke-width:2.6"/><path d="M188.6,74 L196.6,70 L196.6,78 Z" style="fill:var(--acc)"/><circle cx="34" cy="74" r="3.5" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><line x1="131.3" y1="126" x2="40" y2="126" style="stroke:var(--fic);stroke-width:1.3"/><path d="M35,126 L42,122.5 L42,129.5 Z" style="fill:var(--fic)"/><line x1="131.3" y1="126" x2="222.6" y2="126" style="stroke:var(--fic);stroke-width:1.3"/><path d="M227.6,126 L220.6,129.5 L220.6,122.5 Z" style="fill:var(--fic)"/><line x1="270.3" y1="126" x2="234.6" y2="126" style="stroke:var(--acc);stroke-width:1.3"/><path d="M229.6,126 L236.6,122.5 L236.6,129.5 Z" style="fill:var(--acc)"/><line x1="270.3" y1="126" x2="306" y2="126" style="stroke:var(--acc);stroke-width:1.3"/><path d="M311,126 L304,129.5 L304,122.5 Z" style="fill:var(--acc)"/><polyline points="228.6,88 228.6,132" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="312,88 312,132" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="34,82 34,132" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><line x1="173" y1="20" x2="40" y2="20" style="stroke:var(--ink);stroke-width:1.3"/><path d="M35,20 L42,16.5 L42,23.5 Z" style="fill:var(--ink)"/><line x1="173" y1="20" x2="306" y2="20" style="stroke:var(--ink);stroke-width:1.3"/><path d="M311,20 L304,23.5 L304,16.5 Z" style="fill:var(--ink)"/><polyline points="34,14 34,34" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/><polyline points="312,14 312,66" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3"/></svg><span class="lab" style="left:131.3px;top:143px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">\(V-v_{\mathrm S}\)</span><span class="lab" style="left:270.3px;top:143px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(v_{\mathrm S}\)</span><span class="lab" style="left:173px;top:9px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(V\)</span><span class="lab" style="left:25px;top:73px;transform:translate(-100%,-50%);font-size:11px;color:var(--ink)">観<br>測<br>者</span><span class="lab" style="left:131.3px;top:163px;transform:translate(-50%,-50%);font-size:12px;color:var(--fic)">この中に \(f_0\) 個の波</span><span class="lab" style="left:248.6px;top:54px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">音源</span></div><figcaption>1 秒間に出た波が並ぶ長さ</figcaption></figure>
+<p>1 秒間に出た \(f_0\) 個の波は、波の先頭と音源の間の距離 \(V-v_{\mathrm S}\) の中に並んでいる。よって、観測者に向かう波の波長 \(\lambda\) は</p>
+$$\lambda=\frac{V-v_{\mathrm S}}{f_0}$$
+<p>静止している観測者を、波長 \(\lambda\) の波が速さ \(V\) で通り過ぎるから</p>
+<p class="law">波の基本式（観測者に届く波）</p>
+$$V=f\lambda$$
+$$\therefore\ f=\frac{V}{\lambda}=\frac{V}{V-v_{\mathrm S}}f_0$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>ドップラー効果は、<b>音源が動くと波長が変わる</b>、という 1 点から導けます。音の速さは空気の性質で決まるので、音源の動きには関係しません。音源が 1 秒間に出す波の数 \(f_0\) も変わりません。変わるのは、\(f_0\) 個の波が並ぶ長さです。</p>
+<p>波長が分かれば、残りは波の基本式 \(V=f\lambda\) です。観測者は静止しているので、観測者から見た音の速さは \(V\) のままです。</p></div>
+<div class="box"><b>別解</b>
+<p><b>波の山が届く時間の間隔から導く</b>方法もある。音源は \(T_0=\dfrac{1}{f_0}\) ごとに山を出す。ある山を出したときの観測者までの距離を \(\ell\) とすると、次の山を出すときの距離は \(\ell-v_{\mathrm S}T_0\) である。2 つの山が届く時刻の差 \(T'\) は</p>
+$$\begin{aligned}T'&=\left(T_0+\frac{\ell-v_{\mathrm S}T_0}{V}\right)-\frac{\ell}{V}\\&=\frac{V-v_{\mathrm S}}{V}T_0\end{aligned}$$
+<p>\(f=\dfrac{1}{T'}\) より、同じ式が得られる。</p></div>
+<div class="box"><b>補足</b>
+<b>極端な場合で確かめる</b>
+<p>\(v_{\mathrm S}=0\) とすると \(f=f_0\) です。\(v_{\mathrm S}\) が \(V\) に近づくと、波長が 0 に近づき、\(f\) はいくらでも大きくなります。問題文に「\(v_0\) は \(V\) より小さい」とあるのは、この式が使える範囲を示しています。</p>
+<br><b>遠ざかる場合</b>
+<p>音源が遠ざかるときは、\(v_{\mathrm S}\) を負の値と考えれば、同じ式が使えます。1 秒間に出た波が並ぶ長さは \(V+|v_{\mathrm S}|\) に延び、周波数は低くなります。問2 では、この考え方が必要になります。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>音源が動くと音の速さが \(V+v_{\mathrm S}\) になる、と考えないようにしましょう。空気中に出た音は、音源の速さに関係なく \(V\) で進みます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>上は静止している音源、下は近づく音源です。どちらも 1 秒間に同じ数の波を出しますが、下の方が短い長さの中に波が並びます。スライダーで \(v_{\mathrm S}\) を大きくすると、波がさらに詰まり、周波数が高くなります。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-n2"><summary><span class="qn">問2</span><span class="qt">(a)式を利用し，円周上の各点\(\mathrm A\)，\(\mathrm B\)，\(\mathrm C\)，\(\mathrm D\)，\(\mathrm E\)，\(\mathrm F\)で音源から発せられた音波が，点 \(\mathrm P\) で観測される周波数を \(R\)，\(f_0\)，\(L\)，\(V\)，\(v_0\) のうち必要なものを用いて表せ。また，点 \(\mathrm P\) で観測される周波数が \(f_{\mathrm{max}}\) と \(f_{\mathrm{min}}\) となる音波は円周上のどの点で発せられたか記号で答えよ。ただし，\(\mathrm C\)，\(\mathrm F\)は直線\(\mathrm{OP}\)上にあり，\(\mathrm B\)，\(\mathrm D\)は\(\mathrm O\)を通り直線\(\mathrm{OP}\)に垂直な直線上にあり，\(\mathrm A\)，\(\mathrm E\)は\(\mathrm P\)を通る直線と円周の接点である。また，(a)式で，\(v_{\mathrm S}\) は音源から観測点に向いた速度ベクトルの成分になることに注意せよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(f_{\mathrm A}=\dfrac{V}{V+v_0}f_0\)、\(f_{\mathrm B}=\dfrac{V\sqrt{L^2+R^2}}{V\sqrt{L^2+R^2}+v_0L}f_0\)、\(f_{\mathrm C}=f_{\mathrm F}=f_0\)、\(f_{\mathrm D}=\dfrac{V\sqrt{L^2+R^2}}{V\sqrt{L^2+R^2}-v_0L}f_0\)、\(f_{\mathrm E}=\dfrac{V}{V-v_0}f_0\)。\(f_{\mathrm{max}}\) は \(\mathrm E\)、\(f_{\mathrm{min}}\) は \(\mathrm A\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>問題文の最後の「音源から観測点に向いた速度ベクトルの成分」が手がかりです。各点で速度の矢印と、点 \(\mathrm P\) に向かう直線を描き、2 つがどんな角をなすかを調べましょう。音源がどちら回りかにも注意が必要です。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>音源は時計回りに回っている。各点で、速度の点 \(\mathrm P\) に向かう成分 \(v_{\mathrm S}\) を求め、(a) 式に代入する。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="円周上の 6 点での速度の矢印。時計回り。A では P から遠ざかる向き、E では P に近づく向き、C と F では OP に垂直" style="width:350px;height:236px"><svg width="350" height="236" viewBox="0 0 350 236"><circle cx="248" cy="116" r="74" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="26,116 322,116" style="fill:none;stroke:var(--mute);stroke-width:1.1"/><polyline points="248,42 248,190" style="fill:none;stroke:var(--mute);stroke-width:1.1"/><polyline points="26,116 223.3,46.2" style="fill:none;stroke:var(--mute);stroke-width:1.2"/><polyline points="26,116 223.3,185.8" style="fill:none;stroke:var(--mute);stroke-width:1.2"/><circle cx="26" cy="116" r="3.4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="248" cy="116" r="2.4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><line x1="223.3" y1="46.2" x2="255.4" y2="34.9" style="stroke:var(--acc);stroke-width:2.6"/><path d="M261,32.9 L254.8,39.3 L252.2,31.8 Z" style="fill:var(--acc)"/><circle cx="223.3" cy="46.2" r="4.2" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><line x1="248" y1="42" x2="282" y2="42" style="stroke:var(--ink);stroke-width:2"/><path d="M288,42 L280,46 L280,38 Z" style="fill:var(--ink)"/><circle cx="248" cy="42" r="4.2" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><line x1="322" y1="116" x2="322" y2="150" style="stroke:var(--ink);stroke-width:2"/><path d="M322,156 L318,148 L326,148 Z" style="fill:var(--ink)"/><circle cx="322" cy="116" r="4.2" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><line x1="248" y1="190" x2="214" y2="190" style="stroke:var(--ink);stroke-width:2"/><path d="M208,190 L216,186 L216,194 Z" style="fill:var(--ink)"/><circle cx="248" cy="190" r="4.2" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><line x1="223.3" y1="185.8" x2="191.3" y2="174.4" style="stroke:var(--frc);stroke-width:2.6"/><path d="M185.6,172.4 L194.5,171.3 L191.8,178.9 Z" style="fill:var(--frc)"/><circle cx="223.3" cy="185.8" r="4.2" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><line x1="174" y1="116" x2="174" y2="82" style="stroke:var(--ink);stroke-width:2"/><path d="M174,76 L178,84 L170,84 Z" style="fill:var(--ink)"/><circle cx="174" cy="116" r="4.2" style="fill:var(--fr);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:17px;top:126px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm P\)</span><span class="lab" style="left:258px;top:126px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm O\)</span><span class="lab" style="left:217.3px;top:33.2px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(\mathrm A\)</span><span class="lab" style="left:257px;top:56px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm B\)</span><span class="lab" style="left:335px;top:107px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm C\)</span><span class="lab" style="left:257px;top:204px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm D\)</span><span class="lab" style="left:228.3px;top:200.8px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(\mathrm E\)</span><span class="lab" style="left:164px;top:127px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm F\)</span><span class="lab" style="left:84px;top:60px;transform:translate(-50%,-50%);font-size:12px;color:var(--acc)">遠ざかる向き</span><span class="lab" style="left:84px;top:176px;transform:translate(-50%,-50%);font-size:12px;color:var(--frc)">近づく向き</span></div><figcaption>各点での速度の向き（大きさはすべて \(v_0\)）</figcaption></figure>
+<p><b>点 \(\mathrm A\)、\(\mathrm E\)</b>：直線 \(\mathrm{PA}\)、\(\mathrm{PE}\) は円の接線なので、速度はこの直線に沿っている。点 \(\mathrm A\) では \(\mathrm P\) から遠ざかる向き、点 \(\mathrm E\) では \(\mathrm P\) に近づく向きである。</p>
+$$v_{\mathrm S}=-v_0\ \text{（点 A）},\qquad v_{\mathrm S}=v_0\ \text{（点 E）}$$
+<p class="law">ドップラー効果（点 A、E で出た音）</p>
+$$f_{\mathrm A}=\frac{V}{V+v_0}f_0,\qquad f_{\mathrm E}=\frac{V}{V-v_0}f_0$$
+<p><b>点 \(\mathrm C\)、\(\mathrm F\)</b>：速度は直線 \(\mathrm{OP}\) に垂直なので、\(v_{\mathrm S}=0\) である。</p>
+$$f_{\mathrm C}=f_{\mathrm F}=f_0$$
+<p><b>点 \(\mathrm B\)、\(\mathrm D\)</b>：速度は直線 \(\mathrm{OP}\) に平行で、点 \(\mathrm B\) では \(\mathrm P\) から遠ざかる向き、点 \(\mathrm D\) では近づく向きである。\(\mathrm{PB}=\mathrm{PD}=\sqrt{L^2+R^2}\) で、\(\angle\mathrm{BPO}\) の余弦は \(\dfrac{L}{\sqrt{L^2+R^2}}\) だから</p>
+<figure class="fig"><div class="fg" role="img" aria-label="直角三角形 POB。OP=L、OB=R、PB=√(L²+R²)。点 B の速度 v0 は OP に平行で、PB 方向の成分は v0 L/√(L²+R²)" style="width:350px;height:232px"><svg width="350" height="232" viewBox="0 0 350 232"><polyline points="26,176 218.3,176 218.3,84 26,176" style="fill:none;stroke:var(--ink);stroke-width:1.5"/><circle cx="26" cy="176" r="3.4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><polyline points="68,176 68,175.2 68,174.4 67.9,173.7 67.9,172.9 67.8,172.1 67.7,171.3 67.6,170.5 67.5,169.8 67.4,169 67.3,168.2 67.1,167.5 67,166.7 66.8,165.9 66.6,165.2 66.4,164.4 66.2,163.7 65.9,162.9 65.7,162.2 65.4,161.5 65.1,160.7 64.8,160 64.5,159.3 64.2,158.6 63.9,157.9" style="fill:none;stroke:var(--ink);stroke-width:1.3"/><polyline points="207.3,176 207.3,165 218.3,165" style="fill:none;stroke:var(--ink);stroke-width:1.1"/><line x1="218.3" y1="84" x2="299.3" y2="84" style="stroke:var(--acc);stroke-width:2.8"/><path d="M306.3,84 L297.3,88.5 L297.3,79.5 Z" style="fill:var(--acc)"/><line x1="218.3" y1="84" x2="283.6" y2="52.8" style="stroke:var(--frc);stroke-width:2.8"/><path d="M289.9,49.7 L283.7,57.7 L279.8,49.6 Z" style="fill:var(--frc)"/><polyline points="306.3,84 289.9,49.7" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><circle cx="218.3" cy="84" r="5" style="fill:var(--fr);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:17px;top:186px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm P\)</span><span class="lab" style="left:229.3px;top:184px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm O\)</span><span class="lab" style="left:214.3px;top:69px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm B\)</span><span class="lab" style="left:122.1px;top:190px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(L\)</span><span class="lab" style="left:228.3px;top:134px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(R\)</span><span class="lab" style="left:82px;top:104px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\sqrt{L^2+R^2}\)</span><span class="lab" style="left:292.3px;top:99px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(v_0\)</span><span class="lab" style="left:275.9px;top:27.7px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(\dfrac{v_0L}{\sqrt{L^2+R^2}}\)</span></div><figcaption>点 \(\mathrm B\) の速度の、\(\mathrm P\) から遠ざかる向きの成分</figcaption></figure>
+$$v_{\mathrm S}=-\frac{v_0L}{\sqrt{L^2+R^2}}\ \text{（点 B）},\qquad v_{\mathrm S}=\frac{v_0L}{\sqrt{L^2+R^2}}\ \text{（点 D）}$$
+<p class="law">ドップラー効果（点 B、D で出た音）</p>
+$$f_{\mathrm B}=\frac{V\sqrt{L^2+R^2}}{V\sqrt{L^2+R^2}+v_0L}f_0$$
+$$f_{\mathrm D}=\frac{V\sqrt{L^2+R^2}}{V\sqrt{L^2+R^2}-v_0L}f_0$$
+<p><b>最大と最小</b>：(a) 式の \(f\) は、\(v_{\mathrm S}\) が大きいほど大きい。\(v_{\mathrm S}\) は速さ \(v_0\) の成分なので \(-v_0\leqq v_{\mathrm S}\leqq v_0\) であり、両端の値になるのは、速度が \(\mathrm P\) を通る直線に沿う接点 \(\mathrm A\)、\(\mathrm E\) だけである。したがって</p>
+$$f_{\mathrm{max}}\text{ は点 E},\qquad f_{\mathrm{min}}\text{ は点 A}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>(a) 式は、音源が観測者にまっすぐ近づく場合の式です。音源が斜めに動くときは、<b>観測者との距離を縮める速さ</b>、つまり速度の \(\mathrm P\) に向かう成分だけが波長を変えます。\(\mathrm P\) に向かう直線に垂直な成分は、短い時間では距離を変えないので、ドップラー効果には現れません。</p>
+<p>手順は、(1) 円の接線方向に速度の矢印を描く、(2) その点と \(\mathrm P\) を直線で結ぶ、(3) 速度をその直線の方向に分解する、(4) 近づく向きを正として (a) 式に入れる、の 4 つです。</p></div>
+<div class="box"><b>補足</b>
+<b>\(\mathrm B\)、\(\mathrm D\) は最大、最小にならない</b>
+<p>図の上下の端にある点 \(\mathrm B\)、\(\mathrm D\) は、速度が直線 \(\mathrm{OP}\) に平行なので、最大や最小になりそうに見えます。しかし、点 \(\mathrm P\) は点 \(\mathrm B\) の真横にはないので、\(\mathrm P\) に向かう成分は \(v_0\) より小さくなります。\(L\) が \(R\) よりずっと大きいときは、\(\dfrac{L}{\sqrt{L^2+R^2}}\) が 1 に近づき、\(\mathrm B\) は \(\mathrm A\) に、\(\mathrm D\) は \(\mathrm E\) に重なっていきます。</p>
+<br><b>どの点でも使える 1 つの式</b>
+<p>\(\mathrm P\) に向かう直線と速度のなす角を \(\alpha\) とすると、どの点でも \(f=\dfrac{V}{V-v_0\cos\alpha}f_0\) です。\(\mathrm A\) では \(\alpha=180^\circ\)、\(\mathrm C\) と \(\mathrm F\) では \(90^\circ\)、\(\mathrm E\) では \(0^\circ\) です。</p>
+<br><b>観測者に届くまでの間は変わらない</b>
+<p>周波数を決めるのは、音が出た瞬間の音源の速度です。音が出た後で音源がどう動いても、その音の周波数は変わりません。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>音源の回る向きを逆にすると、最大と最小の点が入れ替わります。図1 の矢印から、時計回りであることを読み取りましょう。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>音源が時計回りに 1 周します。青い矢印が速度、赤い矢印が点 \(\mathrm P\) に向かう成分です。\(\mathrm A\) から \(\mathrm F\) までの各点で一度止まるので、赤い矢印の向きと長さを、右の 2 つのグラフと見比べましょう。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-n3"><summary><span class="qn">問3</span><span class="qt">\(f_0\) と \(v_0\) を \(f_{\mathrm{max}}\)，\(f_{\mathrm{min}}\)，\(V\) のうち必要なものを用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(f_0=\dfrac{2f_{\mathrm{max}}f_{\mathrm{min}}}{f_{\mathrm{max}}+f_{\mathrm{min}}},\ v_0=\dfrac{f_{\mathrm{max}}-f_{\mathrm{min}}}{f_{\mathrm{max}}+f_{\mathrm{min}}}V\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>問2 で、\(f_{\mathrm{max}}\) と \(f_{\mathrm{min}}\) がどの点で出た音なのかが分かりました。その 2 つの式には、知りたい量が 2 つ入っています。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>問2 より</p>
+<p class="law">ドップラー効果（点 E、A で出た音）</p>
+$$f_{\mathrm{max}}=\frac{V}{V-v_0}f_0\qquad\cdots①$$
+$$f_{\mathrm{min}}=\frac{V}{V+v_0}f_0\qquad\cdots②$$
+<p>①÷② で \(f_0\) を消去すると</p>
+$$\frac{f_{\mathrm{max}}}{f_{\mathrm{min}}}=\frac{V+v_0}{V-v_0}$$
+$$f_{\mathrm{max}}(V-v_0)=f_{\mathrm{min}}(V+v_0)$$
+$$\therefore\ v_0=\frac{f_{\mathrm{max}}-f_{\mathrm{min}}}{f_{\mathrm{max}}+f_{\mathrm{min}}}V$$
+<p>①に代入する。\(V-v_0=\dfrac{2f_{\mathrm{min}}}{f_{\mathrm{max}}+f_{\mathrm{min}}}V\) だから</p>
+$$f_0=\frac{V-v_0}{V}f_{\mathrm{max}}$$
+$$\therefore\ f_0=\frac{2f_{\mathrm{max}}f_{\mathrm{min}}}{f_{\mathrm{max}}+f_{\mathrm{min}}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>グラフから読み取れる量は \(f_{\mathrm{max}}\) と \(f_{\mathrm{min}}\)、知りたい量は \(f_0\) と \(v_0\) です。<b>未知数が 2 つで、式も 2 つ</b>なので、連立すれば解けます。\(R\) や \(L\) が入った点 \(\mathrm B\)、\(\mathrm D\) の式は使いません。</p>
+<p>2 つの式はどちらも \(f_0\) に比例しているので、割り算をすれば \(f_0\) が一度に消えます。</p></div>
+<div class="box"><b>別解</b>
+<p><b>逆数にする</b>と、足し算だけで求められる。①、②より</p>
+$$\frac{1}{f_{\mathrm{max}}}=\frac{1}{f_0}\left(1-\frac{v_0}{V}\right)$$
+$$\frac{1}{f_{\mathrm{min}}}=\frac{1}{f_0}\left(1+\frac{v_0}{V}\right)$$
+<p>2 式を足すと \(\dfrac{1}{f_{\mathrm{max}}}+\dfrac{1}{f_{\mathrm{min}}}=\dfrac{2}{f_0}\) となり、\(f_0\) が得られる。引き算をすれば \(v_0\) が得られる。</p></div>
+<div class="box"><b>補足</b>
+<b>\(f_0\) は真ん中の値ではない</b>
+<p>\(f_0\) は \(f_{\mathrm{max}}\) と \(f_{\mathrm{min}}\) の平均 \(\dfrac{f_{\mathrm{max}}+f_{\mathrm{min}}}{2}\) より、少し小さくなります。近づくときの上がり方の方が、遠ざかるときの下がり方より大きいからです。平均になるのは、逆数、つまり観測される波の周期の方です。</p>
+<br><b>数値の例</b>
+<p>例えば \(V=340\ \mathrm{m/s}\)、\(f_{\mathrm{max}}=700\ \mathrm{Hz}\)、\(f_{\mathrm{min}}=500\ \mathrm{Hz}\) なら、\(f_0\fallingdotseq583\ \mathrm{Hz}\)、\(v_0\fallingdotseq57\ \mathrm{m/s}\) です。平均の \(600\ \mathrm{Hz}\) とは違うことが分かります。</p>
+<br><b>極端な場合で確かめる</b>
+<p>\(f_{\mathrm{max}}=f_{\mathrm{min}}\) とすると \(v_0=0\)、\(f_0=f_{\mathrm{max}}\) となり、音源が止まっている場合と一致します。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>青い点は \(\mathrm A\) で出た音、赤い点は \(\mathrm E\) で出た音です。点 \(\mathrm P\) に着いたときに、グラフの最小と最大になります。\(v_0\div V\) のスライダーを動かすと、\(f_{\mathrm{max}}\) と \(f_{\mathrm{min}}\) の開きが変わります。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-n4"><summary><span class="qn">問4</span><span class="qt">周期 \(T\) を図2のグラフより求めよ。また，それを利用し，\(R\) を \(V\)，\(v_0\)，\(t_1\)，\(t_2\)，\(t_3\) のうち必要なものを用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(T=t_3-t_1,\ R=\dfrac{v_0(t_3-t_1)}{2\pi}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>時刻 \(t_1\) と \(t_3\) に届いた音は、どちらも同じ点で出たものです。音が点 \(\mathrm P\) に届くまでにかかる時間を考えに入れても、この 2 つの時刻の差から周期が分かるかどうかを確かめましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\(t_1\) と \(t_3\) に届いた音は、どちらも点 \(\mathrm A\) で出た音で、音源は 2 つの音を出す間にちょうど 1 周している。点 \(\mathrm A\) で音が出てから点 \(\mathrm P\) に届くまでの時間は、どちらも \(\dfrac{\mathrm{PA}}{V}\) で等しい。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="上の時間軸に A、E、A で音を出した時刻、下の時間軸に観測した時刻 t1、t2、t3。遅れはすべて等しいので間隔 T は同じ" style="width:340px;height:178px"><svg width="340" height="178" viewBox="0 0 340 178"><line x1="16" y1="52" x2="320" y2="52" style="stroke:var(--ink);stroke-width:1.4"/><path d="M326,52 L318,56 L318,48 Z" style="fill:var(--ink)"/><line x1="16" y1="122" x2="320" y2="122" style="stroke:var(--ink);stroke-width:1.4"/><path d="M326,122 L318,126 L318,118 Z" style="fill:var(--ink)"/><line x1="34" y1="52" x2="57.9" y2="113.4" style="stroke:var(--acc);stroke-width:2.2"/><path d="M60.1,119 L53.5,113 L60.9,110.1 Z" style="fill:var(--acc)"/><circle cx="34" cy="52" r="4" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><circle cx="61.1" cy="122" r="4" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><line x1="171.9" y1="52" x2="195.8" y2="113.4" style="stroke:var(--frc);stroke-width:2.2"/><path d="M198,119 L191.3,113 L198.8,110.1 Z" style="fill:var(--frc)"/><circle cx="171.9" cy="52" r="4" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="199" cy="122" r="4" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><line x1="260" y1="52" x2="283.9" y2="113.4" style="stroke:var(--acc);stroke-width:2.2"/><path d="M286.1,119 L279.5,113 L286.9,110.1 Z" style="fill:var(--acc)"/><circle cx="260" cy="52" r="4" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><circle cx="287.1" cy="122" r="4" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><line x1="160.6" y1="90" x2="58.6" y2="90" style="stroke:var(--fr);stroke-width:1.3"/><path d="M53.6,90 L60.6,86.5 L60.6,93.5 Z" style="fill:var(--fr)"/><line x1="160.6" y1="90" x2="262.6" y2="90" style="stroke:var(--fr);stroke-width:1.3"/><path d="M267.6,90 L260.6,93.5 L260.6,86.5 Z" style="fill:var(--fr)"/></svg><span class="lab" style="left:34px;top:38px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm A\)</span><span class="lab" style="left:61.1px;top:137px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_1\)</span><span class="lab" style="left:171.9px;top:38px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm E\)</span><span class="lab" style="left:199px;top:137px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_2\)</span><span class="lab" style="left:260px;top:38px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm A\)</span><span class="lab" style="left:287.1px;top:137px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(t_3\)</span><span class="lab" style="left:115.4px;top:79px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(T\)</span><span class="lab" style="left:16px;top:14px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">音を出した時刻</span><span class="lab" style="left:16px;top:164px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">点 \(\mathrm P\) で観測した時刻</span></div><figcaption>どの音も、同じ時間だけ遅れて届く</figcaption></figure>
+<p>点 \(\mathrm A\) で音を出した時刻は \(t_1-\dfrac{\mathrm{PA}}{V}\) と \(t_3-\dfrac{\mathrm{PA}}{V}\) なので</p>
+$$T=\left(t_3-\frac{\mathrm{PA}}{V}\right)-\left(t_1-\frac{\mathrm{PA}}{V}\right)$$
+$$\therefore\ T=t_3-t_1$$
+<p>音源は、周期 \(T\) の間に円周 \(2\pi R\) を速さ \(v_0\) で進むから</p>
+$$2\pi R=v_0T$$
+$$\therefore\ R=\frac{v_0(t_3-t_1)}{2\pi}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>グラフの横軸は、音を<b>観測した</b>時刻です。音源が音を<b>出した</b>時刻は、音が伝わる時間だけ前になります。円運動の周期は音を出した時刻の差なので、グラフの時刻の差と同じかどうかは、確かめなければなりません。</p>
+<p>同じ点で出た音同士なら、伝わる距離が同じなので、遅れも同じです。だから、時刻の差は変わりません。\(t_1\) と \(t_3\) を使うのは、この理由によります。</p></div>
+<div class="box"><b>補足</b>
+<b>遅れが違う点を選ぶとどうなるか</b>
+<p>例えば、点 \(\mathrm F\) で出た音と点 \(\mathrm C\) で出た音では、伝わる距離が \(2R\) だけ違います。観測した時刻の差は、音源が動く時間 \(\dfrac T2\) とは \(\dfrac{2R}{V}\) だけずれます。同じ点か、\(\mathrm P\) からの距離が等しい点で比べることが大切です。</p>
+<br><b>グラフに表れているほかの性質</b>
+<p>グラフの曲線は、上がるときと下がるときで形が違います。\(t_1\) から \(t_2\) までの方が、\(t_2\) から \(t_3\) までより長くなっています。この違いが、次の問5 で距離 \(L\) を求める手がかりになります。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>\(t_2-t_1\) を \(\dfrac T2\) としないようにしましょう。\(\mathrm A\) から \(\mathrm E\) までの道のりは、円周のちょうど半分ではありません。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>右下の図の上の線は音を出した時刻、下の線は観測した時刻です。斜めの線が音の伝わる様子で、3 本とも傾きと長さが同じです。だから、上の線の間隔と下の線の間隔は等しくなります。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-n5"><summary><span class="qn">問5</span><span class="qt">\(\angle\mathrm{APO}\) の大きさを，\(\theta\) とする。\(2\theta\) は等速円運動で音源が\(\mathrm E\)から\(\mathrm A\)に移動する時間を使って求めることができる。このことを利用し \(\theta\) を \(t_1\)，\(t_2\)，\(t_3\) のうち必要なものを用いて表せ。つぎに，\(L\) を \(f_{\mathrm{max}}\)，\(f_{\mathrm{min}}\)，\(t_1\)，\(t_2\)，\(t_3\)，\(V\) のうち必要なものを用いて表せ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\theta=\dfrac{\pi(2t_2-t_1-t_3)}{2(t_3-t_1)}\)、\(L=\dfrac{V(f_{\mathrm{max}}-f_{\mathrm{min}})(t_3-t_1)}{2\pi(f_{\mathrm{max}}+f_{\mathrm{min}})\sin\theta}\)（この \(\theta\) を代入する）</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>等速円運動では、回った角は時間に比例します。\(\mathrm E\) から \(\mathrm A\) まで回る角が、\(\theta\) とどんな関係にあるかを、接点に引いた半径を使って図形から調べましょう。\(L\) は、直角三角形に注目すると \(R\) と結び付きます。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>点 \(\mathrm A\)、\(\mathrm E\) は接点なので、\(\angle\mathrm{PAO}=\angle\mathrm{PEO}=\dfrac\pi2\) である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="P から円に引いた 2 本の接線と接点 A、E。四角形 PAOE から角 AOE は π−2θ" style="width:350px;height:230px"><svg width="350" height="230" viewBox="0 0 350 230"><circle cx="248.3" cy="112" r="78" style="fill:none;stroke:var(--ink);stroke-width:2"/><polyline points="26,112 326.3,112" style="fill:none;stroke:var(--mute);stroke-width:1.1"/><polyline points="26,112 220.9,39" style="fill:none;stroke:var(--mute);stroke-width:1.2"/><polyline points="26,112 220.9,185" style="fill:none;stroke:var(--mute);stroke-width:1.2"/><circle cx="26" cy="112" r="3.4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="248.3" cy="112" r="2.4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><polygon points="248.3,112 220.9,39 216.6,40.8 212.3,42.8 208.2,45.1 204.2,47.7 200.4,50.5 196.7,53.5 193.3,56.7 190,60.1 187,63.8 184.2,67.6 181.6,71.5 179.3,75.6 177.2,79.9 175.4,84.3 173.9,88.7 172.6,93.3 171.6,97.9 170.9,102.6 170.4,107.3 170.3,112 170.4,116.7 170.9,121.4 171.6,126.1 172.6,130.7 173.9,135.3 175.4,139.7 177.2,144.1 179.3,148.4 181.6,152.5 184.2,156.4 187,160.2 190,163.9 193.3,167.3 196.7,170.5 200.4,173.5 204.2,176.3 208.2,178.9 212.3,181.2 216.6,183.2 220.9,185" style="fill:var(--frc);stroke:none;stroke-width:1.5;opacity:0.14"/><polyline points="220.9,39 217.4,40.4 214,42 210.6,43.7 207.4,45.6 204.2,47.7 201.1,49.9 198.2,52.2 195.3,54.7 192.6,57.4 190,60.1 187.6,63 185.3,66 183.1,69.1 181.1,72.3 179.3,75.6 177.6,79 176.1,82.5 174.8,86 173.6,89.6 172.6,93.3 171.8,97 171.1,100.7 170.7,104.4 170.4,108.2 170.3,112 170.4,115.8 170.7,119.6 171.1,123.3 171.8,127 172.6,130.7 173.6,134.4 174.8,138 176.1,141.5 177.6,145 179.3,148.4 181.1,151.7 183.1,154.9 185.3,158 187.6,161 190,163.9 192.6,166.6 195.3,169.3 198.2,171.8 201.1,174.1 204.2,176.3 207.4,178.4 210.6,180.3 214,182 217.4,183.6 220.9,185" style="fill:none;stroke:var(--frc);stroke-width:4"/><polyline points="248.3,112 220.9,39" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="248.3,112 220.9,185" style="fill:none;stroke:var(--ink);stroke-width:1.6"/><polyline points="224.4,48.3 215.1,51.8 211.6,42.5" style="fill:none;stroke:var(--ink);stroke-width:1.1"/><circle cx="220.9" cy="39" r="4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><polyline points="224.4,175.7 215.1,172.2 211.6,181.5" style="fill:none;stroke:var(--ink);stroke-width:1.1"/><circle cx="220.9" cy="185" r="4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><polyline points="78,112 78,111.2 78,110.4 77.9,109.7 77.9,108.9 77.9,108.1 77.8,107.3 77.7,106.6 77.6,105.8 77.5,105 77.4,104.3 77.3,103.5 77.2,102.7 77,102 76.9,101.2 76.7,100.4 76.5,99.7 76.3,98.9 76.1,98.2 75.9,97.4 75.7,96.7 75.5,96 75.2,95.2 75,94.5 74.7,93.8" style="fill:none;stroke:var(--acc);stroke-width:1.6"/><polyline points="70.9,128.8 71.2,128.2 71.4,127.5 71.7,126.8 71.9,126.1 72.1,125.4 72.3,124.8 72.5,124.1 72.6,123.4 72.8,122.7 73,122 73.1,121.3 73.2,120.6 73.4,119.9 73.5,119.1 73.6,118.4 73.7,117.7 73.7,117 73.8,116.3 73.9,115.6 73.9,114.9 74,114.2 74,113.4 74,112.7 74,112" style="fill:none;stroke:var(--acc);stroke-width:1.6"/><line x1="171.1" y1="160.2" x2="163.3" y2="142.6" style="stroke:var(--frc);stroke-width:2"/><path d="M160.8,137.1 L167.7,142.8 L160.4,146 Z" style="fill:var(--frc)"/></svg><span class="lab" style="left:17px;top:122px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm P\)</span><span class="lab" style="left:258.3px;top:122px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm O\)</span><span class="lab" style="left:89px;top:101px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(\theta\)</span><span class="lab" style="left:89px;top:124px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(\theta\)</span><span class="lab" style="left:212.3px;top:99px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(\pi-2\theta\)</span><span class="lab" style="left:215.9px;top:25px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm A\)</span><span class="lab" style="left:215.9px;top:200px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm E\)</span><span class="lab" style="left:159.3px;top:124px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm F\)</span></div><figcaption>\(\mathrm E\) から \(\mathrm A\) まで回る角は \(\pi-2\theta\)</figcaption></figure>
+<p>四角形 \(\mathrm{PAOE}\) の内角の和は \(2\pi\) で、\(\angle\mathrm{APE}=2\theta\) だから</p>
+$$\angle\mathrm{AOE}=2\pi-\frac\pi2-\frac\pi2-2\theta=\pi-2\theta$$
+<p>音源は \(\mathrm E\) から \(\mathrm F\) を通って \(\mathrm A\) まで、時計回りに角 \(\pi-2\theta\) だけ回る。\(\mathrm{PA}=\mathrm{PE}\) なので、2 つの点で出た音が届くまでの時間は等しく、\(\mathrm E\) から \(\mathrm A\) まで動く時間は \(t_3-t_2\) である。等速円運動では、回った角は時間に比例するから</p>
+$$\frac{\pi-2\theta}{2\pi}=\frac{t_3-t_2}{t_3-t_1}$$
+$$2\theta=\pi-\frac{2\pi(t_3-t_2)}{t_3-t_1}$$
+$$\therefore\ \theta=\frac{\pi(2t_2-t_1-t_3)}{2(t_3-t_1)}$$
+<p>直角三角形 \(\mathrm{PAO}\) で、\(\mathrm{OA}=R\)、\(\mathrm{OP}=L\) だから</p>
+<figure class="fig"><div class="fg" role="img" aria-label="直角三角形 PAO。斜辺 OP=L、OA=R、角 APO=θ" style="width:340px;height:190px"><svg width="340" height="190" viewBox="0 0 340 190"><polyline points="34,142 298,142 243.6,35.2 34,142" style="fill:none;stroke:var(--ink);stroke-width:1.8"/><polyline points="248.6,45 238.8,50 233.8,40.2" style="fill:none;stroke:var(--ink);stroke-width:1.1"/><polyline points="78,142 78,141.1 78,140.3 77.9,139.4 77.9,138.5 77.8,137.7 77.7,136.8 77.6,136 77.5,135.1 77.3,134.3 77.2,133.4 77,132.6 76.8,131.7 76.6,130.9 76.3,130.1 76.1,129.2 75.8,128.4 75.6,127.6 75.3,126.8 75,126 74.7,125.2 74.3,124.4 74,123.6 73.6,122.8 73.2,122" style="fill:none;stroke:var(--acc);stroke-width:1.6"/><circle cx="34" cy="142" r="3.4" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><circle cx="243.6" cy="35.2" r="4" style="fill:var(--fr);stroke:none;stroke-width:1.5"/><circle cx="298" cy="142" r="3" style="fill:var(--ink);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:23px;top:150px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm P\)</span><span class="lab" style="left:310px;top:150px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm O\)</span><span class="lab" style="left:241.6px;top:20.2px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(\mathrm A\)</span><span class="lab" style="left:91px;top:129px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(\theta\)</span><span class="lab" style="left:166px;top:157px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(L\)</span><span class="lab" style="left:284.8px;top:84.6px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(R\)</span></div><figcaption>直角三角形 \(\mathrm {PAO}\) で \(R=L\sin\theta\)</figcaption></figure>
+$$R=L\sin\theta$$
+$$L=\frac{R}{\sin\theta}=\frac{v_0(t_3-t_1)}{2\pi\sin\theta}$$
+<p>問3 の \(v_0\) と、上で求めた \(\theta\) を代入して</p>
+$$\therefore\ L=\frac{V(f_{\mathrm{max}}-f_{\mathrm{min}})(t_3-t_1)}{2\pi(f_{\mathrm{max}}+f_{\mathrm{min}})\sin\left\{\frac{\pi(2t_2-t_1-t_3)}{2(t_3-t_1)}\right\}}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>\(L\) は、点 \(\mathrm P\) にいる観測者には直接測れません。そこで、<b>\(\mathrm P\) から見た円の大きさ（角 \(2\theta\)）</b>と、円の実際の半径 \(R\) から求めます。\(R\) は問4 で求めたので、残るのは \(\theta\) です。</p>
+<p>角を時間から求められるのは、等速円運動だからです。1 周 \(2\pi\) に \(T=t_3-t_1\) かかるので、\(\mathrm E\) から \(\mathrm A\) までの時間が分かれば、比の計算で角が決まります。ここでも、\(\mathrm A\) と \(\mathrm E\) で音の遅れが等しいことを使っています。</p></div>
+<div class="box"><b>別解</b>
+<p><b>\(\mathrm A\) から \(\mathrm E\) まで動く時間を使う</b>こともできる。\(\mathrm A\) から \(\mathrm B\)、\(\mathrm C\)、\(\mathrm D\) を通って \(\mathrm E\) まで回る角は \(2\pi-(\pi-2\theta)=\pi+2\theta\) で、かかる時間は \(t_2-t_1\) である。</p>
+$$\frac{\pi+2\theta}{2\pi}=\frac{t_2-t_1}{t_3-t_1}$$
+<p>これを解いても、同じ \(\theta\) が得られる。</p></div>
+<div class="box"><b>補足</b>
+<b>\(L\) の別の書き方</b>
+<p>\(\theta=\dfrac\pi2-\dfrac{\pi(t_3-t_2)}{t_3-t_1}\) なので、\(\sin\theta=\cos\dfrac{\pi(t_3-t_2)}{t_3-t_1}\) です。したがって、次の形で答えても同じです。</p>
+$$L=\frac{V(f_{\mathrm{max}}-f_{\mathrm{min}})(t_3-t_1)}{2\pi(f_{\mathrm{max}}+f_{\mathrm{min}})\cos\dfrac{\pi(t_3-t_2)}{t_3-t_1}}$$
+<br><b>極端な場合で確かめる</b>
+<p>観測点がとても遠いとき、\(\theta\) は 0 に近づきます。このとき \(2t_2=t_1+t_3\) となり、\(t_2\) は \(t_1\) と \(t_3\) の真ん中に来ます。グラフの上がる時間と下がる時間が等しくなるのは、遠くから見ると、\(\mathrm A\) と \(\mathrm E\) が円のちょうど反対側になるからです。</p>
+<br><b>時間の差の大きさから分かること</b>
+<p>\(t_2-t_1\) が \(t_3-t_2\) より長いほど \(\theta\) は大きく、観測点は円に近いことになります。逆に、2 つの時間の差が小さいと、\(\theta\) の値はわずかな読み取りの違いで大きく変わるので、遠い距離を正確に求めるのは困難です。</p>
+<br><b>同じ考え方が使われているところ</b>
+<p>遠くの星が別の星の周りを回るとき、光の振動数も同じように周期的に変化します。その変化から、星の速さや軌道の大きさが調べられています。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>\(\mathrm E\) から \(\mathrm A\) までの角を \(2\theta\) としないようにしましょう。\(2\theta\) は、点 \(\mathrm P\) から円を見込む角です。円の中心の角は \(\pi-2\theta\) です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>音源が \(\mathrm E\) から \(\mathrm A\) まで動く間に、扇形が広がっていきます。右上のグラフでは、同じ時間が \(t_2\) から \(t_3\) までの色を付けた部分です。\(L\div R\) のスライダーを大きくすると、\(\theta\) が小さくなり、扇形が半円に近づいていきます。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:700px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+/* 別行立ての式が枠より広いときは、その式だけ少し縮める */
+addEventListener("load",()=>document.fonts.ready.then(()=>{const fit=(d,f)=>{const w=d.clientWidth;if(!w||(!f&&d._w===w))return;d._w=w;d.style.fontSize="";const s=d.scrollWidth;if(s>w+1)d.style.fontSize=Math.max(0.7,w/s*0.985).toFixed(3)+"em"},all=()=>document.querySelectorAll("#kaisetsu .katex-display"),ro=new ResizeObserver(es=>es.forEach(e=>fit(e.target)));all().forEach(d=>ro.observe(d));/* 記号用のフォントが後から届くと式の幅が変わるので、測り直す */document.fonts.addEventListener("loadingdone",()=>all().forEach(d=>fit(d,1)))}));
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+/* HALO > 0: draw labels with a background outline (labels over field marks) */
+let HALO=0;function halo(c2,t,x,y){if(!HALO)return;c2.lineWidth=HALO;c2.lineJoin="round";c2.strokeStyle=CL.bg;c2.setLineDash([]);c2.strokeText(t,x,y)}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";halo(c2,t,x,y);c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);const yy=yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0);halo(c2,r.t,cx,yy);c2.fillText(r.t,cx,yy);cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3)txt(c,o.xl,B.x+B.w+6,y0+(o.xlb||-14),CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線付きの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?|\\nobreak ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared scene control (2002 kit): each page defines QS, SL, init(), adv(dt) ---- */
+const DEG=PI/180;let S=null;
+function setSl(k,v){const a=SL.find(x=>x[0]===k);st[k]=v;const el=$("#s_"+k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?` ${a[3]==="倍"?a[3]:`<span class="u">${mhtml(a[3])}</span>`}`:"")}}
+function restart(){S={t:0,T:0,hold:0,end:0,man:0};init()}
+function onParam(k){const m=S.man;restart();S.man=1;if(typeof onP==="function")onP(k,m)}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(!S.end){S.end=1;S.hold=h}}
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(S.end){S.hold-=dt;if(S.hold<=0){if(PMODE.c()&&!S.man&&!(typeof more==="function"&&more()))nextQ();else if(!(typeof again==="function"&&again())){const m=S.man;restart();S.man=m}}return}if(S.hold>0){S.hold-=dt;return}adv(dt)}
+const lg=(c,B,y,L)=>{const n=cv.narrow;let x=B.x+12;L.forEach(([col,t])=>{const w=mwid(c,t,{s:n?10:12});if(x+w+18>B.x+B.w){x=B.x+12;y+=n?15:18}line(c,[[x,y],[x+12,y]],col,3);txt(c,t,x+16,y,CL.ink,{s:n?10:12,m:1});x+=w+(n?24:32)})};
+const V0=r`\vphantom{\frac{L}{2}}`;
+/* 3 panels: main (left) + two graphs (right) */
+const DIM3=n=>n?[480,840]:[1000,580];
+function P3(c,a,b,d){panels(c,[[[0,0,560,580],[0,0,480,360],a],[[560,0,440,290],[0,360,480,240],b],[[560,290,440,290],[0,600,480,240],d]])}
+const EQ1=(t,tex,num)=>narrowEq({title:t,list:[{t:V0+tex,n:num}]});
+
+/* 筑波大 2009 第3問：円の半径 R と周期 T を単位にしている。v0＝2π、V＝v0/be、L＝k */
+const QS=["a","b","c","d"];
+const st={q:"a",vs:0.3,be:0.3,k:3,spd:1};
+const SL=[["vs","","v_S ÷ V","",0.1,0.6,0.05,2,"a"],["be","","v_0 ÷ V","",0.1,0.5,0.05,2,"bcd"],["k","","L ÷ R","",2,4,0.5,1,"bcd"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={V:"音が 1 秒間に進む距離 V",vs:"音源が 1 秒間に進む距離 v_S",wl:"1 秒間に出た波が並ぶ長さ V − v_S",v0:"音源の速さ v_0",vp:"点 ‹P› に向かう速度の成分",fmax:"観測された最大周波数 f_max",fmin:"観測された最小周波数 f_min",T:"周期 T",t23:"E から A までの時間 t_3 − t_2",th:"角 θ",f:"観測される周波数 f"};
+const cv=mkCv($("#cv"),DIM3),nn=()=>cv.narrow,n_=(a,b)=>nn()?a:b;
+const FM="f_{‹max›}",FN="f_{‹min›}";
+/* ---- 円運動の計算（A を通る時刻を 0 とする）---- */
+const VS=()=>2*PI/st.be,TH=()=>Math.asin(1/st.k),aA=()=>PI/2+TH(),ang=t=>aA()-2*PI*t,pos=t=>[Math.cos(ang(t)),Math.sin(ang(t))];
+const dist=t=>{const[x,y]=pos(t);return Math.hypot(x+st.k,y)};
+/* 点 ‹P› に向かう成分 ÷ v0（時計回り） */
+const comp=t=>{const a=ang(t),d=dist(t),x=Math.cos(a),y=Math.sin(a);return(y*(-st.k-x)+(-x)*(-y))/d};
+const fr=t=>1/(1-st.be*comp(t)),arr=t=>t+dist(t)/VS();
+const inv=ta=>{let a=ta-(st.k+1)/VS()-0.01,b=ta;for(let i=0;i<34;i++){const m=(a+b)/2;arr(m)>ta?b=m:a=m}return(a+b)/2};
+const tE=()=>(PI+2*TH())/(2*PI),PTS=()=>{const h=TH()/(2*PI);return[["A",0],["B",h],["C",h+0.25],["D",h+0.5],["E",tE()],["F",h+0.75]]};
+const fobs=ta=>fr(inv(ta));
+function init(){S.c=0;S.t=st.q==="a"?0:st.q==="b"?-0.05:st.q==="c"?-0.06:tE()-0.05}
+function adv(dt){const q=st.q;if(S.T<0.5)return;
+ const go=(t,k,p)=>{if(S.c<k&&S.t>=t){S.t=t;S.c=k;S.hold=PMODE.h(p);return 1}return 0},end=(t,h)=>{if(S.t>=t){S.t=t;fin(h||2.6)}};
+ if(q==="a"){S.t+=dt/4.5;return end(1,3)}
+ if(q==="b"){S.t+=dt/11;const P=PTS();for(let i=0;i<6;i++)if(go(P[i][1],i+1,1.5))return;return end(1,1.2)}
+ const a=arr(0),e=arr(tE()),b=arr(1);
+ if(q==="c"){S.t+=dt/7;if(go(a,1,1.4)||go(e,2,1.4)||go(b,3,1.6))return;return end(b+0.12)}
+ S.t+=dt/9;if(go(tE(),1,1.2)||go(1,2,1.6)||go(b,3,1))return;end(b+0.04,3)}
+/* ---- a ---- */
+const NW=6;
+function spk(c,x,y,s,col){dot(c,x,y,s,col,CL.ink,1.2)}
+function man(c,x,y,l){const s=n_(6,8);c.strokeStyle=CL.ink;c.lineWidth=1.8;c.beginPath();c.arc(x-s*1.6,y,s,-1.9,1.9);c.stroke();txt(c,l||"P",x-s*2.4,y-n_(14,18),CL.ink,{s:n_(12,15),al:"center"})}
+function laneA(c,B,y,be,ttlx){const n=nn(),W=B.w-n_(94,150),x0=B.x+n_(38,60),xs0=x0+W,t=S.t,X=xs0-be*W*t,hh=n_(40,72);txt(c,ttlx,B.x+B.w-n_(10,14),y-hh-n_(10,14),CL.ink,{s:n_(11,14),al:"right"});
+ c.save();c.beginPath();c.rect(x0,y-hh,B.x+B.w-x0,hh*2);c.clip();for(let i=0;i<=NW;i++){const u=i/NW;if(u>t)break;arc(c,xs0-be*W*u,y,W*(t-u),0,2*PI,alpha(CL.fic,0.75),i===0?2.6:1.6)}c.restore();
+ line(c,[[x0-4,y],[B.x+B.w-10,y]],alpha(CL.mute,0.5),1,[8,4,2,4]);if(be>0){dot(c,xs0,y,n_(4,5),alpha(CL.fr,0.35),CL.mute,1);arrow(c,X,y,X-n_(26,40),y,CL.acc,n_(2.6,3.4))}spk(c,X,y,n_(6,8),CL.fr);man(c,x0,y);
+ const yd=y+hh+n_(8,12);if(t>=0.999){const D=(a,b,l,col,k,yy)=>{glow(c,k,col);line(c,[[a,yy-5],[a,yy+5]],col,1.4);line(c,[[b,yy-5],[b,yy+5]],col,1.4);arrow(c,(a+b)/2,yy,a+1,yy,col,W_(k,1.7));arrow(c,(a+b)/2,yy,b-1,yy,col,W_(k,1.7));noglow(c);txt(c,l,(a+b)/2,yy+n_(12,16),col,{m:1,b:1,s:n_(12,15),al:"center"})};
+  if(be>0){D(x0,X,"V − v_S",CL.fic,"wl",yd);D(X,xs0,"v_S",CL.acc,"vs",yd)}else D(x0,xs0,"V",CL.fic,"V",yd)}}
+function mainA(c,B){ttl(c,B,S.end?"1 秒前に出た波が、点 ‹P› に届いた":"どちらの音源も、1 秒間に f_0 個の波を出す","図では f_0 個を 6 個で表す。曲線は波の山");laneA(c,B,B.y+n_(116,170),0,"音源が静止しているとき");laneA(c,B,B.y+n_(262,420),st.vs,"音源が速さ v_S で近づくとき")}
+function gA1(c,B){const n=nn(),t=S.t,x0=B.x+n_(14,20),w=B.w-n_(28,40);ttl(c,B,"点 ‹P› に 1 秒間に届く波","波が届き始めてからの 1 秒間");[[1,CL.mute,"音源が静止：‹f_0› 個".replace(/[‹›]/g,"")],[1/(1-st.vs),CL.frc,"音源が近づく：f_0 の "+nf(1/(1-st.vs),2)+" 倍"]].forEach(([m,col,l],i)=>{const y=B.y+n_(86,112)+i*n_(68,86),a=n_(14,18);txt(c,l,x0,y-a-n_(12,14),CL.ink,{m:1,s:n_(11,13)});line(c,[[x0,y],[x0+w,y]],CL.mute,1);const p=[];for(let j=0;j<=360;j++)p.push([x0+w*j/360,y-a*Math.cos(2*PI*NW*m*j/360)]);glow(c,i?"f":"",col);line(c,p,col,i?W_("f",2.4):2.2);noglow(c)})}
+function gA2(c,B){const n=nn(),g=gbox(B,n_(46,56),n_(30,40),n_(48,60),n_(38,44)),f=x=>1/(1-x),A=axes(c,g,[0,0.7],[0,3.2],{xt:[[0,"0"],[0.2,"0.2"],[0.4,"0.4"],[0.6,"0.6"]],yt:[[0,"0"],[1,"f_0"],[2,"2f_0"],[3,"3f_0"]]});ttl(c,B,"音源の速さと、観測される周波数 f");txt(c,"v_S ÷ V",g.x+g.w,g.y+g.h+n_(28,33),CL.ink,{m:1,s:n_(11,13),al:"right"});line(c,[[g.x,A.Y(1)],[g.x+g.w,A.Y(1)]],CL.mute,1.1,[4,4]);glow(c,"f",CL.frc);plot(c,A,f,0,0.68,CL.frc,W_("f",2.8),80);noglow(c);line(c,[[A.X(st.vs),A.Y(0)],[A.X(st.vs),A.Y(f(st.vs))]],CL.mute,1.1,[3,3]);dot(c,A.X(st.vs),A.Y(f(st.vs)),n?5:6,CL.frc,CL.ink,1)}
+/* ---- 円と点 ‹P› ---- */
+function geo(B,yf){const n=nn(),k=st.k,s=Math.min((B.w-n_(58,92))/(k+1),(B.h-n_(150,190))/2),px=B.x+(B.w-s*(k+1))/2+n_(6,8),cy=B.y+B.h*(yf||0.54);return{s,px,cx:px+k*s,cy,P:([x,y])=>[px+(x+k)*s,cy-y*s]}}
+function circ(c,B,G,o={}){const n=nn();arc(c,G.cx,G.cy,G.s,0,2*PI,CL.ink,n_(1.8,2.2));line(c,[[G.px,G.cy],[G.cx+G.s,G.cy]],CL.mute,1.1);if(!o.nov)line(c,[[G.cx,G.cy-G.s],[G.cx,G.cy+G.s]],CL.mute,1.1);PTS().forEach(([l,t])=>{const p=G.P(pos(t));if(l==="A"||l==="E")line(c,[[G.px,G.cy],p],CL.mute,1.1)});
+ const off=n_(12,16);PTS().forEach(([l,t])=>{const a=ang(t),d=l==="A"?0.12:l==="E"?-0.12:l==="D"?0.1:0,p=G.P(pos(t)),q=[G.cx+(G.s+off)*Math.cos(a+d),G.cy-(G.s+off)*Math.sin(a+d)];if(l==="F"){q[0]=G.cx-G.s-n_(9,12);q[1]=G.cy-n_(9,12)}if(l==="E"){q[0]=p[0]-n_(8,10);q[1]=p[1]+n_(20,27)}if(l==="B"){q[0]=G.cx+n_(9,12);q[1]=G.cy-G.s+n_(14,19)}const on=o.on===l;dot(c,p[0],p[1],on?n_(4,5):n_(2.6,3.2),on?CL.frc:CL.ink);txt(c,l,q[0],q[1],on?CL.frc:CL.ink,{b:on,s:on?n_(14,18):n_(12,15),al:"center"})});
+ dot(c,G.px,G.cy,n_(3.5,4.5),CL.ink);txt(c,"P",G.px-n_(9,13),G.cy+n_(11,14),CL.ink,{s:n_(13,16),al:"center"});if(!o.noO){dot(c,G.cx,G.cy,2.6,CL.ink);txt(c,"O",G.cx+n_(9,11),G.cy+n_(10,13),CL.ink,{s:n_(12,15),al:"center"})}}
+function waves(c,B,G,t,tmin){const V=VS(),dT=0.5/V*1.6,rm=(st.k+1.6);c.save();c.beginPath();c.rect(B.x,B.y+n_(46,60),B.w,B.h);c.clip();for(let i=Math.floor(t/dT);i*dT>tmin;i--){const r=V*(t-i*dT);if(r>rm)break;const p=G.P(pos(i*dT));arc(c,p[0],p[1],r*G.s,0,2*PI,alpha(CL.fic,0.34),1.3)}c.restore()}
+function mainB(c,B){const n=nn(),t=S.t,P=PTS(),at=S.hold>0&&S.c>0&&!S.end&&Math.abs(t-P[S.c-1][1])<1e-6?P[S.c-1][0]:"",cp=comp(t),G=geo(B);
+ ttl(c,B,S.end?"1 周して、点 ‹A› に戻った":at?`点 ‹${at}› で出た音：${{A:"最も低い（f_{‹min›}）",E:"最も高い（f_{‹max›}）",C:"f_0 と同じ",F:"f_0 と同じ",B:"f_0 より低い",D:"f_0 より高い"}[at]}`:cp>0.02?"点 ‹P› に近づきながら、音を出している":cp<-0.02?"点 ‹P› から遠ざかりながら、音を出している":"点 ‹P› に向かう成分は 0","曲線は音の山。青は速度、赤は点 ‹P› に向かう成分");
+ waves(c,B,G,t,-0.35);circ(c,B,G,{on:at});const a=ang(t),p=G.P(pos(t)),K=n_(44,78),v=[Math.sin(a),-Math.cos(a)],d=dist(t),[x,y]=pos(t),u=[(-st.k-x)/d,-y/d];line(c,[p,[G.px,G.cy]],alpha(CL.frc,0.6),1.3,[5,4]);
+ const ve=[p[0]+v[0]*K,p[1]-v[1]*K],ce=[p[0]+u[0]*cp*K,p[1]-u[1]*cp*K];karrow(c,"v0",p[0],p[1],ve[0],ve[1],CL.acc,n_(2.6,3.4));if(Math.abs(cp)>0.12&&Math.abs(cp)<0.98)line(c,[ve,ce],CL.mute,1.1,[3,3]);if(Math.abs(cp)>0.06)karrow(c,"vp",p[0],p[1],ce[0],ce[1],CL.frc,n_(3,4));spk(c,p[0],p[1],n_(6,8),CL.fr)}
+const PL=(c,A,g,yy)=>PTS().concat([["A",1]]).forEach(([l,t])=>{line(c,[[A.X(t),g.y],[A.X(t),g.y+g.h]],alpha(CL.mute,0.45),1,[3,3]);txt(c,l,A.X(t)+(l==="E"?-n_(2,3):l==="F"?0:l==="D"?-n_(4,4):l==="B"?n_(4,5):l==="A"&&t<0.5?-n_(2,3):0),yy,CL.ink,{s:n_(11,13),al:"center"})});
+function gB1(c,B){const n=nn(),g=gbox(B,n_(46,56),n_(18,24),n_(50,64),n_(28,34)),A=axes(c,g,[0,1.0],[-1.2,1.2],{y0:0,yt:[[-1,"−v_0"],[0,"0"],[1,"v_0"]]}),t=cl(S.t,0,1);ttl(c,B,"点 ‹P› に向かう速度の成分","横軸は、音を出したときの音源の位置");PL(c,A,g,g.y+g.h+n_(14,17));plot(c,A,comp,0,1,alpha(CL.frc,0.3),2,120);glow(c,"vp",CL.frc);if(t>0)plot(c,A,comp,0,t,CL.frc,W_("vp",3),120);noglow(c);dot(c,A.X(t),A.Y(comp(t)),n?5:6,CL.frc,CL.ink,1)}
+function gB2(c,B){const n=nn(),M=1/(1-st.be),m=1/(1+st.be),pd=(M-m)*0.12,g=gbox(B,n_(46,56),n_(18,24),n_(50,64),n_(28,34)),A=axes(c,g,[0,1.0],[m-pd,M+pd],{yt:[[m,FN],[1,"f_0"],[M,FM]]}),t=cl(S.t,0,1);ttl(c,B,"その音が点 ‹P› で観測される周波数","横軸は、音を出したときの音源の位置");PL(c,A,g,g.y+g.h+n_(14,17));line(c,[[g.x,A.Y(1)],[g.x+g.w,A.Y(1)]],CL.mute,1,[4,4]);plot(c,A,fr,0,1,alpha(CL.fic,0.35),2,120);glow(c,"f",CL.fic);if(t>0)plot(c,A,fr,0,t,CL.fic,W_("f",3),120);noglow(c);dot(c,A.X(t),A.Y(fr(t)),n?5:6,CL.fic,CL.ink,1)}
+/* ---- c ---- */
+function pulse(c,G,te,col,l){const ta=arr(te),t=S.t;if(t<te||t>ta+0.02)return;const p=G.P(pos(te)),u=cl((t-te)/(ta-te),0,1),q=[p[0]+(G.px-p[0])*u,p[1]+(G.cy-p[1])*u];line(c,[p,q],col,n_(2.4,3.2));dot(c,q[0],q[1],n_(5,6.5),col,CL.ink,1)}
+function mainC(c,B){const G=geo(B,0.55),k=S.c,h=S.hold>0&&!S.end;ttl(c,B,h?["","‹A› で出た音が届いた：時刻 t_1、最小の f_{‹min›}","‹E› で出た音が届いた：時刻 t_2、最大の f_{‹max›}","1 周後に ‹A› で出た音が届いた：時刻 t_3"][k]:S.end?"‹A› で出た音が 2 回届く間に、音源はちょうど 1 周する":"音は、出てから少し遅れて点 ‹P› に届く","青は ‹A› で出た音、赤は ‹E› で出た音");
+ circ(c,B,G,{});pulse(c,G,0,CL.acc);pulse(c,G,tE(),CL.frc);pulse(c,G,1,CL.acc);const p=G.P(pos(S.t)),a=ang(S.t),K=n_(30,46);karrow(c,"v0",p[0],p[1],p[0]+Math.sin(a)*K,p[1]+Math.cos(a)*K,CL.mute,n_(2.2,2.8));spk(c,p[0],p[1],n_(6,8),CL.fr)}
+function fgraph(c,B,o={}){const n=nn(),M=1/(1-st.be),m=1/(1+st.be),pd=(M-m)*0.1,t1=arr(0),t2=arr(tE()),t3=arr(1),lo=t1-0.16,hi=t3+0.14,g=gbox(B,n_(46,56),n_(18,24),n_(48,60),n_(30,36)),A=axes(c,g,[lo,hi],[m-pd,M+pd],{yt:[[m,FN],[M,FM]].concat(o.f0?[[1,"f_0"]]:[])});ttl(c,B,"点 ‹P› で観測される周波数の時間変化");txt(c,"時間",g.x+g.w+n_(4,6),g.y+g.h+n_(15,18),CL.ink,{s:n_(10,12),al:"center"});
+ [[t1,m,"t_1"],[t2,M,"t_2"],[t3,m,"t_3"]].forEach(([t,f,l])=>{line(c,[[A.X(t),A.Y(m-pd)],[A.X(t),A.Y(f)]],CL.mute,1.1,[3,3]);txt(c,l,A.X(t),g.y+g.h+n_(14,17),CL.ink,{m:1,s:n_(12,15),al:"center"})});line(c,[[g.x,A.Y(M)],[g.x+g.w,A.Y(M)]],CL.mute,1.1,[4,4]);if(o.f0)line(c,[[g.x,A.Y(1)],[g.x+g.w,A.Y(1)]],CL.mute,1.1,[4,4]);
+ plot(c,A,fobs,lo,hi,alpha(CL.fic,0.3),2,150);const tt=cl(S.t,lo,hi);glow(c,"f",CL.fic);if(tt>lo)plot(c,A,fobs,lo,tt,CL.fic,W_("f",3),150);noglow(c);return{A,g,t1,t2,t3,m,M,pd,lo,hi,tt}}
+function gC1(c,B){const n=nn(),o=fgraph(c,B),{A,m,M,t1,t2,t3,tt}=o;if(tt>o.lo)dot(c,A.X(tt),A.Y(fobs(tt)),n?5:6,CL.fic,CL.ink,1);if(S.c>=1)dot(c,A.X(t1),A.Y(m),n?4:5,CL.acc);if(S.c>=2)dot(c,A.X(t2),A.Y(M),n?4:5,CL.frc);if(S.c>=3)dot(c,A.X(t3),A.Y(m),n?4:5,CL.acc)}
+function gC2(c,B){const n=nn(),t1=arr(0),t2=arr(tE()),t3=arr(1),lo=-0.1,hi=t3+0.1,g={x:B.x+n_(16,22),w:B.w-n_(32,44)},X=t=>g.x+g.w*(t-lo)/(hi-lo),y1=B.y+n_(68,92),y2=B.y+n_(140,176);ttl(c,B,"音を出した時刻と、観測した時刻");txt(c,"音源が音を出した時刻",g.x,y1-n_(24,30),CL.ink,{s:n_(10.5,12.5)});txt(c,"点 ‹P› で観測した時刻",g.x,y2+n_(34,42),CL.ink,{m:1,s:n_(10.5,12.5)});[y1,y2].forEach(y=>arrow(c,g.x,y,g.x+g.w,y,CL.mute,1.4));
+ [[0,t1,"A","t_1",CL.acc],[tE(),t2,"E","t_2",CL.frc],[1,t3,"A","t_3",CL.acc]].forEach(([a,b,l,m,col])=>{const on=S.t>=a,u=cl((S.t-a)/(b-a),0,1);line(c,[[X(a),y1],[X(b),y2]],alpha(col,0.25),1.6,[4,4]);if(on){line(c,[[X(a),y1],[X(a+(b-a)*u),y1+(y2-y1)*u]],col,n_(2.4,3));dot(c,X(a),y1,n_(4,5),col)}if(u>=1)dot(c,X(b),y2,n_(4,5),col);txt(c,l,X(a),y1-n_(11,14),CL.ink,{s:n_(11,14),al:"center"});txt(c,m,X(b),y2+n_(13,16),CL.ink,{m:1,s:n_(12,15),al:"center"})});
+ if(S.c>=3){const ym=(y1+y2)/2;glow(c,"T",CL.fr);const a=X(0.5*t1)+4,b=X(1+0.5*t1)-4;arrow(c,(a+b)/2,ym,a,ym,CL.fr,W_("T",2));arrow(c,(a+b)/2,ym,b,ym,CL.fr,W_("T",2));noglow(c);const w=n_(18,24);c.fillStyle=CL.bg;c.fillRect((a+b)/2-w/2+n_(-24,-34),ym-9,w,18);ktag(c,"T","T",(a+b)/2+n_(-24,-34),ym,CL.fr,{m:1,b:1,s:n_(14,17),al:"center"})}}
+/* ---- d ---- */
+function mainD(c,B){const n=nn(),G=geo(B,0.55),t=S.t,e=tE(),th=TH(),u=cl(t,e,1);ttl(c,B,S.c<1?"音源が ‹E› に近づいている":S.c<2?"‹E› から ‹A› まで動く間に回る角を調べる":"回った角 ∠‹EOA› は π − 2θ","直線 ‹PA›、‹PE› は円の接線");circ(c,B,G,{nov:1});
+ const a0=ang(e),a1=ang(u);if(t>e){c.fillStyle=alpha(CL.frc,0.16);c.beginPath();c.moveTo(G.cx,G.cy);for(let i=0;i<=40;i++){const a=a0+(a1-a0)*i/40;c.lineTo(G.cx+G.s*Math.cos(a),G.cy-G.s*Math.sin(a))}c.closePath();c.fill();const p=[];for(let i=0;i<=40;i++){const a=a0+(a1-a0)*i/40;p.push([G.cx+G.s*Math.cos(a),G.cy-G.s*Math.sin(a)])}glow(c,"t23",CL.frc);line(c,p,CL.frc,W_("t23",n_(3.4,4.6)));noglow(c)}
+ const pA=G.P(pos(0)),pE=G.P(pos(e));[pA,pE].forEach((p,i)=>{line(c,[[G.cx,G.cy],p],CL.ink,1.5);const l=n_(8,11),ax=[(G.cx-p[0])/G.s,(G.cy-p[1])/G.s],d=Math.hypot(G.px-p[0],G.cy-p[1]),bx=[(G.px-p[0])/d,(G.cy-p[1])/d];line(c,[[p[0]+ax[0]*l,p[1]+ax[1]*l],[p[0]+(ax[0]+bx[0])*l,p[1]+(ax[1]+bx[1])*l],[p[0]+bx[0]*l,p[1]+bx[1]*l]],CL.ink,1.1)});
+ const rr=n_(40,66);glow(c,"th",CL.acc);arc(c,G.px,G.cy,rr,-th,0,CL.acc,W_("th",1.8));arc(c,G.px,G.cy,rr*0.93,0,th,CL.acc,W_("th",1.8));noglow(c);const q=rr+n_(9,12);txt(c,"θ",G.px+q*Math.cos(th/2),G.cy-q*Math.sin(th/2)-1,CL.acc,{m:1,b:1,s:n_(12,16),al:"center"});txt(c,"θ",G.px+q*Math.cos(th/2),G.cy+q*Math.sin(th/2)+1,CL.acc,{m:1,b:1,s:n_(12,16),al:"center"});
+ txt(c,"R",(G.cx+pA[0])/2+n_(9,12),(G.cy+pA[1])/2,CL.ink,{m:1,s:n_(12,16),al:"center"});const yL=G.cy+G.s+n_(28,40);line(c,[[G.px,G.cy+8],[G.px,yL+6]],CL.mute,1,[3,3]);line(c,[[G.cx,G.cy],[G.cx,yL+6]],CL.mute,1,[3,3]);const m=G.px+st.k*G.s*0.42;arrow(c,m,yL,G.px+1,yL,CL.ink,1.5);arrow(c,m,yL,G.cx-1,yL,CL.ink,1.5);txt(c,"L",m,yL+n_(12,15),CL.ink,{m:1,s:n_(13,16),al:"center"});
+ if(S.c>=2)txt(c,"π − 2θ",G.cx-G.s*0.5,G.cy+(n?0:0)-n_(9,12),CL.frc,{m:1,b:1,s:n_(11.5,16),al:"center"});const p=G.P(pos(t));spk(c,p[0],p[1],n_(6,8),CL.fr)}
+function gD1(c,B){const n=nn(),o=fgraph(c,B),{A,g,t2,t3,m,M,pd,tt}=o;if(tt>t2){c.fillStyle=alpha(CL.frc,0.14);c.fillRect(A.X(t2),g.y,A.X(Math.min(tt,t3))-A.X(t2),g.h);glow(c,"t23",CL.frc);plot(c,A,fobs,t2,Math.min(tt,t3),CL.frc,W_("t23",3.2),80);noglow(c)}dot(c,A.X(tt),A.Y(fobs(tt)),n?5:6,CL.fic,CL.ink,1)}
+function gD2(c,B){const n=nn(),th=TH(),fE=(PI-2*th)/(2*PI),x=B.x+n_(16,22),w=B.w-n_(32,44),y=B.y+n_(84,112),h=n_(26,32),xm=x+w*(1-fE),u=cl((S.t-tE())/(1-tE()),0,1);ttl(c,B,"時間の比と、回った角の比","等速なので、時間と角は比例する");txt(c,"1 周：t_3 − t_1 の間に 2π",x+w/2,y-n_(16,20),CL.ink,{m:1,s:n_(11.5,14),al:"center"});rect(c,x,y,w,h,alpha(CL.acc,0.16),CL.line,1);glow(c,"t23",CL.frc);c.fillStyle=alpha(CL.frc,HL("t23")?0.8:0.5);c.fillRect(xm,y,(x+w-xm)*u,h);noglow(c);line(c,[[xm,y-4],[xm,y+h+4]],CL.ink,1.4);
+ txt(c,"A→E".replace("→"," から "),(x+xm)/2,y+h/2,CL.ink,{s:n_(11,14),al:"center"});txt(c,"E から A",(xm+x+w)/2,y+h/2,CL.ink,{s:n_(11,14),al:"center"});const yy=y+h+n_(18,24),d=n_(18,24);txt(c,"t_2 − t_1",(x+xm)/2,yy,CL.acc,{m:1,s:n_(12,15),al:"center"});txt(c,"π ＋ 2θ",(x+xm)/2,yy+d,CL.acc,{m:1,s:n_(12,15),al:"center"});txt(c,"t_3 − t_2",(xm+x+w)/2,yy,CL.frc,{m:1,b:1,s:n_(12,15),al:"center"});txt(c,"π − 2θ",(xm+x+w)/2,yy+d,CL.frc,{m:1,b:1,s:n_(12,15),al:"center"})}
+function drawAll(){const c=begin(cv);if(!S)restart();const F={a:[mainA,gA1,gA2],b:[mainB,gB1,gB2],c:[mainC,gC1,gC2],d:[mainD,gD1,gD2]}[st.q];P3(c,...F)}
+function eqs(){const q=st.q;
+ if(q==="a")return EQ1("波長と、観測される周波数",r`\lambda=\frac{`+TK("wl","fic",r`V-v_{\mathrm S}`)+r`}{f_0},\quad `+TK("f","frc","f")+r`=\frac{V}{\lambda}=\frac{V}{`+TK("wl","fic",r`V-v_{\mathrm S}`)+r`}f_0`,`v_S ＝ ${NS(nf(st.vs,2),"acc")} ‹›V のとき、f ＝ ${NS(nf(1/(1-st.vs),2),"frc")} ‹›f_0`);
+ if(q==="b"){const t=cl(S.t,0,1);return EQ1("点 ‹P› に向かう速度の成分 v_S と、観測される周波数",TK("f","fic","f")+r`=\frac{V}{V-`+TK("vp","frc",r`v_{\mathrm S}`)+r`}f_0,\quad `+r`-v_0\leqq `+TK("vp","frc",r`v_{\mathrm S}`)+r`\leqq v_0`,`v_S ＝ ${NS(nf(comp(t),2),"frc")} ‹›v_0，f ＝ ${NS(nf(fr(t),2),"fic")} ‹›f_0`)}
+ if(q==="c")return EQ1("最大と最小の周波数、周期",r`f_{\max}=\frac{V}{V-v_0}f_0,\quad f_{\min}=\frac{V}{V+v_0}f_0,\quad `+TK("T","fr","T")+r`=t_3-t_1`,`f_{‹max›} ＝ ${NS(nf(1/(1-st.be),2),"frc")} ‹›f_0，f_{‹min›} ＝ ${NS(nf(1/(1+st.be),2),"acc")} ‹›f_0`);
+ return EQ1("‹E› から ‹A› までに回る角と、中心までの距離",r`\pi-2`+TK("th","acc",r`\theta`)+r`=2\pi\frac{`+TK("t23","frc",r`t_3-t_2`)+r`}{t_3-t_1},\quad L=\frac{R}{\sin\theta}`,`(t_3 − t_2) ÷ (t_3 − t_1) ＝ ${NS(nf(1-tE(),3),"frc")}，θ ＝ ${NS(nf(TH()/PI,3),"acc")} ‹›π`)}
+function note(){const q=st.q;return q==="a"?"波の数 6 個は、見やすくするための例。":q==="b"?"音源の速さは、見やすいように音速に近い値にしている。":q==="c"?"グラフの曲線は、音が点 ‹P› に届いた時刻のところに描いている。":"点 ‹P› に音が届くまでの時間は、‹PA› ＝ ‹PE› なので、‹A› と ‹E› で等しい。"}
+function readout(){const q=st.q;$("#rnote").textContent="";
+ if(q==="a")return[["v_S",NS(nf(st.vs,2),"acc"),"V"],["波長",NS(nf(1-st.vs,2),"fic"),"倍"],["周波数 f",NS(nf(1/(1-st.vs),2),"frc"),"f_0"]];
+ if(q==="b"){const t=cl(S.t,0,1);return[["点 ‹P› に向かう成分",NS(nf(comp(t),2),"frc"),"v_0"],["観測される周波数",NS(nf(fr(t),2),"fic"),"f_0"]]}
+ if(q==="c")return[["f_{‹max›}",NS(nf(1/(1-st.be),2),"frc"),"f_0"],["f_{‹min›}",NS(nf(1/(1+st.be),2),"acc"),"f_0"],["音が届くまでの時間",nf(arr(0),3),"T"]];
+ return[["t_3 − t_2",NS(nf(1-tE(),3),"frc"),"T"],["θ",NS(nf(TH()/PI,3),"acc"),"π"],["L",nf(st.k,1),"R"]]}
+PMODE.onChange(()=>syncUI());initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>
