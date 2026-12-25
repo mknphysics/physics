@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../config.js"></script>
+<script src="../gate.js"></script>
+<script src="playmode.js"></script>
+<title>放射線の曲がり方とコンプトン効果</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Noto+Sans+JP:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ffffff;--ink:#16181c;--mute:#5b6068;--line:#d9dce1;--panel:#f4f5f7;--acc:#2f4fa8;--frc:#d4361f;--grav:#1f7a4d;--fic:#8a3fb8;--fr:#d98a00;--ok:#1f7a4d;--ng:#d4361f;--road:#8d939b;--soft:rgba(47,79,168,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}}
+:root[data-theme=dark]{--bg:#121417;--ink:#e8eaed;--mute:#9aa1ab;--line:#2c3037;--panel:#1a1d22;--acc:#7f9cf0;--frc:#ff6b52;--grav:#4fd08f;--fic:#c58cf0;--fr:#ffb52e;--ok:#4fd08f;--ng:#ff6b52;--road:#6b717a;--soft:rgba(127,156,240,.14)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+.mi{font-family:KaTeX_Math,"Times New Roman",serif;font-style:italic;font-size:1.1em;line-height:1}.mn{font-family:KaTeX_Main,"Times New Roman",serif;font-style:normal;font-size:1.05em;line-height:1}sub.ms,sup.ms{font-size:.72em;line-height:0}sub.ms .mi,sup.ms .mi,sub.ms .mn,sup.ms .mn{font-size:1em}
+.v{font-family:KaTeX_Math,"Times New Roman",Tinos,Times,serif;font-style:italic;font-size:1.12em}
+.u{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-style:normal;font-size:1.08em}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(18px,3vw,40px) max(4vw,16px)}
+h1{font-size:clamp(24px,3.6vw,36px);line-height:1.2;margin:0 0 6px;text-wrap:balance}
+.lead{color:var(--mute);margin:0 0 6px;max-width:75ch}
+.src{font-size:14px;color:var(--mute);margin:0 0 16px}.src a{color:var(--acc)}
+.stage{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#cv{display:block;width:100%}
+.bar{display:flex;flex-wrap:wrap;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--panel);align-items:center}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qb{font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h2{font-size:17px;margin:0 0 12px}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr);gap:4px 12px;align-items:center;margin-bottom:8px}
+.row[hidden]{display:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px;align-items:center}
+.sl{position:relative}.slm{position:absolute;left:0;right:0;bottom:-10px;height:14px;pointer-events:none}.slm i{position:absolute;top:-17px;height:12px;border-left:2px solid}.slm b{position:absolute;top:0;font-size:10.5px;transform:translateX(-50%);white-space:nowrap;font-weight:600}.row:has(.slm){margin-bottom:22px}
+input[type=range]{width:100%;height:40px;accent-color:var(--acc)}
+output{text-align:right;white-space:nowrap}
+.read{display:grid;gap:8px}
+.read div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.read b{font-weight:600;text-align:right;white-space:nowrap}
+.read small{grid-column:1/-1;color:var(--mute);font-size:13px}
+.ok{color:var(--ok)}.ng{color:var(--ng)}
+.frac{font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif;font-size:1.06em;display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;line-height:1.2;margin:0 .15em}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .25em}
+.sq{border-top:1px solid currentColor;padding:0 .15em;margin-left:.05em}
+.note{color:var(--mute);font-size:13px;margin-top:8px}
+.sitenav{margin-bottom:10px;font-size:14px}.sitenav a{color:var(--mute);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:3px 12px}.sitenav a:hover{color:var(--ink)}
+#kaisetsu{margin-top:28px}
+#kaisetsu>h2{font-size:22px;margin:0 0 4px}
+details{border:1px solid var(--line);border-radius:12px;margin:12px 0;background:var(--bg)}
+details[open]{border-color:var(--acc)}
+summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none;display:block}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"＋";color:var(--acc);margin-right:8px}details[open] summary::before{content:"－"}
+summary .ans{display:block;margin:4px 0 0 1.6em;font-weight:400;color:var(--mute);font-size:14px}
+.nb{white-space:nowrap}summary .qt{display:block;margin:4px 0 0 1.6em;font-weight:400;line-height:1.75}details:not([open])>summary .ans{display:none}details[open]>summary .ans{margin-top:8px;color:var(--ink);font-size:15px}
+.bl{display:inline-block;min-width:2.6em;padding:0 .4em;border:1px solid var(--mute);border-radius:3px;text-align:center;font-size:.9em;line-height:1.5}
+.qlead{margin:18px 4px 8px;color:var(--mute);font-size:14.5px;line-height:1.75}
+.body{padding:0 18px 16px}
+.body h3{font-size:15px;margin:14px 0 4px;color:var(--acc)}
+.body p{margin:6px 0}
+.eq{display:block;text-align:center;margin:10px 0;font-size:1.05em;overflow-x:auto}
+.box{background:var(--panel);border-radius:8px;padding:10px 14px;margin:10px 0}
+.goto{min-height:36px;font-size:14px;margin-top:6px}
+.hl{background:var(--soft);border-radius:4px;padding:0 3px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}}
+.eqlive{border-top:1px solid var(--line);padding:10px 14px 12px;background:var(--bg)}
+.eqlive .eh{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:space-between}
+.eqlive .eh b{color:var(--ink);font-size:14px}
+.eqlive .el{position:relative;overflow-x:auto;overflow-y:hidden;padding:2px 0;font-size:1.06em;text-align:center}
+.eqlive .num{font-size:13px;color:var(--mute);text-align:center;margin:-2px 0 6px;font-family:KaTeX_Main,"Times New Roman",Tinos,Times,serif}
+.eqlive .num span{font-weight:700}
+.tk{border-radius:4px;cursor:pointer;padding:0 1px;background:color-mix(in srgb,currentColor 8%,transparent);border-bottom:2px dotted color-mix(in srgb,currentColor 55%,transparent);transition:background-color .15s,box-shadow .15s}
+.tk.nb{border-bottom:0;padding:1px 3px}.eqlive .tk{position:relative;z-index:1;display:inline-block}
+.tk:hover{background:color-mix(in srgb,currentColor 16%,transparent)}
+.tk.on{background:color-mix(in srgb,currentColor 20%,transparent);box-shadow:0 0 0 2px currentColor;border-bottom-color:transparent}
+.tkcap{min-height:22px;margin:4px 0 0 !important;font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+.tkcap b{font-size:14px}.tkcap .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t-acc{color:var(--acc)}.t-frc{color:var(--frc)}.t-grav{color:var(--grav)}.t-fic{color:var(--fic)}.t-fr{color:var(--fr)}.t-ink{color:var(--ink)}.t-mute{color:var(--mute)}
+.legend{display:inline-flex;align-items:center;gap:4px;margin-right:10px;white-space:nowrap}
+.legend i{display:inline-block;width:14px;height:4px;border-radius:2px}
+.law{display:inline-block;margin:10px 0 0;padding:1px 10px;border:1px solid var(--acc);border-radius:999px;color:var(--acc);font-size:13px;font-weight:700;line-height:1.6}
+.law+.katex-display,.law+p{margin-top:4px}
+.katex{font-size:1.08em}.katex-display{position:relative;margin:10px 0;overflow-x:auto;overflow-y:hidden;padding:4px 0}summary .ans .katex{font-size:1em}
+.hoshin{border-left:4px solid var(--acc);background:var(--panel);border-radius:0 8px 8px 0;padding:8px 14px;margin:10px 0 6px}.hoshin>b:first-child{color:var(--acc);margin-right:.6em}
+.box>b:first-child{color:var(--acc)}.box.chui{background:color-mix(in srgb,var(--frc) 7%,var(--panel));border-left:4px solid var(--frc);border-radius:0 8px 8px 0}.box.chui>b:first-child{color:var(--frc)}.box p{margin:6px 0}.box p:first-of-type{margin-top:2px}
+
+#kaisetsu table.tb{border-collapse:collapse;margin:8px 0;font-size:14px;width:100%}#kaisetsu table.tb th,#kaisetsu table.tb td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top;line-height:1.5}#kaisetsu table.tb th{background:var(--soft);font-weight:700}
+.fig{margin:8px 0 10px;overflow-x:clip}
+@media (max-width:420px){#kaisetsu .katex-display>.katex{font-size:1em}}
+.fg{position:relative;margin:0 auto;font-size:14px;line-height:1.2}
+.fg svg{display:block;position:absolute;left:0;top:0;overflow:visible}
+.fg .lab{position:absolute;white-space:nowrap}
+.fig figcaption{font-size:13px;color:var(--mute);text-align:center;margin:4px auto 0;max-width:46em}
+.g1,.g2,.g3,.g4,.g5{border-radius:4px;padding:1px 3px;display:inline-block}
+.g1{background:color-mix(in srgb,var(--acc) 15%,transparent)}.g2{background:color-mix(in srgb,var(--fic) 16%,transparent)}.g3{background:color-mix(in srgb,var(--fr) 22%,transparent)}.g4{background:color-mix(in srgb,var(--grav) 16%,transparent)}.g5{background:color-mix(in srgb,var(--frc) 14%,transparent)}
+.g1f{fill:color-mix(in srgb,var(--acc) 15%,transparent)}.g2f{fill:color-mix(in srgb,var(--fic) 16%,transparent)}.g3f{fill:color-mix(in srgb,var(--fr) 22%,transparent)}.g4f{fill:color-mix(in srgb,var(--grav) 16%,transparent)}.g5f{fill:color-mix(in srgb,var(--frc) 14%,transparent)}
+</style>
+<script>const KMAC={"\\cacc":"\\htmlClass{t-acc}{#1}","\\cfrc":"\\htmlClass{t-frc}{#1}","\\cgrav":"\\htmlClass{t-grav}{#1}","\\cfic":"\\htmlClass{t-fic}{#1}","\\cfr":"\\htmlClass{t-fr}{#1}"};</script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.getElementById('kaisetsu'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}],throwOnError:false,trust:true,strict:'ignore',macros:KMAC})"></script>
+<style id="stp-css">
+.qlead{color:var(--ink)!important;border-left:3px solid var(--line);padding-left:10px}
+#kaisetsu details,.qlead{scroll-margin-top:8px}
+.stp{display:flex;gap:8px;flex-wrap:wrap;margin:2px 0 10px;position:relative;z-index:1}
+.stp button{min-height:38px;min-width:4.4em;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.stp button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.s-ans,.s-h,.s-a,.s-x{display:none}
+.m-h .s-h,.m-a .s-ans,.m-z .s-ans,.m-z .s-h,.m-z .s-a,.m-z .s-x{display:block}
+.s-ans{margin:4px 0 8px;font-size:15px}
+</style>
+</head>
+</head>
+<body>
+<div class="wrap">
+
+<div class="sitenav"><a href="../#anime/%E5%8E%9F%E5%AD%90">← 物理のHPに戻る</a></div>
+<h1>放射線の曲がり方とコンプトン効果（慶應義塾大学 医学部 2011年 第1問）</h1>
+<p class="lead">原子核の崩壊、磁場の中での放射線の進路、γ線が電子に当たるコンプトン効果を調べます。</p>
+
+<style>#eqlive{min-height:194px}@media(max-width:560px){.eqlive .tkcap{min-height:64px;align-content:center}#eqlive{min-height:340px}}</style>
+<div class="stage">
+<canvas id="cv" role="img" aria-label="崩壊する原子核、磁石の間を通る放射線、電子に当たるγ線の図"></canvas>
+<div class="eqlive" id="eqlive" aria-live="off"></div>
+<div class="bar" id="qbar">
+<button class="qb" data-q="a">問1</button>
+<button class="qb" data-q="b">問2</button>
+<button class="qb" data-q="c">問3(1)</button>
+<button class="qb" data-q="d">問3(2)(3)</button>
+<span style="flex:1"></span>
+<button id="play">一時停止</button>
+<button id="rst">はじめから</button>
+</div>
+</div>
+
+<div class="grid">
+<section class="card">
+<h2>設定</h2>
+<div id="sliders"></div>
+<p class="note" id="snote"></p>
+</section>
+<section class="card">
+<h2>今の値</h2>
+<div class="read" id="read"></div>
+<p class="note" id="rnote"></p>
+</section>
+</div>
+
+<section id="kaisetsu">
+<h2>解答解説</h2>
+<div class="box"><b>問題の概略</b>
+<p>原子の範囲から、3 つの題材が並んでいます。問1 は<b>核反応の前後で変わらない量</b>、問2 は<b>放射線の電荷と、磁場から受ける力</b>、問3 は<b>γ線を粒子（光子）とみなした衝突</b>です。</p>
+<p>どれも、保存則とローレンツ力を使って説明できます。</p></div>
+<p class="qlead">放射線に関する以下の問に答えよ。</p>
+
+<details id="d-a1"><summary><span class="qn">問1 ①・②</span><span class="qt">以下の核反応式における空欄①〜④を埋めよ。<br>\({}^{18}_{\ 9}\mathrm F\ \rightarrow\ {}^{18}_{①}\mathrm O+\)<span class="bl">②</span>\(\ +\nu_{\mathrm e}\)</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　① 8　② \(\mathrm e^+\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>酸素の原子番号は決まっています。矢印の左右で、変わらない量が 2 つあることを思い出しましょう。ニュートリノ \(\nu_{\rm e}\) は電荷をもたず、質量数も 0 です。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>酸素Oの原子番号は 8 なので、① は 8。② の粒子の質量数を \(A\)、電荷（電気素量を単位とする）を \(Z\) とする。</p>
+<p class="law">質量数の保存</p>
+$$18=18+\cfrc A+0\qquad\therefore\ \cfrc A=0$$
+<p class="law">電荷保存則</p>
+$$9=8+\cacc Z+0\qquad\therefore\ \cacc Z=+1$$
+<p>質量数 0、電荷 \(+e\) の粒子は陽電子で、② は \(\mathrm e^+\) である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="フッ素18のβプラス崩壊の図" style="width:340px;height:196px"><svg width="340" height="196" viewBox="0 0 340 196"><circle cx="63.7" cy="76" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="63.7" cy="76" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="63.7" cy="76" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="50.8" cy="82.6" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="50.8" cy="82.6" r="9" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="50.8" cy="82.6" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="59.1" cy="63.4" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="59.1" cy="63.4" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="59.1" cy="63.4" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="67.1" cy="87.9" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="67.1" cy="87.9" r="9" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="67.1" cy="87.9" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="41.3" cy="73" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="41.3" cy="73" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="41.3" cy="73" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="73.9" cy="65.9" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="73.9" cy="65.9" r="9" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="73.9" cy="65.9" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="52.7" cy="95.7" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="52.7" cy="95.7" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="52.7" cy="95.7" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="47.9" cy="56.5" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="47.9" cy="56.5" r="9" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="47.9" cy="56.5" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="79.9" cy="84" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="79.9" cy="84" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="79.9" cy="84" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="35.2" cy="85.4" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="35.2" cy="85.4" r="9" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="35.2" cy="85.4" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="69" cy="52.5" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="69" cy="52.5" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="69" cy="52.5" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="66.1" cy="101.9" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="66.1" cy="101.9" r="9" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="66.1" cy="101.9" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="33.5" cy="61.8" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="33.5" cy="61.8" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="33.5" cy="61.8" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="86.8" cy="69.7" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="86.8" cy="69.7" r="9" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="86.8" cy="69.7" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="40.5" cy="101" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="40.5" cy="101" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="40.5" cy="101" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="53.9" cy="44.7" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="53.9" cy="44.7" r="9" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="53.9" cy="44.7" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="82.9" cy="97" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="82.9" cy="97" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="82.9" cy="97" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="24.5" cy="77.4" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="24.5" cy="77.4" r="9" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="24.5" cy="77.4" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="193.7" cy="76" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="193.7" cy="76" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="193.7" cy="76" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="180.8" cy="82.6" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="180.8" cy="82.6" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="180.8" cy="82.6" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="189.1" cy="63.4" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="189.1" cy="63.4" r="9" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="189.1" cy="63.4" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="197.1" cy="87.9" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="197.1" cy="87.9" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="197.1" cy="87.9" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="171.3" cy="73" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="171.3" cy="73" r="9" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="171.3" cy="73" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="203.9" cy="65.9" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="203.9" cy="65.9" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="203.9" cy="65.9" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="182.7" cy="95.7" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="182.7" cy="95.7" r="9" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="182.7" cy="95.7" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="177.9" cy="56.5" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="177.9" cy="56.5" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="177.9" cy="56.5" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="209.9" cy="84" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="209.9" cy="84" r="9" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="209.9" cy="84" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="165.2" cy="85.4" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="165.2" cy="85.4" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="165.2" cy="85.4" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="199" cy="52.5" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="199" cy="52.5" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="199" cy="52.5" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="196.1" cy="101.9" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="196.1" cy="101.9" r="9" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="196.1" cy="101.9" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="163.5" cy="61.8" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="163.5" cy="61.8" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="163.5" cy="61.8" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="216.8" cy="69.7" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="216.8" cy="69.7" r="9" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="216.8" cy="69.7" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="170.5" cy="101" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="170.5" cy="101" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="170.5" cy="101" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="183.9" cy="44.7" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="183.9" cy="44.7" r="9" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="183.9" cy="44.7" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="212.9" cy="97" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="212.9" cy="97" r="9" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><circle cx="212.9" cy="97" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><circle cx="154.5" cy="77.4" r="9" style="fill:var(--bg);stroke:none;stroke-width:1.5"/><circle cx="154.5" cy="77.4" r="9" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="154.5" cy="77.4" r="9" style="fill:none;stroke:var(--ink);stroke-width:0.8"/><line x1="106" y1="76" x2="135" y2="76" style="stroke:var(--ink);stroke-width:2"/><path d="M142,76 L133,80.5 L133,71.5 Z" style="fill:var(--ink)"/><circle cx="268" cy="60" r="7" style="fill:var(--fic);stroke:none;stroke-width:1.5"/><circle cx="308" cy="96" r="4" style="fill:var(--mute);stroke:none;stroke-width:1.5"/><line x1="276" y1="56" x2="291.6" y2="48.9" style="stroke:var(--fic);stroke-width:2"/><path d="M298,46 L291.7,53.8 L287.9,45.6 Z" style="fill:var(--fic)"/><line x1="313" y1="99" x2="324" y2="105.5" style="stroke:var(--mute);stroke-width:1.6"/><path d="M330,109 L320,108.3 L324.5,100.6 Z" style="fill:var(--mute)"/></svg><span class="lab" style="left:58px;top:18px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\({}^{18}_{\ 9}\mathrm F\)</span><span class="lab" style="left:188px;top:18px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\({}^{18}_{\ 8}\mathrm O\)</span><span class="lab" style="left:268px;top:36px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">\(\mathrm e^+\)</span><span class="lab" style="left:300px;top:116px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">\(\nu_{\mathrm e}\)</span><span class="lab" style="left:58px;top:132px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">陽子 9 個</span><span class="lab" style="left:58px;top:152px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">中性子 9 個</span><span class="lab" style="left:188px;top:132px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">陽子 8 個</span><span class="lab" style="left:188px;top:152px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">中性子 10 個</span><span class="lab" style="left:276px;top:142px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">電荷 ＋1</span></div><figcaption>陽子 1 個が中性子に変わり、陽電子が出る</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>核反応では、原子核の種類が変わっても、<b>質量数（核子の数）の和と電荷の和は変わりません</b>。元素記号が分かっていれば、原子番号は周期表から決まるので、残りの粒子を 2 つの保存則で突き止められます。</p></div>
+<div class="box"><b>補足</b>
+<p>これは<b>β⁺崩壊</b>で、原子核の中の陽子 1 個が、中性子と陽電子とニュートリノに変わります。\({}^{18}\mathrm F\) は、がんの検査に使われる PET（陽電子放射断層撮影）の薬に入っている核種です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>黄色い輪の核子に注目しましょう。陽子が中性子に変わるので、質量数は同じまま、原子番号が 1 減ります。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-a2"><summary><span class="qn">問1 ③・④</span><span class="qt">（以下の核反応式における空欄①〜④を埋めよ。）<br>\({}^{90}_{38}\mathrm{Sr}\ \rightarrow\ {}^{③}_{④}\mathrm Y+\mathrm e^-+\overline{\nu_{\mathrm e}}\)</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　③ 90　④ 39</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>電子の「電荷」は、陽子を \(+1\) とするといくつでしょうか。符号に気をつけて、式を立てましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>反ニュートリノ \(\overline{\nu_{\rm e}}\) は質量数も電荷も 0、電子は質量数 0、電荷 \(-1\) である。</p>
+<p class="law">質量数の保存</p>
+$$90=\cfrc{A}+0+0\qquad\therefore\ \cfrc{A}=90$$
+<p class="law">電荷保存則</p>
+$$38=\cacc{Z}+(-1)+0\qquad\therefore\ \cacc{Z}=39$$
+<p>よって、③ は 90、④ は 39 である。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>式の立て方は ①・② と同じです。電子が負の電荷を持ち出すので、残った原子核の正の電荷は<b>増える</b>ことになります。</p></div>
+<div class="box"><b>補足</b>
+<b>β⁻崩壊とβ⁺崩壊を並べて見る</b>
+<figure class="fig"><div class="fg" role="img" aria-label="β崩壊による陽子の数と中性子の数の変化の図" style="width:340px;height:226px"><svg width="340" height="226" viewBox="0 0 340 226"><polyline points="58,190 118,190 118,156 58,156 58,190" style="fill:none;stroke:var(--mute);stroke-width:0.7"/><polyline points="58,156 118,156 118,122 58,122 58,156" style="fill:none;stroke:var(--mute);stroke-width:0.7"/><polyline points="58,122 118,122 118,88 58,88 58,122" style="fill:none;stroke:var(--mute);stroke-width:0.7"/><polyline points="58,88 118,88 118,54 58,54 58,88" style="fill:none;stroke:var(--mute);stroke-width:0.7"/><polyline points="118,190 178,190 178,156 118,156 118,190" style="fill:none;stroke:var(--mute);stroke-width:0.7"/><polyline points="118,156 178,156 178,122 118,122 118,156" style="fill:none;stroke:var(--mute);stroke-width:0.7"/><polyline points="118,122 178,122 178,88 118,88 118,122" style="fill:none;stroke:var(--mute);stroke-width:0.7"/><polyline points="118,88 178,88 178,54 118,54 118,88" style="fill:none;stroke:var(--mute);stroke-width:0.7"/><polyline points="178,190 238,190 238,156 178,156 178,190" style="fill:none;stroke:var(--mute);stroke-width:0.7"/><polyline points="178,156 238,156 238,122 178,122 178,156" style="fill:none;stroke:var(--mute);stroke-width:0.7"/><polyline points="178,122 238,122 238,88 178,88 178,122" style="fill:none;stroke:var(--mute);stroke-width:0.7"/><polyline points="178,88 238,88 238,54 178,54 178,88" style="fill:none;stroke:var(--mute);stroke-width:0.7"/><polyline points="238,190 298,190 298,156 238,156 238,190" style="fill:none;stroke:var(--mute);stroke-width:0.7"/><polyline points="238,156 298,156 298,122 238,122 238,156" style="fill:none;stroke:var(--mute);stroke-width:0.7"/><polyline points="238,122 298,122 298,88 238,88 238,122" style="fill:none;stroke:var(--mute);stroke-width:0.7"/><polyline points="238,88 298,88 298,54 238,54 238,88" style="fill:none;stroke:var(--mute);stroke-width:0.7"/><line x1="52" y1="190" x2="310" y2="190" style="stroke:var(--ink);stroke-width:1.4"/><path d="M316,190 L308,194 L308,186 Z" style="fill:var(--ink)"/><line x1="58" y1="196" x2="58" y2="44" style="stroke:var(--ink);stroke-width:1.4"/><path d="M58,38 L62,46 L54,46 Z" style="fill:var(--ink)"/><rect x="118" y="88" width="60" height="34" rx="0" style="fill:var(--ink);opacity:0.16"/><rect x="178" y="122" width="60" height="34" rx="0" style="fill:var(--acc);opacity:0.22"/><rect x="58" y="54" width="60" height="34" rx="0" style="fill:var(--fic);opacity:0.22"/><line x1="168" y1="117" x2="181.7" y2="123.9" style="stroke:var(--acc);stroke-width:2.4"/><path d="M188,127 L177.9,127 L182,119 Z" style="fill:var(--acc)"/><line x1="128" y1="93" x2="114.3" y2="86.1" style="stroke:var(--fic);stroke-width:2.4"/><path d="M108,83 L118.1,83 L114,91 Z" style="fill:var(--fic)"/></svg><span class="lab" style="left:148px;top:105px;transform:translate(-50%,-50%);font-size:12px;color:var(--ink)">元の核</span><span class="lab" style="left:214px;top:142px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(\beta^-\)</span><span class="lab" style="left:82px;top:68px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">\(\beta^+\)</span><span class="lab" style="left:312px;top:207px;transform:translate(-100%,-50%);font-size:12px;color:var(--ink)">陽子の数</span><span class="lab" style="left:67px;top:39px;transform:translate(0,-50%);font-size:12px;color:var(--ink)">中性子の数</span><span class="lab" style="left:88px;top:204px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(Z-1\)</span><span class="lab" style="left:148px;top:204px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(Z\)</span><span class="lab" style="left:208px;top:204px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">\(Z+1\)</span></div><figcaption>β崩壊で、陽子の数は 1 だけ変わる</figcaption></figure>
+<p>β⁻崩壊では中性子が陽子に、β⁺崩壊では陽子が中性子に変わります。どちらも質量数は変わりません。β崩壊でニュートリノが出るため、電子や陽電子のエネルギーは一定の値にならず、いろいろな値をとります。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>④ を \(38-1=37\) としないようにしましょう。電荷 \(-1\) の粒子を<b>出した</b>ので、原子番号は 1 増えます。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>後半の場面が β⁻崩壊です。右上の表では、右下のマスへ移ります。</p></div></div>
+<button class="goto" data-q="a">▶ Play</button>
+</div></details>
+
+<details id="d-b"><summary><span class="qn">問2</span><span class="qt">図のように放射線源と磁石を真空中に設置した。以下の①〜④の各放射線は鉛直上向きに飛びだし，(a)〜(e)のいずれかの異なる進路を通った。このとき，各放射線の進路を(a)〜(e)の記号で答えよ。<br>① α線　② β⁺線　③ β⁻線　④ γ線</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　① (d)　② (e)　③ (a)　④ (c)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>それぞれの放射線の正体と、電荷の符号を書き出してみましょう。磁場の向きは、磁石の N 極と S 極の位置から分かります。同じ向きに曲がる 2 つの放射線は、曲がりやすさで区別します。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>α線はヘリウムの原子核（電荷 \(+2e\)）、β⁺線は陽電子（\(+e\)）、β⁻線は電子（\(-e\)）、γ線は電磁波（電荷 0）である。</p>
+<p>磁場は N 極から S 極へ、図の右向き。</p>
+<p class="law">ローレンツ力</p>
+<figure class="fig"><div class="fg" role="img" aria-label="正の電荷と負の電荷が受ける力の向きを比べた図" style="width:340px;height:196px"><svg width="340" height="196" viewBox="0 0 340 196"><line x1="78" y1="112" x2="78" y2="45" style="stroke:var(--ink);stroke-width:2.6"/><path d="M78,38 L82.5,47 L73.5,47 Z" style="fill:var(--ink)"/><line x1="78" y1="112" x2="137" y2="112" style="stroke:var(--grav);stroke-width:2.6"/><path d="M144,112 L135,116.5 L135,107.5 Z" style="fill:var(--grav)"/><line x1="78" y1="112" x2="118.5" y2="80.3" style="stroke:var(--frc);stroke-width:3.2"/><path d="M124,76 L119.7,85.1 L114.1,78 Z" style="fill:var(--frc)"/><circle cx="78" cy="112" r="8" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><line x1="248" y1="112" x2="248" y2="45" style="stroke:var(--ink);stroke-width:2.6"/><path d="M248,38 L252.5,47 L243.5,47 Z" style="fill:var(--ink)"/><line x1="248" y1="112" x2="307" y2="112" style="stroke:var(--grav);stroke-width:2.6"/><path d="M314,112 L305,116.5 L305,107.5 Z" style="fill:var(--grav)"/><line x1="248" y1="112" x2="207.5" y2="143.7" style="stroke:var(--acc);stroke-width:3.2"/><path d="M202,148 L206.3,138.9 L211.9,146 Z" style="fill:var(--acc)"/><circle cx="248" cy="112" r="8" style="fill:var(--acc);stroke:none;stroke-width:1.5"/><polyline points="166,24 166,186" style="fill:none;stroke:var(--mute);stroke-width:1;stroke-dasharray:4 4"/></svg><span class="lab" style="left:67px;top:46px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(v\)</span><span class="lab" style="left:134px;top:127px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(B\)</span><span class="lab" style="left:138px;top:68px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">力</span><span class="lab" style="left:78px;top:178px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">正の電荷：力は奥向き</span><span class="lab" style="left:237px;top:46px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">\(v\)</span><span class="lab" style="left:304px;top:127px;transform:translate(-50%,-50%);font-size:13px;color:var(--grav)">\(B\)</span><span class="lab" style="left:198px;top:162px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">力</span><span class="lab" style="left:248px;top:178px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">負の電荷：力は手前向き</span></div><figcaption>飛び出した直後の、速度・磁場・力の向き</figcaption></figure>
+<p>フレミングの左手の法則より、正の電荷は奥向き、負の電荷は手前向きに曲がる。γ線は直進する。</p>
+<p>円運動の半径を \(r\) とすると</p>
+<p class="law">運動方程式</p>
+$$m\cacc{\frac{v^2}{r}}=\cfrc{|q|vB}\qquad\therefore\ r=\frac{mv}{|q|B}$$
+<p>α線は β線に比べて \(\dfrac{mv}{|q|}\) が大きいので、\(r\) が大きく、曲がり方が小さい。</p>
+<p>したがって、α線は (d)、β⁺線は (e)、β⁻線は (a)、γ線は (c) である。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>磁場の中の荷電粒子は、速度に垂直な<b>ローレンツ力</b>を向心力として円運動をします。曲がる<b>向き</b>は電荷の符号で、曲がる<b>大きさ</b>は半径 \(r=\dfrac{mv}{|q|B}\) で決まります。2 段階に分けて考えると、5 つの進路から 1 つずつ選べます。</p></div>
+<div class="box"><b>補足</b>
+<b>どのくらい違うか</b>
+<p>α線のエネルギーを 5 MeV、β線のエネルギーを 1 MeV とすると、運動量の大きさは α線がおよそ 193 MeV/c、β線がおよそ 1.42 MeV/c です。電荷は α線が 2 倍なので</p>
+$$\frac{r_\alpha}{r_\beta}\fallingdotseq\frac{193/2}{1.42}\fallingdotseq68$$
+<p>となり、α線は β線よりずっと曲がりにくくなります。</p>
+<br><b>進路を横から見る</b>
+<figure class="fig"><div class="fg" role="img" aria-label="磁場の中での4種類の放射線の進路を横から見た図" style="width:340px;height:226px"><svg width="340" height="226" viewBox="0 0 340 226"><circle cx="44" cy="176" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="41,173 47,179" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="41,179 47,173" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="44" cy="126" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="41,123 47,129" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="41,129 47,123" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="44" cy="76" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="41,73 47,79" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="41,79 47,73" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="86" cy="176" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="83,173 89,179" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="83,179 89,173" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="86" cy="126" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="83,123 89,129" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="83,129 89,123" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="86" cy="76" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="83,73 89,79" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="83,79 89,73" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="128" cy="176" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="125,173 131,179" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="125,179 131,173" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="128" cy="126" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="125,123 131,129" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="125,129 131,123" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="128" cy="76" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="125,73 131,79" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="125,79 131,73" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="170" cy="176" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="167,173 173,179" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="167,179 173,173" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="170" cy="126" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="167,123 173,129" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="167,129 173,123" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="170" cy="76" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="167,73 173,79" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="167,79 173,73" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="212" cy="176" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="209,173 215,179" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="209,179 215,173" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="212" cy="126" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="209,123 215,129" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="209,129 215,123" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="212" cy="76" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="209,73 215,79" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="209,79 215,73" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="254" cy="176" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="251,173 257,179" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="251,179 257,173" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="254" cy="126" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="251,123 257,129" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="251,129 257,123" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="254" cy="76" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="251,73 257,79" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="251,79 257,73" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="296" cy="176" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="293,173 299,179" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="293,179 299,173" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="296" cy="126" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="293,123 299,129" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="293,129 299,123" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><circle cx="296" cy="76" r="5" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="293,73 299,79" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="293,79 299,73" style="fill:none;stroke:var(--grav);stroke-width:1.2"/><polyline points="170,196 170,191.8 169.9,187.6 169.8,183.3 169.6,179.1 169.4,174.9 169.1,170.7 168.8,166.5 168.4,162.2 168,158 167.5,153.8 167,149.7 166.4,145.5 165.8,141.3 165.2,137.1 164.5,132.9 163.7,128.8 162.9,124.6 162,120.5 161.1,116.4 160.2,112.3 159.2,108.2 158.1,104.1 157,100 155.9,95.9 154.7,91.9 153.4,87.8 152.1,83.8 150.8,79.8 149.4,75.8 148,71.8 146.5,67.9 145,63.9 143.4,60 141.8,56.1 140.1,52.2 138.4,48.4 136.7,44.5 134.9,40.7" style="fill:none;stroke:var(--fr);stroke-width:2.8"/><line x1="136.7" y1="44.5" x2="134.2" y2="39.4" style="stroke:var(--fr);stroke-width:2.6"/><path d="M131.2,33.1 L139.1,39.2 L131,43.2 Z" style="fill:var(--fr)"/><polyline points="170,196 169.9,192.6 169.7,189.2 169.4,185.8 168.9,182.4 168.3,179 167.6,175.7 166.7,172.4 165.7,169.1 164.6,165.9 163.4,162.7 162,159.6 160.5,156.6 158.9,153.5 157.2,150.6 155.3,147.7 153.4,144.9 151.3,142.2 149.1,139.6 146.9,137 144.5,134.6 142,132.2 139.5,130 136.8,127.8 134.1,125.8 131.3,123.8 128.4,122 125.5,120.3 122.5,118.7 119.4,117.2 116.2,115.8 113.1,114.6 109.8,113.5 106.6,112.5 103.3,111.7 99.9,110.9 96.6,110.3 93.2,109.9 89.8,109.6" style="fill:none;stroke:var(--fic);stroke-width:2.8"/><line x1="93.2" y1="109.9" x2="90" y2="109.7" style="stroke:var(--fic);stroke-width:2.6"/><path d="M83,109.3 L92.2,105.3 L91.7,114.3 Z" style="fill:var(--fic)"/><polyline points="170,196 170.1,192.6 170.3,189.2 170.6,185.8 171.1,182.4 171.7,179 172.4,175.7 173.3,172.4 174.3,169.1 175.4,165.9 176.6,162.7 178,159.6 179.5,156.6 181.1,153.5 182.8,150.6 184.7,147.7 186.6,144.9 188.7,142.2 190.9,139.6 193.1,137 195.5,134.6 198,132.2 200.5,130 203.2,127.8 205.9,125.8 208.7,123.8 211.6,122 214.5,120.3 217.5,118.7 220.6,117.2 223.8,115.8 226.9,114.6 230.2,113.5 233.4,112.5 236.7,111.7 240.1,110.9 243.4,110.3 246.8,109.9 250.2,109.6" style="fill:none;stroke:var(--acc);stroke-width:2.8"/><line x1="246.8" y1="109.9" x2="250" y2="109.7" style="stroke:var(--acc);stroke-width:2.6"/><path d="M257,109.3 L248.3,114.3 L247.8,105.3 Z" style="fill:var(--acc)"/><polyline points="170,196 170,191.7 170,187.4 170,183.1 170,178.8 170,174.6 170,170.3 170,166 170,161.7 170,157.4 170,153.1 170,148.8 170,144.5 170,140.2 170,135.9 170,131.7 170,127.4 170,123.1 170,118.8 170,114.5 170,110.2 170,105.9 170,101.6 170,97.3 170,93 170,88.8 170,84.5 170,80.2 170,75.9 170,71.6 170,67.3 170,63 170,58.7 170,54.4 170,50.1 170,45.8 170,41.6 170,37.3 170,33" style="fill:none;stroke:var(--ink);stroke-width:2.8"/><line x1="170" y1="37.3" x2="170" y2="31.4" style="stroke:var(--ink);stroke-width:2.6"/><path d="M170,24.4 L174.5,33.4 L165.5,33.4 Z" style="fill:var(--ink)"/><circle cx="170" cy="196" r="5" style="fill:var(--ink);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:97.2px;top:29.1px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">α線 (d)</span><span class="lab" style="left:69px;top:95.3px;transform:translate(-50%,-50%);font-size:13px;color:var(--fic)">β⁺線 (e)</span><span class="lab" style="left:271px;top:95.3px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">β⁻線 (a)</span><span class="lab" style="left:202px;top:24.4px;transform:translate(-50%,-50%);font-size:13px;color:var(--ink)">γ線 (c)</span><span class="lab" style="left:22px;top:200px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">奥</span><span class="lab" style="left:312px;top:200px;transform:translate(-50%,-50%);font-size:13px;color:var(--mute)">手前</span><span class="lab" style="left:300px;top:24px;transform:translate(-50%,-50%);font-size:11px;color:var(--grav)">磁場は奥向き</span></div><figcaption>N 極の側から見た、4 種類の放射線の進路</figcaption></figure>
+<p>(b) は、負の電荷をもち、β⁻線よりも曲がりにくい粒子の進路です。この問題には当てはまる放射線がありません。</p></div>
+<div class="box chui"><b>注意点</b>
+<p>α線の速さは β線より<b>遅い</b>のが普通です。それでも曲がりにくいのは、質量が電子の約 7300 倍もあって、運動量が大きいからです。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>「磁場の強さ」を変えると、α線とβ線の曲がり方がそろって変わり、γ線だけはまっすぐのままです。</p></div></div>
+<button class="goto" data-q="b">▶ Play</button>
+</div></details>
+
+<details id="d-c"><summary><span class="qn">問3 (1)</span><span class="qt">\(\gamma\) 線が物質中に入射し，コンプトン効果により電子が散乱された。図のように入射 \(\gamma\) 線と散乱 \(\gamma\) 線の波長をそれぞれ \(\lambda\)，\(\lambda'\)，エネルギーを \(E\)，\(E'\) とし，散乱された電子の質量を \(m\)，運動量を \(p\) とする。また，入射 \(\gamma\) 線の方向に対する散乱角を \(\gamma\) 線と電子でそれぞれ，\(\theta\)，\(\phi\) とし，プランク定数を \(h\)，光速を \(c\) とする。<br>\(\gamma\) 線の入射方向とそれに直角な方向について運動量保存の法則を適用すると以下のようになる。\(\lambda\)，\(\lambda'\)，\(h\) を使って，空欄を埋めよ。<br>$$\begin{aligned}①&=②\cos\theta+p\cos\phi\\0&=②\sin\theta-p\sin\phi\end{aligned}$$</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　① \(\dfrac h\lambda\)　② \(\dfrac h{\lambda'}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>γ線は電磁波ですが、電子との衝突では粒子（光子）としてふるまいます。波長が分かっている光子の運動量は、どう表せたでしょうか。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>波長 \(\lambda\) の光子の運動量の大きさは \(\dfrac h\lambda\) である。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="コンプトン効果での運動量の成分の図" style="width:340px;height:250px"><svg width="340" height="250" viewBox="0 0 340 250"><polyline points="12,138 328,138" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:5 4"/><line x1="16" y1="138" x2="111" y2="138" style="stroke:var(--fr);stroke-width:3"/><path d="M118,138 L109,142.5 L109,133.5 Z" style="fill:var(--fr)"/><line x1="128" y1="138" x2="181.4" y2="45.5" style="stroke:var(--acc);stroke-width:3"/><path d="M184.9,39.5 L184.3,49.5 L176.5,45 Z" style="fill:var(--acc)"/><polyline points="184.9,138 184.9,39.5 128,39.5" style="fill:none;stroke:var(--acc);stroke-width:1.1;stroke-dasharray:4 3"/><line x1="128" y1="135" x2="179.9" y2="135" style="stroke:var(--acc);stroke-width:1.8"/><path d="M184.9,135 L177.9,138.5 L177.9,131.5 Z" style="fill:var(--acc)"/><line x1="128" y1="138" x2="128" y2="44.5" style="stroke:var(--acc);stroke-width:1.8"/><path d="M128,39.5 L131.5,46.5 L124.5,46.5 Z" style="fill:var(--acc)"/><line x1="128" y1="138" x2="253" y2="232.3" style="stroke:var(--frc);stroke-width:3"/><path d="M258.6,236.5 L248.7,234.7 L254.1,227.5 Z" style="fill:var(--frc)"/><polyline points="258.6,138 258.6,236.5 128,236.5" style="fill:none;stroke:var(--frc);stroke-width:1.1;stroke-dasharray:4 3"/><line x1="128" y1="141" x2="253.6" y2="141" style="stroke:var(--frc);stroke-width:1.8"/><path d="M258.6,141 L251.6,144.5 L251.6,137.5 Z" style="fill:var(--frc)"/><line x1="128" y1="138" x2="128" y2="231.5" style="stroke:var(--frc);stroke-width:1.8"/><path d="M128,236.5 L124.5,229.5 L131.5,229.5 Z" style="fill:var(--frc)"/><circle cx="128" cy="138" r="6" style="fill:var(--ink);stroke:none;stroke-width:1.5"/><polyline points="154,138 154,136.9 153.9,135.7 153.8,134.6 153.6,133.5 153.4,132.4 153.1,131.3 152.8,130.2 152.4,129.1 152,128.1 151.6,127 151.1,126 150.5,125 149.9,124 149.3,123.1 148.6,122.2 147.9,121.3 147.2,120.4 146.4,119.6 145.6,118.8 144.7,118.1 143.8,117.4 142.9,116.7 142,116.1 141,115.5" style="fill:none;stroke:var(--acc);stroke-width:1.3"/><polyline points="163.1,164.5 163.8,163.5 164.5,162.6 165.1,161.6 165.8,160.6 166.4,159.5 166.9,158.5 167.5,157.4 168,156.4 168.5,155.3 168.9,154.2 169.3,153.1 169.7,152 170.1,150.8 170.4,149.7 170.7,148.6 171,147.4 171.2,146.2 171.4,145.1 171.6,143.9 171.7,142.7 171.9,141.6 171.9,140.4 172,139.2 172,138" style="fill:none;stroke:var(--frc);stroke-width:1.3"/></svg><span class="lab" style="left:66px;top:122px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(\frac h\lambda\)</span><span class="lab" style="left:202.9px;top:33.5px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(\frac h{\lambda'}\)</span><span class="lab" style="left:271.6px;top:242.5px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(p\)</span><span class="lab" style="left:162px;top:118px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(\theta\)</span><span class="lab" style="left:184px;top:155px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(\phi\)</span><span class="lab" style="left:94px;top:53.5px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(\frac h{\lambda'}\sin\theta\)</span><span class="lab" style="left:96px;top:224.5px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(p\sin\phi\)</span><span class="lab" style="left:300px;top:125px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">入射方向</span></div><figcaption>運動量を、入射方向と直角な方向に分ける</figcaption></figure>
+<p class="law">運動量保存則</p>
+$$\begin{cases}\cfr{\dfrac h\lambda}=\cacc{\dfrac h{\lambda'}\cos\theta}+\cfrc{p\cos\phi}\\[1.2em]0=\cacc{\dfrac h{\lambda'}\sin\theta}-\cfrc{p\sin\phi}\end{cases}$$
+<p>よって、① は \(\dfrac h\lambda\)、② は \(\dfrac h{\lambda'}\) である。</p></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>衝突の間、光子と電子の組に外から力がはたらかないと考えてよいので、<b>運動量保存則</b>が使えます。平面内の衝突なので、入射方向と、それに直角な方向の 2 つに分けて式を立てます。</p>
+<p>初めの電子は静止しているとみなすので、左辺には入射γ線の運動量だけが入ります。</p></div>
+<div class="box"><b>別解</b>
+<p>運動量保存則をベクトルのまま書くと、3 つの矢印が三角形をつくる。</p>
+<figure class="fig"><div class="fg" role="img" aria-label="運動量保存則を表すベクトルの三角形の図" style="width:340px;height:176px"><svg width="340" height="176" viewBox="0 0 340 176"><line x1="46" y1="140" x2="289" y2="140" style="stroke:var(--fr);stroke-width:3"/><path d="M296,140 L287,144.5 L287,135.5 Z" style="fill:var(--fr)"/><line x1="46" y1="140" x2="118.4" y2="14.7" style="stroke:var(--acc);stroke-width:3"/><path d="M121.9,8.6 L121.3,18.6 L113.5,14.1 Z" style="fill:var(--acc)"/><line x1="121.9" y1="8.6" x2="290.4" y2="135.8" style="stroke:var(--frc);stroke-width:3"/><path d="M296,140 L286.1,138.2 L291.5,131 Z" style="fill:var(--frc)"/><polyline points="74,140 74,138.8 73.9,137.6 73.8,136.3 73.6,135.1 73.3,133.9 73,132.8 72.7,131.6 72.3,130.4 71.9,129.3 71.4,128.2 70.8,127.1 70.2,126 69.6,125 68.9,123.9 68.2,123 67.4,122 66.6,121.1 65.8,120.2 64.9,119.4 64,118.6 63,117.8 62.1,117.1 61,116.4 60,115.8" style="fill:none;stroke:var(--acc);stroke-width:1.3"/><polyline points="267.3,118.3 266.7,119.1 266.1,119.9 265.6,120.7 265.1,121.5 264.6,122.4 264.1,123.2 263.7,124.1 263.3,125 262.9,125.8 262.5,126.7 262.2,127.7 261.9,128.6 261.6,129.5 261.3,130.4 261.1,131.4 260.8,132.3 260.6,133.3 260.5,134.2 260.3,135.2 260.2,136.1 260.1,137.1 260.1,138.1 260,139 260,140" style="fill:none;stroke:var(--frc);stroke-width:1.3"/></svg><span class="lab" style="left:170px;top:156px;transform:translate(-50%,-50%);font-size:13px;color:var(--fr)">\(\frac h\lambda\)</span><span class="lab" style="left:63.9px;top:70.3px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(\frac h{\lambda'}\)</span><span class="lab" style="left:220.9px;top:64.3px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(p\)</span><span class="lab" style="left:84px;top:124px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">\(\theta\)</span><span class="lab" style="left:248px;top:127px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">\(\phi\)</span></div><figcaption>3 つの運動量のベクトルは、三角形をつくる</figcaption></figure>
+<p>余弦定理より</p>
+$$\cfrc{p^2}=\left(\frac h\lambda\right)^2+\left(\frac h{\lambda'}\right)^2-\frac{2h^2}{\lambda\lambda'}\cos\theta$$
+<p>となり、\(\phi\) を消した式がすぐに得られる。</p></div>
+<div class="box"><b>補足</b>
+<b>(2) の式の導き方</b>
+<p>光子のエネルギーは \(E=\dfrac{hc}\lambda\) なので、\(E=pc\) の関係があります。電子については、質量のエネルギーも含めたエネルギーが \(\sqrt{(pc)^2+(mc^2)^2}\) になります。</p>
+<p>エネルギー保存則 \(E+mc^2=E'+\sqrt{(pc)^2+(mc^2)^2}\) と、上の余弦定理の式 \((pc)^2=E^2+E'^2-2EE'\cos\theta\) から \(p\) を消すと</p>
+$$E'=\frac E{1+\dfrac E{mc^2}(1-\cos\theta)}$$
+<p>が得られます。波長で書くと \(\lambda'-\lambda=\dfrac h{mc}(1-\cos\theta)\) です。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>「γ線の散乱角」を変えると、散乱γ線の波長と電子の向きが変わります。右上の三角形は、いつも閉じています。</p></div></div>
+<button class="goto" data-q="c">▶ Play</button>
+</div></details>
+
+<details id="d-d"><summary><span class="qn">問3 (2)</span><span class="qt">散乱 \(\gamma\) 線のエネルギーは，<br>$$E'=\frac{E}{1+\dfrac{E}{mc^2}(1-\cos\theta)}$$<br>によって与えられる。この時，物質中で散乱された電子のエネルギーが最大になる角度 \(\theta\) を求めよ。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(\theta=180^\circ\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>電子が受け取るエネルギーは、γ線が失ったエネルギーです。電子のエネルギーを最大にするには、散乱γ線のエネルギーをどうすればよいかを考えましょう。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>散乱された電子のエネルギーを \(K\) とする。</p>
+<p class="law">エネルギー保存則</p>
+$$\cfrc K=\cfr E-\cacc{E'}$$
+<p>\(E\) は一定なので、\(\cacc{E'}\) が最小のとき \(\cfrc K\) は最大になる。</p>
+<p>\(\cacc{E'}\) が最小になるのは、分母 \(1+\dfrac E{mc^2}(1-\cos\theta)\) が最大のとき、つまり \(\cos\theta=-1\) のときである。</p>
+$$\therefore\ \theta=180^\circ$$
+<figure class="fig"><div class="fg" role="img" aria-label="散乱角とエネルギーの関係のグラフ" style="width:340px;height:216px"><svg width="340" height="216" viewBox="0 0 340 216"><line x1="56" y1="178" x2="308" y2="178" style="stroke:var(--ink);stroke-width:1.4"/><path d="M314,178 L306,182 L306,174 Z" style="fill:var(--ink)"/><line x1="56" y1="178" x2="56" y2="30" style="stroke:var(--ink);stroke-width:1.4"/><path d="M56,24 L60,32 L52,32 Z" style="fill:var(--ink)"/><polyline points="56,38 300,38" style="fill:none;stroke:var(--fr);stroke-width:1.2;stroke-dasharray:4 3"/><polyline points="300,178 300,38" style="fill:none;stroke:var(--mute);stroke-width:1.1;stroke-dasharray:4 3"/><polyline points="56,76.9 300,76.9" style="fill:none;stroke:var(--frc);stroke-width:1.1;stroke-dasharray:4 3"/><polyline points="56,38 60.1,38.2 64.1,39 68.2,40.2 72.3,41.9 76.3,43.9 80.4,46.3 84.5,49.1 88.5,52.1 92.6,55.3 96.7,58.7 100.7,62.2 104.8,65.8 108.9,69.4 112.9,73 117,76.5 121.1,80 125.1,83.4 129.2,86.7 133.3,89.9 137.3,93 141.4,96 145.5,98.8 149.5,101.5 153.6,104.1 157.7,106.6 161.7,108.9 165.8,111.1 169.9,113.2 173.9,115.2 178,117 182.1,118.8 186.1,120.4 190.2,122 194.3,123.4 198.3,124.8 202.4,126.1 206.5,127.3 210.5,128.4 214.6,129.5 218.7,130.4 222.7,131.4 226.8,132.2 230.9,133 234.9,133.7 239,134.4 243.1,135 247.1,135.6 251.2,136.1 255.3,136.6 259.3,137 263.4,137.4 267.5,137.8 271.5,138.1 275.6,138.3 279.7,138.5 283.7,138.7 287.8,138.8 291.9,138.9 295.9,139 300,139" style="fill:none;stroke:var(--acc);stroke-width:2.6"/><polyline points="56,178 60.1,177.8 64.1,177 68.2,175.8 72.3,174.1 76.3,172.1 80.4,169.7 84.5,166.9 88.5,163.9 92.6,160.7 96.7,157.3 100.7,153.8 104.8,150.2 108.9,146.6 112.9,143 117,139.5 121.1,136 125.1,132.6 129.2,129.3 133.3,126.1 137.3,123 141.4,120 145.5,117.2 149.5,114.5 153.6,111.9 157.7,109.4 161.7,107.1 165.8,104.9 169.9,102.8 173.9,100.8 178,99 182.1,97.2 186.1,95.6 190.2,94 194.3,92.6 198.3,91.2 202.4,89.9 206.5,88.7 210.5,87.6 214.6,86.5 218.7,85.6 222.7,84.6 226.8,83.8 230.9,83 234.9,82.3 239,81.6 243.1,81 247.1,80.4 251.2,79.9 255.3,79.4 259.3,79 263.4,78.6 267.5,78.2 271.5,77.9 275.6,77.7 279.7,77.5 283.7,77.3 287.8,77.2 291.9,77.1 295.9,77 300,77" style="fill:none;stroke:var(--frc);stroke-width:2.6"/><circle cx="300" cy="76.9" r="4.5" style="fill:var(--frc);stroke:none;stroke-width:1.5"/><circle cx="300" cy="139.1" r="4.5" style="fill:var(--acc);stroke:none;stroke-width:1.5"/></svg><span class="lab" style="left:319px;top:178px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">\(\theta\)</span><span class="lab" style="left:65px;top:28px;transform:translate(0,-50%);font-size:13px;color:var(--ink)">エネルギー〔keV〕</span><span class="lab" style="left:50px;top:38px;transform:translate(-100%,-50%);font-size:12px;color:var(--fr)">662</span><span class="lab" style="left:50px;top:76.9px;transform:translate(-100%,-50%);font-size:12px;color:var(--frc)">478</span><span class="lab" style="left:300px;top:192px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">180°</span><span class="lab" style="left:178px;top:192px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">90°</span><span class="lab" style="left:47px;top:182px;transform:translate(-50%,-50%);font-size:12px;color:var(--mute)">0</span><span class="lab" style="left:259.3px;top:155.1px;transform:translate(-50%,-50%);font-size:13px;color:var(--acc)">散乱γ線</span><span class="lab" style="left:226.8px;top:65.9px;transform:translate(-50%,-50%);font-size:13px;color:var(--frc)">電子</span></div><figcaption>2 つのエネルギーの和は、いつも 662 keV</figcaption></figure></div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>初めの電子は静止しているとみなすので、電子が得るエネルギーは<b>エネルギー保存則</b>で \(E-E'\) と書けます。与えられた式の中で \(\theta\) が入っているのは \(\cos\theta\) の 1 か所だけなので、\(\cos\theta\) の範囲 \(-1\leqq\cos\theta\leqq1\) を調べれば済みます。</p></div>
+<div class="box"><b>補足</b>
+<p>\(\theta=180^\circ\) は、γ線が来た方向へ真っすぐ跳ね返り、電子が前へ飛び出す場合です。力学の正面衝突で、相手に渡すエネルギーが最大になるのと同じです。</p>
+<p>このとき \(\phi=0\) で、運動量保存則は \(\dfrac h\lambda=-\dfrac h{\lambda'}+p\) となります。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>\(\theta\) を \(0^\circ\) から \(180^\circ\) まで動かしています。左の帯グラフで、赤（電子）の部分が増えていきます。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+<details id="d-e"><summary><span class="qn">問3 (3)</span><span class="qt">\({}^{137}\mathrm{Cs}\) から発生する \(\gamma\) 線のエネルギーは \(662\,\mathrm{keV}\) である。(2)の条件の場合，電子に与えられるエネルギーをkeV単位を使って有効数字2桁で求めよ。ここで，\(mc^2=511\,\mathrm{keV}\) とする。</span></summary><div class="body">
+<div class="stp"><button type="button" data-s="h" aria-pressed="false">方針</button><button type="button" data-s="a" aria-pressed="false">解答</button><button type="button" data-s="z" aria-pressed="false">全部</button></div>
+<div class="s-ans">答　\(4.8\times10^2\,\mathrm{keV}\)</div>
+<div class="s-h"><p class="hoshin"><b>方針</b>(2) の角度を式に入れて、まず散乱γ線のエネルギーを求めましょう。エネルギーの単位は、keV のままでかまいません。</p></div>
+<div class="s-a"><h3>解答</h3>
+<p>\(\cos\theta=-1\) を代入すると</p>
+$$\cacc{E'}=\frac{E}{1+\dfrac{2E}{mc^2}}=\frac{662}{1+\dfrac{2\times662}{511}}\fallingdotseq184\,\mathrm{keV}$$
+<p class="law">エネルギー保存則</p>
+$$\cfrc K=\cfr E-\cacc{E'}=662-184=478\fallingdotseq4.8\times10^2\,\mathrm{keV}$$</div>
+<div class="s-x"><div class="box"><b>考え方・物理法則の選定・式の立て方など</b>
+<p>(2) で立てた \(K=E-E'\) に数値を入れます。\(\dfrac E{mc^2}\) はエネルギー同士の比なので、<b>keV を J に直す必要はありません</b>。</p></div>
+<div class="box"><b>別解</b>
+<p>先に文字のまま整理すると</p>
+$$\cfrc K=E-\frac{E}{1+\frac{2E}{mc^2}}=\frac{2E^2}{mc^2+2E}$$
+$$=\frac{2\times662^2}{511+2\times662}\fallingdotseq478\,\mathrm{keV}$$
+<p>となり、引き算による桁落ちを避けられる。</p></div>
+<div class="box"><b>補足</b>
+<p>γ線は、1 回の散乱では全部のエネルギーを電子に渡せません。検出器で電子のエネルギーを測ると、478 keV の所で急に数が減る「コンプトン端」が見えます。</p>
+<p>散乱γ線のエネルギーは、\(E\) をどれだけ大きくしても \(\dfrac{mc^2}2\fallingdotseq256\,\mathrm{keV}\) を超えません。</p></div>
+<div class="box"><b>アニメーションについて</b>
+<p>「入射γ線のエネルギー」を変えると、右下のグラフの点が動きます。エネルギーが高いほど、電子に渡る割合が大きくなります。</p></div></div>
+<button class="goto" data-q="d">▶ Play</button>
+</div></details>
+
+</section>
+
+
+<script>
+{
+if(matchMedia("(max-width:560px)").matches)document.querySelectorAll("#kaisetsu .body").forEach(b=>{b.innerHTML=b.innerHTML.replace(/\$\$([\s\S]*?)\$\$/g,(m,t)=>/\\qquad|\\nobreak/.test(t)&&!/\\begin/.test(t)?"$$\\begin{gathered}"+t.replace(/\\qquad(\\therefore)?|\\nobreak/g,(x,th)=>"\\\\"+(th||""))+"\\end{gathered}$$":m)});
+function fitFigs(){document.querySelectorAll("#kaisetsu .fg").forEach(g=>{g.style.zoom="";const w=g.offsetWidth,a=g.parentElement.clientWidth;if(a>0&&w>a)g.style.zoom=(a/w).toFixed(3)})}
+document.querySelectorAll("#kaisetsu details").forEach(d=>d.addEventListener("toggle",fitFigs));addEventListener("resize",fitFigs);fitFigs();
+/* 別行立ての式が枠より広いときは、その式だけ少し縮める */
+addEventListener("load",()=>document.fonts.ready.then(()=>{const fit=(d,f)=>{const w=d.clientWidth;if(!w||(!f&&d._w===w))return;d._w=w;d.style.fontSize="";const s=d.scrollWidth;if(s>w+1)d.style.fontSize=Math.max(0.7,w/s*0.985).toFixed(3)+"em"},all=()=>document.querySelectorAll("#kaisetsu .katex-display"),ro=new ResizeObserver(es=>es.forEach(e=>fit(e.target)));all().forEach(d=>ro.observe(d));/* 記号用のフォントが後から届くと式の幅が変わるので、測り直す */document.fonts.addEventListener("loadingdone",()=>all().forEach(d=>fit(d,1)))}));
+const $=s=>document.querySelector(s);
+const JF='"Noto Sans JP",sans-serif',VF='"Times New Roman",Tinos,Times,serif';
+let CL={};
+function colors(){const cs=getComputedStyle(document.documentElement);["bg","ink","mute","line","panel","acc","frc","grav","fic","fr","ok","ng","road","soft"].forEach(k=>CL[k]=cs.getPropertyValue("--"+k).trim())}
+/* HALO > 0: draw labels with a background outline (labels over field marks) */
+let HALO=0;function halo(c2,t,x,y){if(!HALO)return;c2.lineWidth=HALO;c2.lineJoin="round";c2.strokeStyle=CL.bg;c2.setLineDash([]);c2.strokeText(t,x,y)}
+function txt(c2,t,x,y,c,o={}){if(typeof t==="string"&&(o.m||o.it))return mtxt(c2,t,x,y,c,o);if(typeof t==="string"&&t.includes("_"))return rtxt(c2,t,x,y,c,o);c2.fillStyle=c||CL.ink;c2.font=(o.it?"italic ":"")+(o.b?"700 ":"")+(o.s||15)+"px "+(o.it?VF:JF);c2.textAlign=o.al||"left";c2.textBaseline=o.bl||"middle";halo(c2,t,x,y);c2.fillText(t,x,y)}
+/* TeX-like math text on canvas: letters = KaTeX_Math italic, digits/units/sin = KaTeX_Main, Japanese = JF. ‹A› = upright name, _x/_{..}/₀ = subscript, ²/′ = superscript */
+const MF='KaTeX_Math,"Times New Roman",serif',MN='KaTeX_Main,"Times New Roman",serif';
+const FNW=/^(sin|cos|tan|min|max|log|exp|ln)$/,UNW=/^(m|s|A|V|W|N|J|T|H|K|k|g|C|F|kg|km|nm|Hz|rad|mol|Pa|cm|mm|mA|mV|kV|ms|eV|kJ|min|mW|kHz|mJ|kPa|mN|pF|nC|mH|ns)$/;
+const SUBM={"₀":"0","₁":"1","₂":"2","₃":"3","₄":"4","₅":"5","₆":"6","₇":"7","₈":"8","₉":"9","ₐ":"a","ₑ":"e","ₒ":"o","ₓ":"x","ₙ":"n","ₘ":"m","ₖ":"k","ₜ":"t","ₚ":"p","ₛ":"s","ₗ":"l","ₕ":"h","ᵢ":"i","ⱼ":"j","₊":"+","₋":"−"};
+const SUPM={"²":"2","³":"3","¹":"1","⁰":"0","⁴":"4","⁵":"5","⁶":"6","⁷":"7","⁸":"8","⁹":"9","ⁿ":"n","ᵏ":"k","⁻":"−","′":"′"};
+function mruns(s,pre=""){const R=[],push=(t,f,v)=>{const l=R[R.length-1];if(l&&l.f===f&&l.v===v)l.t+=t;else R.push({t,f,v})};
+ const grp=(g,v)=>{let r=0;for(let k=0;k<g.length;){const ch=g[k];if(ch==="‹"){r=1;k++;continue}if(ch==="›"){r=0;k++;continue}
+  if(/[A-Za-z]/.test(ch)){let j=k;while(j<g.length&&/[A-Za-z]/.test(g[j]))j++;const w=g.slice(k,j);if(r||w.length>1)push(w,"N",v);else push(w,"M",v);k=j;continue}
+  push(ch,/[α-ωϕϑ]/.test(ch)&&!r?"M":"N",v);k++}};
+ let i=0,rom=0,br=0,unit=0;
+ while(i<s.length){const ch=s[i];
+  if(ch==="‹"){rom=1;i++;continue}if(ch==="›"){rom=0;i++;continue}
+  if(ch==="_"){let g;if(s[i+1]==="{"){const j=s.indexOf("}",i+2);g=s.slice(i+2,j);i=j+1}else if(s[i+1]==="‹"){const j=s.indexOf("›",i+2);g=s.slice(i+1,j+1);i=j+1}else{g=s[i+1]||"";i+=2}grp(g,1);continue}
+  if(SUBM[ch]){let g="";while(i<s.length&&SUBM[s[i]]){g+=SUBM[s[i]];i++}grp(g,1);continue}
+  if(SUPM[ch]){let g="";while(i<s.length&&SUPM[s[i]]){g+=SUPM[s[i]];i++}if(br||unit)push(g,"N",-1);else grp(g,-1);continue}
+  if(/[A-Za-z]/.test(ch)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j),nx=s[j]||"";
+   const isU=UNW.test(w)&&!SUBM[nx]&&!/[A-Za-z]/.test(nx)&&(unit||/[\d.)°⁰¹²³⁴⁵⁶⁷⁸⁹]\s$/.test(pre+s.slice(0,i)));
+   if(FNW.test(w)||rom||br||isU||(/^[IV]+$/.test(w)&&s[i-1]==="("&&nx===")"))push(w,"N",0);else for(const c of w)push(c,"M",0);unit=isU||(br&&1);i=j;continue}
+  if(ch==="[")br=1;else if(ch==="]")br=0;
+  if(!(ch==="/"||ch==="·"||(unit&&ch==="(")))unit=0;
+  const cc=ch.charCodeAt(0);
+  if(/[α-ωϕϑ]/.test(ch))push(ch,rom?"N":"M",0);
+  else if(cc>=0x2E80||(cc>=0x2460&&cc<=0x24FF)||(cc>=0xFF00&&cc<=0xFFEF)||ch==="・")push(ch,"J",0);
+  else push(ch==="-"&&/[\d.]/.test(s[i+1]||"")?"−":ch,"N",0);i++}
+ return R}
+function mfont(r,o){const sz=o.s||15,ms=sz*1.1,z=r.v?ms*0.7:ms;return r.f==="J"?`${o.b?"700 ":""}${sz}px ${JF}`:r.f==="M"?`italic ${o.b?"700 ":""}${z.toFixed(1)}px ${MF}`:`${o.b?"700 ":""}${z.toFixed(1)}px ${MN}`}
+function mwid(c2,s,o={}){let w=0;mruns(s).forEach(r=>{c2.font=mfont(r,o);w+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*(o.s||15):0)});return w}
+function mtxt(c2,s,x,y,col,o={}){const sz=o.s||15,ms=sz*1.1,R=mruns(s),w=mwid(c2,s,o),bl=o.bl||"middle";
+ const yb=bl==="top"?y+sz*0.82:bl==="bottom"?y-sz*0.22:bl==="alphabetic"?y:y+sz*0.36;
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline="alphabetic";
+ R.forEach(r=>{c2.font=mfont(r,o);const yy=yb+(r.v===1?ms*0.2:r.v===-1?-ms*0.36:0);halo(c2,r.t,cx,yy);c2.fillText(r.t,cx,yy);cx+=c2.measureText(r.t).width+(r.f==="M"&&!r.v?0.06*sz:0)})}
+function mhtml(h){if(h==null)return h;let pre="";return String(h).split(/(<[^>]*>|&[#a-z0-9]+;)/i).map(seg=>{if(!seg||seg[0]==="<")return seg;if(/^&[#a-z0-9]+;$/i.test(seg)){pre+="&";return seg}
+ const rr=mruns(seg,pre);pre+=seg;return rr.map(r=>{const t=r.t,cls=r.f==="J"?"":r.f==="M"?"mi":"mn";const inner=cls?`<span class="${cls}">${t}</span>`:t;return r.v===1?`<sub class="ms">${inner}</sub>`:r.v===-1?`<sup class="ms">${inner}</sup>`:inner}).join("")}).join("")}
+if(document.fonts)["italic 16px KaTeX_Math","italic 700 16px KaTeX_Math","16px KaTeX_Main","700 16px KaTeX_Main"].forEach(f=>document.fonts.load(f).catch(()=>{}));
+function rtxt(c2,s,x,y,col,o={}){const sz=o.s||15,parts=[],re=/_(\{[^}]*\}|.)/g;let last=0,m;while((m=re.exec(s))){if(m.index>last)parts.push([s.slice(last,m.index),0]);parts.push([m[1].replace(/[{}]/g,""),1]);last=re.lastIndex}if(last<s.length)parts.push([s.slice(last),0]);
+ const f=sb=>sb?`${o.b?"700 ":""}${Math.round(sz*0.72)}px ${o.it?VF:JF}`:(o.it?"italic ":"")+(o.b?"700 ":"")+sz+"px "+(o.it?VF:JF);let w=0;parts.forEach(([t,sb])=>{c2.font=f(sb);w+=c2.measureText(t).width});
+ let cx=o.al==="center"?x-w/2:o.al==="right"?x-w:x;c2.fillStyle=col||CL.ink;c2.textAlign="left";c2.textBaseline=o.bl||"middle";parts.forEach(([t,sb])=>{c2.font=f(sb);c2.fillText(t,cx,y+(sb?sz*0.32:0));cx+=c2.measureText(t).width})}
+function arrow(c2,x1,y1,x2,y2,c,w=3,dash){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,h=Math.min(12,L*.5);c2.strokeStyle=c;c2.fillStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();c2.moveTo(x1,y1);c2.lineTo(x2-ux*h*.7,y2-uy*h*.7);c2.stroke();c2.setLineDash([]);c2.beginPath();c2.moveTo(x2,y2);c2.lineTo(x2-ux*h-uy*h*.45,y2-uy*h+ux*h*.45);c2.lineTo(x2-ux*h+uy*h*.45,y2-uy*h-ux*h*.45);c2.closePath();c2.fill()}
+function line(c2,pts,c,w=2,dash){if(pts.length<2)return;c2.strokeStyle=c;c2.lineWidth=w;c2.setLineDash(dash||[]);c2.beginPath();pts.forEach((p,i)=>i?c2.lineTo(p[0],p[1]):c2.moveTo(p[0],p[1]));c2.stroke();c2.setLineDash([])}
+function dot(c2,x,y,r,fill,stroke,w=1.5){c2.beginPath();c2.arc(x,y,r,0,Math.PI*2);if(fill){c2.fillStyle=fill;c2.fill()}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=w;c2.stroke()}}
+function rect(c2,x,y,w,h,fill,stroke,lw=1.5){if(fill){c2.fillStyle=fill;c2.fillRect(x,y,w,h)}if(stroke){c2.strokeStyle=stroke;c2.lineWidth=lw;c2.strokeRect(x,y,w,h)}}
+function alpha(col,a){const c=col.trim();if(c.startsWith("#")&&c.length===7){const n=parseInt(c.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}return c}
+/* canvases */
+function mkCv(el,dims){return{el,ctx:el.getContext("2d"),dims,W:1000,H:400,K:1,narrow:false,pw:0}}
+function begin(cv){const w=cv.el.parentElement.clientWidth,n=w<680,dp=Math.min(devicePixelRatio||1,2);
+ const[W,H]=cv.dims(n);
+ if(w!==cv.pw||n!==cv.narrow||W!==cv.W||H!==cv.H){cv.narrow=n;cv.W=W;cv.H=H;cv.pw=w;cv.el.width=Math.round(w*dp);cv.el.height=Math.round(w*H/W*dp);cv.el.style.width="100%";cv.el.style.height=(w*H/W)+"px";cv.el.style.display="block";cv.K=cv.el.width/W}
+ const c=cv.ctx;c.setTransform(cv.K,0,0,cv.K,0,0);c.fillStyle=CL.bg;c.fillRect(0,0,cv.W,cv.H);return c}
+/* graph axes helper: box {x,y,w,h}, ranges */
+function axes(c,B,xr,yr,o={}){const X=v=>B.x+B.w*(v-xr[0])/(xr[1]-xr[0]),Y=v=>B.y+B.h-B.h*(v-yr[0])/(yr[1]-yr[0]);
+ const y0=o.y0!=null?Y(o.y0):B.y+B.h,x0=o.x0!=null?X(o.x0):B.x;
+ line(c,[[B.x,y0],[B.x+B.w+6,y0]],CL.mute,1.2);line(c,[[x0,B.y+B.h],[x0,B.y-6]],CL.mute,1.2);
+ if(o.xl){if(o.xl.length>3||o.xlb)txt(c,o.xl,B.x+B.w+6,y0+(o.xlb||-14),CL.ink,{m:1,s:14,al:"right"});else txt(c,o.xl,B.x+B.w+10,y0,CL.ink,{m:1,s:15})}if(o.yl)txt(c,o.yl,x0+6,B.y-12,CL.ink,{m:1,s:15});
+ if(o.title)txt(c,o.title,B.x+B.w,B.y-14,CL.ink,{m:1,s:13,al:"right"});
+ (o.xt||[]).forEach(([v,l])=>{line(c,[[X(v),y0-4],[X(v),y0+4]],CL.mute,1.2);txt(c,l,X(v),y0+15,CL.mute,{m:1,s:12,al:"center"})});
+ (o.yt||[]).forEach(([v,l])=>{line(c,[[x0-4,Y(v)],[x0+4,Y(v)]],CL.mute,1.2);txt(c,l,x0-7,Y(v),CL.mute,{m:1,s:12,al:"right"})});
+ return{X,Y}}
+/* framework */
+let playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;
+const part=()=>(st.q.match(/^[IV]+/)||["I"])[0];
+function showSL(k){const p=SL.find(s=>s[0]===k)[8].split(" ");return p.includes("all")||p.includes(part())||p.includes(st.q)}
+function buildSL(){$("#sliders").innerHTML=SL.map(([k,sym,n,u,mn,mx,sp])=>`<div class="row" id="row_${k}"><label for="s_${k}">${sym?`${mhtml(sym)} `:""}${mhtml(n)}</label><div class="sl"><input type="range" id="s_${k}" min="${mn}" max="${mx}" step="${sp}"><output id="o_${k}"></output></div></div>`).join("");
+ SL.forEach(([k])=>{const el=$("#s_"+k);el.addEventListener("input",()=>{st[k]=+el.value;if(k!=="spd")onParam(k);syncUI()})})}
+function syncPlay(){$("#play").textContent=playing?"一時停止":"再生"}
+function syncUI(){document.querySelectorAll("#qbar .qb").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.q===st.q)));
+ SL.forEach(([k,,,u,,,,dp])=>{$("#row_"+k).hidden=!showSL(k);$("#s_"+k).value=st[k];$("#o_"+k).innerHTML=`${mhtml((+st[k]).toFixed(dp))} ${u==="倍"?u:`<span class="u">${mhtml(u)}</span>`}`});
+ $("#snote").innerHTML=mhtml(note());showRead()}
+function showRead(){renderEq();$("#read").innerHTML=readout().map(([x,y,s])=>[mhtml(x),mhtml(NZ(y)),mhtml(s)]).map(([x,y,s])=>`<div><span>${x}</span><b>${y}</b>${s?`<small>${s}</small>`:""}</div>`).join("")}
+function setQ(q,open){st.q=q;restart();syncPlay();if(open)document.querySelectorAll("#kaisetsu details").forEach(dd=>dd.open=dd.id==="d-"+q);syncUI()}
+function initUI(q0){buildSL();document.querySelectorAll("#qbar .qb").forEach(b=>{b.innerHTML=mhtml(b.innerHTML)});
+ document.querySelectorAll("[data-q]").forEach(b=>b.addEventListener("click",()=>{playing=!matchMedia("(prefers-reduced-motion: reduce)").matches;setQ(b.dataset.q,false);if(b.classList.contains("goto"))$(".stage").scrollIntoView({behavior:"smooth",block:"start"})}));
+ $("#play").onclick=()=>{playing=!playing;syncPlay()};$("#rst").onclick=()=>{restart();syncUI()};
+ colors();matchMedia("(prefers-color-scheme: dark)").addEventListener("change",colors);new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+ initEq();setQ(q0,false);let last=performance.now(),acc=0;
+ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing){step(dt*st.spd);acc+=dt;if(acc>0.2){acc=0;showRead()}}drawAll();requestAnimationFrame(frame)}
+ requestAnimationFrame(frame)}
+function view(B,xr,yr,al){const s=Math.min(B.w/(xr[1]-xr[0]),B.h/(yr[1]-yr[0]));const ox=B.x+(al==="left"?0:(B.w-s*(xr[1]-xr[0]))/2),oy=B.y+(B.h-s*(yr[1]-yr[0]))/2;return{s,X:x=>ox+s*(x-xr[0]),Y:y=>oy+s*(yr[1]-y),x1:ox+s*(xr[1]-xr[0])}}
+
+/* ---- live equations linked to the animation ----
+ eqs() returns {title, list:[{t:tex, n:html numbers}]}; terms wrapped with TK(key,color,tex).
+ Hover / tap a term -> HLK=key, the canvas draws that element emphasized (HL(key)). */
+let HLK=null,HLsticky=false,eqKey="";
+const TK=(k,c,t)=>`\\htmlClass{tk t-${c} k-${k}}{${t}}`;
+const HL=k=>HLK===k||(Array.isArray(k)&&k.includes(HLK));
+const W_=(k,w)=>HL(k)?w*1.8+1:w;
+function glow(c,k,col){if(HL(k)){c.shadowColor=col;c.shadowBlur=14}else{c.shadowBlur=0}}
+function noglow(c){c.shadowBlur=0}
+const NS=(v,col)=>`<span style="color:var(--${col})">${v}</span>`;
+const NZ=s=>typeof s==="string"?s.replace(/(^|[^0-9.])-(0\.0+)(?![0-9])/g,"$1$2"):s;
+function fx(v,d=3){if(!isFinite(v))return"—";const a=Math.abs(v);if(a!==0&&(a<1e-3||a>=1e5)){const e=Math.floor(Math.log10(a));return(v/10**e).toFixed(2)+"×10<sup>"+e+"</sup>"}return v.toFixed(d)}
+function capUpd(){const c=$("#tkcap");if(!c)return;const N=(typeof NAMES==="object"&&NAMES)||{};const nm=HLK&&N[HLK];
+ if(!HLK){c.className="tkcap";c.innerHTML="";return}
+ const t=$("#eqlive .tk.k-"+HLK),col=t?getComputedStyle(t).color:"";c.className="tkcap on";
+ c.innerHTML=`<span class="dot" style="background:${col}"></span><b style="color:${col}">${mhtml(nm)||"選んだ項"}</b><span>図とグラフの同じ色の部分が太く光っています${HLsticky?"（もう一度押すと解除）":""}</span>`}
+function initEq(){const el=$("#eqlive");if(!el)return;
+ const set=(k,st2)=>{HLK=k;HLsticky=st2;el.querySelectorAll(".tk").forEach(t=>t.classList.toggle("on",!!k&&t.classList.contains("k-"+k)));capUpd()};
+ const keyOf=e=>{const t=e.target.closest&&e.target.closest(".tk");if(!t)return null;const m=[...t.classList].find(s=>s.startsWith("k-"));return m?m.slice(2):null};
+ el.addEventListener("pointerover",e=>{if(e.pointerType==="touch"||HLsticky)return;set(keyOf(e),false)});
+ el.addEventListener("pointerout",e=>{if(e.pointerType==="touch"||HLsticky)return;if(!e.relatedTarget||!el.contains(e.relatedTarget)||!e.relatedTarget.closest(".tk"))set(null,false)});
+ el.addEventListener("click",e=>{const k=keyOf(e);if(!k||(HLsticky&&HLK===k))set(null,false);else set(k,true)});
+ addEventListener("load",()=>{eqKey="";renderEq()})}
+function renderEq(){const el=$("#eqlive");if(!el||typeof eqs!=="function")return;const E=eqs();const key=st.q+"|"+E.list.map(e=>e.t).join("|");
+ if(key!==eqKey){if(!window.katex){el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b></div><div class="note">数式を読み込み中…</div>`;return}
+  eqKey=key;el.innerHTML=`<div class="eh"><b>${mhtml(E.title)}</b><span>下線付きの色の項に触れる（タップする）と、図の対応する部分が光ります</span></div><div class="tkcap" id="tkcap"></div>`+E.list.map((e,i)=>`<div class="el" id="el_${i}"></div><div class="num" id="en_${i}"></div>`).join("");
+  E.list.forEach((e,i)=>{try{katex.render(e.t,$("#el_"+i),{displayMode:true,trust:true,strict:"ignore",throwOnError:false,macros:KMAC})}catch(err){$("#el_"+i).textContent=e.t}});
+  if(HLK)el.querySelectorAll(".k-"+HLK).forEach(t=>t.classList.add("on"));capUpd()}
+ E.list.forEach((e,i)=>{const n=$("#en_"+i),v=mhtml(NZ(e.n||""));if(n&&n.innerHTML!==v)n.innerHTML=v})}
+
+function dimV(c,x,y1,y2,lab,col,k,side=1){const w=W_(k,1.6);glow(c,k,col);line(c,[[x,y1],[x,y2]],col,w);[y1,y2].forEach(y=>line(c,[[x-6,y],[x+6,y]],col,w));noglow(c);if(Math.abs(y2-y1)>14){arrow(c,x,(y1+y2)/2,x,y1+1,col,w);arrow(c,x,(y1+y2)/2,x,y2-1,col,w)}txt(c,lab,x+side*9,(y1+y2)/2,col,{s:HL(k)?16:14,it:1,b:HL(k),al:side>0?"left":"right"})}
+function dimH(c,x1,x2,y,lab,col,k){const w=W_(k,1.6);glow(c,k,col);line(c,[[x1,y],[x2,y]],col,w);[x1,x2].forEach(x=>line(c,[[x,y-6],[x,y+6]],col,w));noglow(c);txt(c,lab,(x1+x2)/2,y+16,col,{s:HL(k)?16:14,it:1,b:HL(k),al:"center"})}
+function karrow(c,k,x1,y1,x2,y2,col,w=3){glow(c,k,col);arrow(c,x1,y1,x2,y2,col,W_(k,w));noglow(c)}
+/* label that becomes a highlighted pill when its key is active */
+function ktag(c,k,lab,x,y,col,o={}){const on=HL(k),s=on?(o.s||14)+2:(o.s||14);if(on||o.bg){c.font=`700 ${s}px ${o.it?VF:JF}`;const w=(o.m||o.it?mwid(c,lab,{...o,s,b:1}):c.measureText(lab.replace(/_/g,"")).width)+12,al=o.al||"left",x0=al==="center"?x-w/2:al==="right"?x-w+6:x-6;c.fillStyle=CL.bg;c.strokeStyle=on?col:alpha(col,0.35);c.lineWidth=on?2:1;c.beginPath();if(c.roundRect)c.roundRect(x0,y-s*0.75,w,s*1.5,6);else c.rect(x0,y-s*0.75,w,s*1.5);c.fill();c.stroke()}txt(c,lab,x,y,col,{...o,s,b:on||o.b})}
+
+/* ---- shared helpers (2008 kit) ---- */
+const PI=Math.PI,r=String.raw;
+const nf=(v,d=2)=>{if(!isFinite(v))return"—";let s=(+v).toFixed(d);if(+s===0)s=(0).toFixed(d);return s.replace(/^-/,"−")};
+const cl=(u,a=0,b=1)=>Math.max(a,Math.min(b,u));
+const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,B.x+12,B.y+34,CL.mute,{s:11,m:1})};
+function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
+/* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
+function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
+function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
+function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
+function resBox(c,x,y,w,h,k,col){glow(c,k,col||CL.ink);rect(c,x-w/2,y-h/2,w,h,CL.bg,col||CL.ink,W_(k,2));noglow(c)}
+function batt(c,x,y,vert,plusFirst=true,g=5){/* vert: plates horizontal on a vertical wire; plusFirst: long plate on top/left */
+ const a=plusFirst?-g:g;if(vert){line(c,[[x-13,y+a],[x+13,y+a]],CL.ink,2);line(c,[[x-7,y-a],[x+7,y-a]],CL.ink,5)}else{line(c,[[x+a,y-13],[x+a,y+13]],CL.ink,2);line(c,[[x-a,y-7],[x-a,y+7]],CL.ink,5)}}
+function capSym(c,x,y,vert,g=5,pw=30,col){col=col||CL.ink;if(vert){line(c,[[x-pw/2,y-g],[x+pw/2,y-g]],col,3.2);line(c,[[x-pw/2,y+g],[x+pw/2,y+g]],col,3.2)}else{line(c,[[x-g,y-pw/2],[x-g,y+pw/2]],col,3.2);line(c,[[x+g,y-pw/2],[x+g,y+pw/2]],col,3.2)}}
+function coilSym(c,x,y1,y2,n=4,col){const rr=(y2-y1)/(2*n);c.strokeStyle=col||CL.ink;c.lineWidth=2;c.beginPath();for(let i=0;i<n;i++)c.arc(x,y1+rr*(2*i+1),rr,-PI/2,PI/2);c.stroke()}
+function flowDots(c,path,off,col,sp=30){let L=0;const seg=[];for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push([L,d]);L+=d}
+ const o=((off%sp)+sp)%sp;for(let s=o;s<L;s+=sp){let i=0;while(i<seg.length-1&&seg[i][0]+seg[i][1]<s)i++;const u=(s-seg[i][0])/(seg[i][1]||1),a=path[i],b=path[i+1];if(u<0||u>1)continue;dot(c,a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,3,col)}}
+function hatch(c,x0,x1,y,dn=1,col){line(c,[[x0,y],[x1,y]],col||CL.ink,2);for(let x=x0+6;x<x1;x+=12)line(c,[[x,y],[x-7,y+8*dn]],col||CL.mute,1)}
+function narrowEq(E){if(cv.narrow)E.list.forEach(e=>{e.t=e.t.replace(/\\quad\\Rightarrow\\quad ?/g,"\\\\\\Rightarrow ").replace(/,\\quad ?/g,"\\\\").replace(/\\qquad ?|\\nobreak ?/g,"\\\\");if(e.t.includes("\\\\")&&!e.t.includes("\\begin"))e.t="\\begin{gathered}"+e.t+"\\end{gathered}"});return E}
+function bar(c,x,y,w,h,segs,tot,k){rect(c,x,y,w,h,null,CL.line,1);let xx=x;segs.forEach(([v,col,key])=>{const ww=w*Math.max(0,v)/tot;glow(c,key,col);c.fillStyle=alpha(col,HL(key)?.9:.6);c.fillRect(xx,y,ww,h);noglow(c);xx+=ww})}
+function arc(c,x,y,rad,a0,a1,col,w=1.4,ccw=false,dash){c.strokeStyle=col;c.lineWidth=w;c.setLineDash(dash||[]);c.beginPath();c.arc(x,y,rad,a0,a1,ccw);c.stroke();c.setLineDash([])}
+
+/* ---- shared scene control (2002 kit): each page defines QS, SL, init(), adv(dt) ---- */
+const DEG=PI/180;let S=null;
+function setSl(k,v){const a=SL.find(x=>x[0]===k);st[k]=v;const el=$("#s_"+k);if(el){el.value=v;$("#o_"+k).innerHTML=mhtml(v.toFixed(a[7]))+(a[3]?` ${a[3]==="倍"?a[3]:`<span class="u">${mhtml(a[3])}</span>`}`:"")}}
+function restart(){S={t:0,T:0,hold:0,end:0,man:0};init()}
+function onParam(k){const m=S.man;restart();S.man=1;if(typeof onP==="function")onP(k,m)}
+function nextQ(){st.q=QS[(QS.indexOf(st.q)+1)%QS.length];restart();syncUI()}
+function fin(h){if(!S.end){S.end=1;S.hold=h}}
+function step(dt){dt=Math.max(0,dt);S.T+=dt;if(S.end){S.hold-=dt;if(S.hold<=0){if(PMODE.c()&&!S.man&&!(typeof more==="function"&&more()))nextQ();else if(!(typeof again==="function"&&again())){const m=S.man;restart();S.man=m}}return}if(S.hold>0){S.hold-=dt;return}adv(dt)}
+const lg=(c,B,y,L)=>{const n=cv.narrow;let x=B.x+12;L.forEach(([col,t])=>{const w=mwid(c,t,{s:n?10:12});if(x+w+18>B.x+B.w){x=B.x+12;y+=n?15:18}line(c,[[x,y],[x+12,y]],col,3);txt(c,t,x+16,y,CL.ink,{s:n?10:12,m:1});x+=w+(n?24:32)})};
+const V0=r`\vphantom{\frac{L}{2}}`;
+/* 3 panels: main (left) + two graphs (right) */
+const DIM3=n=>n?[480,840]:[1000,580];
+function P3(c,a,b,d){panels(c,[[[0,0,560,580],[0,0,480,360],a],[[560,0,440,290],[0,360,480,240],b],[[560,290,440,290],[0,600,480,240],d]])}
+const EQ1=(t,tex,num)=>narrowEq({title:t,list:[{t:V0+tex,n:num}]});
+
+/* ---- 慶應2011 の共通部品 ---- */
+const nn=()=>cv.narrow,F2=v=>v.toFixed(2),eqq=(a,b)=>Math.abs(a-b)<1e-6;
+/* 時間を進める。mk＝[[時刻, 止める秒数], ...]、end＝場面の終わり */
+function advG(dt,rate,mk,end,wait=0.9,hold=1.8){if(S.T<wait)return;S.t+=dt*rate;const m=mk[S.c||0];if(m&&S.t>=m[0]){S.t=m[0];S.c=(S.c||0)+1;S.hold=PMODE.h(m[1]);return}if(S.t>=end){S.t=end;fin(hold)}}
+/* 横棒グラフ。R の 1 行 = [名前, [[値, 色, キー], ...], 名前の色, 値の文字] */
+function hbars(c,B,y,title,R,vmax,o={}){const n=nn(),h=o.h||(n?14:24),gp=n?6:11,lw=o.lw||(n?120:190),x0=B.x+lw,wd=B.w-lw-(o.vw||(n?64:88)),k=wd/vmax;
+ if(title)txt(c,title,B.x+(n?10:16),y,CL.ink,{m:1,b:1,s:n?12:14});const y1=y+(title?(n?12:18):0);
+ R.forEach(([l,segs,col,vt],i)=>{const yy=y1+i*(h+gp);txt(c,l,B.x+(n?10:16),yy+h/2,col,{m:1,b:1,s:n?11:13});let x=x0;segs.forEach(([v,cc,ky])=>{const w=cl(v,0,vmax)*k;glow(c,ky,cc);rect(c,x,yy,w,h,alpha(cc,HL(ky)?0.85:0.5));noglow(c);if(segs.length>1&&w>1)line(c,[[x+w,yy],[x+w,yy+h]],CL.bg,1.5);x+=w});txt(c,vt,B.x+B.w-(n?8:12),yy+h/2,CL.ink,{m:1,b:1,s:n?12:14,al:"right"});if(o.mk)line(c,[[x0+o.mk*k,yy-3],[x0+o.mk*k,yy+h+3]],CL.ink,1.6,[4,3])});
+ line(c,[[x0,y1-3],[x0,y1+R.length*(h+gp)-gp+3]],CL.ink,1.4)}
+const pt=(c,A,x,y,col,R=6)=>dot(c,A.X(x),A.Y(y),R,col,CL.ink,1);
+function hl(c,g,A,v,l,col,o={}){line(c,[[g.x,A.Y(v)],[g.x+g.w,A.Y(v)]],col,1.2,[4,4]);HALO=4;if(l)txt(c,l,o.r?g.x+g.w:g.x+(o.dx||8),A.Y(v)+(o.dn?1:-1)*(nn()?9:11),col,{m:1,b:1,s:nn()?11:13,al:o.r?"right":"left"});HALO=0}
+function vl(c,g,A,v,l,col,al){line(c,[[A.X(v),g.y],[A.X(v),g.y+g.h]],col,1.2,[4,4]);if(l)txt(c,l,A.X(v),g.y+g.h+(nn()?10:14),col,{m:1,b:1,s:nn()?11:13,al:al||"center"})}
+/* 時間のグラフ: 全体を薄く、今の時刻までを濃く */
+const run=(c,A,f,a,e,col,w=3,dash)=>{plot(c,A,f,a,e,alpha(col,0.28),2,300,dash);const u=Math.min(S.t,e);if(u>a)plot(c,A,f,a,u,col,w,300,dash);if(u>=a)pt(c,A,u,f(u),col)};
+function ball(c,x,y,col,k,l,R,o={}){const n=nn();R=R||(n?6:8);glow(c,k,col);dot(c,x,y,R,CL.bg);dot(c,x,y,R,alpha(col,0.6),col,2);noglow(c);if(l){HALO=4;txt(c,l,x+(o.dx||0),y+(o.dy!=null?o.dy:-(R+(n?10:13))),col,{m:1,b:1,s:n?13:16,al:o.al||"center"});HALO=0}}
+const lab=(c,t,x,y,col,o={})=>{HALO=4;txt(c,t,x,y,col,{m:1,b:1,s:nn()?13:15,al:"center",...o});HALO=0};
+const gb=(B,o={})=>gbox(B,o.l||(nn()?40:48),26,nn()?(o.lg?52:46):(o.lg?62:54),nn()?28:34);
+/* 正負のある横棒グラフ。R の 1 行 = [名前, 値, 色, キー, 値の文字] */
+function sbars(c,B,y,title,R,vmax,o={}){const n=nn(),h=o.h||(n?14:22),gp=n?6:10,lw=o.lw||(n?120:190),vw=o.vw||(n?56:78),x0=B.x+lw+(B.w-lw-vw)/2,k=(B.w-lw-vw)/2/vmax;
+ if(title)txt(c,title,B.x+(n?10:16),y,CL.ink,{m:1,b:1,s:n?12:14});const y1=y+(title?(n?13:19):0);
+ R.forEach(([l,v,col,ky,vt],i)=>{const yy=y1+i*(h+gp);txt(c,l,B.x+(n?10:16),yy+h/2,col,{m:1,b:1,s:n?11:13});glow(c,ky,col);const w=cl(v,-vmax,vmax)*k;rect(c,Math.min(x0,x0+w),yy,Math.abs(w),h,alpha(col,HL(ky)?0.8:0.5));noglow(c);txt(c,vt,B.x+B.w-(n?8:12),yy+h/2,CL.ink,{m:1,b:1,s:n?12:14,al:"right"})});
+ line(c,[[x0,y1-3],[x0,y1+R.length*(h+gp)-gp+3]],CL.ink,1.4)}
+/* 視点のボタン（.vb）。qs の場面だけに出す */
+function vbSync(qs){document.querySelectorAll(".vb").forEach(b=>{b.setAttribute("aria-pressed",String(b.dataset.v===st.vw));b.hidden=!qs.includes(st.q)})}
+
+/* 慶應医2011 第1問 放射線. a: β崩壊、b: 磁場の中の進路、c d: コンプトン効果（エネルギーは keV、運動量は keV/c） */
+const QS=["a","b","c","d"];
+const st={q:"a",B:1,th:60,E:662,E2:662,spd:1};
+const SL=[["B","B","磁場の強さ","倍",0.4,1.6,0.1,1,"b"],["th","θ","γ線の散乱角","°",10,180,10,0,"c"],["E","E","入射γ線のエネルギー"," keV",100,1500,1,0,"c"],["E2","E","入射γ線のエネルギー"," keV",100,1500,1,0,"d"],["spd","","再生速度","倍",0.25,3,0.05,2,"all"]];
+const NAMES={A:"質量数",Z:"原子番号（電荷）",al:"α線",bp:"β⁺線",bm:"β⁻線",g:"γ線",i:"入射γ線",s:"散乱γ線",e:"電子"};
+const DEF={a:[],b:[["B",1]],c:[["th",60],["E",662]],d:[["E2",662]]};
+const cv=mkCv($("#cv"),DIM3),MC=511;let lastQ="",P=null;
+const Eo=(E,th)=>E/(1+E/MC*(1-Math.cos(th))),cmp=(E,th)=>{const F=Eo(E,th),K=E-F,px=E-F*Math.cos(th),py=F*Math.sin(th),p=Math.hypot(px,py);return{F,K,p,ph:Math.atan2(py,px)}};
+function init(){if(lastQ!==st.q){lastQ=st.q;DEF[st.q].forEach(([k,v])=>setSl(k,v))}S.c=0;P={a:{end:4,mk:[[2-1e-6,1.6]]},b:{end:1,mk:[]},c:{end:1,mk:[]},d:{end:1,mk:[]}}[st.q]}
+function adv(dt){advG(dt,{a:0.75,b:0.42,c:0.42,d:0.2}[st.q],P.mk,P.end,0.9,2.6)}
+/* 核種の記号: 左に質量数と原子番号 */
+function nuc(c,x,y,A,Z,s,col,sz,ka){const f=sz*0.62;txt(c,s,x,y,col,{m:1,b:1,s:sz});const g=(t,yy,k,cc)=>{glow(c,k,cc);txt(c,t,x-3,yy,cc,{m:1,b:1,s:f,al:"right"});noglow(c)};g(A,y-sz*0.42,"A",CL.frc);g(Z,y+sz*0.46,"Z",CL.acc)}
+let NUC={};const pack=(Z,N)=>{const k=Z+"_"+N;if(NUC[k])return NUC[k];const A=Z+N,o=[];for(let i=0;i<A;i++){const r=Math.sqrt((i+0.5)/A),a=i*2.39996;o.push([r*Math.cos(a),r*Math.sin(a)])}let q=0;const t=o.map((_,i)=>{const p=Math.floor((i+1)*Z/A)>Math.floor(i*Z/A);return p?1:0});return NUC[k]={o,t}};
+const DC=[{A:18,Z:9,s:"‹F›",Z2:8,s2:"‹O›",e:1,nu:"ν_‹e›"},{A:90,Z:38,s:"‹Sr›",Z2:39,s2:"‹Y›",e:-1,nu:"ν_‹e› の反粒子"}];
+function mA(c,B){const n=nn(),t=S.t,pre=S.T<0.9,i=t<2?0:1,D=DC[i],u=i?t-2:t,cx=B.x+B.w*0.5,cy=B.y+(n?150:240),R=(n?46:78)*(i?1.15:0.62),pk=pack(D.Z,D.A-D.Z),rr=R/Math.sqrt(D.A)*0.98,dec=u>=0.5;
+ /* 変わる核子を 1 個決める */
+ let ch=pk.t.findIndex((v,j)=>v===(D.e>0?1:0)&&j>D.A*0.45);pk.o.forEach(([a,b],j)=>{let p=pk.t[j];if(dec&&j===ch)p=1-p;const x=cx+a*R,y=cy+b*R,col=p?CL.frc:CL.mute;dot(c,x,y,rr,CL.bg);dot(c,x,y,rr,alpha(col,p?0.6:0.35),col,1.2);if(j===ch){const w=0.5+0.5*Math.sin(S.T*8);c.strokeStyle=CL.fr;c.lineWidth=2.6;c.beginPath();c.arc(cx+a*R,cy+b*R,rr+3+(dec?0:2*w),0,2*PI);c.stroke()}});
+ if(dec){const L=Math.min(n?88:150,(u-0.5)*(n?125:210)),[a,b]=pk.o[ch],x0=cx+a*R,y0=cy+b*R,ex=x0+L*0.86,ey=y0-L*0.42,col=D.e>0?CL.fic:CL.acc;dot(c,ex,ey,n?7:10,CL.bg);dot(c,ex,ey,n?7:10,alpha(col,0.5),col,2);lab(c,D.e>0?"+":"−",ex,ey,CL.ink,{s:n?12:15});if(L>20)lab(c,D.e>0?"陽電子 ‹e›⁺":"電子 ‹e›⁻",ex,ey-(n?16:24),col,{s:n?12:14});const nx=x0-L*0.8,ny=y0-L*0.5;dot(c,nx,ny,n?3:4,CL.mute);if(L>30)lab(c,D.nu,nx,ny-(n?12:17),CL.mute,{s:n?11:14})}
+ lab(c,D.e>0?(dec?"陽子が中性子に変わった":"陽子 9 個、中性子 9 個"):(dec?"中性子が陽子に変わった":"陽子 38 個、中性子 52 個"),cx,cy+R+(n?20:32),CL.fr,{s:n?13:16});
+ const y=B.y+B.h-(n?66:100),sz=n?19:28,xa=B.x+B.w*0.18;nuc(c,xa,y,D.A,D.Z,D.s,CL.ink,sz);arrow(c,xa+(n?34:54),y,xa+(n?66:104),y,CL.mute,2);if(dec){nuc(c,xa+(n?100:154),y,D.A,D.Z2,D.s2,CL.ink,sz);lab(c,"+",xa+(n?132:198),y,CL.ink,{s:sz*0.8});nuc(c,xa+(n?166:248),y,"0",D.e>0?"1":"−1","‹e›",D.e>0?CL.fic:CL.acc,sz)}else lab(c,"?",xa+(n?100:154),y,CL.mute,{s:sz});
+ lab(c,"左上：質量数、左下：電荷",B.x+B.w/2,B.y+B.h-(n?22:36),CL.mute,{s:n?11:13});
+ ttl(c,B,(i?"β⁻崩壊：":"β⁺崩壊：")+(dec?(i?"陽子が 1 個増えて、原子番号が 1 増える":"陽子が 1 個減って、原子番号が 1 減る"):"原子核の中の 1 個の核子が変わる"))}
+/* 磁石の間。奥行き d は右上に描く */
+const RAY=[["al","α線",1,0.36,"fr"],["bp","β⁺線",1,1.5,"frc"],["bm","β⁻線",-1,1.5,"acc"],["g","γ線",0,0,"ink"]],LT={al:"(d)",bp:"(e)",bm:"(a)",g:"(c)"};
+/* 半径に反比例する曲率 k で曲がる進路: 長さ s の点 (奥行き, 高さ) */
+const arcP=(k,s)=>Math.abs(k)<1e-6?[0,s]:[(1-Math.cos(k*s))/k,Math.sin(k*s)/k],kOf=r=>r[2]*r[3]*st.B;
+function box3(c,x,y,w,h,dx,dy,col,l){const F=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]],p=(P,a)=>{c.fillStyle=CL.bg;c.beginPath();P.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.closePath();c.fill();c.fillStyle=alpha(col,a);c.fill();line(c,[...P,P[0]],col,1.6)};p([[x,y],[x+dx,y-dy],[x+w+dx,y-dy],[x+w,y]],0.3);p([[x+w,y],[x+w+dx,y-dy],[x+w+dx,y+h-dy],[x+w,y+h]],0.45);p(F,0.18);lab(c,l,x+w/2,y+h/2,col,{s:nn()?20:30})}
+function mB(c,B){const n=nn(),t=S.t,u=n?0.66:1,cx=B.x+B.w/2-(n?14:44),by=B.y+(n?238:360),dx=62*u,dy=50*u,h=150*u,w=n?92:112;
+ box3(c,cx-(n?70:100)-w,by-h+10,w,h,dx,dy,CL.frc,"‹N›");
+ const s=128*u,pr=(d,z)=>[cx+d*dx*1.45,by-d*dy*1.45-z*s];
+ /* 曲がる面 */
+ const Q=[pr(-0.95,-0.1),pr(0.95,-0.1),pr(0.95,1.55),pr(-0.95,1.55)];c.fillStyle=alpha(CL.mute,0.08);c.beginPath();Q.forEach((q,i)=>i?c.lineTo(...q):c.moveTo(...q));c.closePath();c.fill();line(c,[...Q,Q[0]],CL.mute,1.1,[4,4]);
+ for(const z of[0.95])karrow(c,"B",cx-(n?66:94),by-z*s-(n?6:10),cx-(n?32:44),by-z*s-(n?6:10),CL.grav,2.6);lab(c,"磁場",cx-(n?50:70),by-0.95*s-(n?20:30),CL.grav,{s:n?12:14});
+ rect(c,cx-(n?6:9),by-2,n?12:18,n?12:18,CL.mute,CL.ink,1.5);lab(c,"放射線源",cx,by+(n?20:30),CL.ink,{s:n?12:14});
+ const smax=1.42;RAY.forEach(R=>{const k=kOf(R),col=CL[R[4]],len=R[0]==="g"||R[0]==="al"?1.42:Math.min(1.1,1.35/Math.max(0.8,Math.abs(k))),pts=[],L=len*cl(t*1.25);for(let i=0;i<=40;i++)pts.push(pr(...arcP(k,L*i/40)));glow(c,R[0],col);line(c,pts,col,W_(R[0],3));const e=pts[40],f=pts[38];if(L>0.1)arrow(c,f[0],f[1],e[0]+(e[0]-f[0])*0.6,e[1]+(e[1]-f[1])*0.6,col,W_(R[0],3));noglow(c);if(L>0.5){const o={al:[n?20:30,-2],bp:[n?22:32,n?4:6],bm:[-(n?14:22),n?16:24],g:[-(n?16:24),-4]}[R[0]];lab(c,R[1],e[0]+o[0],e[1]+o[1]-(R[0]==="g"?(n?2:4):0),col,{s:n?12:15})}});
+ box3(c,cx+(n?92:126),by-h+10,w,h,dx,dy,CL.acc,"‹S›");
+ const y=B.y+(n?286:440);[["正の電荷：奥へ",CL.frc],["負の電荷：手前へ",CL.acc],["電荷なし：まっすぐ",CL.ink]].forEach(([l,col],i)=>lab(c,l,B.x+B.w*(n?0.18+0.32*i:0.18+0.32*i),y+(n?0:16),col,{s:n?11:15}));lab(c,"α線は、β線よりずっと曲がりにくい",B.x+B.w/2,y+(n?26:56),CL.fr,{s:n?12:15});
+ ttl(c,B,S.T<0.9?"放射線は、鉛直上向きに飛び出す":"電荷の符号で曲がる向きが、運動量で曲がる大きさが決まる")}
+const thN=()=>st.q==="c"?st.th*DEG:PI*cl(S.t),EN=()=>st.q==="c"?st.E:st.E2;
+function wavy(c,x0,y0,x1,y1,lam,amp,ph,col,w){const L=Math.hypot(x1-x0,y1-y0);if(L<4)return;const ux=(x1-x0)/L,uy=(y1-y0)/L,p=[];for(let s=0;s<=L-6;s+=1.5){const f=Math.min(1,s/8,(L-6-s)/8),v=amp*f*Math.sin(2*PI*(s/lam-ph));p.push([x0+ux*s-uy*v,y0+uy*s+ux*v])}line(c,p,col,w);arrow(c,x1-ux*12,y1-uy*12,x1,y1,col,w)}
+function mC(c,B){const n=nn(),q=st.q,t=S.t,E=EN(),th=thN(),K=cmp(E,th),cx=B.x+B.w*0.47,cy=B.y+(n?142:226),L=n?120:200,la=x=>cl((n?15:24)*662/x,n?7:10,n?60:100),pre=S.T<0.9,mv=q==="c",a=mv?cl(t/0.42):1,b=mv?cl((t-0.42)/0.5):1;
+ line(c,[[cx-L*1.05,cy],[cx+L*1.2,cy]],CL.mute,1.2,[5,4]);glow(c,"i",CL.fr);if(a>0){const e=cx-(n?12:18),s=cx-L*1.1;wavy(c,s,cy,s+(e-s)*a,cy,la(E),n?6:9,S.T*1.5,CL.fr,n?2.2:3)}noglow(c);lab(c,"入射γ線",cx-L*0.66,cy+(n?21:30),CL.fr,{s:n?12:15});lab(c,E.toFixed(0)+" ‹keV›",cx-L*0.66,cy+(n?39:53),CL.fr,{s:n?12:14});
+ if(b>0){const Ls=L*0.76*b,sx=Math.cos(th),sy=-Math.sin(th),bk=th>PI*0.93?(n?13:20):0,ox=cx+sx*(n?12:18),oy=cy+sy*(n?12:18)-bk;glow(c,"s",CL.acc);wavy(c,ox,oy,cx+sx*Ls,cy+sy*Ls-bk,la(K.F),n?6:9,S.T*1.5,CL.acc,n?2.2:3);noglow(c);const lx=cx+sx*Ls*0.98,ly=cy+sy*Ls*0.98-bk;if(b>0.6)lab(c,"散乱γ線 "+K.F.toFixed(0)+" ‹keV›",cl(lx+(sx<-0.3?0:sx*20),B.x+(n?84:112),B.x+B.w-(n?84:112)),ly-(n?15:23)-(bk?(n?14:20):0),CL.acc,{s:n?12:14});
+  const Le=L*(0.28+0.62*Math.min(1,K.K/600))*b,ex=Math.cos(K.ph),ey=Math.sin(K.ph);if(K.K>0.5){karrow(c,"e",cx,cy,cx+ex*Le,cy+ey*Le,CL.frc,4);ball(c,cx+ex*Le*(mv?1:1),cy+ey*Le,CL.frc,"e","",n?6:9);if(b>0.6)lab(c,"電子 "+K.K.toFixed(0)+" ‹keV›",cl(cx+ex*Le+(n?14:20)*ex,B.x+60,B.x+B.w-(n?52:70)),cy+ey*Le+(n?19:28),CL.frc,{s:n?12:14})}
+  if(th>0.14&&b>0.9){arc(c,cx,cy,n?26:40,-th,0,CL.acc,1.8);const m=th/2;lab(c,"θ",cx+(n?37:56)*Math.cos(m),cy-(n?37:56)*Math.sin(m),CL.acc)}if(K.ph>0.17&&b>0.9){arc(c,cx,cy,n?32:50,0,K.ph,CL.frc,1.8);const m=K.ph/2;lab(c,"φ",cx+(n?43:66)*Math.cos(m),cy+(n?43:66)*Math.sin(m),CL.frc)}}
+ if(b<=0)ball(c,cx,cy,CL.frc,"e","電子",n?6:9);
+ const y=B.y+B.h-(n?86:142);hbars(c,B,y,"エネルギーの分かれ方",[["入射γ線 E",[[E,CL.fr,"i"]],CL.fr,E.toFixed(0)+" ‹keV›"],["散乱γ線＋電子",[[K.F,CL.acc,"s"],[K.K,CL.frc,"e"]],CL.ink,(K.F).toFixed(0)+"＋"+K.K.toFixed(0)]],E*1.02,{lw:n?104:140,vw:n?76:104,h:n?16:24});
+ ttl(c,B,mv?(pre||a<1?"γ線が、静止している電子に当たる":"γ線と電子の運動量の和は、初めと変わらない"):S.end?"θ＝180° で、電子のエネルギーが最大になる":"θ が大きいほど、電子が受け取るエネルギーが増える")}
+function mainX(c,B){const q=st.q;q==="a"?mA(c,B):q==="b"?mB(c,B):mC(c,B)}
+function gT(c,B){const n=nn(),q=st.q,t=S.t,g=gb(B,{l:n?46:56});
+ if(q==="a"){const i=t<2?0:1,D=DC[i],dec=(t%2>=0.5&&t<4)||S.end;ttl(c,B,"陽子の数と中性子の数");const z0=i?36.5:6.5,z1=i?41:11,n0=i?49.5:6.5,n1=i?54.6:11.6,A=axes(c,g,[z0,z1],[n0,n1],{xl:"Z",yt:[]});for(let z=Math.ceil(z0);z<z1;z++)for(let m=Math.ceil(n0);m<n1;m++)rect(c,A.X(z-0.42),A.Y(m+0.42),A.X(0.84)-A.X(0),A.Y(0)-A.Y(0.84),null,alpha(CL.mute,0.35),1);const N=D.A-D.Z,bx=(z,m,l,col)=>{rect(c,A.X(z-0.42),A.Y(m+0.42),A.X(0.84)-A.X(0),A.Y(0)-A.Y(0.84),alpha(col,0.3),col,2);lab(c,l,A.X(z),A.Y(m),col,{s:n?11:13})};bx(D.Z,N,D.s,CL.ink);if(dec){bx(D.Z2,D.A-D.Z2,D.s2,CL.frc);}for(let z=Math.ceil(z0);z<z1;z++)lab(c,""+z,A.X(z),A.Y(n0)+(n?10:13),CL.mute,{s:n?10:12});lab(c,"中性子の数",g.x+(n?6:8),g.y-(n?4:6),CL.ink,{al:"left",s:n?11:12});lab(c,"陽子の数",g.x+g.w,g.y+g.h-(n?10:12),CL.ink,{al:"right",s:n?11:12});return}
+ if(q==="b"){const cx=B.x+B.w*0.5,by=B.y+B.h-(n?30:36),s=n?118:150;ttl(c,B,"‹N› 極の側から見た図（磁場は奥向き）");for(let i=-4;i<=4;i++)for(let j=0;j<3;j++){const x=cx+i*(n?40:44),y=by-(j+0.35)*(n?52:66),r=n?4:5;c.strokeStyle=alpha(CL.grav,0.7);c.lineWidth=1.2;c.beginPath();c.arc(x,y,r,0,2*PI);c.stroke();line(c,[[x-r*.7,y-r*.7],[x+r*.7,y+r*.7]],alpha(CL.grav,0.7),1.2);line(c,[[x-r*.7,y+r*.7],[x+r*.7,y-r*.7]],alpha(CL.grav,0.7),1.2)}
+  RAY.forEach(R=>{const k=kOf(R),col=CL[R[4]],len=R[0]==="g"||R[0]==="al"?1.35:Math.min(1.35,1.6/Math.max(0.8,Math.abs(k))),pts=[],L=len*cl(t*1.25);for(let i=0;i<=40;i++){const[d,z]=arcP(k,L*i/40);pts.push([cx-d*s,by-z*s])}glow(c,R[0],col);line(c,pts,col,W_(R[0],3));noglow(c);const e=pts[40],f=pts[38];if(L>0.1)arrow(c,f[0],f[1],e[0]+(e[0]-f[0])*0.6,e[1]+(e[1]-f[1])*0.6,col,2.6);if(L>len*0.9){const o={al:[-(n?22:28),2],bp:[-(n?20:28),-(n?12:15)],bm:[n?20:28,-(n?12:15)],g:[n?20:26,2]}[R[0]];lab(c,LT[R[0]],e[0]+o[0],e[1]+o[1],col,{s:n?13:16})}});dot(c,cx,by,n?4:5,CL.mute,CL.ink,1.2);lab(c,"奥",B.x+(n?20:26),by-(n?4:6),CL.mute,{s:n?11:13});lab(c,"手前",B.x+B.w-(n?22:28),by-(n?4:6),CL.mute,{s:n?11:13});return}
+ if(q==="c"){const E=EN(),th=thN(),K=cmp(E,th);ttl(c,B,"運動量のベクトル");const w=B.w-(n?100:120),x0=Math.min(0,K.F*Math.cos(th)),x1=Math.max(E,E),hh=K.F*Math.sin(th),s=Math.min(w/(x1-x0),(B.h-(n?96:130))/Math.max(hh,E*0.25)),ox=B.x+(n?50:60)-x0*s,oy=B.y+(n?66:92)+Math.max(hh*s,0)+(hh*s<30?30:0),p=(x,y)=>[ox+x*s,oy-y*s];const a=p(0,0),b=p(E,0),d=p(K.F*Math.cos(th),hh);karrow(c,"i",...a,...b,CL.fr,3.4);const up=hh*s<8?-(n?14:18):0;karrow(c,"s",a[0],a[1]+up,d[0],d[1]+up,CL.acc,3.4);karrow(c,"e",d[0],d[1]+2*up,b[0],b[1]+2*up,CL.frc,3.4);lab(c,"h/λ",(a[0]+b[0])/2,a[1]+(n?14:19),CL.fr);lab(c,"h/λ′",(a[0]+d[0])/2-(n?16:22),(a[1]+d[1])/2+up-(n?8:10),CL.acc);lab(c,"p",(d[0]+b[0])/2+(n?12:16),(d[1]+b[1])/2+up*2-(n?8:11),CL.frc);return}
+ const E=EN(),Km=cmp(E,PI).K,A=axes(c,g,[0,186],[0,E*1.12],{xl:"θ",yt:[],xt:[[90,"90°"],[180,"180°"]]});ttl(c,B,"エネルギーと散乱角 θ（keV）".replace("keV","‹keV›"));const f=x=>Eo(E,x*DEG),h=x=>E-f(x),x=180*cl(t);line(c,[[g.x,A.Y(E)],[A.X(180),A.Y(E)]],CL.fr,1.3,[5,4]);glow(c,"s",CL.acc);plot(c,A,f,0,180,alpha(CL.acc,0.3),2);plot(c,A,f,0,x,CL.acc,3);noglow(c);glow(c,"e",CL.frc);plot(c,A,h,0,180,alpha(CL.frc,0.3),2);plot(c,A,h,0,x,CL.frc,3);noglow(c);pt(c,A,x,f(x),CL.acc);pt(c,A,x,h(x),CL.frc);lab(c,E.toFixed(0),g.x-5,A.Y(E),CL.fr,{al:"right",s:n?11:13});line(c,[[g.x,A.Y(Km)],[A.X(180),A.Y(Km)]],CL.frc,1.1,[4,4]);if(E-Km>E*0.1)lab(c,Km.toFixed(0),g.x-5,A.Y(Km),CL.frc,{al:"right",s:n?11:13});lab(c,"散乱γ線 E′",A.X(38),A.Y(f(38))-(n?13:16),CL.acc,{al:"left",s:n?11:13});lab(c,"電子",A.X(58),A.Y(h(58))+(n?14:18),CL.frc,{al:"left",s:n?11:13})}
+function gB(c,B){const n=nn(),q=st.q,t=S.t,g=gb(B,{l:n?46:56});
+ if(q==="a"){const i=t<2?0:1,D=DC[i],dec=(t%2>=0.5&&t<4)||S.end;ttl(c,B,"質量数と電荷の保存");const rows=[["質量数","A",CL.frc,[D.A,D.A,0,0]],["電荷","Z",CL.acc,[D.Z,D.Z2,D.e,0]]],X=[0.27,0.5,0.7,0.9].map(v=>B.x+B.w*v),y0=B.y+(n?66:86);[D.s,D.s2,D.e>0?"‹e›⁺":"‹e›⁻","ν"].forEach((l,j)=>lab(c,l,X[j],y0,j&&!dec?alpha(CL.mute,0.5):CL.ink,{s:n?15:19}));rows.forEach(([l,k,col,v],r)=>{const y=y0+(n?46:58)*(r+1);lab(c,l,B.x+(n?10:16),y,col,{al:"left",s:n?12:14});v.forEach((x,j)=>{glow(c,k,col);if(j===0||dec)lab(c,(x<0?"−":"")+Math.abs(x),X[j],y,col,{s:n?17:22});noglow(c)});["＝","＋","＋"].forEach((s,j)=>{if(dec)lab(c,s,(X[j]+X[j+1])/2,y,CL.mute,{s:n?13:16})})});return}
+ if(q==="b"){ttl(c,B,"曲がる半径を決める量 mv/|q|（α線を 1 とした例）");const y=B.y+(n?58:78);hbars(c,B,y,"",[["α線",[[1,CL.fr,"al"]],CL.fr,"1"],["β線",[[1/68,CL.frc,"bp"]],CL.frc,"約 1/70"]],1.02,{lw:n?60:76,vw:n?70:86,h:n?26:34});lab(c,"α線 5 ‹MeV›、β線 1 ‹MeV› の場合",B.x+B.w/2,B.y+(n?168:212),CL.mute,{s:n?11:13});lab(c,"値が大きいほど、曲がりにくい",B.x+B.w/2,B.y+(n?190:240),CL.mute,{s:n?11:13});return}
+ if(q==="c"){const E=EN(),K=cmp(E,thN());ttl(c,B,"運動量の成分（h/λ を 1 とした値）");const F=K.F/E,s=Math.sin(thN()),co=Math.cos(thN());sbars(c,B,B.y+(n?46:62),"入射方向",[["散乱γ線",F*co,CL.acc,"s",nf(F*co)],["電子",1-F*co,CL.frc,"e",nf(1-F*co)]],1.8,{lw:n?74:96,h:n?14:20});sbars(c,B,B.y+(n?122:172),"直角な方向（上が正）",[["散乱γ線",F*s,CL.acc,"s",nf(F*s)],["電子",-F*s,CL.frc,"e",nf(-F*s)]],1.8,{lw:n?74:96,h:n?14:20});return}
+ const f=E=>cmp(E,PI).K,E=EN(),A=axes(c,g,[0,1560],[0,1500],{xl:"E〔‹keV›〕",yt:[[500,"500"],[1000,"1000"]],xt:[[500,"500"],[1000,"1000"],[1500,"1500"]],xlb:n?-10:-12});ttl(c,B,"電子のエネルギーの最大値（‹keV›）");line(c,[[A.X(0),A.Y(0)],[A.X(1450),A.Y(1450)]],CL.mute,1.4,[5,4]);glow(c,"e",CL.frc);plot(c,A,f,1,1520,CL.frc,3);noglow(c);line(c,[[A.X(E),A.Y(0)],[A.X(E),A.Y(f(E))],[A.X(0),A.Y(f(E))]],CL.frc,1.2,[4,4]);pt(c,A,E,f(E),CL.frc);lab(c,"電子が全部受け取る場合",A.X(1000)-(n?8:12),A.Y(1190),CL.mute,{al:"right",s:n?10:12})}
+function drawAll(){const c=begin(cv);c.lineJoin="round";if(!S)restart();P3(c,mainX,gT,gB)}
+function eqs(){const q=st.q;
+ if(q==="a"){const i=S.t<2?0:1;return EQ1(i?"β⁻崩壊":"β⁺崩壊",i?r`{}^{`+TK("A","frc","90")+"}_{"+TK("Z","acc","38")+r`}\mathrm{Sr}\rightarrow{}^{`+TK("A","frc","90")+"}_{"+TK("Z","acc","39")+r`}\mathrm Y+\mathrm e^-+\overline{\nu_{\rm e}}`:r`{}^{`+TK("A","frc","18")+"}_{"+TK("Z","acc","9")+r`}\mathrm F\rightarrow{}^{`+TK("A","frc","18")+"}_{"+TK("Z","acc","8")+r`}\mathrm O+\mathrm e^++\nu_{\rm e}`,i?"電荷：38 ＝ 39＋(−1)":"電荷：9 ＝ 8＋1")}
+ if(q==="b")return EQ1("磁場の中で曲がる半径",r`m\frac{v^2}{r}=|q|vB,\quad r=\frac{mv}{|q|B}`,"半径が大きいほど、まっすぐに近い");
+ const E=EN(),K=cmp(E,thN());if(q==="c")return EQ1("運動量保存則（入射方向と、直角な方向）",TK("i","fr",r`\frac h\lambda`)+"="+TK("s","acc",r`\frac h{\lambda'}\cos\theta`)+"+"+TK("e","frc",r`p\cos\phi`)+r`,\quad 0=`+TK("s","acc",r`\frac h{\lambda'}\sin\theta`)+"-"+TK("e","frc",r`p\sin\phi`),`λ′ ＝ ${NS((E/K.F).toFixed(2),"acc")} λ，φ ＝ ${NS((K.ph/DEG).toFixed(0),"frc")}°`);
+ return EQ1("電子が受け取るエネルギー",TK("e","frc","K")+"="+TK("i","fr","E")+"-"+TK("s","acc",r`E'`)+r`,\quad `+TK("s","acc",r`E'`)+r`=\frac{E}{1+\frac{E}{mc^2}(1-\cos\theta)}`,`θ ＝ ${(thN()/DEG).toFixed(0)}°，K ＝ ${NS(K.K.toFixed(0),"frc")} ‹keV›`)}
+function note(){return({a:"赤い丸が陽子、灰色の丸が中性子。",b:"α線とβ線の曲がり方の差は、実際よりも小さく描いてある。",c:"波の線の間隔は、波長に比例させてある。",d:"mc² ＝ 511 ‹keV› として計算した。"})[st.q]}
+function readout(){const q=st.q,t=S.t;$("#rnote").textContent="";
+ if(q==="a"){const i=t<2?0:1,D=DC[i],d=t%2>=0.5||S.end;return[["質量数",NS(D.A,"frc"),""],["原子番号",NS(d?D.Z2:D.Z,"acc"),""],["中性子の数",d?D.A-D.Z2:D.A-D.Z,""]]}
+ if(q==="b")return[["磁場の強さ",st.B.toFixed(1),"初めの値を 1"],["曲がる半径",(1/st.B).toFixed(2),"初めの値を 1"]];
+ const E=EN(),K=cmp(E,thN());return[["散乱角 θ",NS((thN()/DEG).toFixed(0),"acc"),"°"],["散乱γ線 E′",NS(K.F.toFixed(0),"acc"),"keV"],["電子のエネルギー",NS(K.K.toFixed(0),"frc"),"keV"],["電子の向き φ",NS((K.ph/DEG).toFixed(0),"frc"),"°"]]}
+PMODE.onChange(()=>syncUI());initUI("a");
+
+}
+</script>
+<script id="stp-js">
+(()=>{const rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const grow=el=>{if(rm||!el.animate)return;const h=el.scrollHeight;el.animate([{height:"0px",opacity:0,overflow:"hidden"},{height:h+"px",opacity:1,overflow:"hidden"}],{duration:240,easing:"ease-out"})};
+const SEC={h:[".s-h"],a:[".s-ans"],z:[".s-ans",".s-h",".s-a",".s-x"]};
+document.querySelectorAll("#kaisetsu details").forEach(d=>{const b=d.querySelector(":scope>.body"),bar=b&&b.querySelector(":scope>.stp");if(!bar)return;
+ bar.addEventListener("click",e=>{const t=e.target.closest("button[data-s]");if(!t)return;const s=t.dataset.s,on=!d.classList.contains("m-"+s),was=[...b.children].filter(x=>x.offsetParent);
+  d.classList.remove("m-h","m-a","m-z");if(on)d.classList.add("m-"+s);
+  bar.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(on&&x===t)));
+  dispatchEvent(new Event("resize"));if(on)SEC[s].forEach(q=>{const el=b.querySelector(":scope>"+q);if(el&&!was.includes(el))grow(el)})});
+ d.querySelector(":scope>summary").addEventListener("click",()=>{if(d.open)return;requestAnimationFrame(()=>{grow(b);const pv=d.previousElementSibling,tg=pv&&pv.classList.contains("qlead")?pv:d;tg.scrollIntoView({behavior:rm?"auto":"smooth",block:"start"})})});
+});})();
+</script>
+</body>
+</html>
