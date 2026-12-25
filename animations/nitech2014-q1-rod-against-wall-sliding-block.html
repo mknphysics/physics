@@ -558,6 +558,17 @@ const ttl=(c,B,t,s)=>{txt(c,t,B.x+12,B.y+16,CL.ink,{s:13,b:1,m:1});if(s)txt(c,s,
 function gbox(B,l=58,rr=24,t=62,b=34){return{x:B.x+l,y:B.y+t,w:B.w-l-rr,h:B.h-t-b}}
 /* panels: [[wideBox],[narrowBox],fn] with box=[x,y,w,h] */
 function panels(c,defs){const n=cv.narrow;defs.forEach(([bw,bn,f])=>{const b=n?bn:bw;if(!b)return;const B={x:b[0],y:b[1],w:b[2],h:b[3]};c.save();c.beginPath();c.rect(B.x,B.y,B.w,B.h);c.clip();f(c,B);c.restore();c.strokeStyle=CL.line;c.lineWidth=1;c.strokeRect(B.x+.5,B.y+.5,B.w-1,B.h-1)})}
+/* 枠の端の調整（スライダーの端で働く）: 切れる文字は枠の中へ寄せ、枠を出る矢印は端で止め、重なる文字はずらし、長い式は小さくする */
+{const Q={t:"",a:"",w:""};let P=null;const T0=txt,A0=arrow,P0=panels,R0=renderEq,tm=c=>{const t=c.getTransform();return[t.a,t.b,t.c,t.d,t.e,t.f].map(v=>Math.round(v*50)).join()};
+ panels=(c,D)=>P0(c,D.map(([w,n,f])=>[w,n,(k,B)=>{P={B,L:[],m:tm(k)};try{f(k,B)}finally{P=null}}]));
+ txt=(c,t,x,y,col,o={})=>{if(P&&typeof t==="string"&&t.trim()&&tm(c)===P.m){const B=P.B,s=o.s||15;let w;if(o.m||o.it)w=mwid(c,t,o);else{c.font=(o.b?"700 ":"")+s+"px "+JF;w=c.measureText(t.replace(/[_{}]/g,"")).width}
+   const bl=o.bl||"middle",x0=x-(o.al==="center"?w/2:o.al==="right"||o.al==="end"?w:0),y0=y-s*(bl==="top"?0:bl==="bottom"?1:bl==="alphabetic"?.8:.48),x1=x0+w,y1=y0+s*1.04,X=B.x+B.w,Y=B.y+B.h;let dx=0,dy=0;
+   const fw=Q.w.includes(st.q);if(w<B.w-8){if(x0<B.x+1&&x1>B.x+5)dx=B.x+4-x0;else if(x1>X-1&&(x0<X-5||fw&&x0<X+90))dx=X-4-x1}if(y0<B.y+1&&y1>B.y+5)dy=B.y+3-y0;else if(y1>Y-1&&(y0<Y-5||fw&&y0<Y+30))dy=Y-3-y1;
+   if(fw&&Math.abs(dx)>s&&!dy)dy=s*1.15;if(Q.t.includes(st.q)&&!/^[＋+−-]+$/.test(t)){const hit=(a,b)=>P.L.filter(p=>p.t!==t&&Math.min(x1+a,p.x1)-Math.max(x0+a,p.x0)>-1&&Math.min(y1+b,p.y1)-Math.max(y0+b,p.y0)>1),h=hit(dx,dy);
+    if(h.length){const C=h.flatMap(p=>[[dx,p.y0-y1],[dx,p.y1-y0],[p.x0-x1-2,dy],[p.x1-x0+2,dy]]).filter(([a,b])=>Math.hypot(a-dx,b-dy)<30&&x0+a>B.x&&x1+a<X&&y0+b>B.y&&y1+b<Y&&!hit(a,b).length).sort((a,b)=>Math.hypot(a[0]-dx,a[1]-dy)-Math.hypot(b[0]-dx,b[1]-dy));if(C[0])[dx,dy]=C[0]}}
+   P.L.push({t,x0:x0+dx,x1:x1+dx,y0:y0+dy,y1:y1+dy});x+=dx;y+=dy}T0(c,t,x,y,col,o)};
+ arrow=(c,x1,y1,x2,y2,col,w,d)=>{if(P&&Q.a.includes(st.q)&&tm(c)===P.m){const B=P.B,l=B.x+4,r=B.x+B.w-4,u=B.y+4,b=B.y+B.h-4;if(x1>l&&x1<r&&y1>u&&y1<b){const X=x2-x1,Y=y2-y1,k=Math.min(1,X>0?(r-x1)/X:X<0?(l-x1)/X:1,Y>0?(b-y1)/Y:Y<0?(u-y1)/Y:1);if(k<1&&k*Math.hypot(X,Y)>=8){x2=x1+X*k;y2=y1+Y*k}}}A0(c,x1,y1,x2,y2,col,w,d)};
+ renderEq=()=>{R0();if(cv.narrow)document.querySelectorAll("#eqlive .el").forEach(e=>{if(e._fit||!e.querySelector(".katex"))return;e._fit=1;const d=e.querySelector(".katex-display")||e,k=d.clientWidth/d.scrollWidth;if(k<.999)e.style.fontSize=(1.06*Math.max(.66,k*.98)).toFixed(3)+"em"})}}
 function plot(c,A,fn,x0,x1,col,w=2.2,n=160,dash){const p=[];for(let i=0;i<=n;i++){const x=x0+(x1-x0)*i/n,y=fn(x);if(isFinite(y))p.push([A.X(x),A.Y(y)])}line(c,p,col,w,dash)}
 function clipG(c,g,f){c.save();c.beginPath();c.rect(g.x-1,g.y-3,g.w+2,g.h+6);c.clip();f();c.restore()}
 function drawSpring(c,x1,y1,x2,y2,n=9,amp=7,col,w=1.8){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy)||1,ux=dx/L,uy=dy/L,px=-uy,py=ux,ld=Math.min(8,L*0.12),p=[[x1,y1],[x1+ux*ld,y1+uy*ld]],sg=(L-2*ld)/(2*n);for(let i=0;i<2*n;i++){const s=ld+sg*(i+.5),a=i%2?-amp:amp;p.push([x1+ux*s+px*a,y1+uy*s+py*a])}p.push([x2-ux*ld,y2-uy*ld],[x2,y2]);line(c,p,col||CL.mute,w)}
@@ -675,9 +686,9 @@ function gB(c,B){const n=nn(),q=st.q,g=gbox(B,n?46:56,26,n?48:56,n?28:34);
 function drawAll(){const c=begin(cv);if(!S)restart();P3(c,mainX,gT,gB)}
 function eqs(){const q=st.q;
  if(q==="a")return EQ1("滑り出さない条件",TK("F","fr",r`\frac{Mg}{2\tan\theta}`)+r`\leqq`+TK("mx","ng",r`\mu Mg`)+r`,\quad \mu\geqq\frac{1}{2\tan\theta}`,`θ ＝ ${(S.th/DEG).toFixed(1)}°，1/(2 tanθ) ＝ ${NS((1/(2*Math.tan(S.th))).toFixed(2),"fr")}，μ ＝ ${NS(st.mu.toFixed(2),"ng")}，滑り出す角度 ${(thc()/DEG).toFixed(1)}°`);
- if(q==="b")return EQ1("点Bの周りの力のモーメントのつり合い",TK("Mg","grav",r`Mg\cdot\frac L2\cos\theta`)+"+"+TK("mg","frc",r`mg\cdot x\cos\theta`)+"="+TK("R","acc",r`R\cdot L\sin\theta`)+r`,\quad `+TK("F","fr","F")+"="+TK("R","acc","R"),`x ＝ ${XX().toFixed(2)} ‹›L，F ＝ R ＝ ${NS(Rx(XX()).toFixed(2),"fr")} ‹›Mg`);
+ if(q==="b")return EQ1("点Bの周りの力のモーメントのつり合い",TK("Mg","grav",r`Mg\cdot\frac L2\cos\theta`)+"+"+TK("mg","frc",r`mg\cdot x\cos\theta`)+"\\nobreak="+TK("R","acc",r`R\cdot L\sin\theta`)+r`,\quad `+TK("F","fr","F")+"="+TK("R","acc","R"),`x ＝ ${XX().toFixed(2)} ‹›L，F ＝ R ＝ ${NS(Rx(XX()).toFixed(2),"fr")} ‹›Mg`);
  if(q==="c")return EQ1("小物体の運動方程式（棒に沿って上向きが正）","ma="+TK("mg","grav",r`-mg\sin\theta`)+TK("fk","fr",r`-\mu'mg\cos\theta`)+r`,\quad `+TK("v","acc","v_0")+r`=\sqrt{2gL(\sin\theta+\mu'\cos\theta)}`,`a ＝ ${nf(ac(),1)} ‹m/s²›，v_0 ＝ ${NS(v0().toFixed(2),"acc")} ‹m/s›（L ＝ 1.0 ‹m›）`);
- if(q==="d")return EQ1("水平方向の力のつり合い（棒）",TK("R","acc","R")+"="+TK("F","fr","F")+"+"+TK("Np","frc",r`mg\cos\theta\cdot\sin\theta`)+"+"+TK("fk","ng",r`\mu'mg\cos\theta\cdot\cos\theta`),`R ＝ ${NS(Rx(XX()).toFixed(2),"acc")} ‹›Mg，F ＝ ${NS(nf(Fx(XX())),"fr")} ‹›Mg（正は左向き）`);
+ if(q==="d")return EQ1("水平方向の力のつり合い（棒）",TK("R","acc","R")+"="+TK("F","fr","F")+"+"+TK("Np","frc",r`mg\cos\theta\cdot\sin\theta`)+"\\nobreak+"+TK("fk","ng",r`\mu'mg\cos\theta\cdot\cos\theta`),`R ＝ ${NS(Rx(XX()).toFixed(2),"acc")} ‹›Mg，F ＝ ${NS(nf(Fx(XX())),"fr")} ‹›Mg（正は左向き）`);
  return EQ1("床からの静止摩擦力（左向きが正）",TK("F","fr","F")+r`=\frac{\sqrt3}{2}\left(M-m+\frac{2x}{L}m\right)g`,`x ＝ ${XX().toFixed(2)} ‹›L，F ＝ ${NS(nf(Fx(XX())),"fr")} ‹›Mg：${Math.abs(Fx(XX()))<5e-3?"0":Fx(XX())>0?"左向き":"右向き"}`)}
 function note(){return({a:"滑り出した後は、動摩擦係数を μ の 0.8 倍とし、ゆっくり再生している。",b:"力の矢印の長さは、質量の比に合わせて縮尺を変えている。",c:"棒の長さは L＝1.0 ‹m› とした。動きはゆっくり再生している。",d:"力の矢印の長さは、質量の比に合わせて縮尺を変えている。",e:"θ＝30°，μ′＝1/√3 で固定。"+(st.mr<=1?"M ≧ m なので、摩擦力はいつも左向き。":"")})[st.q]}
 function readout(){const q=st.q,X=XX();$("#rnote").textContent="";
