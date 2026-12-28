@@ -49,7 +49,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-lang-go]"), function (a) {
       a.addEventListener("click", function () {
         // サイトの「大学の物理」の一覧も同じ言語で出すために覚えておく（app.js の UNIV_LANG_KEY と同じ名前）
-        try { localStorage.setItem("physics-hp-univ-lang2", /-ja\.html$/.test(a.getAttribute("href")) ? "ja" : "en"); } catch (e) {}
+        try { localStorage.setItem("physics-hp-univ-lang3", /-ja\.html$/.test(a.getAttribute("href")) ? "ja" : "en"); } catch (e) {}
         try { sessionStorage.setItem(KEY, JSON.stringify({ open: !sec.hidden, y: scrollY / Math.max(1, document.documentElement.scrollHeight) })); } catch (e) {}
       });
     });

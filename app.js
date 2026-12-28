@@ -104,7 +104,7 @@ const en = () => (forceLang || lang) === "en";
 const L = (ja, english) => (en() ? english : ja); // 日本語と英語のどちらかを返す
 function withLang(l, fn) { const was = forceLang; forceLang = l; try { return fn(); } finally { forceLang = was; } }
 const ENGLISH_SUBJECT = "大学の物理";
-const UNIV_LANG_KEY = "physics-hp-univ-lang2"; // univ/ex.js でも同じ名前で書く（2026-12-24 に名前を変えて、前に日本語を選んだ人も英語から）
+const UNIV_LANG_KEY = "physics-hp-univ-lang3"; // univ/ex.js でも同じ名前で書く（2026-12-28 に名前を変えて、前に日本語になっていた端末も英語から）
 function univLang() { try { return localStorage.getItem(UNIV_LANG_KEY) === "ja" ? "ja" : "en"; } catch (e) { return "en"; } }
 // 英語版と日本語版のページがある行（シートの リンク と リンク_en のページがちがう）は、大学の物理の切りかえにしたがう。
 // それ以外（素粒子物理学の Ex 1 など日本語のページだけのもの）は、ふつうにサイトの言語にしたがう
@@ -195,7 +195,12 @@ function applyLang() {
 const ANIME_EXTRA_SUBJECTS = ["数学"];
 
 // ---------- 起動 ----------
-$("lang-btn").addEventListener("click", () => setLang(en() ? "ja" : "en"));
+$("lang-btn").addEventListener("click", () => {
+  const next = en() ? "ja" : "en";
+  // 「EN」を押したら、隠し操作で日本語にしていた大学の物理も英語にもどす（「日本語」を押しても大学の物理は英語のまま）
+  if (next === "en") { try { localStorage.removeItem(UNIV_LANG_KEY); } catch (e) {} }
+  setLang(next);
+});
 applyLang();
 window.addEventListener("hashchange", route);
 route();
@@ -1045,11 +1050,11 @@ function otherSubjectPage(arg) {
   const c = subs.find((x) => x.name === name) || { name, color: "#64748b", icon: ICONS.other, items: [] };
   const others = subs.filter((x) => x.name !== name);
   const base = "#other/" + encodeURIComponent(c.name);
-  const otherSubs = others.length ? `<div class="section-title" style="margin-top:56px"><h2>${L("ほかの教科", "Other subjects")}</h2></div>
+  const otherSubs = () => others.length ? `<div class="section-title" style="margin-top:56px"><h2>${L("ほかの教科", "Other subjects")}</h2></div>
     <div class="cats">${others.map((x) => catTile(x, true, "#other")).join("")}</div>` : "";
   const fcfg = (CONFIG.otherFields || {})[c.name];
   if (fcfg && (fcfg.fields || []).length) {
-    const page = () => otherFieldsPage(c, fcfg, base, parts.slice(1), otherSubs);
+    const page = () => otherFieldsPage(c, fcfg, base, parts.slice(1), otherSubs());
     return c.name === ENGLISH_SUBJECT ? withLang(univLang(), page) : page();
   }
   // 英語の見出しの横に、英単語ゲームのトップへの小さなボタン
@@ -1057,7 +1062,7 @@ function otherSubjectPage(arg) {
   return pageHead("Other Subjects", catName(c.name), "", { href: "#other", label: L(...NAV_TEXT.other) }, "", titleExtra) + `
   <section class="section"><div class="wrap">
     ${loadingOr(otherListHtml(c.items, (CONFIG.otherTabs || {})[c.name] || [], base, parts.slice(1), c.name))}
-    ${otherSubs}
+    ${otherSubs()}
   </div></section>`;
 }
 
